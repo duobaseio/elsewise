@@ -39,7 +39,7 @@ export interface Docks {
    *
    * ```ts
    * docks.addPanelMenu([
-   *   { id: '@example/panels', order: 20, items: [{ order: 10, source: '@example/report' }] },
+   *   { id: '@example/plugin/panels', order: 20, items: [{ order: 10, source: '@example/plugin/report' }] },
    * ]);
    * ```
    *
@@ -53,11 +53,13 @@ export interface Docks {
    * Adds `groups`, and their items, to the context menu of a panel's header.
    *
    * ```ts
-   * docks.addContextMenu([{ id: '@example/panels', order: 30, items: [{ order: 10, command: '@example/pin' }] }]);
+   * docks.addContextMenu([
+   *   { id: '@example/plugin/panels', order: 30, items: [{ order: 10, command: '@example/plugin/pin' }] },
+   * ]);
    * ```
    *
    * A panel command is run on the panel. An item for one kind of panel is hidden for the others by its command's
-   * `shown`, e.g. `panel.type === '@example/report'`.
+   * `shown`, e.g. `panel.type === '@example/plugin/report'`.
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
@@ -193,7 +195,7 @@ export interface Dock {
  */
 export interface CustomPanelSource {
   /**
-   * The source's id, namespaced by the plugin's, e.g. `@example/report`. Omitted if the id already exists.
+   * The source's id, namespaced by the plugin's, e.g. `@example/plugin/report`. Omitted if the id already exists.
    */
   readonly id: CustomPanel['type'];
 

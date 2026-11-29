@@ -30,11 +30,15 @@ export interface EditorDiffs {
    *   // Sources in a built-in group
    *   {
    *     id: DEFAULT_DIFF_SOURCE_GROUPS.git.id,
-   *     sources: [{ id: '@example/stash', order: 40, label: 'Stash', base: stash }],
+   *     sources: [{ id: '@example/plugin/stash', order: 40, label: 'Stash', base: stash }],
    *   },
    *
    *   // After the built-in groups
-   *   { id: '@example/agent', order: 20, sources: [{ id: '@example/turn', label: 'This Turn', base: turn }] },
+   *   {
+   *     id: '@example/plugin/agent',
+   *     order: 20,
+   *     sources: [{ id: '@example/plugin/turn', label: 'This Turn', base: turn }],
+   *   },
    * ]);
    * ```
    *
@@ -86,7 +90,7 @@ export interface EditorDiffSourceGroup {
  */
 export interface EditorDiffSource {
   /**
-   * The source's id, namespaced by the plugin's, e.g. `@example/turn`.
+   * The source's id, namespaced by the plugin's, e.g. `@example/plugin/turn`.
    */
   readonly id: string;
 

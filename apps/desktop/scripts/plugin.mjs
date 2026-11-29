@@ -79,6 +79,10 @@ if (command === 'add') {
   for (const part of Object.keys(sides)) {
     // Removes the plugin's settings too, which sit in its folder.
     fs.rmSync(path.join(sides[part], 'plugins', id), { recursive: true, force: true });
+    const scope = path.dirname(path.join(sides[part], 'plugins', id));
+    if (fs.existsSync(scope) && fs.readdirSync(scope).length === 0) {
+      fs.rmdirSync(scope);
+    }
     flag(part, false);
   }
 }

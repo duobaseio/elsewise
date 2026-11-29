@@ -15,7 +15,7 @@ export interface DataDirectory {
   database: string;
 
   /**
-   * The folder with one folder per installed plugin.
+   * The folder with the installed plugins.
    */
   plugins: string;
 

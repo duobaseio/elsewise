@@ -11,7 +11,7 @@ import { pluginStore } from '../../../../test/plugins';
 
 const DRACULA: ThemeId = { source: 'elsewise', id: 'dracula' };
 
-const MISSING: ThemeId = { source: 'plugin', plugin: 'io.missing', id: 'dusk' };
+const MISSING: ThemeId = { source: 'plugin', plugin: '@missing/plugin', id: 'dusk' };
 
 const NIGHT = { name: 'Night', dark: { interface: { background: '#000000' }, editor: {}, terminal: {} } };
 

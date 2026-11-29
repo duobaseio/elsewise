@@ -57,7 +57,7 @@ export interface ProjectSourceGroup {
  */
 export interface ProjectSource {
   /**
-   * The source's id, namespaced by the plugin's, e.g. `@example/github`.
+   * The source's id, namespaced by the plugin's, e.g. `@example/plugin/github`.
    */
   readonly id: string;
 
@@ -115,7 +115,7 @@ export interface ProjectSourceSubmenu {
   readonly label: string;
 
   /**
-   * The id of the submenu it opens, namespaced by the plugin's, e.g. `@example/clone`.
+   * The id of the submenu it opens, namespaced by the plugin's, e.g. `@example/plugin/clone`.
    *
    * See {@link ProjectSourceGroup.in} for adding a group to it.
    */

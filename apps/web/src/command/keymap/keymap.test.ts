@@ -158,7 +158,7 @@ describe('resolveKeymap', () => {
 
   test('distinguishes plugins with same keymap name', () => {
     const other: LoadedKeymap = {
-      id: { source: 'plugin', plugin: 'io.other', id: 'Eclipse' },
+      id: { source: 'plugin', plugin: '@other/plugin', id: 'Eclipse' },
       keymap: { name: 'Eclipse', keys: {} },
     };
 

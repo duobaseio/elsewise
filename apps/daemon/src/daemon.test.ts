@@ -32,20 +32,20 @@ describe('createDaemon', () => {
 
   test('serves while plugin is enabling', async () => {
     const data = dataDirectory(path.join(root, 'data'));
-    const folder = path.join(data.plugins, 'a', 'daemon');
+    const folder = path.join(data.plugins, '@test/a', 'daemon');
     await fs.mkdir(folder, { recursive: true });
     await fs.writeFile(
       path.join(data.root, 'recorder.mjs'),
       'export const events = [];\nexport const gate = Promise.withResolvers();\n',
     );
     await fs.writeFile(
-      path.join(data.plugins, 'a', 'manifest.json'),
-      JSON.stringify({ id: 'a', name: 'a', version: '1.0.0', elsewise: '*', frontend: {}, daemon: {} }),
+      path.join(data.plugins, '@test/a', 'manifest.json'),
+      JSON.stringify({ id: '@test/a', name: '@test/a', version: '1.0.0', elsewise: '*', frontend: {}, daemon: {} }),
     );
     await fs.writeFile(
       path.join(folder, 'main.js'),
       `
-import { events, gate } from '../../../recorder.mjs';
+import { events, gate } from '../../../../recorder.mjs';
 export default () => ({
   async onEnable() {
     events.push('enable started');
@@ -58,7 +58,7 @@ export default () => ({
 });
 `,
     );
-    await fs.writeFile(data.pluginsManifest, JSON.stringify([{ id: 'a', enabled: true }]));
+    await fs.writeFile(data.pluginsManifest, JSON.stringify([{ id: '@test/a', enabled: true }]));
     const { events, gate } = await import(pathToFileURL(path.join(data.root, 'recorder.mjs')).href);
 
     const daemon = await createDaemon({ dataDirectory: data.root, codeDirectory: path.join(root, 'code') });

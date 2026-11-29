@@ -478,7 +478,7 @@ export interface ActiveKeymap {
  */
 export interface CommandGroup {
   /**
-   * The group's id, namespaced by the plugin's, e.g. `@example/tone`. Omitted if the id already exists.
+   * The group's id, namespaced by the plugin's, e.g. `@example/plugin/tone`. Omitted if the id already exists.
    */
   readonly id: string;
 
@@ -505,7 +505,7 @@ export interface BaseCommand {
   readonly scope: 'application' | 'project' | 'workspace' | 'editor' | 'terminal' | 'fileTree' | 'panel';
 
   /**
-   * The command's id, namespaced by the plugin's, e.g. `@example/rename`.
+   * The command's id, namespaced by the plugin's, e.g. `@example/plugin/rename`.
    */
   readonly id: string;
 

@@ -24,7 +24,7 @@ describe('KeymapSelect', () => {
 
   const MINE: KeymapId = { source: 'user', id: 'vim' };
 
-  const MISSING: KeymapId = { source: 'plugin', plugin: 'io.missing', id: 'emacs' };
+  const MISSING: KeymapId = { source: 'plugin', plugin: '@missing/plugin', id: 'emacs' };
 
   const VIM = { name: 'Vim', keys: {} };
 

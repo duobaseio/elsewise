@@ -232,15 +232,19 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
  * ```ts
  * editor.addContextMenu([
  *   // Items in a built-in group
- *   { id: DEFAULT_EDITOR_CONTEXT_MENU.refactor.id, items: [{ order: 20, command: '@example/excuse' }] },
+ *   { id: DEFAULT_EDITOR_CONTEXT_MENU.refactor.id, items: [{ order: 20, command: '@example/plugin/excuse' }] },
  *
  *   // After the built-in groups.
- *   { id: '@example/reactions', order: 50, items: [{ order: 10, command: '@example/shrug' }] },
+ *   { id: '@example/plugin/reactions', order: 50, items: [{ order: 10, command: '@example/plugin/shrug' }] },
  *
  *   // Submenu trigger
- *   { id: '@example/tone', order: 60, items: [{ label: 'Tone of voice', submenu: '@example/tone' }] },
+ *   { id: '@example/plugin/tone', order: 60, items: [{ label: 'Tone of voice', submenu: '@example/plugin/tone' }] },
  *   // Submenu content
- *   { id: '@example/tones', in: '@example/tone', items: [{ order: 10, command: '@example/uwu' }] },
+ *   {
+ *     id: '@example/plugin/tones',
+ *     in: '@example/plugin/tone',
+ *     items: [{ order: 10, command: '@example/plugin/uwu' }],
+ *   },
  * ]);
  * ```
  */

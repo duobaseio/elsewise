@@ -111,14 +111,14 @@ describe('addPanelSources', () => {
     expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source @example/report already exists');
   });
 
-  test('omits source whose id is not namespaced', async () => {
+  test.each(['file', 'example/report', '@example'])('omits source whose id %s is not namespaced', async (id) => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
 
-    docks.addPanelSources([{ ...REPORT, id: 'file' as never }]);
+    docks.addPanelSources([{ ...REPORT, id: id as never }]);
 
     expect(docks.panelSources).toEqual([]);
-    expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source file is not namespaced');
+    expect(warned).toHaveBeenCalledExactlyOnceWith(`Panel source ${id} is not namespaced`);
   });
 
   test('removes sources when disposed', async () => {

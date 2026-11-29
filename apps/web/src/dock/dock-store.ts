@@ -139,5 +139,5 @@ export class DockStore {
  * Returns whether `panel` is a custom panel, i.e. its type is the namespaced id of a source.
  */
 export function isCustomPanel(panel: Panel): panel is CustomPanel {
-  return typeof panel.type === 'string' && panel.type.includes('/');
+  return typeof panel.type === 'string' && panel.type.startsWith('@') && panel.type.includes('/');
 }

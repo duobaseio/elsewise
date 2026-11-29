@@ -167,7 +167,7 @@ describe('resolveActiveTheme', () => {
 
 describe('sameTheme', () => {
   test('distinguishes plugins with same theme id', () => {
-    expect(sameTheme(NIGHT.id, { source: 'plugin', plugin: 'com.other.themes', id: 'night' })).toBe(false);
+    expect(sameTheme(NIGHT.id, { source: 'plugin', plugin: '@other/themes', id: 'night' })).toBe(false);
   });
 });
 

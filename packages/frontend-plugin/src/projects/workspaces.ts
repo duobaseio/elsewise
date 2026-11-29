@@ -85,7 +85,7 @@ export interface Workspaces {
    * Adds `items` to each workspace's sidebar row, between its name and its delete button.
    *
    * ```ts
-   * workspaces.addSidebarItems([{ id: '@example/pull-request', component: PullRequest }]);
+   * workspaces.addSidebarItems([{ id: '@example/plugin/pull-request', component: PullRequest }]);
    * ```
    *
    * Returns a disposable that removes the `items`.

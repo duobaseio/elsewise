@@ -9,7 +9,7 @@ import { TARGET, VERSION } from '../global';
 /**
  * The installed plugins, loaded from the data directory, whose daemon parts run in the daemon.
  *
- * A load returns each folder in `plugins/` with its `manifest.json`, and whether `plugins.json` enables it. It
+ * A load returns each plugin's folder in `plugins/` with its `manifest.json`, and whether `plugins.json` enables it. It
  * rejects a malformed `plugins.json` rather than repair it.
  */
 export class PluginStore extends PluginResolver<InstalledPlugin, Daemon, Plugin, EnabledSnapshot> {

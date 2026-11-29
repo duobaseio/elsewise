@@ -9,7 +9,7 @@ import { settingsQuery } from '@/settings/settings';
 
 const DRACULA: ThemeId = { source: 'elsewise', id: 'dracula' };
 
-const MISSING: ThemeId = { source: 'plugin', plugin: 'io.missing', id: 'dusk' };
+const MISSING: ThemeId = { source: 'plugin', plugin: '@missing/plugin', id: 'dusk' };
 
 describe('useActiveTheme', () => {
   test('follows interface theme for missing editor and terminal themes', async () => {

@@ -68,7 +68,7 @@ export interface EditorToolbarComponentItem {
   readonly order?: number;
 
   /**
-   * The item's id, namespaced by the plugin's, e.g. `@example/words`. Omitted if the id already exists.
+   * The item's id, namespaced by the plugin's, e.g. `@example/plugin/words`. Omitted if the id already exists.
    */
   readonly id: string;
 

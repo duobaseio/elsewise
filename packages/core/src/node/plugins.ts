@@ -7,6 +7,9 @@ import { type InstalledPlugin, type InvalidPlugin, PluginEntry } from '../plugin
 /**
  * Returns the plugins in `folder`, enabled as `pluginsManifest` says.
  *
+ * A plugin's folder is `<folder>/<id>` (e.g. `plugins/@elsewise/git`). Any other folder directly in `folder` is
+ * reported as an invalid plugin.
+ *
  * Disables every plugin if `pluginsManifest` does not exist. Throws an error if it is malformed.
  */
 export function readPluginsSync(folder: string, pluginsManifest: string): (InstalledPlugin | InvalidPlugin)[];
@@ -47,9 +50,9 @@ export function readPluginsSync(
     return isFolder(path.join(folder, parsed.data)) ? read(folder, parsed.data, enabled.has(parsed.data)) : undefined;
   }
 
-  let folders: string[];
+  let scopes: string[];
   try {
-    folders = fs.readdirSync(folder).filter((name) => isFolder(path.join(folder, name)));
+    scopes = fs.readdirSync(folder).filter((scope) => isFolder(path.join(folder, scope)));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return [];
@@ -57,7 +60,39 @@ export function readPluginsSync(
     throw error;
   }
 
-  return folders.sort().map((name) => read(folder, name, enabled.has(name)));
+  const plugins: (InstalledPlugin | InvalidPlugin)[] = [];
+  for (const scope of scopes.sort()) {
+    if (!scope.startsWith('@')) {
+      plugins.push({
+        id: scope,
+        enabled: false,
+        error: `${path.join(folder, scope)} is not in a scope folder such as @elsewise`,
+      });
+      continue;
+    }
+
+    let names: string[];
+    try {
+      names = fs.readdirSync(path.join(folder, scope));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        plugins.push({
+          id: scope,
+          enabled: false,
+          error: `failed to read ${path.join(folder, scope)}: ${(error as Error).message}`,
+        });
+      }
+      continue;
+    }
+
+    for (const name of names.sort()) {
+      if (isFolder(path.join(folder, scope, name))) {
+        plugins.push(read(folder, `${scope}/${name}`, enabled.has(`${scope}/${name}`)));
+      }
+    }
+  }
+
+  return plugins;
 }
 
 /**
@@ -89,32 +124,32 @@ function isFolder(target: string): boolean {
   return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
-function read(folder: string, name: string, enabled: boolean): InstalledPlugin | InvalidPlugin {
-  const file = path.join(folder, name, 'manifest.json');
+function read(folder: string, id: string, enabled: boolean): InstalledPlugin | InvalidPlugin {
+  const file = path.join(folder, id, 'manifest.json');
   let json: string;
   try {
     json = fs.readFileSync(file, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return { id: name, enabled, error: `${file} does not exist` };
+      return { id, enabled, error: `${file} does not exist` };
     }
-    return { id: name, enabled, error: `failed to read ${file}: ${(error as Error).message}` };
+    return { id, enabled, error: `failed to read ${file}: ${(error as Error).message}` };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch (error) {
-    return { id: name, enabled, error: `${file} is not JSON: ${(error as Error).message}` };
+    return { id, enabled, error: `${file} is not JSON: ${(error as Error).message}` };
   }
 
   const manifest = Manifest.safeParse(parsed);
   if (!manifest.success) {
-    return { id: name, enabled, error: `${file} is malformed:\n${z.prettifyError(manifest.error)}` };
+    return { id, enabled, error: `${file} is malformed:\n${z.prettifyError(manifest.error)}` };
   }
 
-  if (manifest.data.id !== name) {
-    return { id: name, enabled, error: `${file} declares the id ${manifest.data.id}, not its folder's name` };
+  if (manifest.data.id !== id) {
+    return { id, enabled, error: `${file} declares the id ${manifest.data.id}, not its folder's ${id}` };
   }
 
   return { manifest: manifest.data, enabled };

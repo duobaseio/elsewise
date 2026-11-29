@@ -49,8 +49,6 @@ export const Manifest = z.lazy(() =>
   z.object({
     /**
      * The plugin's id, a scope and a name (e.g. `@elsewise/git`). Each is lowercase letters, digits and hyphens.
-     *
-     * Must be the name of the plugin's folder.
      */
     id: PluginId,
 

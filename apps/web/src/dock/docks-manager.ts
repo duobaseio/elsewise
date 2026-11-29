@@ -90,7 +90,7 @@ export class DocksManager implements Docks {
   addPanelSources(sources: readonly CustomPanelSource[]): Disposable {
     const added: CustomPanelSource[] = [];
     for (const source of sources) {
-      if (!source.id.includes('/')) {
+      if (!source.id.startsWith('@') || !source.id.includes('/')) {
         console.warn(`Panel source ${source.id} is not namespaced`);
       } else if ([...this.currentSources, ...added].some((other) => other.id === source.id)) {
         console.warn(`Panel source ${source.id} already exists`);

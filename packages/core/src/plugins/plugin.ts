@@ -28,7 +28,7 @@ export const InstalledPlugin = z.object({
  */
 export const InvalidPlugin = z.object({
   /**
-   * The name of the folder.
+   * The folder's path in `plugins` (e.g. `@elsewise/git`).
    */
   id: z.string(),
   /**

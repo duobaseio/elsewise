@@ -254,7 +254,7 @@ describe('loadAll', () => {
         themes: [{ id: 'dusk', error: 'dusk.json is not JSON' }],
         keymaps: [{ id: 'emacs', error: 'emacs.json is malformed' }],
       },
-      { ...installed('io.other', ''), enabled: false, themes: [{ id: 'dawn', error: 'dawn.json is not JSON' }] },
+      { ...installed('@other/plugin', ''), enabled: false, themes: [{ id: 'dawn', error: 'dawn.json is not JSON' }] },
     ];
     vi.stubGlobal('window', { bridge: { plugins: { load: async () => plugins } } });
     const store = new PluginStore();
