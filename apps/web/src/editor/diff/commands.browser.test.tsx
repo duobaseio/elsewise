@@ -41,7 +41,7 @@ afterEach(() => {
 // Opens `DOC` diffed against `BASE`, against the source with `source` in `layout`, as a document in `documentLayout` if
 // given, and returns it with its diff state and an application with the built-in application.commands.
 function open(
-  source: string | null = 'test.source',
+  source: string | null = '@test/source',
   layout: DiffLayout = 'unified',
   documentLayout: EditorDocumentLayout | null = null,
 ) {
@@ -119,14 +119,14 @@ describe('EDITOR_UNSTAGED_DIFF', () => {
   });
 
   test('hides and disables on base side', () => {
-    const { view, application } = open('test.source', 'split', SPLIT_BASE);
+    const { view, application } = open('@test/source', 'split', SPLIT_BASE);
 
     expect(EDITOR_UNSTAGED_DIFF.shown?.(application, view)).toBe(false);
     expect(EDITOR_UNSTAGED_DIFF.enabled?.(application, view)).toBe(false);
   });
 
   test('shows and enables on target side and in editor', () => {
-    for (const { view, application } of [open('test.source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
+    for (const { view, application } of [open('@test/source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
       expect(EDITOR_UNSTAGED_DIFF.shown?.(application, view)).toBe(true);
       expect(EDITOR_UNSTAGED_DIFF.enabled?.(application, view)).toBe(true);
     }
@@ -135,14 +135,14 @@ describe('EDITOR_UNSTAGED_DIFF', () => {
 
 describe('EDITOR_UNCOMMITTED_DIFF', () => {
   test('hides and disables on base side', () => {
-    const { view, application } = open('test.source', 'split', SPLIT_BASE);
+    const { view, application } = open('@test/source', 'split', SPLIT_BASE);
 
     expect(EDITOR_UNCOMMITTED_DIFF.shown?.(application, view)).toBe(false);
     expect(EDITOR_UNCOMMITTED_DIFF.enabled?.(application, view)).toBe(false);
   });
 
   test('shows and enables on target side and in editor', () => {
-    for (const { view, application } of [open('test.source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
+    for (const { view, application } of [open('@test/source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
       expect(EDITOR_UNCOMMITTED_DIFF.shown?.(application, view)).toBe(true);
       expect(EDITOR_UNCOMMITTED_DIFF.enabled?.(application, view)).toBe(true);
     }
@@ -151,14 +151,14 @@ describe('EDITOR_UNCOMMITTED_DIFF', () => {
 
 describe('EDITOR_BRANCH_DIFF', () => {
   test('hides and disables on base side', () => {
-    const { view, application } = open('test.source', 'split', SPLIT_BASE);
+    const { view, application } = open('@test/source', 'split', SPLIT_BASE);
 
     expect(EDITOR_BRANCH_DIFF.shown?.(application, view)).toBe(false);
     expect(EDITOR_BRANCH_DIFF.enabled?.(application, view)).toBe(false);
   });
 
   test('shows and enables on target side and in editor', () => {
-    for (const { view, application } of [open('test.source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
+    for (const { view, application } of [open('@test/source', 'split', SPLIT_TARGET), open(null, 'unified', PLAIN)]) {
       expect(EDITOR_BRANCH_DIFF.shown?.(application, view)).toBe(true);
       expect(EDITOR_BRANCH_DIFF.enabled?.(application, view)).toBe(true);
     }
@@ -173,14 +173,14 @@ describe('EDITOR_CLOSE_DIFF', () => {
   });
 
   test('hides and disables on base side', () => {
-    const { view, application } = open('test.source', 'split', SPLIT_BASE);
+    const { view, application } = open('@test/source', 'split', SPLIT_BASE);
 
     expect(EDITOR_CLOSE_DIFF.shown?.(application, view)).toBe(false);
     expect(EDITOR_CLOSE_DIFF.enabled?.(application, view)).toBe(false);
   });
 
   test('shows and enables on target side', () => {
-    const { view, application } = open('test.source', 'split', SPLIT_TARGET);
+    const { view, application } = open('@test/source', 'split', SPLIT_TARGET);
 
     expect(EDITOR_CLOSE_DIFF.shown?.(application, view)).toBe(true);
     expect(EDITOR_CLOSE_DIFF.enabled?.(application, view)).toBe(true);
@@ -209,7 +209,7 @@ describe('EDITOR_SPLIT_DIFF', () => {
   });
 
   test('is active in split layout', () => {
-    const { view, application } = open('test.source', 'split');
+    const { view, application } = open('@test/source', 'split');
 
     expect(EDITOR_SPLIT_DIFF.active?.(application, view)).toBe(true);
     expect(EDITOR_UNIFIED_DIFF.active?.(application, view)).toBe(false);
@@ -218,7 +218,7 @@ describe('EDITOR_SPLIT_DIFF', () => {
 
 describe('EDITOR_UNIFIED_DIFF', () => {
   test('sets layout', () => {
-    const { view, diff, application } = open('test.source', 'split');
+    const { view, diff, application } = open('@test/source', 'split');
     application.commands.run(DEFAULT_COMMANDS.editor.diff.unified, view);
 
     expect(diff.layout).toBe('unified');

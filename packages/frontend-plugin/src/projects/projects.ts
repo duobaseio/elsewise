@@ -55,7 +55,7 @@ export interface Projects {
    * Adds `icons` to each project's sidebar row, in place of its default icon.
    *
    * ```ts
-   * projects.addIcons([{ id: 'io.example.github', component: GitHubIcon }]);
+   * projects.addIcons([{ id: '@example/github', component: GitHubIcon }]);
    * ```
    *
    * Returns a disposable that removes the `icons`.
@@ -66,7 +66,7 @@ export interface Projects {
    * Adds `items` to each project's sidebar row, between its name and its chevron.
    *
    * ```ts
-   * projects.addSidebarItems([{ id: 'io.example.ci', component: CiStatus }]);
+   * projects.addSidebarItems([{ id: '@example/ci', component: CiStatus }]);
    * ```
    *
    * Returns a disposable that removes the `items`.
@@ -90,16 +90,16 @@ export interface Projects {
    *   // Sources in a built-in group
    *   {
    *     id: DEFAULT_PROJECT_SOURCE_GROUPS.add.id,
-   *     sources: [{ id: 'example.template', order: 30, label: 'New from template…', add: template }],
+   *     sources: [{ id: '@example/template', order: 30, label: 'New from template…', add: template }],
    *   },
    *
    *   // After the built-in groups
-   *   { id: 'example.github', order: 20, sources: [{ id: 'example.github.clone', label: 'Clone…', add: clone }] },
+   *   { id: '@example/github', order: 20, sources: [{ id: '@example/github/clone', label: 'Clone…', add: clone }] },
    *
    *   // Submenu trigger
-   *   { id: 'example.from', order: 30, sources: [{ label: 'Clone from', submenu: 'example.from' }] },
+   *   { id: '@example/from', order: 30, sources: [{ label: 'Clone from', submenu: '@example/from' }] },
    *   // Submenu content
-   *   { id: 'example.hosts', in: 'example.from', sources: [{ id: 'example.gitlab', label: 'GitLab…', add: clone }] },
+   *   { id: '@example/hosts', in: '@example/from', sources: [{ id: '@example/gitlab', label: 'GitLab…', add: clone }] },
    * ]);
    * ```
    *
@@ -113,7 +113,7 @@ export interface Projects {
    * ```ts
    * projects.addRepositorySources([
    *   async (query, { signal }) => [
-   *     { id: 'io.example.github.pante', order: 10, label: 'GitHub · Pante', items: await search(query, signal) },
+   *     { id: '@example/github/pante', order: 10, label: 'GitHub · Pante', items: await search(query, signal) },
    *   ],
    * ]);
    * ```

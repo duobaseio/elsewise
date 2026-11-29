@@ -33,4 +33,4 @@ Elsewise shares with its plugins, e.g. CodeMirror, are left out of the bundle.
 3. Type e.g. `:sh` in any file, or start a key in a `.env` file, to see the plugin's completions. Hover a hex color,
    e.g. `#1c2430`, to see a larger swatch with its RGB value.
 
-To remove the plugin, run `plugin.mjs remove io.duobase.elsewise.examples.editor` from the same folder.
+To remove the plugin, run `plugin.mjs remove @elsewise/example-editor` from the same folder.

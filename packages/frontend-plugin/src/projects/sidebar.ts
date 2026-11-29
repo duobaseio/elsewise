@@ -23,7 +23,7 @@ export interface ProjectIconProps {
  */
 export interface ProjectIcon {
   /**
-   * The icon's id, namespaced by the plugin's, e.g. `io.example.github`. Omitted if the id already exists.
+   * The icon's id, namespaced by the plugin's, e.g. `@example/github`. Omitted if the id already exists.
    */
   readonly id: string;
 
@@ -60,7 +60,7 @@ export interface ProjectSidebarItemProps {
  */
 export interface ProjectSidebarItem {
   /**
-   * The item's id, namespaced by the plugin's, e.g. `io.example.ci`. Omitted if the id already exists.
+   * The item's id, namespaced by the plugin's, e.g. `@example/ci`. Omitted if the id already exists.
    */
   readonly id: string;
 
@@ -92,7 +92,7 @@ export interface WorkspaceSidebarItemProps {
  */
 export interface WorkspaceSidebarItem {
   /**
-   * The item's id, namespaced by the plugin's, e.g. `io.example.pull-request`. Omitted if the id already exists.
+   * The item's id, namespaced by the plugin's, e.g. `@example/pull-request`. Omitted if the id already exists.
    */
   readonly id: string;
 

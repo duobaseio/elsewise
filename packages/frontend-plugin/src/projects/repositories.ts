@@ -15,7 +15,7 @@ export type RepositorySource = (query: string, options: { signal: AbortSignal })
  */
 export interface RepositoryGroup {
   /**
-   * The group's id, namespaced by the plugin's, e.g. `io.example.github.matthias`.
+   * The group's id, namespaced by the plugin's, e.g. `@example/github/matthias`.
    */
   readonly id: string;
 

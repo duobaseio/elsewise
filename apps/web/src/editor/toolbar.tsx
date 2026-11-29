@@ -44,13 +44,13 @@ const BUILT_IN: readonly EditorToolbarItem[] = [
   {
     type: 'component',
     order: DEFAULT_EDITOR_TOOLBAR.diagnostics,
-    id: 'io.duobase.elsewise.editor.toolbar.diagnostics',
+    id: '@elsewise/editor/toolbar/diagnostics',
     component: DiagnosticsSummary,
   },
   {
     type: 'component',
     order: DEFAULT_EDITOR_TOOLBAR.diff,
-    id: 'io.duobase.elsewise.editor.toolbar.compare',
+    id: '@elsewise/editor/toolbar/compare',
     component: CompareToolbarItem,
   },
 ];

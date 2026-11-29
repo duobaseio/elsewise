@@ -21,7 +21,7 @@ import 'dockview-react/dist/styles/dockview.css';
 import '@/routes/_shell/dockview.css';
 
 const REPORT: CustomPanelSource = {
-  id: 'example/report',
+  id: '@example/report',
   label: 'Report',
   tab: true,
   closable: true,
@@ -195,9 +195,9 @@ describe('Tab', () => {
     const { application, dock } = await mount();
     addFiles(dock);
     application.commands.add([
-      { id: 'example.pin', label: 'Pin', scope: 'panel', group: 'elsewise.panel', run: () => true },
+      { id: '@example/pin', label: 'Pin', scope: 'panel', group: '@elsewise/panel', run: () => true },
     ]);
-    application.docks.addContextMenu([{ id: 'example.panels', order: 30, items: [{ command: 'example.pin' }] }]);
+    application.docks.addContextMenu([{ id: '@example/panels', order: 30, items: [{ command: '@example/pin' }] }]);
 
     await userEvent.click(page.getByText('second.ts'), { button: 'right' });
 
@@ -261,17 +261,17 @@ describe('Tab', () => {
     application.docks.addPanelSources([{ ...REPORT, header: RenamedHeader }]);
     application.commands.add([
       {
-        id: 'example.rename',
+        id: '@example/rename',
         label: 'Rename report',
         scope: 'panel',
-        group: 'elsewise.panel',
+        group: '@elsewise/panel',
         run: ({ terminals }: ApplicationManager) => {
           terminals.renaming = { ...WORKSPACE, session: 'any' };
           return true;
         },
       },
     ]);
-    application.docks.addContextMenu([{ id: 'example.panels', items: [{ command: 'example.rename' }] }]);
+    application.docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/rename' }] }]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
 
     await userEvent.click(page.getByText('Report header'), { button: 'right' });

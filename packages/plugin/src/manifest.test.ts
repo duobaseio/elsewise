@@ -1,30 +1,32 @@
 import { describe, expect, test } from 'vitest';
 import { Manifest } from './manifest';
 
-const MINIMAL = { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0' };
+const MINIMAL = { id: '@example/plugin', name: 'Example', version: '1.0.0', elsewise: '^1.0.0' };
 
 const INVALID: [string, unknown][] = [
   ['is not an object', 'nope'],
-  ['has an id that is not a path segment', { ...MINIMAL, id: '../io.example', frontend: {} }],
+  ['has an id without a scope', { ...MINIMAL, id: 'plugin', frontend: {} }],
+  ['has an id with a scope and no name', { ...MINIMAL, id: '@example', frontend: {} }],
+  ['has an id three levels deep', { ...MINIMAL, id: '@example/plugin/git', frontend: {} }],
+  ['has an id in uppercase', { ...MINIMAL, id: '@example/Plugin', frontend: {} }],
+  ['has an id with a dot', { ...MINIMAL, id: '@example/plugin.git', frontend: {} }],
+  ['has an id that leaves its folder', { ...MINIMAL, id: '@example/..', frontend: {} }],
   ['has a blank name', { ...MINIMAL, name: ' ', frontend: {} }],
   ['has a name on two lines', { ...MINIMAL, name: 'Git\nfor Elsewise', frontend: {} }],
   ['has a name over 50 characters', { ...MINIMAL, name: 'a'.repeat(51), frontend: {} }],
   ['has a version that is not SemVer', { ...MINIMAL, version: '1.0', frontend: {} }],
   ['has a version with build metadata', { ...MINIMAL, version: '1.0.0+build', frontend: {} }],
-  ['has no host range', { id: 'io.example', name: 'Example', version: '1.0.0', frontend: {} }],
+  ['has no host range', { id: '@example/plugin', name: 'Example', version: '1.0.0', frontend: {} }],
   ['has a host range that is not a range', { ...MINIMAL, elsewise: '1.0.0.0', frontend: {} }],
   ['has neither part', MINIMAL],
   ['has only a daemon part', { ...MINIMAL, daemon: {} }],
   ['has a part that is not an object', { ...MINIMAL, frontend: 'main.js' }],
   ['has a part with a blank main', { ...MINIMAL, frontend: { main: ' ' } }],
   ['has a part with a pairing range that is not a range', { ...MINIMAL, frontend: { daemon: '>1.2.0.0' } }],
-  [
-    'has a dependency whose id is not a path segment',
-    { ...MINIMAL, frontend: {}, daemon: { dependencies: { '../io': '^1' } } },
-  ],
+  ['has a dependency whose id has no scope', { ...MINIMAL, frontend: {}, daemon: { dependencies: { git: '^1' } } }],
   [
     'has a dependency with a range that is not a range',
-    { ...MINIMAL, frontend: {}, daemon: { dependencies: { 'io.example.git': 'latest' } } },
+    { ...MINIMAL, frontend: {}, daemon: { dependencies: { '@example/git': 'latest' } } },
   ],
   ['has a blank description', { ...MINIMAL, description: ' ', frontend: {} }],
   ['has a description on two lines', { ...MINIMAL, description: 'Git\nfor Elsewise', frontend: {} }],
@@ -93,8 +95,8 @@ describe('Manifest', () => {
   });
 
   test('keeps pairing ranges and dependencies', () => {
-    const frontend = { main: 'index.js', daemon: '^1.3.0', dependencies: { 'io.example.git': '^2.1.0' } };
-    const daemon = { frontend: '^1.2.0', dependencies: { 'io.example.git': '^2.0.0' } };
+    const frontend = { main: 'index.js', daemon: '^1.3.0', dependencies: { '@example/git': '^2.1.0' } };
+    const daemon = { frontend: '^1.2.0', dependencies: { '@example/git': '^2.0.0' } };
 
     expect(Manifest.parse({ ...MINIMAL, version: '1.4.0-beta.1', frontend, daemon })).toEqual({
       ...MINIMAL,

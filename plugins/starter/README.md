@@ -147,4 +147,4 @@ pnpm build
 node ../../apps/desktop/scripts/plugin.mjs add dist
 ```
 
-Restart Elsewise and the daemon to load it. To remove it, run `plugin.mjs remove com.example.starter`.
+Restart Elsewise and the daemon to load it. To remove it, run `plugin.mjs remove @example/starter`.

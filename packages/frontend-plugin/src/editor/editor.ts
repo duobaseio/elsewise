@@ -122,8 +122,8 @@ export interface Editor {
    *
    * ```ts
    * editor.addToolbarItems([
-   *   { type: 'command', order: 20, command: 'example.shrug', icon: ShrugIcon }, // Left of the diagnostics summary.
-   *   { type: 'component', id: 'example.words', component: Words }, // On the left.
+   *   { type: 'command', order: 20, command: '@example/shrug', icon: ShrugIcon }, // Left of the diagnostics summary.
+   *   { type: 'component', id: '@example/words', component: Words }, // On the left.
    * ]);
    * ```
    *

@@ -5,7 +5,7 @@ import type { CustomPanel } from './panels';
  */
 export const DEFAULT_PANEL_MENU = {
   terminals: {
-    id: 'io.duobase.elsewise.dock.panelMenu.terminals',
+    id: '@elsewise/dock/panel-menu/terminals',
     order: 10,
     items: { terminal: 10 },
   },
@@ -19,15 +19,15 @@ export const DEFAULT_PANEL_MENU = {
  * ```ts
  * docks.addPanelMenu([
  *   // Items in a built-in group
- *   { id: DEFAULT_PANEL_MENU.terminals.id, items: [{ order: 20, source: 'example/report' }] },
+ *   { id: DEFAULT_PANEL_MENU.terminals.id, items: [{ order: 20, source: '@example/report' }] },
  *
  *   // After the built-in groups.
- *   { id: 'example.charts', order: 50, items: [{ order: 10, source: 'example/chart' }] },
+ *   { id: '@example/charts', order: 50, items: [{ order: 10, source: '@example/chart' }] },
  *
  *   // Submenu trigger
- *   { id: 'example.more', order: 60, items: [{ label: 'More', submenu: 'example.more' }] },
+ *   { id: '@example/more', order: 60, items: [{ label: 'More', submenu: '@example/more' }] },
  *   // Submenu content
- *   { id: 'example.tools', in: 'example.more', items: [{ order: 10, source: 'example/notes' }] },
+ *   { id: '@example/tools', in: '@example/more', items: [{ order: 10, source: '@example/notes' }] },
  * ]);
  * ```
  */

@@ -11,7 +11,7 @@ import { PluginStoreContext } from '@/plugins/plugin-store';
 import { pluginStore } from '../../test/plugins';
 
 const NIGHT: LoadedTheme = {
-  id: { source: 'plugin', plugin: 'com.acme.themes', id: 'night' },
+  id: { source: 'plugin', plugin: '@acme/themes', id: 'night' },
   theme: {
     name: 'Night',
     dark: {
@@ -199,20 +199,20 @@ describe('useLoadedThemes', () => {
   test('appends user and plugin themes', async () => {
     expect(
       await themes(
-        [plugin('com.acme.themes', [{ id: 'night', theme: NIGHT.theme }])],
+        [plugin('@acme/themes', [{ id: 'night', theme: NIGHT.theme }])],
         [{ id: 'dusk', theme: NIGHT.theme }],
       ),
     ).toEqual([...(await themes([])), { id: { source: 'user', id: 'dusk' }, theme: NIGHT.theme }, NIGHT]);
   });
 
   test('skips disabled plugin', async () => {
-    expect(await themes([plugin('com.acme.themes', [{ id: 'night', theme: NIGHT.theme }], false)])).toEqual(
+    expect(await themes([plugin('@acme/themes', [{ id: 'night', theme: NIGHT.theme }], false)])).toEqual(
       await themes([]),
     );
   });
 
   test('skips invalid plugin', async () => {
-    expect(await themes([{ id: 'com.acme.themes', enabled: true, error: 'manifest.json does not exist' }])).toEqual(
+    expect(await themes([{ id: '@acme/themes', enabled: true, error: 'manifest.json does not exist' }])).toEqual(
       await themes([]),
     );
   });
@@ -220,7 +220,7 @@ describe('useLoadedThemes', () => {
   test('skips unreadable themes', async () => {
     expect(
       await themes(
-        [plugin('com.acme.themes', [{ id: 'night', error: 'night.json is not JSON' }])],
+        [plugin('@acme/themes', [{ id: 'night', error: 'night.json is not JSON' }])],
         [{ id: 'dusk', error: 'dusk.json is not JSON' }],
       ),
     ).toEqual(await themes([]));

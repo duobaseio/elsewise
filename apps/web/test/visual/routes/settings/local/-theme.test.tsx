@@ -13,7 +13,13 @@ import { THEMES } from '../../../../sheet';
 const NIGHT = { name: 'Night', dark: { interface: { background: '#000000' }, editor: {}, terminal: {} } };
 
 const PLUGIN: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [{ id: 'night', theme: NIGHT }],
   keymaps: [],

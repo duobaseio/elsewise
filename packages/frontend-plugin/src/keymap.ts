@@ -20,7 +20,7 @@ export const Keymap = z.lazy(() =>
      */
     name: z.string().regex(/\S/),
     /**
-     * The command ids, e.g. `io.example.rename`, and their keys.
+     * The command ids, e.g. `@example/rename`, and their keys.
      *
      * An entry replaces the command's default keys. An invalid entry is ignored rather than failing the keymap.
      */

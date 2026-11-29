@@ -36,7 +36,7 @@ if (command !== 'add' && !(command === 'remove' && argument !== undefined)) {
 const root = command === 'add' ? path.resolve(argument ?? '.') : undefined;
 const manifest = command === 'add' ? JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')) : undefined;
 const id = command === 'add' ? manifest.id : argument;
-if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id ?? '')) {
+if (!/^@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/.test(id ?? '')) {
   console.error(`[plugin] ${JSON.stringify(id)} is not a plugin id`);
   process.exit(1);
 }

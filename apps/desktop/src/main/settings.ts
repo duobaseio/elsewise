@@ -3,7 +3,7 @@ import path from 'node:path';
 import { configLocalDir, frontendDataDir, writeJsonSync } from '@elsewise/core/node';
 import { DEFAULT_FRONTEND_SETTINGS, FrontendSettings, Keymap, PluginId, Theme } from '@elsewise/frontend-plugin';
 import { BrowserWindow, ipcMain } from 'electron';
-import { readJsonFolder } from '../fs/json-folder';
+import { JsonFileId, readJsonFolder } from '../fs/json-folder';
 
 /**
  * Handles the renderer's settings channels:
@@ -84,7 +84,7 @@ function pluginFile(plugin: unknown): string {
 }
 
 function userFile(folder: 'themes' | 'keymaps', id: unknown): string {
-  const parsed = PluginId.safeParse(id);
+  const parsed = JsonFileId.safeParse(id);
   if (!parsed.success) {
     throw new Error(`settings: invalid ${folder === 'themes' ? 'theme' : 'keymap'} id ${JSON.stringify(id)}`);
   }

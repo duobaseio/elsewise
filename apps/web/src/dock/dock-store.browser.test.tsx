@@ -28,13 +28,13 @@ describe('update', () => {
       id: 'custom:1',
       tabComponent: 'custom',
       component: 'custom',
-      params: { type: 'example/tool', tab: false, closable: true },
+      params: { type: '@example/tool', tab: false, closable: true },
       position: { direction: 'below' },
     });
 
     store.update();
 
-    expect(store.snapshot.panels).toContainEqual({ id: 'custom:1', type: 'example/tool', tab: false, closable: true });
+    expect(store.snapshot.panels).toContainEqual({ id: 'custom:1', type: '@example/tool', tab: false, closable: true });
   });
 
   test('nests column in row', async () => {

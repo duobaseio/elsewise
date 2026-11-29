@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { PluginId } from '@elsewise/frontend-plugin';
 import * as z from 'zod';
+
+/**
+ * A theme or keymap's id (e.g. `dusk`).
+ */
+export const JsonFileId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
 
 /**
  * Returns each `<id>.json` in `folder`, sorted by id, with its content that `schema` parses or with why it could not
@@ -31,7 +35,7 @@ export function readJsonFolder<T>(
   return files.map((file) => {
     const id = file.slice(0, -'.json'.length);
     const location = path.join(folder, file);
-    if (!PluginId.safeParse(id).success) {
+    if (!JsonFileId.safeParse(id).success) {
       return { id, error: `${location} has an invalid id` };
     }
 

@@ -185,13 +185,13 @@ test.each(THEMES)('workspace dock panel menu (%s)', async (theme) => {
   await mount(theme, ({ docks }) => {
     const source = { tab: true, closable: true, header: () => null, panel: () => null };
     docks.addPanelSources([
-      { ...source, id: 'example/report', label: 'Report' },
-      { ...source, id: 'example/chart', label: 'Chart' },
+      { ...source, id: '@example/report', label: 'Report' },
+      { ...source, id: '@example/chart', label: 'Chart' },
     ]);
     docks.addPanelMenu([
-      { id: 'example.panels', order: 20, items: [{ order: 10, source: 'example/report' }] },
-      { id: 'example.more', order: 30, items: [{ label: 'More', submenu: 'example.more' }] },
-      { id: 'example.charts', in: 'example.more', items: [{ source: 'example/chart' }] },
+      { id: '@example/panels', order: 20, items: [{ order: 10, source: '@example/report' }] },
+      { id: '@example/more', order: 30, items: [{ label: 'More', submenu: '@example/more' }] },
+      { id: '@example/charts', in: '@example/more', items: [{ source: '@example/chart' }] },
     ]);
   });
 

@@ -329,8 +329,8 @@ async function mount(
     {
       id: 'test',
       sources: [
-        { id: 'test.base', label: 'Base', base: async () => ({ code: BASE }) },
-        { id: 'test.branch', label: 'Branch main', base: async () => ({ code: BASE }) },
+        { id: '@test/base', label: 'Base', base: async () => ({ code: BASE }) },
+        { id: '@test/branch', label: 'Branch main', base: async () => ({ code: BASE }) },
       ],
     },
   ]);
@@ -360,7 +360,7 @@ async function mount(
                 <Editor
                   content={{ label: 'Current', code }}
                   relativePath="transport.rs"
-                  diff={new DiffState(diff === undefined ? null : 'test.base', diff ?? 'unified')}
+                  diff={new DiffState(diff === undefined ? null : '@test/base', diff ?? 'unified')}
                 />
               )}
             </div>

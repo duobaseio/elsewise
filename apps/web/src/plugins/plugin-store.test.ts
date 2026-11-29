@@ -93,7 +93,7 @@ describe('enable', () => {
         export default function () {
           return {
             onEnable(app) {
-              return [app.commands.add([{ id: 'a.rename', label: 'Rename', scope: 'application', group: 'elsewise.application', run() {} }])];
+              return [app.commands.add([{ id: 'a.rename', label: 'Rename', scope: 'application', group: '@elsewise/application', run() {} }])];
             },
           };
         }
@@ -115,7 +115,7 @@ describe('enable', () => {
                   id: 'a.run',
                   label: 'Run',
                   scope: 'application',
-                  group: 'elsewise.application',
+                  group: '@elsewise/application',
                   run: (received) => events.push(received === app ? 'run with application' : 'run'),
                 },
               ]);
@@ -250,7 +250,7 @@ describe('loadAll', () => {
   test('logs unreadable themes and keymaps of enabled plugins', async () => {
     const plugins: InstalledFrontendPlugin[] = [
       {
-        ...installed('io.example', ''),
+        ...installed('@example/plugin', ''),
         themes: [{ id: 'dusk', error: 'dusk.json is not JSON' }],
         keymaps: [{ id: 'emacs', error: 'emacs.json is malformed' }],
       },
@@ -261,8 +261,8 @@ describe('loadAll', () => {
     await store.loadAll();
 
     expect(error.mock.calls).toEqual([
-      ["Plugin io.example's theme dusk failed to load: dusk.json is not JSON"],
-      ["Plugin io.example's keymap emacs failed to load: emacs.json is malformed"],
+      ["Plugin @example/plugin's theme dusk failed to load: dusk.json is not JSON"],
+      ["Plugin @example/plugin's keymap emacs failed to load: emacs.json is malformed"],
     ]);
   });
 

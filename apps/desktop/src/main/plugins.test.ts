@@ -23,7 +23,7 @@ const URL = 'app://elsewise/plugins/hello/frontend/main.js';
 
 const NOTHING = { themes: [], keymaps: [] };
 const DUSK = { name: 'Dusk', dark: { interface: { background: '#1c2430' }, editor: {}, terminal: {} } };
-const EMACS = { name: 'Emacs', keys: { 'io.example.rename': ['Ctrl-r'] } };
+const EMACS = { name: 'Emacs', keys: { '@example/rename': ['Ctrl-r'] } };
 
 // Each list `validate` rejects, with the error it rejects it with.
 const MALFORMED: [string, unknown, RegExp][] = [

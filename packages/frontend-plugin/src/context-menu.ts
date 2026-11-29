@@ -2,19 +2,19 @@
  * The project context menu's built-in groups, submenus and items.
  */
 export const DEFAULT_PROJECT_CONTEXT_MENU = {
-  workspace: { id: 'io.duobase.elsewise.project.contextMenu.workspace', order: 10, items: { new: 10, import: 20 } },
-  clipboard: { id: 'io.duobase.elsewise.project.contextMenu.clipboard', order: 20, items: { copyPath: 10 } },
-  edit: { id: 'io.duobase.elsewise.project.contextMenu.edit', order: 30, items: { rename: 10, delete: 20 } },
+  workspace: { id: '@elsewise/project/context-menu/workspace', order: 10, items: { new: 10, import: 20 } },
+  clipboard: { id: '@elsewise/project/context-menu/clipboard', order: 20, items: { copyPath: 10 } },
+  edit: { id: '@elsewise/project/context-menu/edit', order: 30, items: { rename: 10, delete: 20 } },
   open: {
-    id: 'io.duobase.elsewise.project.contextMenu.open',
+    id: '@elsewise/project/context-menu/open',
     order: 40,
     items: {
       openIn: {
-        id: 'io.duobase.elsewise.project.contextMenu.open.openIn',
+        id: '@elsewise/project/context-menu/open/open-in',
         order: 10,
         groups: {
           apps: {
-            id: 'io.duobase.elsewise.project.contextMenu.open.openIn.apps',
+            id: '@elsewise/project/context-menu/open/open-in/apps',
             order: 10,
             items: { fileManager: 10 },
           },
@@ -28,19 +28,19 @@ export const DEFAULT_PROJECT_CONTEXT_MENU = {
  * The workspace context menu's built-in groups, submenus and items.
  */
 export const DEFAULT_WORKSPACE_CONTEXT_MENU = {
-  clipboard: { id: 'io.duobase.elsewise.workspace.contextMenu.clipboard', order: 10, items: { copyPath: 10 } },
-  edit: { id: 'io.duobase.elsewise.workspace.contextMenu.edit', order: 20, items: { rename: 10, delete: 20 } },
-  status: { id: 'io.duobase.elsewise.workspace.contextMenu.status', order: 30, items: { markRead: 10 } },
+  clipboard: { id: '@elsewise/workspace/context-menu/clipboard', order: 10, items: { copyPath: 10 } },
+  edit: { id: '@elsewise/workspace/context-menu/edit', order: 20, items: { rename: 10, delete: 20 } },
+  status: { id: '@elsewise/workspace/context-menu/status', order: 30, items: { markRead: 10 } },
   open: {
-    id: 'io.duobase.elsewise.workspace.contextMenu.open',
+    id: '@elsewise/workspace/context-menu/open',
     order: 40,
     items: {
       openIn: {
-        id: 'io.duobase.elsewise.workspace.contextMenu.open.openIn',
+        id: '@elsewise/workspace/context-menu/open/open-in',
         order: 10,
         groups: {
           apps: {
-            id: 'io.duobase.elsewise.workspace.contextMenu.open.openIn.apps',
+            id: '@elsewise/workspace/context-menu/open/open-in/apps',
             order: 10,
             items: { fileManager: 10 },
           },
@@ -54,49 +54,49 @@ export const DEFAULT_WORKSPACE_CONTEXT_MENU = {
  * The editor context menu's built-in groups, submenus and items.
  */
 export const DEFAULT_EDITOR_CONTEXT_MENU = {
-  actions: { id: 'io.duobase.elsewise.editor.contextMenu.actions', order: 5, items: { show: 10 } },
+  actions: { id: '@elsewise/editor/context-menu/actions', order: 5, items: { show: 10 } },
   clipboard: {
-    id: 'io.duobase.elsewise.editor.contextMenu.clipboard',
+    id: '@elsewise/editor/context-menu/clipboard',
     order: 10,
     items: { cut: 10, copy: 20, paste: 30 },
   },
   navigate: {
-    id: 'io.duobase.elsewise.editor.contextMenu.navigate',
+    id: '@elsewise/editor/context-menu/navigate',
     order: 20,
     items: { usages: 10, definition: 20 },
   },
   diff: {
-    id: 'io.duobase.elsewise.editor.contextMenu.diff',
+    id: '@elsewise/editor/context-menu/diff',
     order: 30,
     items: {
       compare: {
-        id: 'io.duobase.elsewise.editor.contextMenu.diff.compare',
+        id: '@elsewise/editor/context-menu/diff/compare',
         order: 10,
         groups: {
           changes: {
-            id: 'io.duobase.elsewise.editor.contextMenu.diff.compare.changes',
+            id: '@elsewise/editor/context-menu/diff/compare/changes',
             order: 10,
             items: { unstaged: 10, uncommitted: 20, branch: 30 },
           },
-          none: { id: 'io.duobase.elsewise.editor.contextMenu.diff.compare.none', order: 20, items: { none: 10 } },
+          none: { id: '@elsewise/editor/context-menu/diff/compare/none', order: 20, items: { none: 10 } },
         },
       },
     },
   },
-  refactor: { id: 'io.duobase.elsewise.editor.contextMenu.refactor', order: 40, items: { rename: 10 } },
+  refactor: { id: '@elsewise/editor/context-menu/refactor', order: 40, items: { rename: 10 } },
 } as const;
 
 /**
  * The terminal context menu's built-in groups, submenus and items.
  */
 export const DEFAULT_TERMINAL_CONTEXT_MENU = {
-  search: { id: 'io.duobase.elsewise.terminal.contextMenu.search', order: 10, items: { find: 10 } },
+  search: { id: '@elsewise/terminal/context-menu/search', order: 10, items: { find: 10 } },
   clipboard: {
-    id: 'io.duobase.elsewise.terminal.contextMenu.clipboard',
+    id: '@elsewise/terminal/context-menu/clipboard',
     order: 20,
     items: { copy: 10, paste: 20, selectAll: 30 },
   },
-  buffer: { id: 'io.duobase.elsewise.terminal.contextMenu.buffer', order: 30, items: { clear: 10 } },
+  buffer: { id: '@elsewise/terminal/context-menu/buffer', order: 30, items: { clear: 10 } },
 } as const;
 
 /**
@@ -104,15 +104,15 @@ export const DEFAULT_TERMINAL_CONTEXT_MENU = {
  */
 export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
   new: {
-    id: 'io.duobase.elsewise.fileTree.contextMenu.new',
+    id: '@elsewise/file-tree/context-menu/new',
     order: 10,
     items: {
       new: {
-        id: 'io.duobase.elsewise.fileTree.contextMenu.new.new',
+        id: '@elsewise/file-tree/context-menu/new/new',
         order: 10,
         groups: {
           entries: {
-            id: 'io.duobase.elsewise.fileTree.contextMenu.new.new.entries',
+            id: '@elsewise/file-tree/context-menu/new/new/entries',
             order: 10,
             items: { file: 10, folder: 20 },
           },
@@ -121,17 +121,17 @@ export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
     },
   },
   clipboard: {
-    id: 'io.duobase.elsewise.fileTree.contextMenu.clipboard',
+    id: '@elsewise/file-tree/context-menu/clipboard',
     order: 20,
     items: {
       cut: 10,
       copy: 20,
       copyPath: {
-        id: 'io.duobase.elsewise.fileTree.contextMenu.clipboard.copyPath',
+        id: '@elsewise/file-tree/context-menu/clipboard/copy-path',
         order: 30,
         groups: {
           paths: {
-            id: 'io.duobase.elsewise.fileTree.contextMenu.clipboard.copyPath.paths',
+            id: '@elsewise/file-tree/context-menu/clipboard/copy-path/paths',
             order: 10,
             items: { absolute: 10, relative: 20 },
           },
@@ -140,17 +140,17 @@ export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
       paste: 40,
     },
   },
-  edit: { id: 'io.duobase.elsewise.fileTree.contextMenu.edit', order: 30, items: { rename: 10, delete: 20 } },
+  edit: { id: '@elsewise/file-tree/context-menu/edit', order: 30, items: { rename: 10, delete: 20 } },
   open: {
-    id: 'io.duobase.elsewise.fileTree.contextMenu.open',
+    id: '@elsewise/file-tree/context-menu/open',
     order: 40,
     items: {
       openIn: {
-        id: 'io.duobase.elsewise.fileTree.contextMenu.open.openIn',
+        id: '@elsewise/file-tree/context-menu/open/open-in',
         order: 10,
         groups: {
           apps: {
-            id: 'io.duobase.elsewise.fileTree.contextMenu.open.openIn.apps',
+            id: '@elsewise/file-tree/context-menu/open/open-in/apps',
             order: 10,
             items: { fileManager: 10 },
           },
@@ -165,20 +165,20 @@ export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
  */
 export const DEFAULT_DOCK_CONTEXT_MENU = {
   close: {
-    id: 'io.duobase.elsewise.dock.contextMenu.close',
+    id: '@elsewise/dock/context-menu/close',
     order: 10,
     items: { close: 10, closeOthers: 20, closeAll: 30, closeLeft: 40, closeRight: 50 },
   },
   split: {
-    id: 'io.duobase.elsewise.dock.contextMenu.split',
+    id: '@elsewise/dock/context-menu/split',
     order: 20,
     items: {
       splitAndMove: {
-        id: 'io.duobase.elsewise.dock.contextMenu.split.splitAndMove',
+        id: '@elsewise/dock/context-menu/split/split-and-move',
         order: 10,
         groups: {
           directions: {
-            id: 'io.duobase.elsewise.dock.contextMenu.split.splitAndMove.directions',
+            id: '@elsewise/dock/context-menu/split/split-and-move/directions',
             order: 10,
             items: { right: 10, down: 20 },
           },
@@ -186,17 +186,17 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
       },
     },
   },
-  edit: { id: 'io.duobase.elsewise.dock.contextMenu.edit', order: 30, items: { rename: 10 } },
+  edit: { id: '@elsewise/dock/context-menu/edit', order: 30, items: { rename: 10 } },
   clipboard: {
-    id: 'io.duobase.elsewise.dock.contextMenu.clipboard',
+    id: '@elsewise/dock/context-menu/clipboard',
     order: 40,
     items: {
       copyPath: {
-        id: 'io.duobase.elsewise.dock.contextMenu.clipboard.copyPath',
+        id: '@elsewise/dock/context-menu/clipboard/copy-path',
         order: 10,
         groups: {
           paths: {
-            id: 'io.duobase.elsewise.dock.contextMenu.clipboard.copyPath.paths',
+            id: '@elsewise/dock/context-menu/clipboard/copy-path/paths',
             order: 10,
             items: { absolute: 10, relative: 20 },
           },
@@ -205,15 +205,15 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
     },
   },
   open: {
-    id: 'io.duobase.elsewise.dock.contextMenu.open',
+    id: '@elsewise/dock/context-menu/open',
     order: 50,
     items: {
       openIn: {
-        id: 'io.duobase.elsewise.dock.contextMenu.open.openIn',
+        id: '@elsewise/dock/context-menu/open/open-in',
         order: 10,
         groups: {
           apps: {
-            id: 'io.duobase.elsewise.dock.contextMenu.open.openIn.apps',
+            id: '@elsewise/dock/context-menu/open/open-in/apps',
             order: 10,
             items: { fileManager: 10 },
           },
@@ -232,15 +232,15 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
  * ```ts
  * editor.addContextMenu([
  *   // Items in a built-in group
- *   { id: DEFAULT_EDITOR_CONTEXT_MENU.refactor.id, items: [{ order: 20, command: 'example.excuse' }] },
+ *   { id: DEFAULT_EDITOR_CONTEXT_MENU.refactor.id, items: [{ order: 20, command: '@example/excuse' }] },
  *
  *   // After the built-in groups.
- *   { id: 'example.reactions', order: 50, items: [{ order: 10, command: 'example.shrug' }] },
+ *   { id: '@example/reactions', order: 50, items: [{ order: 10, command: '@example/shrug' }] },
  *
  *   // Submenu trigger
- *   { id: 'example.tone', order: 60, items: [{ label: 'Tone of voice', submenu: 'example.tone' }] },
+ *   { id: '@example/tone', order: 60, items: [{ label: 'Tone of voice', submenu: '@example/tone' }] },
  *   // Submenu content
- *   { id: 'example.tones', in: 'example.tone', items: [{ order: 10, command: 'example.uwu' }] },
+ *   { id: '@example/tones', in: '@example/tone', items: [{ order: 10, command: '@example/uwu' }] },
  * ]);
  * ```
  */
