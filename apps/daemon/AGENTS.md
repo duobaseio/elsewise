@@ -16,7 +16,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/daemon <script>`.
 | `src/directory-watcher.ts`   | The directory watcher the services share: one recursive subscription per watched root.  |
 | `src/directories.ts`         | The data directory, `elsewise.db`, and the code directory, `workspaces/<project>/`.     |
 | `src/environment.ts`         | The login shell's environment, taken on at start-up, and how environments are merged.   |
-| `src/plugins/`               | The plugin store: reads `plugins/` and `plugins.json` in the data directory, runs them. |
+| `src/plugins/`               | The plugin host's entry point and store, and the supervisor the daemon runs it with.    |
 | `src/database/`              | The SQLite database: a Kysely dialect over `node:sqlite`, migrations, `openDatabase`.   |
 | `src/<feature>/`             | One folder per service: its `ServiceImpl` in `service.ts`, beside what it is built on.  |
 | `src/gen/`                   | Generated code, gitignored; `pnpm generate` rebuilds it. See below.                     |
@@ -53,10 +53,21 @@ stream ids, so a client's channel keeps the default odd parity.
 
 ## Bundling
 
-`pnpm build` writes `dist/`: `daemon.mjs`, the daemon and the workspace packages bundled by esbuild, beside
-`node_modules/`, the production dependencies installed by `pnpm deploy` for the platform the build runs on. The bundle
-imports those as they are published, so a native addon, or a package that starts a file by path the way
+`pnpm build` writes `dist/`: `daemon.mjs` and `plugins/plugin-host.mjs`, each with the workspace packages bundled by
+esbuild, beside `node_modules/`, the production dependencies installed by `pnpm deploy` for the platform the build runs
+on. The bundles import those as they are published, so a native addon, or a package that starts a file by path the way
 `@lydell/node-pty` does, needs nothing from the build script. The tree is hoisted, so it holds no links into a store.
+
+## Plugins
+
+The plugins' daemon parts run in the plugin host, a process of its own, so a plugin that hangs or crashes leaves the
+services running. `PluginSupervisor` forks `plugins/plugin-host` from beside `main`, with the data directory and the
+close timeout as its arguments and its output on the daemon's stderr. The host reads `plugins/` and `plugins.json` there
+and enables the plugins through the `PluginStore`. It logs an uncaught error and keeps running, and ignores `SIGINT` and
+`SIGTERM`, which the daemon acts on. When it exits by itself the supervisor restarts it, and stops after three crashes
+in five minutes. The daemon's close disconnects the host, which disables its plugins and exits; the host does the same
+when the daemon dies. A host that takes longer than the close timeout, 20 seconds, exits by itself, and the supervisor
+kills it.
 
 ## Terminals
 
