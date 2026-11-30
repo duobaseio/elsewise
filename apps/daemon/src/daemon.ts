@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import type { Daemon as DaemonApi } from '@elsewise/daemon-plugin';
 import { type Channel, serve } from '@elsewise/transport';
 import { openDatabase } from './database/database';
 import { codeDirectory, dataDirectory } from './directories';
@@ -14,7 +13,7 @@ import { TerminalService } from './gen/elsewise/daemon/terminal/v1/terminal_serv
 import { MIGRATIONS } from './gen/migrations';
 import { type GitOptions, GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
-import { PluginStore } from './plugins/plugin-store';
+import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
 import { type ProjectOptions, ProjectServiceImpl } from './project/service';
 import { ProjectStore } from './project/store';
 import { type TerminalOptions, TerminalServiceImpl } from './terminal/service';
@@ -54,6 +53,11 @@ export interface DaemonOptions {
   git?: Partial<GitOptions>;
 
   /**
+   * The plugin host. If undefined, no plugins run.
+   */
+  pluginHost?: PluginHostOptions;
+
+  /**
    * Overrides for the project service's defaults.
    */
   project?: Partial<ProjectOptions>;
@@ -65,7 +69,7 @@ export interface DaemonOptions {
 }
 
 /**
- * Bootstraps the daemon and starts enabling the plugins' daemon parts.
+ * Bootstraps the daemon and starts the plugin host.
  */
 export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const data = dataDirectory(options.dataDirectory);
@@ -102,16 +106,8 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     ...options.project,
   });
 
-  // TODO: Hand plugins what the daemon provides.
-  const api: DaemonApi = {};
-  const plugins = new PluginStore(data);
-  try {
-    await plugins.loadAll();
-  } catch (error) {
-    console.error('Plugins failed to load', error);
-  }
-  // Not awaited, so a slow plugin delays only itself and not the services.
-  void plugins.enableAll(api);
+  const plugins = options.pluginHost === undefined ? undefined : new PluginSupervisor(data, options.pluginHost);
+  plugins?.start();
 
   return {
     register(channel) {
@@ -123,7 +119,7 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     },
     async close() {
       try {
-        await plugins.disableAll();
+        await plugins?.close();
         await terminal.close();
       } finally {
         await close();

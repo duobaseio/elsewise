@@ -1,71 +1,54 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { createDaemon } from './daemon';
-import { dataDirectory } from './directories';
 
 let root: string;
 
 beforeEach(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-')));
-  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(async () => {
-  vi.restoreAllMocks();
   await fs.rm(root, { recursive: true, force: true, maxRetries: 10 });
 });
 
 describe('createDaemon', () => {
-  test('starts without plugins when plugins.json is malformed', async () => {
-    const data = dataDirectory(path.join(root, 'data'));
-    await fs.mkdir(data.root);
-    await fs.writeFile(data.pluginsManifest, '[1]');
-
-    const daemon = await createDaemon({ dataDirectory: data.root, codeDirectory: path.join(root, 'code') });
-    await daemon.close();
-
-    expect(console.error).toHaveBeenCalledWith('Plugins failed to load', expect.any(Error));
-  });
-
-  test('serves while plugin is enabling', async () => {
-    const data = dataDirectory(path.join(root, 'data'));
-    const folder = path.join(data.plugins, '@test/a', 'daemon');
-    await fs.mkdir(folder, { recursive: true });
+  test('runs plugin host with data directory until close', async () => {
+    const data = path.join(root, 'data');
+    const host = path.join(root, 'host.mjs');
     await fs.writeFile(
-      path.join(data.root, 'recorder.mjs'),
-      'export const events = [];\nexport const gate = Promise.withResolvers();\n',
-    );
-    await fs.writeFile(
-      path.join(data.plugins, '@test/a', 'manifest.json'),
-      JSON.stringify({ id: '@test/a', name: '@test/a', version: '1.0.0', elsewise: '*', frontend: {}, daemon: {} }),
-    );
-    await fs.writeFile(
-      path.join(folder, 'main.js'),
+      host,
       `
-import { events, gate } from '../../../../recorder.mjs';
-export default () => ({
-  async onEnable() {
-    events.push('enable started');
-    await gate.promise;
-    events.push('enable finished');
-  },
-  onDisable() {
-    events.push('disable');
-  },
+import fs from 'node:fs';
+import path from 'node:path';
+const root = process.argv[2];
+fs.writeFileSync(path.join(root, 'started'), '');
+process.once('disconnect', () => {
+  fs.writeFileSync(path.join(root, 'closed'), '');
+  process.exit();
 });
 `,
     );
-    await fs.writeFile(data.pluginsManifest, JSON.stringify([{ id: '@test/a', enabled: true }]));
-    const { events, gate } = await import(pathToFileURL(path.join(data.root, 'recorder.mjs')).href);
 
-    const daemon = await createDaemon({ dataDirectory: data.root, codeDirectory: path.join(root, 'code') });
-    await vi.waitFor(() => expect(events).toEqual(['enable started']));
-    gate.resolve();
+    const daemon = await createDaemon({
+      dataDirectory: data,
+      codeDirectory: path.join(root, 'code'),
+      pluginHost: { module: host },
+    });
+    await expect.poll(() => fs.readdir(data)).toContain('started');
     await daemon.close();
 
-    expect(events).toEqual(['enable started', 'enable finished', 'disable']);
+    expect(await fs.readdir(data)).toContain('closed');
+  });
+
+  test('runs without plugin host', async () => {
+    const data = path.join(root, 'data');
+
+    const daemon = await createDaemon({ dataDirectory: data, codeDirectory: path.join(root, 'code') });
+    await daemon.close();
+
+    expect(await fs.readdir(data)).toContain('elsewise.db');
   });
 });
