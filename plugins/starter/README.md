@@ -120,19 +120,21 @@ Elsewise loads plugins from its data folder:
 ├── frontend/
 │   ├── plugins.json
 │   └── plugins/
-│       └── <plugin id>/
-│           ├── manifest.json
-│           └── frontend/
-│               ├── main.js
-│               ├── themes/
-│               └── keymaps/
+│       └── @<scope>/
+│           └── <name>/
+│               ├── manifest.json
+│               └── frontend/
+│                   ├── main.js
+│                   ├── themes/
+│                   └── keymaps/
 └── daemon/
     ├── plugins.json
     └── plugins/
-        └── <plugin id>/
-            ├── manifest.json
-            └── daemon/
-                └── main.js
+        └── @<scope>/
+            └── <name>/
+                ├── manifest.json
+                └── daemon/
+                    └── main.js
 ```
 
 `plugins.json` lists which plugins are enabled on that side.
@@ -147,4 +149,4 @@ pnpm build
 node ../../apps/desktop/scripts/plugin.mjs add dist
 ```
 
-Restart Elsewise and the daemon to load it. To remove it, run `plugin.mjs remove com.example.starter`.
+Restart Elsewise and the daemon to load it. To remove it, run `plugin.mjs remove @example/starter`.

@@ -26,4 +26,4 @@ pnpm --filter @elsewise/plugin-example-status build      # also: typecheck, chec
 3. Right-click a workspace in the sidebar, and choose a status under Set status. Showing a workspace resets its
    complete agents, so set partial and complete on workspaces other than the one shown.
 
-To remove the plugin, run `plugin.mjs remove io.duobase.elsewise.examples.status` from the same folder.
+To remove the plugin, run `plugin.mjs remove @elsewise/example-status` from the same folder.

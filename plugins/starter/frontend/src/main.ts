@@ -7,7 +7,7 @@ export default function ({ id }: PluginInfo): Plugin {
         app.commands.add([
           {
             scope: 'application',
-            id: `${id}.greet`,
+            id: `${id}/greet`,
             group: DEFAULT_COMMAND_GROUPS.application.id,
             label: 'Greet',
             run() {

@@ -74,5 +74,5 @@ export interface FileTreePanel extends BasePanel {
  * A panel that shows a custom component.
  */
 export interface CustomPanel extends BasePanel {
-  readonly type: `${string}/${string}`;
+  readonly type: `@${string}/${string}`;
 }

@@ -1,5 +1,5 @@
 {
-  "id": "com.example.starter",
+  "id": "@example/starter",
   "name": "Starter",
   "version": "1.0.0",
   "elsewise": "^0.1.0",

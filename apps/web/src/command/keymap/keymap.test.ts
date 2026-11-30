@@ -36,7 +36,7 @@ import { pluginStore } from '../../../test/plugins';
 const ELSEWISE: LoadedKeymap = { id: { source: 'elsewise', id: 'elsewise' }, keymap: Keymap.parse(elsewise) };
 
 const ECLIPSE: LoadedKeymap = {
-  id: { source: 'plugin', plugin: 'io.example', id: 'Eclipse' },
+  id: { source: 'plugin', plugin: '@example/plugin', id: 'Eclipse' },
   keymap: { name: 'Eclipse', keys: {} },
 };
 
@@ -158,7 +158,7 @@ describe('resolveKeymap', () => {
 
   test('distinguishes plugins with same keymap name', () => {
     const other: LoadedKeymap = {
-      id: { source: 'plugin', plugin: 'io.other', id: 'Eclipse' },
+      id: { source: 'plugin', plugin: '@other/plugin', id: 'Eclipse' },
       keymap: { name: 'Eclipse', keys: {} },
     };
 
@@ -393,24 +393,26 @@ describe('useLoadedKeymaps', () => {
   test('appends user and plugin keymaps', async () => {
     expect(
       await keymaps(
-        [plugin('io.example', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])],
+        [plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])],
         [{ id: 'mine', keymap: ECLIPSE.keymap }],
       ),
     ).toEqual([{ id: { source: 'user', id: 'mine' }, keymap: ECLIPSE.keymap }, ECLIPSE]);
   });
 
   test('skips disabled plugin', async () => {
-    expect(await keymaps([plugin('io.example', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }], false)])).toEqual([]);
+    expect(await keymaps([plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }], false)])).toEqual([]);
   });
 
   test('skips invalid plugin', async () => {
-    expect(await keymaps([{ id: 'io.example', enabled: true, error: 'manifest.json does not exist' }])).toEqual([]);
+    expect(await keymaps([{ id: '@example/plugin', enabled: true, error: 'manifest.json does not exist' }])).toEqual(
+      [],
+    );
   });
 
   test('skips unreadable keymaps', async () => {
     expect(
       await keymaps(
-        [plugin('io.example', [{ id: 'Eclipse', error: 'Eclipse.json is not JSON' }])],
+        [plugin('@example/plugin', [{ id: 'Eclipse', error: 'Eclipse.json is not JSON' }])],
         [{ id: 'mine', error: 'mine.json is not JSON' }],
       ),
     ).toEqual([]);
@@ -418,7 +420,7 @@ describe('useLoadedKeymaps', () => {
 });
 
 describe('useUpdateKeymap', () => {
-  const KEYS = { 'io.example.rename': ['Ctrl-k'] };
+  const KEYS = { '@example/rename': ['Ctrl-k'] };
 
   test('saves into user keymap', async () => {
     const unreadable = { id: 'theirs', error: 'theirs.json is not JSON' };
@@ -446,7 +448,9 @@ describe('useUpdateKeymap', () => {
       result: { update },
       client,
       bridge,
-    } = await probe(useUpdateKeymap, ECLIPSE.id, [plugin('io.example', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])]);
+    } = await probe(useUpdateKeymap, ECLIPSE.id, [
+      plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }]),
+    ]);
     update((keys) => ({ ...keys, ...KEYS }));
 
     const keymap = { name: 'Eclipse copy', keys: KEYS };
@@ -501,7 +505,7 @@ describe('useUpdateKeymap', () => {
   });
 
   test('drops redo after new edit', async () => {
-    const other = { 'io.example.find': ['Ctrl-f'] };
+    const other = { '@example/find': ['Ctrl-f'] };
     const {
       result: { update, undo, redo },
       client,
@@ -549,7 +553,9 @@ describe('useUpdateKeymap', () => {
       result: { update, undo },
       client,
       bridge,
-    } = await probe(useUpdateKeymap, ECLIPSE.id, [plugin('io.example', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])]);
+    } = await probe(useUpdateKeymap, ECLIPSE.id, [
+      plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }]),
+    ]);
     update((keys) => ({ ...keys, ...KEYS }));
     undo();
 
@@ -582,7 +588,9 @@ describe('useCopyKeymap', () => {
       result: copy,
       client,
       bridge,
-    } = await probe(useCopyKeymap, ECLIPSE.id, [plugin('io.example', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])]);
+    } = await probe(useCopyKeymap, ECLIPSE.id, [
+      plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }]),
+    ]);
 
     expect(copy(ECLIPSE.keymap)).toBe('eclipse-copy');
     const keymap = { name: 'Eclipse copy', keys: {} };

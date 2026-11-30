@@ -10,7 +10,7 @@ import type { FileRouteTypes } from '@/routeTree.gen';
 export const DEFAULT_PANELS = {
   appearance: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.appearance',
+    id: '@elsewise/settings/appearance',
     label: 'Appearance',
     route: '/settings/local/appearance',
     terms: APPEARANCE_TERMS,
@@ -18,7 +18,7 @@ export const DEFAULT_PANELS = {
   },
   keymap: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.keymap',
+    id: '@elsewise/settings/keymap',
     label: 'Keymap',
     route: '/settings/local/keymap',
     terms: KEYMAP_TERMS,
@@ -26,7 +26,7 @@ export const DEFAULT_PANELS = {
   },
   workspace: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.workspace',
+    id: '@elsewise/settings/workspace',
     label: 'Workspace',
     route: '/settings/local/workspace',
     terms: WORKSPACE_TERMS,
@@ -34,7 +34,7 @@ export const DEFAULT_PANELS = {
   },
   editor: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.editor',
+    id: '@elsewise/settings/editor',
     label: 'Editor',
     route: '/settings/local/editor',
     terms: EDITOR_TERMS,
@@ -42,7 +42,7 @@ export const DEFAULT_PANELS = {
   },
   fileTree: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.file-tree',
+    id: '@elsewise/settings/file-tree',
     label: 'File tree',
     route: '/settings/local/file-tree',
     terms: FILE_TREE_TERMS,
@@ -50,7 +50,7 @@ export const DEFAULT_PANELS = {
   },
   terminal: {
     scope: 'local',
-    id: 'io.duobase.elsewise.settings.terminal',
+    id: '@elsewise/settings/terminal',
     label: 'Terminal',
     route: '/settings/local/terminal',
     terms: TERMINAL_TERMS,

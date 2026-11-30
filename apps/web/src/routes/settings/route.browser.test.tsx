@@ -14,7 +14,13 @@ import { pluginStore } from '../../../test/plugins';
 
 // A plugin that adds local panels, one of them throwing, and a remote panel.
 const PANELS: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [],
   keymaps: [],
@@ -26,24 +32,24 @@ const PANELS: InstalledFrontendPlugin = {
             app.settings.add([
               {
                 scope: 'local',
-                id: 'io.example.words',
+                id: '@example/words',
                 label: 'Words',
                 terms: { dictionary: { label: 'Dictionary', keywords: ['spelling'] } },
                 component: () => 'Dictionary',
               },
-              { scope: 'local', id: 'io.example.hooks', label: 'Hooks', terms: {}, component: () => 'Hooks' },
+              { scope: 'local', id: '@example/hooks', label: 'Hooks', terms: {}, component: () => 'Hooks' },
               {
                 scope: 'local',
-                id: 'io.example.words.spelling',
+                id: '@example/words/spelling',
                 label: 'Spelling',
-                in: 'io.example.words',
+                in: '@example/words',
                 terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
                 component: () => 'Spelling',
               },
-              { scope: 'local', id: 'io.example.broken', label: 'Broken', terms: {}, component: () => { throw new Error('boom'); } },
+              { scope: 'local', id: '@example/broken', label: 'Broken', terms: {}, component: () => { throw new Error('boom'); } },
               {
                 scope: 'remote',
-                id: 'io.example.shell',
+                id: '@example/shell',
                 label: 'Shell',
                 terms: { program: { label: 'Program', keywords: ['shell'] } },
                 component: ({ id }) => 'Shell on ' + id,
@@ -122,7 +128,7 @@ describe('/settings/', () => {
   });
 
   test('redirects last page gone to appearance', async () => {
-    localStorage.setItem('elsewise.settings.page', '/settings/local/io.example.missing');
+    localStorage.setItem('elsewise.settings.page', '/settings/local/%40example%2Fmissing');
     const router = await mount(['/settings']);
 
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
@@ -251,7 +257,7 @@ describe('Item', () => {
     await userEvent.dblClick(sidebar().getByRole('treeitem', { name: 'Words' }));
     await expect.element(sidebar().getByRole('treeitem', { name: 'Spelling' })).not.toBeInTheDocument();
 
-    await router.navigate({ to: '/settings/local/$id', params: { id: 'io.example.words.spelling' } });
+    await router.navigate({ to: '/settings/local/$id', params: { id: '@example/words/spelling' } });
     await expect.element(sidebar().getByRole('treeitem', { name: 'Spelling' })).toHaveAttribute('data-active');
     await expect.poll(() => page.getByRole('main').element().textContent).toContain('Spelling');
   });
@@ -264,7 +270,7 @@ describe('Item', () => {
     await expect.element(sidebar().getByRole('treeitem', { name: 'Spelling' })).toBeVisible();
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(sidebar().getByRole('treeitem', { name: 'Spelling' })).toHaveAttribute('data-active');
-    expect(router.state.location.pathname).toBe('/settings/local/io.example.words.spelling');
+    expect(router.state.location.pathname).toBe('/settings/local/%40example%2Fwords%2Fspelling');
     await userEvent.keyboard('{ArrowLeft}');
 
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toHaveFocus();
@@ -386,7 +392,7 @@ describe('Search', () => {
 
     await userEvent.click(option);
 
-    expect(router.state.location.pathname).toBe('/settings/local/io.example.words');
+    expect(router.state.location.pathname).toBe('/settings/local/%40example%2Fwords');
     expect(router.state.location.search).toEqual({ highlight: 'dictionary' });
   });
 
@@ -397,7 +403,7 @@ describe('Search', () => {
 
     await router.navigate({
       to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: 'io.example.shell' },
+      params: { remote: 'dev-box', id: '@example/shell' },
     });
     await userEvent.fill(page.getByRole('combobox', { name: 'Search' }), 'dictionary');
     await expect.element(page.getByText('No settings found')).toBeVisible();
@@ -405,7 +411,7 @@ describe('Search', () => {
     await userEvent.fill(page.getByRole('combobox', { name: 'Search' }), 'program');
     await userEvent.click(page.getByRole('option', { name: /Program/ }));
 
-    expect(router.state.location.pathname).toBe('/settings/remote/dev-box/io.example.shell');
+    expect(router.state.location.pathname).toBe('/settings/remote/dev-box/%40example%2Fshell');
     expect(router.state.location.search).toEqual({ highlight: 'program' });
   });
 
@@ -461,7 +467,7 @@ describe('LocalPanel', () => {
     await userEvent.click(sidebar().getByRole('treeitem', { name: 'Words' }));
     await expect.poll(() => page.getByRole('main').element().textContent).toContain('Dictionary');
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toHaveAttribute('data-active');
-    expect(router.state.location.pathname).toBe('/settings/local/io.example.words');
+    expect(router.state.location.pathname).toBe('/settings/local/%40example%2Fwords');
   });
 
   test('lists local panels only', async () => {
@@ -471,7 +477,7 @@ describe('LocalPanel', () => {
   });
 
   test('redirects unknown panel to appearance', async () => {
-    const router = await mount(['/settings/local/io.example.missing']);
+    const router = await mount(['/settings/local/%40example%2Fmissing']);
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings/local/appearance');
   });
@@ -479,7 +485,7 @@ describe('LocalPanel', () => {
   test('redirects remote panel to appearance', async () => {
     const router = await mount(['/settings/local/terminal'], [PANELS]);
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toBeVisible();
-    await router.navigate({ to: '/settings/local/$id', params: { id: 'io.example.shell' } });
+    await router.navigate({ to: '/settings/local/$id', params: { id: '@example/shell' } });
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings/local/appearance');
   });
@@ -491,7 +497,7 @@ describe('RemotePanel', () => {
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toBeVisible();
     await router.navigate({
       to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: 'io.example.shell' },
+      params: { remote: 'dev-box', id: '@example/shell' },
     });
     await expect.poll(() => page.getByRole('main').element().textContent).toContain('Shell on dev-box');
     await expect.element(sidebar().getByRole('treeitem', { name: 'Shell' })).toHaveAttribute('data-active');
@@ -504,7 +510,7 @@ describe('RemotePanel', () => {
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toBeVisible();
     await router.navigate({
       to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: 'io.example.words' },
+      params: { remote: 'dev-box', id: '@example/words' },
     });
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings/local/appearance');

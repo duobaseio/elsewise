@@ -22,15 +22,15 @@ describe('DiffState', () => {
     const listener = vi.fn();
     diff.onChange(listener);
 
-    diff.source = 'test.source';
-    diff.source = 'test.source';
+    diff.source = '@test/source';
+    diff.source = '@test/source';
     diff.layout = 'split';
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('notifies on added view', async () => {
-    const diff = new DiffState('test.source', 'unified');
+    const diff = new DiffState('@test/source', 'unified');
     const listener = vi.fn();
     diff.onChange(listener);
 
@@ -40,7 +40,7 @@ describe('DiffState', () => {
   });
 
   test('notifies on edit changing chunks', () => {
-    const diff = new DiffState('test.source', 'unified');
+    const diff = new DiffState('@test/source', 'unified');
     const view = new EditorView({
       state: EditorState.create({ doc: DOC, extensions: [unifiedDiff(BASE), diff.extension] }),
       parent: document.body,

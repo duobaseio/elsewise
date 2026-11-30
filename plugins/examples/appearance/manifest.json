@@ -1,5 +1,5 @@
 {
-  "id": "io.duobase.elsewise.examples.appearance",
+  "id": "@elsewise/example-appearance",
   "name": "Appearance example",
   "description": "An example plugin that adds a theme and a keymap.",
   "version": "1.0.0",

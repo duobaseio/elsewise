@@ -1,5 +1,5 @@
 {
-  "id": "io.duobase.elsewise.examples.status",
+  "id": "@elsewise/example-status",
   "name": "Status example",
   "version": "1.0.0",
   "elsewise": "^0.1.0",

@@ -12,9 +12,9 @@ const ROOT = path.join(frontendDataDir(), 'plugins');
 /**
  * Handles the renderer's `plugins:load` and `plugins:save`.
  *
- * A load returns each folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes and keymaps in
- * its frontend part, and whether `<frontend data folder>/plugins.json` enables it. Given an id, it returns only that
- * folder, or `undefined` if there is none.
+ * A load returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes and
+ * keymaps in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. Given an id, it returns
+ * only that folder, or `undefined` if there is none.
  *
  * A save replaces `plugins.json`.
  *

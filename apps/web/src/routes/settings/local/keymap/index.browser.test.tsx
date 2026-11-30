@@ -12,17 +12,23 @@ import { routeTree } from '@/routeTree.gen';
 import { settingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../../../test/plugins';
 
-const FIND = 'elsewise.editor.search.find';
+const FIND = '@elsewise/editor/search/find';
 
-const SETTINGS = 'elsewise.application.settings.open';
+const SETTINGS = '@elsewise/application/settings/open';
 
-const DUPLICATE = 'elsewise.editor.edit.duplicateLine';
+const DUPLICATE = '@elsewise/editor/edit/duplicate-line';
 
-const COPY = 'elsewise.terminal.clipboard.copy';
+const COPY = '@elsewise/terminal/clipboard/copy';
 
 // A plugin with a keymap that adds groups at the top level and in Editor, one of them without commands.
 const PLUGIN: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [],
   keymaps: [{ id: 'vim', keymap: { name: 'Vim', keys: { [FIND]: ['F9'] } } }],
@@ -32,15 +38,15 @@ const PLUGIN: InstalledFrontendPlugin = {
         onEnable(app) {
           return [
             app.commands.addGroups([
-              { id: 'io.example', label: 'Example' },
-              { id: 'io.example.empty', in: 'io.example', label: 'Empty' },
-              { id: 'io.example.tone', in: 'io.example', label: 'Tone' },
-              { id: 'io.example.editor', in: 'elsewise.editor', label: 'Extras' },
+              { id: '@example/plugin', label: 'Example' },
+              { id: '@example/empty', in: '@example/plugin', label: 'Empty' },
+              { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
+              { id: '@example/editor', in: '@elsewise/editor', label: 'Extras' },
             ]),
             app.commands.add([
-              { id: 'io.example.shrug', group: 'io.example', scope: 'application', label: 'Shrug', run: () => true },
-              { id: 'io.example.uwu', group: 'io.example.tone', scope: 'editor', label: 'uwu', run: () => true },
-              { id: 'io.example.extra', group: 'io.example.editor', scope: 'editor', label: 'Extra', run: () => true },
+              { id: '@example/shrug', group: '@example/plugin', scope: 'application', label: 'Shrug', run: () => true },
+              { id: '@example/uwu', group: '@example/tone', scope: 'editor', label: 'uwu', run: () => true },
+              { id: '@example/extra', group: '@example/editor', scope: 'editor', label: 'Extra', run: () => true },
             ]),
           ];
         },
@@ -58,7 +64,7 @@ const SELECT_MINE: FrontendSettings = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { 
 
 const SELECT_VIM: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
-  keymap: { source: 'plugin', plugin: 'io.example', id: 'vim' },
+  keymap: { source: 'plugin', plugin: '@example/plugin', id: 'vim' },
 };
 
 afterEach(() => {
@@ -537,7 +543,7 @@ describe('Keymap', () => {
 
     await userEvent.fill(search(), '  DUPLICATE line ');
 
-    await expect.poll(options).toEqual([DUPLICATE, `${DUPLICATE}Up`]);
+    await expect.poll(options).toEqual([DUPLICATE, `${DUPLICATE}-up`]);
   });
 
   test('hides sections without matches', async () => {
@@ -556,7 +562,7 @@ describe('Keymap', () => {
     await userEvent.fill(search(), 'tone');
 
     await expect.poll(headings).toEqual([['Example', 'Tone']]);
-    expect(rows('Example Tone')).toEqual(['io.example.uwu']);
+    expect(rows('Example Tone')).toEqual(['@example/uwu']);
   });
 
   test('shows no results message under toolbar', async () => {

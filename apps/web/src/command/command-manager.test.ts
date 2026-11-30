@@ -115,7 +115,7 @@ describe('add', () => {
   test('keys each command by full id', () => {
     const manager = commands();
     const rename = {
-      id: 'io.example.rename',
+      id: '@example/rename',
       label: 'Rename',
       scope: 'editor',
       group: EDITOR,
@@ -123,7 +123,7 @@ describe('add', () => {
     } as const;
     manager.add([rename]);
 
-    expect(manager.commands.get('io.example.rename')).toBe(rename);
+    expect(manager.commands.get('@example/rename')).toBe(rename);
     expect(manager.commands.get('rename')).toBeUndefined();
   });
 
@@ -148,7 +148,7 @@ describe('add', () => {
 
   test('rejects unknown group', () => {
     const manager = commands();
-    manager.add([{ id: 'rename', label: 'Rename', scope: 'editor', group: 'io.example', run: () => true }]);
+    manager.add([{ id: 'rename', label: 'Rename', scope: 'editor', group: '@example/plugin', run: () => true }]);
 
     expect(manager.commands.has('rename')).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
@@ -156,10 +156,10 @@ describe('add', () => {
 
   test('rejects built-in id', () => {
     const manager = commands();
-    const builtIn = manager.commands.get('elsewise.application.settings.open');
+    const builtIn = manager.commands.get('@elsewise/application/settings/open');
     manager.add([
       {
-        id: 'elsewise.application.settings.open',
+        id: '@elsewise/application/settings/open',
         label: 'Mine',
         scope: 'application',
         group: APPLICATION,
@@ -167,7 +167,7 @@ describe('add', () => {
       },
     ]);
 
-    expect(manager.commands.get('elsewise.application.settings.open')).toBe(builtIn);
+    expect(manager.commands.get('@elsewise/application/settings/open')).toBe(builtIn);
   });
 
   test('removes only disposed commands', () => {
@@ -216,40 +216,40 @@ describe('add', () => {
 describe('addGroups', () => {
   test('appends after defaults', () => {
     const manager = commands();
-    manager.addGroups([{ id: 'io.example', label: 'Example' }]);
+    manager.addGroups([{ id: '@example/plugin', label: 'Example' }]);
 
-    expect([...manager.groups.keys()].slice(-2)).toEqual([DEFAULT_COMMAND_GROUPS.panel.id, 'io.example']);
-    expect(manager.groups.get('io.example')?.label).toBe('Example');
+    expect([...manager.groups.keys()].slice(-2)).toEqual([DEFAULT_COMMAND_GROUPS.panel.id, '@example/plugin']);
+    expect(manager.groups.get('@example/plugin')?.label).toBe('Example');
   });
 
   test('rejects existing id', () => {
     const manager = commands();
-    manager.addGroups([{ id: 'io.example', label: 'First' }]);
-    manager.addGroups([{ id: 'io.example', label: 'Second' }]);
+    manager.addGroups([{ id: '@example/plugin', label: 'First' }]);
+    manager.addGroups([{ id: '@example/plugin', label: 'Second' }]);
 
-    expect(manager.groups.get('io.example')?.label).toBe('First');
+    expect(manager.groups.get('@example/plugin')?.label).toBe('First');
     expect(warn).toHaveBeenCalledOnce();
   });
 
   test('accepts group in built-in or earlier group', () => {
     const manager = commands();
     manager.addGroups([
-      { id: 'io.example', in: EDITOR, label: 'Example' },
-      { id: 'io.example.tone', in: 'io.example', label: 'Tone' },
+      { id: '@example/plugin', in: EDITOR, label: 'Example' },
+      { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
     ]);
 
-    expect(manager.groups.get('io.example.tone')?.in).toBe('io.example');
+    expect(manager.groups.get('@example/tone')?.in).toBe('@example/plugin');
   });
 
   test('rejects group in unknown group', () => {
     const manager = commands();
     manager.addGroups([
-      { id: 'io.example.tone', in: 'io.example', label: 'Tone' },
-      { id: 'io.example', label: 'Example' },
+      { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
+      { id: '@example/plugin', label: 'Example' },
     ]);
 
-    expect(manager.groups.has('io.example.tone')).toBe(false);
-    expect(manager.groups.has('io.example')).toBe(true);
+    expect(manager.groups.has('@example/tone')).toBe(false);
+    expect(manager.groups.has('@example/plugin')).toBe(true);
     expect(warn).toHaveBeenCalledOnce();
   });
 

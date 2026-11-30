@@ -26,7 +26,7 @@ const MIME_TYPES: Record<string, string> = {
 
 const RENDERER = path.join(__dirname, '../renderer');
 const PLUGINS = path.join(frontendDataDir(), 'plugins');
-const PLUGIN = /^\/plugins\/([A-Za-z0-9][A-Za-z0-9._-]*)\/(.*)$/;
+const PLUGIN = /^\/plugins\/(@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)\/(.*)$/;
 
 /**
  * Serves `app://elsewise/` from two folders:

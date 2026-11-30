@@ -18,9 +18,9 @@ const VersionRange = z
 const HttpUrl = z.url({ protocol: /^https?$/ });
 
 /**
- * A plugin's id, typically reverse domain name notation (e.g. `io.duobase.elsewise`).
+ * A plugin's id, a scope and a name (e.g. `@elsewise/git`). Each is lowercase letters, digits and hyphens.
  */
-export const PluginId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+export const PluginId = z.string().regex(/^@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/);
 
 /**
  * A platform a daemon part's bundle runs on.
@@ -48,9 +48,7 @@ export const DaemonTarget = z.enum([
 export const Manifest = z.lazy(() =>
   z.object({
     /**
-     * The plugin's id, typically reverse domain name notation (e.g. `io.duobase.elsewise`).
-     *
-     * Must be the name of the plugin's folder.
+     * The plugin's id, a scope and a name (e.g. `@elsewise/git`). Each is lowercase letters, digits and hyphens.
      */
     id: PluginId,
 
@@ -140,7 +138,7 @@ export const Manifest = z.lazy(() =>
 export const FrontendManifestPart = z.object({
   /**
    * The plugins the frontend part depends on, each by id with the range of compatible versions
-   * (e.g. `{ "io.example.git": "^2.1.0" }`).
+   * (e.g. `{ "@example/git": "^2.1.0" }`).
    */
   // TODO: Check at install, once there is a marketplace.
   dependencies: z.record(PluginId, VersionRange).optional(),
@@ -163,7 +161,7 @@ export const FrontendManifestPart = z.object({
 export const DaemonManifestPart = z.object({
   /**
    * The plugins the daemon part depends on, each by id with the range of compatible versions
-   * (e.g. `{ "io.example.git": "^2.1.0" }`).
+   * (e.g. `{ "@example/git": "^2.1.0" }`).
    */
   // TODO: Check at install, once there is a marketplace.
   dependencies: z.record(PluginId, VersionRange).optional(),

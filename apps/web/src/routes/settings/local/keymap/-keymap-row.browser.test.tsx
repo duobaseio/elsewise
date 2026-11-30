@@ -24,14 +24,14 @@ describe('KeymapSelect', () => {
 
   const MINE: KeymapId = { source: 'user', id: 'vim' };
 
-  const MISSING: KeymapId = { source: 'plugin', plugin: 'io.missing', id: 'emacs' };
+  const MISSING: KeymapId = { source: 'plugin', plugin: '@missing/plugin', id: 'emacs' };
 
   const VIM = { name: 'Vim', keys: {} };
 
   // A plugin with a keymap named like the user's.
   const PLUGIN: InstalledFrontendPlugin = {
     manifest: {
-      id: 'io.example',
+      id: '@example/plugin',
       name: 'Example',
       version: '1.0.0',
       elsewise: '^1.0.0',
@@ -114,7 +114,7 @@ describe('KeymapSelect', () => {
     await userEvent.click(page.getByRole('group', { name: 'Example' }).getByRole('option', { name: 'Vim' }));
 
     await expect.poll(() => onChange.mock.calls.length).toBe(1);
-    expect(onChange).toHaveBeenCalledWith({ source: 'plugin', plugin: 'io.example', id: 'vim' });
+    expect(onChange).toHaveBeenCalledWith({ source: 'plugin', plugin: '@example/plugin', id: 'vim' });
   });
 
   test('filters by search', async () => {
@@ -154,7 +154,7 @@ describe('KeymapSelect', () => {
 });
 
 describe('KeymapActions', () => {
-  const FIND = 'elsewise.editor.search.find';
+  const FIND = '@elsewise/editor/search/find';
 
   const MINE: Keymap = { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x', 'F9'] } };
 
@@ -164,7 +164,7 @@ describe('KeymapActions', () => {
 
   const SELECT_VIM: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
-    keymap: { source: 'plugin', plugin: 'io.example', id: 'vim' },
+    keymap: { source: 'plugin', plugin: '@example/plugin', id: 'vim' },
   };
 
   // Renders the actions on `keymap`, the user keymap `MINE` when `user`, with `settings`. Returns the bridge's saves and

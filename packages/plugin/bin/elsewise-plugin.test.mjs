@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 const COMMAND = fileURLToPath(new URL('./elsewise-plugin.mjs', import.meta.url));
-const MANIFEST = { id: 'hello', name: 'Hello', version: '1.0.0', elsewise: '^1.0.0', frontend: {} };
+const MANIFEST = { id: '@example/hello', name: 'Hello', version: '1.0.0', elsewise: '^1.0.0', frontend: {} };
 
 let folder;
 

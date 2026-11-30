@@ -55,9 +55,9 @@ async function mount(close?: PanelComponent['close']) {
 
   // A panel that is alone in its group and can be closed.
   application.docks.addPanelSources([
-    { id: 'example/tool', label: 'Tool', tab: false, closable: true, header: () => null, panel: () => null },
+    { id: '@example/tool', label: 'Tool', tab: false, closable: true, header: () => null, panel: () => null },
   ]);
-  const tool = dock.addPanel('example/tool', { edge: 'bottom' }, false);
+  const tool = dock.addPanel('@example/tool', { edge: 'bottom' }, false);
   if (tool === null) {
     throw new Error('tool not added');
   }

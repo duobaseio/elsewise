@@ -74,7 +74,7 @@ describe('addPanelComponents', () => {
 });
 
 const REPORT = {
-  id: 'example/report',
+  id: '@example/report',
   label: 'Report',
   tab: true,
   closable: true,
@@ -82,7 +82,7 @@ const REPORT = {
   panel: () => null,
 } as const;
 const TOOL = {
-  id: 'example/tool',
+  id: '@example/tool',
   label: 'Tool',
   tab: false,
   closable: false,
@@ -108,17 +108,17 @@ describe('addPanelSources', () => {
     docks.addPanelSources([{ ...REPORT, tab: false }, TOOL]);
 
     expect(docks.panelSources).toEqual([REPORT, TOOL]);
-    expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source example/report already exists');
+    expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source @example/report already exists');
   });
 
-  test('omits source whose id is not namespaced', async () => {
+  test.each(['file', 'example/report', '@example'])('omits source whose id %s is not namespaced', async (id) => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
 
-    docks.addPanelSources([{ ...REPORT, id: 'file' as never }]);
+    docks.addPanelSources([{ ...REPORT, id: id as never }]);
 
     expect(docks.panelSources).toEqual([]);
-    expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source file is not namespaced');
+    expect(warned).toHaveBeenCalledExactlyOnceWith(`Panel source ${id} is not namespaced`);
   });
 
   test('removes sources when disposed', async () => {
@@ -177,25 +177,23 @@ describe('addPanelMenu', () => {
   test('lists built-in group', async () => {
     const { docks } = await applicationOf(false);
 
-    expect(docks.panelMenu).toEqual([
-      { id: 'io.duobase.elsewise.dock.panelMenu.terminals', order: 10, items: [TERMINAL_ITEM] },
-    ]);
+    expect(docks.panelMenu).toEqual([{ id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM] }]);
   });
 
   test('merges items into group of same id', async () => {
     const { docks } = await applicationOf(false);
 
-    docks.addPanelMenu([{ id: 'io.duobase.elsewise.dock.panelMenu.terminals', items: [{ source: REPORT.id }] }]);
+    docks.addPanelMenu([{ id: '@elsewise/dock/panel-menu/terminals', items: [{ source: REPORT.id }] }]);
 
     expect(docks.panelMenu).toEqual([
-      { id: 'io.duobase.elsewise.dock.panelMenu.terminals', order: 10, items: [TERMINAL_ITEM, { source: REPORT.id }] },
+      { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM, { source: REPORT.id }] },
     ]);
   });
 
   test('removes groups when disposed', async () => {
     const { docks } = await applicationOf(false);
 
-    const dispose = docks.addPanelMenu([{ id: 'example.panels', items: [{ source: REPORT.id }] }]);
+    const dispose = docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
     void dispose();
 
     expect(docks.panelMenu).toHaveLength(1);
@@ -205,10 +203,10 @@ describe('addPanelMenu', () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
 
-    docks.addPanelMenu([{ id: 'io.duobase.elsewise.dock.panelMenu.terminals', order: 20, items: [] }]);
+    docks.addPanelMenu([{ id: '@elsewise/dock/panel-menu/terminals', order: 20, items: [] }]);
 
     expect(warned).toHaveBeenCalledExactlyOnceWith(
-      'Panel menu group io.duobase.elsewise.dock.panelMenu.terminals already has order 10, ignoring 20',
+      'Panel menu group @elsewise/dock/panel-menu/terminals already has order 10, ignoring 20',
     );
   });
 });
@@ -219,7 +217,7 @@ describe('onPanelMenuChange', () => {
     const changed = vi.fn();
     docks.onPanelMenuChange(changed);
 
-    const dispose = docks.addPanelMenu([{ id: 'example.panels', items: [{ source: REPORT.id }] }]);
+    const dispose = docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
     void dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
@@ -232,61 +230,59 @@ describe('addContextMenu', () => {
 
     expect(docks.contextMenu).toEqual([
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.close',
+        id: '@elsewise/dock/context-menu/close',
         order: 10,
         items: [
-          { order: 10, command: 'elsewise.panel.view.close' },
-          { order: 20, command: 'elsewise.panel.view.closeOthers' },
-          { order: 30, command: 'elsewise.panel.view.closeAll' },
-          { order: 40, command: 'elsewise.panel.view.closeLeft' },
-          { order: 50, command: 'elsewise.panel.view.closeRight' },
+          { order: 10, command: '@elsewise/panel/view/close' },
+          { order: 20, command: '@elsewise/panel/view/close-others' },
+          { order: 30, command: '@elsewise/panel/view/close-all' },
+          { order: 40, command: '@elsewise/panel/view/close-left' },
+          { order: 50, command: '@elsewise/panel/view/close-right' },
         ],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.split',
+        id: '@elsewise/dock/context-menu/split',
         order: 20,
-        items: [
-          { order: 10, label: 'Split and move', submenu: 'io.duobase.elsewise.dock.contextMenu.split.splitAndMove' },
-        ],
+        items: [{ order: 10, label: 'Split and move', submenu: '@elsewise/dock/context-menu/split/split-and-move' }],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.split.splitAndMove.directions',
+        id: '@elsewise/dock/context-menu/split/split-and-move/directions',
         order: 10,
-        in: 'io.duobase.elsewise.dock.contextMenu.split.splitAndMove',
+        in: '@elsewise/dock/context-menu/split/split-and-move',
         items: [
-          { order: 10, label: 'Right', command: 'elsewise.panel.split.moveRight' },
-          { order: 20, label: 'Down', command: 'elsewise.panel.split.moveDown' },
+          { order: 10, label: 'Right', command: '@elsewise/panel/split/move-right' },
+          { order: 20, label: 'Down', command: '@elsewise/panel/split/move-down' },
         ],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.edit',
+        id: '@elsewise/dock/context-menu/edit',
         order: 30,
-        items: [{ order: 10, command: 'elsewise.panel.terminal.rename' }],
+        items: [{ order: 10, command: '@elsewise/panel/terminal/rename' }],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.clipboard',
+        id: '@elsewise/dock/context-menu/clipboard',
         order: 40,
-        items: [{ order: 10, label: 'Copy path', submenu: 'io.duobase.elsewise.dock.contextMenu.clipboard.copyPath' }],
+        items: [{ order: 10, label: 'Copy path', submenu: '@elsewise/dock/context-menu/clipboard/copy-path' }],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.clipboard.copyPath.paths',
+        id: '@elsewise/dock/context-menu/clipboard/copy-path/paths',
         order: 10,
-        in: 'io.duobase.elsewise.dock.contextMenu.clipboard.copyPath',
+        in: '@elsewise/dock/context-menu/clipboard/copy-path',
         items: [
-          { order: 10, label: 'Absolute', command: 'elsewise.panel.file.copyPath' },
-          { order: 20, label: 'From workspace', command: 'elsewise.panel.file.copyRelativePath' },
+          { order: 10, label: 'Absolute', command: '@elsewise/panel/file/copy-path' },
+          { order: 20, label: 'From workspace', command: '@elsewise/panel/file/copy-relative-path' },
         ],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.open',
+        id: '@elsewise/dock/context-menu/open',
         order: 50,
-        items: [{ order: 10, label: 'Open in', submenu: 'io.duobase.elsewise.dock.contextMenu.open.openIn' }],
+        items: [{ order: 10, label: 'Open in', submenu: '@elsewise/dock/context-menu/open/open-in' }],
       },
       {
-        id: 'io.duobase.elsewise.dock.contextMenu.open.openIn.apps',
+        id: '@elsewise/dock/context-menu/open/open-in/apps',
         order: 10,
-        in: 'io.duobase.elsewise.dock.contextMenu.open.openIn',
-        items: [{ order: 10, label: FILE_MANAGER, command: 'elsewise.panel.file.openFileManager' }],
+        in: '@elsewise/dock/context-menu/open/open-in',
+        items: [{ order: 10, label: FILE_MANAGER, command: '@elsewise/panel/file/open-file-manager' }],
       },
     ]);
   });
@@ -294,7 +290,7 @@ describe('addContextMenu', () => {
   test('removes groups when disposed', async () => {
     const { docks } = await applicationOf(false);
 
-    const dispose = docks.addContextMenu([{ id: 'example.panels', items: [{ command: 'example.pin' }] }]);
+    const dispose = docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
     expect(docks.contextMenu).toHaveLength(9);
     void dispose();
 
@@ -308,7 +304,7 @@ describe('onContextMenuChange', () => {
     const changed = vi.fn();
     docks.onContextMenuChange(changed);
 
-    const dispose = docks.addContextMenu([{ id: 'example.panels', items: [{ command: 'example.pin' }] }]);
+    const dispose = docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
     void dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
@@ -385,7 +381,7 @@ describe('closeSourcelessPanels', () => {
       id: 'custom:gone',
       tabComponent: 'custom',
       component: 'custom',
-      params: { type: 'example/gone' },
+      params: { type: '@example/gone' },
     });
 
     docks.closeSourcelessPanels();
@@ -403,7 +399,7 @@ describe('closeSourcelessPanels', () => {
         id: 'custom:gone',
         tabComponent: 'custom',
         component: 'custom',
-        params: { type: 'example/gone' },
+        params: { type: '@example/gone' },
       });
       attached = docks.attach(WORKSPACE, ready);
     });

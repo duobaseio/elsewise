@@ -25,7 +25,13 @@ const SETTINGS: FrontendSettings = {
 
 // A plugin that previews a language of its own and replaces Rust's preview.
 const PREVIEWS: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [],
   keymaps: [],

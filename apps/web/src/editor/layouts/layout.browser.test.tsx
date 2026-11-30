@@ -352,7 +352,7 @@ describe('useEditorExtensions', () => {
 
       commands.add([
         {
-          id: 'test.command',
+          id: '@test/command',
           label: 'Test',
           scope: 'editor',
           group: DEFAULT_COMMAND_GROUPS.editor.id,
@@ -479,7 +479,7 @@ describe('useEditorExtensions', () => {
 
     test('renders toolbar in portal', async () => {
       const editor = new EditorManager();
-      editor.addToolbarItems([{ type: 'component', id: 'test.item', component: () => <span>Item</span> }]);
+      editor.addToolbarItems([{ type: 'component', id: '@test/item', component: () => <span>Item</span> }]);
       const { view } = await mount('workingTree', { editor });
 
       await expect.element(page.getByText('Item')).toBeVisible();
@@ -597,7 +597,7 @@ describe('useEditorExtensions', () => {
 
       commands.add([
         {
-          id: 'test.command',
+          id: '@test/command',
           label: 'Test',
           scope: 'editor',
           group: DEFAULT_COMMAND_GROUPS.editor.id,

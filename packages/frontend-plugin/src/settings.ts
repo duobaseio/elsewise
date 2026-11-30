@@ -18,7 +18,7 @@ export interface Settings {
    * settings.add([
    *   {
    *     scope: 'local',
-   *     id: 'io.example.words',
+   *     id: '@example/plugin/words',
    *     label: 'Words',
    *     terms: { dictionary: { label: 'Dictionary', keywords: ['spelling', 'language'] } },
    *     component: Words,
@@ -75,7 +75,7 @@ export interface SettingsPanel {
   readonly scope: 'local' | 'remote';
 
   /**
-   * The panel's id, namespaced by the plugin's, e.g. `io.example.words`. Omitted if the id already exists.
+   * The panel's id, namespaced by the plugin's, e.g. `@example/plugin/words`. Omitted if the id already exists.
    */
   readonly id: string;
 

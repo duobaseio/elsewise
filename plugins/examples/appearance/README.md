@@ -19,4 +19,4 @@ A plugin without code: a theme, Dusk, in `frontend/themes/dusk.json`, and a keym
 
 3. In Settings › Appearance, pick Dusk under Appearance example, and Eclipse under Keymap.
 
-To remove the plugin, run `plugin.mjs remove io.duobase.elsewise.examples.appearance` from the same folder.
+To remove the plugin, run `plugin.mjs remove @elsewise/example-appearance` from the same folder.

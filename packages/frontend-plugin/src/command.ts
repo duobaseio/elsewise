@@ -12,19 +12,19 @@ import type { TerminalView } from './terminal';
  * The ids of the built-in groups.
  */
 export const DEFAULT_COMMAND_GROUPS = {
-  application: { id: 'elsewise.application' },
+  application: { id: '@elsewise/application' },
   editor: {
-    id: 'elsewise.editor',
-    edit: 'elsewise.editor.edit',
-    navigate: 'elsewise.editor.navigate',
-    code: 'elsewise.editor.code',
-    diff: 'elsewise.editor.diff',
+    id: '@elsewise/editor',
+    edit: '@elsewise/editor/edit',
+    navigate: '@elsewise/editor/navigate',
+    code: '@elsewise/editor/code',
+    diff: '@elsewise/editor/diff',
   },
-  terminal: { id: 'elsewise.terminal' },
-  fileTree: { id: 'elsewise.fileTree' },
-  project: { id: 'elsewise.project' },
-  workspace: { id: 'elsewise.workspace' },
-  panel: { id: 'elsewise.panel' },
+  terminal: { id: '@elsewise/terminal' },
+  fileTree: { id: '@elsewise/file-tree' },
+  project: { id: '@elsewise/project' },
+  workspace: { id: '@elsewise/workspace' },
+  panel: { id: '@elsewise/panel' },
 } as const;
 
 /**
@@ -33,181 +33,181 @@ export const DEFAULT_COMMAND_GROUPS = {
 export const DEFAULT_COMMANDS = {
   application: {
     settings: {
-      open: 'elsewise.application.settings.open',
+      open: '@elsewise/application/settings/open',
     },
   },
   project: {
     workspace: {
-      new: 'elsewise.project.workspace.new',
-      import: 'elsewise.project.workspace.import',
+      new: '@elsewise/project/workspace/new',
+      import: '@elsewise/project/workspace/import',
     },
     clipboard: {
-      copyPath: 'elsewise.project.clipboard.copyPath',
+      copyPath: '@elsewise/project/clipboard/copy-path',
     },
     edit: {
-      rename: 'elsewise.project.edit.rename',
-      delete: 'elsewise.project.edit.delete',
+      rename: '@elsewise/project/edit/rename',
+      delete: '@elsewise/project/edit/delete',
     },
     open: {
-      fileManager: 'elsewise.project.open.fileManager',
+      fileManager: '@elsewise/project/open/file-manager',
     },
   },
   workspace: {
     clipboard: {
-      copyPath: 'elsewise.workspace.clipboard.copyPath',
+      copyPath: '@elsewise/workspace/clipboard/copy-path',
     },
     edit: {
-      rename: 'elsewise.workspace.edit.rename',
-      delete: 'elsewise.workspace.edit.delete',
+      rename: '@elsewise/workspace/edit/rename',
+      delete: '@elsewise/workspace/edit/delete',
     },
     status: {
-      markRead: 'elsewise.workspace.status.markRead',
+      markRead: '@elsewise/workspace/status/mark-read',
     },
     open: {
-      fileManager: 'elsewise.workspace.open.fileManager',
+      fileManager: '@elsewise/workspace/open/file-manager',
     },
   },
   editor: {
     file: {
-      save: 'elsewise.editor.file.save',
+      save: '@elsewise/editor/file/save',
     },
     clipboard: {
-      cut: 'elsewise.editor.clipboard.cut',
-      copy: 'elsewise.editor.clipboard.copy',
-      paste: 'elsewise.editor.clipboard.paste',
+      cut: '@elsewise/editor/clipboard/cut',
+      copy: '@elsewise/editor/clipboard/copy',
+      paste: '@elsewise/editor/clipboard/paste',
     },
     history: {
-      undo: 'elsewise.editor.history.undo',
-      redo: 'elsewise.editor.history.redo',
-      undoSelection: 'elsewise.editor.history.undoSelection',
-      redoSelection: 'elsewise.editor.history.redoSelection',
+      undo: '@elsewise/editor/history/undo',
+      redo: '@elsewise/editor/history/redo',
+      undoSelection: '@elsewise/editor/history/undo-selection',
+      redoSelection: '@elsewise/editor/history/redo-selection',
     },
     search: {
-      find: 'elsewise.editor.search.find',
-      replace: 'elsewise.editor.search.replace',
-      findNext: 'elsewise.editor.search.findNext',
-      findPrevious: 'elsewise.editor.search.findPrevious',
-      selectNextOccurrence: 'elsewise.editor.search.selectNextOccurrence',
-      selectAllOccurrences: 'elsewise.editor.search.selectAllOccurrences',
-      goToLine: 'elsewise.editor.search.goToLine',
+      find: '@elsewise/editor/search/find',
+      replace: '@elsewise/editor/search/replace',
+      findNext: '@elsewise/editor/search/find-next',
+      findPrevious: '@elsewise/editor/search/find-previous',
+      selectNextOccurrence: '@elsewise/editor/search/select-next-occurrence',
+      selectAllOccurrences: '@elsewise/editor/search/select-all-occurrences',
+      goToLine: '@elsewise/editor/search/go-to-line',
     },
     fold: {
-      fold: 'elsewise.editor.fold.fold',
-      unfold: 'elsewise.editor.fold.unfold',
-      foldAll: 'elsewise.editor.fold.foldAll',
-      unfoldAll: 'elsewise.editor.fold.unfoldAll',
+      fold: '@elsewise/editor/fold/fold',
+      unfold: '@elsewise/editor/fold/unfold',
+      foldAll: '@elsewise/editor/fold/fold-all',
+      unfoldAll: '@elsewise/editor/fold/unfold-all',
     },
     edit: {
-      indent: 'elsewise.editor.edit.indent',
-      unindent: 'elsewise.editor.edit.unindent',
-      autoIndent: 'elsewise.editor.edit.autoIndent',
-      toggleLineComment: 'elsewise.editor.edit.toggleLineComment',
-      toggleBlockComment: 'elsewise.editor.edit.toggleBlockComment',
-      duplicateLine: 'elsewise.editor.edit.duplicateLine',
-      duplicateLineUp: 'elsewise.editor.edit.duplicateLineUp',
-      deleteLine: 'elsewise.editor.edit.deleteLine',
-      moveLineUp: 'elsewise.editor.edit.moveLineUp',
-      moveLineDown: 'elsewise.editor.edit.moveLineDown',
-      startNewLine: 'elsewise.editor.edit.startNewLine',
-      toggleTabFocusMode: 'elsewise.editor.edit.toggleTabFocusMode',
-      format: 'elsewise.editor.edit.format',
+      indent: '@elsewise/editor/edit/indent',
+      unindent: '@elsewise/editor/edit/unindent',
+      autoIndent: '@elsewise/editor/edit/auto-indent',
+      toggleLineComment: '@elsewise/editor/edit/toggle-line-comment',
+      toggleBlockComment: '@elsewise/editor/edit/toggle-block-comment',
+      duplicateLine: '@elsewise/editor/edit/duplicate-line',
+      duplicateLineUp: '@elsewise/editor/edit/duplicate-line-up',
+      deleteLine: '@elsewise/editor/edit/delete-line',
+      moveLineUp: '@elsewise/editor/edit/move-line-up',
+      moveLineDown: '@elsewise/editor/edit/move-line-down',
+      startNewLine: '@elsewise/editor/edit/start-new-line',
+      toggleTabFocusMode: '@elsewise/editor/edit/toggle-tab-focus-mode',
+      format: '@elsewise/editor/edit/format',
     },
     caret: {
-      addCaretAbove: 'elsewise.editor.caret.addCaretAbove',
-      addCaretBelow: 'elsewise.editor.caret.addCaretBelow',
-      selectLine: 'elsewise.editor.caret.selectLine',
-      extendSelection: 'elsewise.editor.caret.extendSelection',
-      moveToMatchingBracket: 'elsewise.editor.caret.moveToMatchingBracket',
-      syntaxLeft: 'elsewise.editor.caret.syntaxLeft',
-      syntaxRight: 'elsewise.editor.caret.syntaxRight',
-      selectSyntaxLeft: 'elsewise.editor.caret.selectSyntaxLeft',
-      selectSyntaxRight: 'elsewise.editor.caret.selectSyntaxRight',
+      addCaretAbove: '@elsewise/editor/caret/add-caret-above',
+      addCaretBelow: '@elsewise/editor/caret/add-caret-below',
+      selectLine: '@elsewise/editor/caret/select-line',
+      extendSelection: '@elsewise/editor/caret/extend-selection',
+      moveToMatchingBracket: '@elsewise/editor/caret/move-to-matching-bracket',
+      syntaxLeft: '@elsewise/editor/caret/syntax-left',
+      syntaxRight: '@elsewise/editor/caret/syntax-right',
+      selectSyntaxLeft: '@elsewise/editor/caret/select-syntax-left',
+      selectSyntaxRight: '@elsewise/editor/caret/select-syntax-right',
     },
     hover: {
-      show: 'elsewise.editor.hover.show',
+      show: '@elsewise/editor/hover/show',
     },
     actions: {
-      show: 'elsewise.editor.actions.show',
-      applyTopFix: 'elsewise.editor.actions.applyTopFix',
+      show: '@elsewise/editor/actions/show',
+      applyTopFix: '@elsewise/editor/actions/apply-top-fix',
     },
     diagnostics: {
-      next: 'elsewise.editor.diagnostics.next',
-      previous: 'elsewise.editor.diagnostics.previous',
+      next: '@elsewise/editor/diagnostics/next',
+      previous: '@elsewise/editor/diagnostics/previous',
     },
     diff: {
-      unstaged: 'elsewise.editor.diff.unstaged',
-      uncommitted: 'elsewise.editor.diff.uncommitted',
-      branch: 'elsewise.editor.diff.branch',
-      close: 'elsewise.editor.diff.close',
-      next: 'elsewise.editor.diff.next',
-      previous: 'elsewise.editor.diff.previous',
-      unified: 'elsewise.editor.diff.unified',
-      split: 'elsewise.editor.diff.split',
+      unstaged: '@elsewise/editor/diff/unstaged',
+      uncommitted: '@elsewise/editor/diff/uncommitted',
+      branch: '@elsewise/editor/diff/branch',
+      close: '@elsewise/editor/diff/close',
+      next: '@elsewise/editor/diff/next',
+      previous: '@elsewise/editor/diff/previous',
+      unified: '@elsewise/editor/diff/unified',
+      split: '@elsewise/editor/diff/split',
     },
     lsp: {
-      goToDefinition: 'elsewise.editor.lsp.goToDefinition',
-      findUsages: 'elsewise.editor.lsp.findUsages',
-      rename: 'elsewise.editor.lsp.rename',
-      showSignatureHelp: 'elsewise.editor.lsp.showSignatureHelp',
+      goToDefinition: '@elsewise/editor/lsp/go-to-definition',
+      findUsages: '@elsewise/editor/lsp/find-usages',
+      rename: '@elsewise/editor/lsp/rename',
+      showSignatureHelp: '@elsewise/editor/lsp/show-signature-help',
     },
   },
   terminal: {
     clipboard: {
-      copy: 'elsewise.terminal.clipboard.copy',
-      paste: 'elsewise.terminal.clipboard.paste',
+      copy: '@elsewise/terminal/clipboard/copy',
+      paste: '@elsewise/terminal/clipboard/paste',
     },
     search: {
-      find: 'elsewise.terminal.search.find',
+      find: '@elsewise/terminal/search/find',
     },
     selection: {
-      selectAll: 'elsewise.terminal.selection.selectAll',
+      selectAll: '@elsewise/terminal/selection/select-all',
     },
     buffer: {
-      clear: 'elsewise.terminal.buffer.clear',
+      clear: '@elsewise/terminal/buffer/clear',
     },
   },
   fileTree: {
     new: {
-      file: 'elsewise.fileTree.new.file',
-      folder: 'elsewise.fileTree.new.folder',
+      file: '@elsewise/file-tree/new/file',
+      folder: '@elsewise/file-tree/new/folder',
     },
     clipboard: {
-      cut: 'elsewise.fileTree.clipboard.cut',
-      copy: 'elsewise.fileTree.clipboard.copy',
-      copyPath: 'elsewise.fileTree.clipboard.copyPath',
-      copyRelativePath: 'elsewise.fileTree.clipboard.copyRelativePath',
-      paste: 'elsewise.fileTree.clipboard.paste',
-      cancelCut: 'elsewise.fileTree.clipboard.cancelCut',
+      cut: '@elsewise/file-tree/clipboard/cut',
+      copy: '@elsewise/file-tree/clipboard/copy',
+      copyPath: '@elsewise/file-tree/clipboard/copy-path',
+      copyRelativePath: '@elsewise/file-tree/clipboard/copy-relative-path',
+      paste: '@elsewise/file-tree/clipboard/paste',
+      cancelCut: '@elsewise/file-tree/clipboard/cancel-cut',
     },
     edit: {
-      rename: 'elsewise.fileTree.edit.rename',
-      delete: 'elsewise.fileTree.edit.delete',
+      rename: '@elsewise/file-tree/edit/rename',
+      delete: '@elsewise/file-tree/edit/delete',
     },
     open: {
-      file: 'elsewise.fileTree.open.file',
-      fileManager: 'elsewise.fileTree.open.fileManager',
+      file: '@elsewise/file-tree/open/file',
+      fileManager: '@elsewise/file-tree/open/file-manager',
     },
   },
   panel: {
     view: {
-      close: 'elsewise.panel.view.close',
-      closeOthers: 'elsewise.panel.view.closeOthers',
-      closeAll: 'elsewise.panel.view.closeAll',
-      closeLeft: 'elsewise.panel.view.closeLeft',
-      closeRight: 'elsewise.panel.view.closeRight',
-      hide: 'elsewise.panel.view.hide',
+      close: '@elsewise/panel/view/close',
+      closeOthers: '@elsewise/panel/view/close-others',
+      closeAll: '@elsewise/panel/view/close-all',
+      closeLeft: '@elsewise/panel/view/close-left',
+      closeRight: '@elsewise/panel/view/close-right',
+      hide: '@elsewise/panel/view/hide',
     },
     split: {
-      moveRight: 'elsewise.panel.split.moveRight',
-      moveDown: 'elsewise.panel.split.moveDown',
+      moveRight: '@elsewise/panel/split/move-right',
+      moveDown: '@elsewise/panel/split/move-down',
     },
     file: {
-      copyPath: 'elsewise.panel.file.copyPath',
-      copyRelativePath: 'elsewise.panel.file.copyRelativePath',
-      openFileManager: 'elsewise.panel.file.openFileManager',
+      copyPath: '@elsewise/panel/file/copy-path',
+      copyRelativePath: '@elsewise/panel/file/copy-relative-path',
+      openFileManager: '@elsewise/panel/file/open-file-manager',
     },
     terminal: {
-      rename: 'elsewise.panel.terminal.rename',
+      rename: '@elsewise/panel/terminal/rename',
     },
   },
 } as const;
@@ -478,12 +478,12 @@ export interface ActiveKeymap {
  */
 export interface CommandGroup {
   /**
-   * The group's id, namespaced by the plugin's, e.g. `io.example.tone`. Omitted if the id already exists.
+   * The group's id, namespaced by the plugin's, e.g. `@example/plugin/tone`. Omitted if the id already exists.
    */
   readonly id: string;
 
   /**
-   * The id of the group it is listed in, e.g. `io.example`. Omitted if the group does not exist.
+   * The id of the group it is listed in, e.g. `@example/plugin`. Omitted if the group does not exist.
    *
    * See {@link DEFAULT_COMMAND_GROUPS} for the built-in groups.
    */
@@ -505,7 +505,7 @@ export interface BaseCommand {
   readonly scope: 'application' | 'project' | 'workspace' | 'editor' | 'terminal' | 'fileTree' | 'panel';
 
   /**
-   * The command's id, namespaced by the plugin's, e.g. `io.example.rename`.
+   * The command's id, namespaced by the plugin's, e.g. `@example/plugin/rename`.
    */
   readonly id: string;
 

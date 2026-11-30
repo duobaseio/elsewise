@@ -354,7 +354,7 @@ describe('addSources', () => {
     const { projects } = setup();
     const notify = vi.fn();
     projects.onChange(notify);
-    const a = source('test.a');
+    const a = source('@test/a');
     const dispose = projects.addSources([{ id: 'test', sources: [a] }]);
 
     expect(projects.sourceGroups.at(-1)).toEqual({ id: 'test', sources: [a] });
@@ -367,7 +367,7 @@ describe('addSources', () => {
 
   test('merges groups by id', () => {
     const { projects } = setup();
-    const template = source('test.template', 30);
+    const template = source('@test/template', 30);
     projects.addSources([{ id: add.id, sources: [template] }]);
 
     expect(projects.sourceGroups).toHaveLength(1);
@@ -386,27 +386,27 @@ describe('addSources', () => {
   test('keeps first submenu, warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    projects.addSources([{ id: 'test', in: 'test.clone', sources: [] }]);
-    projects.addSources([{ id: 'test', in: 'test.other', sources: [] }]);
+    projects.addSources([{ id: 'test', in: '@test/clone', sources: [] }]);
+    projects.addSources([{ id: 'test', in: '@test/other', sources: [] }]);
 
-    expect(projects.sourceGroups.at(-1)?.in).toBe('test.clone');
-    expect(warn).toHaveBeenCalledWith('Project source group test is already in test.clone, ignoring test.other');
+    expect(projects.sourceGroups.at(-1)?.in).toBe('@test/clone');
+    expect(warn).toHaveBeenCalledWith('Project source group test is already in @test/clone, ignoring @test/other');
   });
 
   test('keeps first of duplicate submenu in group', () => {
     const { projects } = setup();
-    const first = { label: 'first', submenu: 'test.clone' };
+    const first = { label: 'first', submenu: '@test/clone' };
     projects.addSources([{ id: 'test', sources: [first] }]);
-    projects.addSources([{ id: 'test', sources: [{ label: 'second', submenu: 'test.clone' }] }]);
+    projects.addSources([{ id: 'test', sources: [{ label: 'second', submenu: '@test/clone' }] }]);
 
     expect(projects.sourceGroups.at(-1)?.sources).toEqual([first]);
   });
 
   test('sorts submenus among sources', () => {
     const { projects } = setup();
-    const a = source('test.a', 10);
-    const c = source('test.c', 30);
-    const b = { order: 20, label: 'b', submenu: 'test.b' };
+    const a = source('@test/a', 10);
+    const c = source('@test/c', 30);
+    const b = { order: 20, label: 'b', submenu: '@test/b' };
     projects.addSources([{ id: 'test', sources: [c, b, a] }]);
 
     expect(projects.sourceGroups.at(-1)?.sources).toEqual([a, b, c]);
@@ -416,13 +416,19 @@ describe('addSources', () => {
   test('sorts groups by order, then id', () => {
     const { projects } = setup();
     projects.addSources([
-      { id: 'test.none', sources: [source('test.d')] },
-      { id: 'test.b', order: 20, sources: [source('test.c')] },
-      { id: 'test.a', order: 20, sources: [source('test.b')] },
-      { id: 'test.first', order: 5, sources: [source('test.a')] },
+      { id: '@test/none', sources: [source('@test/d')] },
+      { id: '@test/b', order: 20, sources: [source('@test/c')] },
+      { id: '@test/a', order: 20, sources: [source('@test/b')] },
+      { id: '@test/first', order: 5, sources: [source('@test/a')] },
     ]);
 
-    expect(projects.sourceGroups.map(({ id }) => id)).toEqual(['test.first', add.id, 'test.a', 'test.b', 'test.none']);
+    expect(projects.sourceGroups.map(({ id }) => id)).toEqual([
+      '@test/first',
+      add.id,
+      '@test/a',
+      '@test/b',
+      '@test/none',
+    ]);
   });
 
   test('sorts sources by order, then label', () => {
@@ -431,37 +437,37 @@ describe('addSources', () => {
       {
         id: 'test',
         sources: [
-          source('test.none', undefined, 'None'),
-          source('test.c', 10, 'C'),
-          source('test.b', 10, 'B'),
-          source('test.a', 5, 'A'),
+          source('@test/none', undefined, 'None'),
+          source('@test/c', 10, 'C'),
+          source('@test/b', 10, 'B'),
+          source('@test/a', 5, 'A'),
         ],
       },
     ]);
 
-    expect(projects.sources.slice(-4).map(({ id }) => id)).toEqual(['test.a', 'test.b', 'test.c', 'test.none']);
+    expect(projects.sources.slice(-4).map(({ id }) => id)).toEqual(['@test/a', '@test/b', '@test/c', '@test/none']);
   });
 
   test('keeps first of duplicate id across groups, warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    const first = source('test.a', undefined, 'first');
+    const first = source('@test/a', undefined, 'first');
     projects.addSources([{ id: 'test', sources: [first] }]);
-    projects.addSources([{ id: 'other', sources: [source('test.a', undefined, 'second')] }]);
+    projects.addSources([{ id: 'other', sources: [source('@test/a', undefined, 'second')] }]);
 
-    expect(projects.sources.filter(({ id }) => id === 'test.a')).toEqual([first]);
-    expect(warn).toHaveBeenCalledWith('Project source test.a was already added');
+    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([first]);
+    expect(warn).toHaveBeenCalledWith('Project source @test/a was already added');
   });
 
   test('restores duplicate once first is disposed', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    const dispose = projects.addSources([{ id: 'test', sources: [source('test.a', undefined, 'first')] }]);
-    const second = source('test.a', undefined, 'second');
+    const dispose = projects.addSources([{ id: 'test', sources: [source('@test/a', undefined, 'first')] }]);
+    const second = source('@test/a', undefined, 'second');
     projects.addSources([{ id: 'other', sources: [second] }]);
 
     dispose();
 
-    expect(projects.sources.filter(({ id }) => id === 'test.a')).toEqual([second]);
+    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([second]);
   });
 });

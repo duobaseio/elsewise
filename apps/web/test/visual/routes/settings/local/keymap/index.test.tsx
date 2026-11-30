@@ -13,11 +13,11 @@ import { settingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
-const SETTINGS = 'elsewise.application.settings.open';
+const SETTINGS = '@elsewise/application/settings/open';
 
-const DUPLICATE = 'elsewise.editor.edit.duplicateLine';
+const DUPLICATE = '@elsewise/editor/edit/duplicate-line';
 
-const DUPLICATE_UP = 'elsewise.editor.edit.duplicateLineUp';
+const DUPLICATE_UP = '@elsewise/editor/edit/duplicate-line-up';
 
 // Binds Duplicate line's key to Duplicate line up as well.
 const MINE: KeymapFile = { name: 'Mine', keys: { [DUPLICATE_UP]: ['Mod-Shift-d', 'Mod-d'] } };

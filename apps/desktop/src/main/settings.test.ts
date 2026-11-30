@@ -21,7 +21,7 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
 });
 
 const FILE = path.join(configLocalDir(), 'settings.json');
-const PLUGIN_FILE = path.join(frontendDataDir(), 'plugins', 'hello', 'settings.json');
+const PLUGIN_FILE = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -143,7 +143,7 @@ describe('settings:load', () => {
   test('keeps a theme the user or a plugin provides and replaces a malformed theme', () => {
     for (const theme of [
       { source: 'user', id: 'nord' },
-      { source: 'plugin', plugin: 'com.acme.themes', id: 'nord' },
+      { source: 'plugin', plugin: '@acme/themes', id: 'nord' },
     ]) {
       write({ appearance: { theme } });
       expect(load()).toEqual({
@@ -159,10 +159,10 @@ describe('settings:load', () => {
       { source: 'acme', id: 'nord' },
       { source: 'plugin', id: 'nord' },
       { source: 'plugin', plugin: '../acme', id: 'nord' },
-      { source: 'elsewise', plugin: 'com.acme.themes', id: 'dracula' },
+      { source: 'elsewise', plugin: '@acme/themes', id: 'dracula' },
       { source: 'elsewise', id: 'dracula', extra: 1 },
       { source: 'user', id: '' },
-      { source: 'user', plugin: 'com.acme.themes', id: 'nord' },
+      { source: 'user', plugin: '@acme/themes', id: 'nord' },
     ]) {
       write({ appearance: { theme: bad } });
       expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
@@ -174,7 +174,7 @@ describe('settings:load', () => {
 
     for (const keymap of [
       { source: 'user', id: 'Eclipse' },
-      { source: 'plugin', plugin: 'io.example', id: 'Eclipse' },
+      { source: 'plugin', plugin: '@example/plugin', id: 'Eclipse' },
     ]) {
       write({ keymap });
       expect(load()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, keymap });
@@ -185,8 +185,8 @@ describe('settings:load', () => {
       { source: 'elsewise', id: 'Eclipse' },
       { source: 'user', id: '' },
       { source: 'plugin', id: 'Eclipse' },
-      { source: 'plugin', plugin: 'io.example', id: '' },
-      { source: 'plugin', plugin: 'io.example', id: 'Eclipse', extra: 1 },
+      { source: 'plugin', plugin: '@example/plugin', id: '' },
+      { source: 'plugin', plugin: '@example/plugin', id: 'Eclipse', extra: 1 },
     ]) {
       write({ keymap: bad });
       expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
@@ -404,43 +404,46 @@ describe('settings:save', () => {
 
 describe('settings:load-plugin', () => {
   test('returns undefined when the plugin has no settings', () => {
-    expect(handler('settings:load-plugin')({}, 'hello')).toBeUndefined();
+    expect(handler('settings:load-plugin')({}, '@acme/hello')).toBeUndefined();
   });
 
   test('returns the settings in the plugin’s file', () => {
     fs.mkdirSync(path.dirname(PLUGIN_FILE), { recursive: true });
     fs.writeFileSync(PLUGIN_FILE, JSON.stringify({ greeting: 'hi', times: [1, 2] }));
 
-    expect(handler('settings:load-plugin')({}, 'hello')).toEqual({ greeting: 'hi', times: [1, 2] });
+    expect(handler('settings:load-plugin')({}, '@acme/hello')).toEqual({ greeting: 'hi', times: [1, 2] });
   });
 
   test('throws when the file cannot be read', () => {
     fs.mkdirSync(PLUGIN_FILE, { recursive: true });
 
-    expect(() => handler('settings:load-plugin')({}, 'hello')).toThrow(/EISDIR/);
+    expect(() => handler('settings:load-plugin')({}, '@acme/hello')).toThrow(/EISDIR/);
   });
 
-  test.each(['', '..', '../other', 'a/b', 'a\\b', '.hidden', 7, undefined])('throws for the id %j', (id) => {
-    expect(() => handler('settings:load-plugin')({}, id)).toThrow(/invalid plugin id/);
-  });
+  test.each(['', '..', '../other', 'hello', '@acme', '@acme/..', '@acme/a/b', '@acme\\b', '@Acme/hello', 7, undefined])(
+    'throws for the id %j',
+    (id) => {
+      expect(() => handler('settings:load-plugin')({}, id)).toThrow(/invalid plugin id/);
+    },
+  );
 });
 
 describe('settings:save-plugin', () => {
   test('writes the settings beside the plugin and reads them back', () => {
-    handler('settings:save-plugin')({}, 'com.acme.hello', { greeting: 'hi' });
+    handler('settings:save-plugin')({}, '@acme/hello', { greeting: 'hi' });
 
-    const file = path.join(frontendDataDir(), 'plugins', 'com.acme.hello', 'settings.json');
+    const file = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
     expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ greeting: 'hi' });
-    expect(handler('settings:load-plugin')({}, 'com.acme.hello')).toEqual({ greeting: 'hi' });
+    expect(handler('settings:load-plugin')({}, '@acme/hello')).toEqual({ greeting: 'hi' });
   });
 
   test('throws and writes nothing for a value that is not JSON', () => {
-    expect(() => handler('settings:save-plugin')({}, 'hello', undefined)).toThrow(/not JSON/);
-    expect(() => handler('settings:save-plugin')({}, 'hello', () => {})).toThrow(/not JSON/);
+    expect(() => handler('settings:save-plugin')({}, '@acme/hello', undefined)).toThrow(/not JSON/);
+    expect(() => handler('settings:save-plugin')({}, '@acme/hello', () => {})).toThrow(/not JSON/);
     expect(fs.existsSync(PLUGIN_FILE)).toBe(false);
   });
 
-  test.each(['', '..', '../other', 'a/b'])('throws for the id %j', (id) => {
+  test.each(['', '..', '../other', 'hello', '@acme/a/b'])('throws for the id %j', (id) => {
     expect(() => handler('settings:save-plugin')({}, id, {})).toThrow(/invalid plugin id/);
   });
 });
@@ -451,7 +454,7 @@ describe.each([
     folder: 'themes',
     content: { name: 'Dusk', dark: { interface: { background: '#1c2430' }, editor: {}, terminal: {} } },
   },
-  { kind: 'keymap', folder: 'keymaps', content: { name: 'Emacs', keys: { 'io.example.rename': ['Ctrl-r'] } } },
+  { kind: 'keymap', folder: 'keymaps', content: { name: 'Emacs', keys: { '@example/rename': ['Ctrl-r'] } } },
 ])('user $folder', ({ kind, folder, content }) => {
   const load = () => handler(`settings:load-user-${folder}`)();
   const save = (id: unknown, value: unknown) => handler(`settings:save-user-${kind}`)({}, id, value);

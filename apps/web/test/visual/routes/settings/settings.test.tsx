@@ -15,7 +15,13 @@ import { THEMES } from '../../../sheet';
 // A plugin with a panel inside another, for a result's path. The tests open the outer one, which is blank, so that only
 // the sidebar and search show.
 const WORDS: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [],
   keymaps: [],
@@ -25,12 +31,12 @@ const WORDS: InstalledFrontendPlugin = {
         onEnable(app) {
           return [
             app.settings.add([
-              { scope: 'local', id: 'io.example.words', label: 'Words', terms: {}, component: () => null },
+              { scope: 'local', id: '@example/words', label: 'Words', terms: {}, component: () => null },
               {
                 scope: 'local',
-                id: 'io.example.words.spelling',
+                id: '@example/words/spelling',
                 label: 'Spelling',
-                in: 'io.example.words',
+                in: '@example/words',
                 terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
                 component: () => 'Spelling',
               },
@@ -71,7 +77,7 @@ async function mount(theme: 'light' | 'dark', languages = DEFAULT_FRONTEND_SETTI
   );
 
   await expect.element(page.getByRole('treeitem', { name: 'Words' })).toBeVisible();
-  await router.navigate({ to: '/settings/local/$id', params: { id: 'io.example.words' } });
+  await router.navigate({ to: '/settings/local/$id', params: { id: '@example/words' } });
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
   await userEvent.hover(page.getByRole('main'));
 }

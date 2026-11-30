@@ -496,8 +496,8 @@ describe('Editor', () => {
   describe('diff', () => {
     test('shows chunks once base arrives', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
-      const { file } = await mountDiff('test.source', 'unified', editor);
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const { file } = await mountDiff('@test/source', 'unified', editor);
 
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
       expect(file()?.dom.querySelector('.cm-deletedChunk .cm-deletedLine')?.textContent).toBe('beta');
@@ -505,8 +505,8 @@ describe('Editor', () => {
 
     test('clears source and chunks on close', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
-      const { diff, file, commands } = await mountDiff('test.source', 'unified', editor);
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const { diff, file, commands } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
       commands.run(DEFAULT_COMMANDS.editor.diff.close, file() ?? undefined);
@@ -518,12 +518,12 @@ describe('Editor', () => {
     test('fetches base of changed source', async () => {
       const editor = new EditorManager();
       editor.diffs.add([
-        { id: 'test', sources: [diffSourceOf('test.source', BASE), diffSourceOf('test.other', CODE)] },
+        { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
       ]);
-      const { diff, file } = await mountDiff('test.source', 'unified', editor);
+      const { diff, file } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
-      diff.source = 'test.other';
+      diff.source = '@test/other';
 
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(0);
     });
@@ -534,10 +534,12 @@ describe('Editor', () => {
       const late = new Promise<string>((resolve) => {
         resolveLate = resolve;
       });
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.late', late), diffSourceOf('test.other', CODE)] }]);
-      const { diff, file } = await mountDiff('test.late', 'unified', editor);
+      editor.diffs.add([
+        { id: 'test', sources: [diffSourceOf('@test/late', late), diffSourceOf('@test/other', CODE)] },
+      ]);
+      const { diff, file } = await mountDiff('@test/late', 'unified', editor);
 
-      diff.source = 'test.other';
+      diff.source = '@test/other';
       await expect.poll(() => file()?.dom.querySelector('.cm-deletedChunk')).toBeNull();
       resolveLate(BASE);
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -547,8 +549,8 @@ describe('Editor', () => {
 
     test('shows read-only base beside file in split', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
-      const { file, base } = await mountDiff('test.source', 'split', editor);
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const { file, base } = await mountDiff('@test/source', 'split', editor);
 
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
       expect(base()?.state.readOnly).toBe(true);
@@ -558,8 +560,8 @@ describe('Editor', () => {
 
     test('keeps document, selection and undo history across layouts', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
-      const { diff, file, base, commands } = await mountDiff('test.source', 'unified', editor);
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const { diff, file, base, commands } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
       file()?.dispatch({ changes: { from: 0, insert: 'x' }, selection: { anchor: 3 }, userEvent: 'input' });
 
@@ -582,26 +584,26 @@ describe('Editor', () => {
     test('replaces base of changed source in split', async () => {
       const editor = new EditorManager();
       editor.diffs.add([
-        { id: 'test', sources: [diffSourceOf('test.source', BASE), diffSourceOf('test.other', CODE)] },
+        { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
       ]);
-      const { diff, base } = await mountDiff('test.source', 'split', editor);
+      const { diff, base } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
-      diff.source = 'test.other';
+      diff.source = '@test/other';
 
       await expect.poll(() => base()?.state.doc.toString()).toBe(CODE);
     });
 
     test('passes side layout to plugin extension function', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       editor.addExtensions([
         (document) =>
           EditorView.contentAttributes.of({
             'data-layout': document.layout.type === 'split' ? `split ${document.layout.side}` : document.layout.type,
           }),
       ]);
-      const { file, base, commands } = await mountDiff('test.source', 'unified', editor);
+      const { file, base, commands } = await mountDiff('@test/source', 'unified', editor);
 
       await expect.poll(() => file()?.contentDOM.dataset.layout).toBe('unified');
       commands.run(DEFAULT_COMMANDS.editor.diff.split, file() ?? undefined);
@@ -612,13 +614,13 @@ describe('Editor', () => {
 
     test('keeps split while new base loads', async () => {
       const editor = new EditorManager();
-      const other = pendingSourceOf('test.other');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE), other.source] }]);
-      const { diff, file, base } = await mountDiff('test.source', 'split', editor);
+      const other = pendingSourceOf('@test/other');
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      const { diff, file, base } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
       const shown = file();
 
-      diff.source = 'test.other';
+      diff.source = '@test/other';
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(base()?.state.doc.toString()).toBe(BASE);
@@ -630,12 +632,12 @@ describe('Editor', () => {
 
     test('keeps unified diff while new base loads', async () => {
       const editor = new EditorManager();
-      const other = pendingSourceOf('test.other');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE), other.source] }]);
-      const { diff, file } = await mountDiff('test.source', 'unified', editor);
+      const other = pendingSourceOf('@test/other');
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      const { diff, file } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
-      diff.source = 'test.other';
+      diff.source = '@test/other';
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
@@ -646,12 +648,12 @@ describe('Editor', () => {
     test('replaces editor with why base failed', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const editor = new EditorManager();
-      const failing = pendingSourceOf('test.failing');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE), failing.source] }]);
-      const { diff, file } = await mountDiff('test.source', 'split', editor);
+      const failing = pendingSourceOf('@test/failing');
+      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), failing.source] }]);
+      const { diff, file } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => file()).not.toBeNull();
 
-      diff.source = 'test.failing';
+      diff.source = '@test/failing';
       // Waits for the editor to ask for the base.
       await new Promise((resolve) => setTimeout(resolve, 50));
       failing.reject(new Error('unreadable'));
@@ -665,9 +667,9 @@ describe('Editor', () => {
     test('closes failed base back to editor', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const editor = new EditorManager();
-      const failing = pendingSourceOf('test.failing');
+      const failing = pendingSourceOf('@test/failing');
       editor.diffs.add([{ id: 'test', sources: [failing.source] }]);
-      const { diff, file } = await mountDiff('test.failing', 'unified', editor);
+      const { diff, file } = await mountDiff('@test/failing', 'unified', editor);
       failing.reject(new Error('unreadable'));
       await expect.element(page.getByText('unreadable')).toBeVisible();
 
@@ -680,8 +682,8 @@ describe('Editor', () => {
 
     test('stops on removed source', async () => {
       const editor = new EditorManager();
-      const remove = editor.diffs.add([{ id: 'test', sources: [diffSourceOf('test.source', BASE)] }]);
-      const { file, base } = await mountDiff('test.source', 'split', editor);
+      const remove = editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const { file, base } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
       remove();
@@ -692,7 +694,7 @@ describe('Editor', () => {
 
     test('updates toolbar command while base loads', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [pendingSourceOf('test.source').source] }]);
+      editor.diffs.add([{ id: 'test', sources: [pendingSourceOf('@test/source').source] }]);
       editor.addToolbarItems([
         {
           type: 'command',
@@ -700,7 +702,7 @@ describe('Editor', () => {
           icon: (props) => <svg {...props} data-testid="split" />,
         },
       ]);
-      const { diff } = await mountDiff('test.source', 'unified', editor);
+      const { diff } = await mountDiff('@test/source', 'unified', editor);
       const split = page.getByTestId('split');
       await expect.element(split).toBeInTheDocument();
       // Waits for the updates of the view's first measurements.
@@ -793,7 +795,7 @@ describe('DiffHeader', () => {
       ...builtInGroups(),
       {
         id: 'test',
-        sources: [{ id: 'test.hidden', label: 'Hidden', shown: () => false, base: async () => ({ code: BASE }) }],
+        sources: [{ id: '@test/hidden', label: 'Hidden', shown: () => false, base: async () => ({ code: BASE }) }],
       },
     ]);
     await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
@@ -808,19 +810,19 @@ describe('DiffHeader', () => {
     const editor = new EditorManager();
     editor.diffs.add([
       ...builtInGroups(),
-      { id: 'test', order: 20, sources: [diffSourceOf('test.turn', BASE)] },
-      { id: 'test.empty', order: 30, sources: [{ ...diffSourceOf('test.hidden', BASE), shown: () => false }] },
+      { id: 'test', order: 20, sources: [diffSourceOf('@test/turn', BASE)] },
+      { id: '@test/empty', order: 30, sources: [{ ...diffSourceOf('@test/hidden', BASE), shown: () => false }] },
     ]);
     await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
 
-    await expect.element(page.getByRole('menuitemradio', { name: 'test.turn' })).toBeVisible();
+    await expect.element(page.getByRole('menuitemradio', { name: '@test/turn' })).toBeVisible();
     expect(
       [...document.querySelectorAll('[role="menuitemradio"], [role="separator"]')].map(
         (element) => element.textContent || element.getAttribute('role'),
       ),
-    ).toEqual(['Unstaged', 'Uncommitted', 'separator', 'test.turn']);
+    ).toEqual(['Unstaged', 'Uncommitted', 'separator', '@test/turn']);
   });
 
   test('goes to next and previous change', async () => {

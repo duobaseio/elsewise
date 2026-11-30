@@ -35,7 +35,7 @@ export default function ({ id }: PluginInfo): Plugin {
 
   const commands: WorkspaceCommand[] = STATUSES.map(({ name, label, agents }) => ({
     scope: 'workspace',
-    id: `${id}.${name}`,
+    id: `${id}/${name}`,
     group: id,
     label,
     run: (application, workspace) => {
@@ -50,10 +50,10 @@ export default function ({ id }: PluginInfo): Plugin {
         registry.addGroups([{ id, label: 'Status example' }]),
         registry.add(commands),
         projects.workspaces.addContextMenu([
-          { id, order: 90, items: [{ label: 'Set status', submenu: `${id}.status` }] },
+          { id, order: 90, items: [{ label: 'Set status', submenu: `${id}/status` }] },
           {
-            id: `${id}.statuses`,
-            in: `${id}.status`,
+            id: `${id}/statuses`,
+            in: `${id}/status`,
             items: commands.map((command, index) => ({ order: (index + 1) * 10, command: command.id })),
           },
         ]),

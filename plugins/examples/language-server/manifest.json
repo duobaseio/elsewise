@@ -1,5 +1,5 @@
 {
-  "id": "io.duobase.elsewise.examples.language-server",
+  "id": "@elsewise/example-language-server",
   "name": "Language server example",
   "version": "1.0.0",
   "elsewise": "^0.1.0",

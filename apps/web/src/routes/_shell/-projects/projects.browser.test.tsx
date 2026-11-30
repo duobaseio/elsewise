@@ -405,8 +405,8 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
     projects.addIcons([
-      { id: 'test.inner', order: 2, component: ({ project }) => <span data-testid={`inner-${project.name}`} /> },
-      { id: 'test.outer', order: 1, component: ({ fallback }) => <span data-testid="outer">{fallback}</span> },
+      { id: '@test/inner', order: 2, component: ({ project }) => <span data-testid={`inner-${project.name}`} /> },
+      { id: '@test/outer', order: 1, component: ({ fallback }) => <span data-testid="outer">{fallback}</span> },
     ]);
 
     await expect.element(page.getByTestId('outer').first().getByTestId('inner-elsewise')).toBeInTheDocument();
@@ -418,13 +418,13 @@ describe('Projects', () => {
 
     projects.addIcons([
       {
-        id: 'test.throwing',
+        id: '@test/throwing',
         order: 1,
         component: () => {
           throw new Error('broken');
         },
       },
-      { id: 'test.inner', order: 2, component: ({ project }) => <span data-testid={`inner-${project.name}`} /> },
+      { id: '@test/inner', order: 2, component: ({ project }) => <span data-testid={`inner-${project.name}`} /> },
     ]);
 
     await expect.element(page.getByTestId('inner-elsewise')).toBeInTheDocument();
@@ -435,16 +435,18 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const dispose = projects.addIcons([
       {
-        id: 'test.throwing',
+        id: '@test/throwing',
         component: () => {
           throw new Error('broken');
         },
       },
     ]);
-    await expect.poll(() => error).toHaveBeenCalledWith('Project icon test.throwing failed', expect.any(Error));
+    await expect.poll(() => error).toHaveBeenCalledWith('Project icon @test/throwing failed', expect.any(Error));
 
     dispose();
-    projects.addIcons([{ id: 'test.next', component: ({ project }) => <span data-testid={`next-${project.name}`} /> }]);
+    projects.addIcons([
+      { id: '@test/next', component: ({ project }) => <span data-testid={`next-${project.name}`} /> },
+    ]);
 
     await expect.element(page.getByTestId('next-elsewise')).toBeInTheDocument();
   });
@@ -454,16 +456,16 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const dispose = projects.workspaces.addSidebarItems([
       {
-        id: 'test.a',
+        id: '@test/a',
         component: () => {
           throw new Error('broken');
         },
       },
     ]);
-    await expect.poll(() => error).toHaveBeenCalledWith('Workspace sidebar item test.a failed', expect.any(Error));
+    await expect.poll(() => error).toHaveBeenCalledWith('Workspace sidebar item @test/a failed', expect.any(Error));
 
     dispose();
-    projects.workspaces.addSidebarItems([{ id: 'test.a', component: () => <button type="button">A</button> }]);
+    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">A</button> }]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
   });
@@ -472,9 +474,9 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
     projects.workspaces.addSidebarItems([
-      { id: 'test.c', component: () => <button type="button">C</button> },
-      { id: 'test.a', order: 1, component: () => <button type="button">A</button> },
-      { id: 'test.b', order: 2, component: () => <button type="button">B</button> },
+      { id: '@test/c', component: () => <button type="button">C</button> },
+      { id: '@test/a', order: 1, component: () => <button type="button">A</button> },
+      { id: '@test/b', order: 2, component: () => <button type="button">B</button> },
     ]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['C', 'B', 'A', 'Delete Dhaka']);
@@ -483,8 +485,8 @@ describe('Projects', () => {
   test('skips duplicate item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.workspaces.addSidebarItems([{ id: 'test.a', component: () => <button type="button">A</button> }]);
-    projects.workspaces.addSidebarItems([{ id: 'test.a', component: () => <button type="button">B</button> }]);
+    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">A</button> }]);
+    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">B</button> }]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
   });
@@ -494,12 +496,12 @@ describe('Projects', () => {
 
     projects.workspaces.addSidebarItems([
       {
-        id: 'test.throwing',
+        id: '@test/throwing',
         component: () => {
           throw new Error('broken');
         },
       },
-      { id: 'test.a', component: () => <button type="button">A</button> },
+      { id: '@test/a', component: () => <button type="button">A</button> },
     ]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
@@ -508,7 +510,7 @@ describe('Projects', () => {
   test('removes disposed items', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const dispose = projects.workspaces.addSidebarItems([
-      { id: 'test.a', component: () => <button type="button">A</button> },
+      { id: '@test/a', component: () => <button type="button">A</button> },
     ]);
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
 
@@ -521,7 +523,7 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
     projects.workspaces.addSidebarItems([
-      { id: 'test.name', component: ({ workspace }) => <button type="button">{workspace.id.workspace}</button> },
+      { id: '@test/name', component: ({ workspace }) => <button type="button">{workspace.id.workspace}</button> },
     ]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['dhaka', 'Delete Dhaka']);
@@ -530,7 +532,7 @@ describe('Projects', () => {
   test('clicks workspace item without opening workspace', async () => {
     const { router, projects } = await mount('/local/elsewise/singapore');
     projects.workspaces.addSidebarItems([
-      { id: 'test.a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
+      { id: '@test/a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
     ]);
 
     await page.getByRole('button', { name: 'A Dhaka' }).click();
@@ -541,7 +543,7 @@ describe('Projects', () => {
   test('clicks project item without collapsing project', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSidebarItems([
-      { id: 'test.a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
+      { id: '@test/a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
     ]);
 
     await page.getByRole('button', { name: 'A elsewise' }).click();
@@ -552,7 +554,7 @@ describe('Projects', () => {
   test('ignores keys from workspace item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.workspaces.addSidebarItems([
-      { id: 'test.a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
+      { id: '@test/a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
     ]);
     (await page.getByRole('button', { name: 'A Dhaka' }).findElement()).focus();
 
@@ -564,7 +566,7 @@ describe('Projects', () => {
   test('ignores keys from project item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSidebarItems([
-      { id: 'test.a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
+      { id: '@test/a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
     ]);
     (await page.getByRole('button', { name: 'A dotfiles' }).findElement()).focus();
 
@@ -577,9 +579,9 @@ describe('Projects', () => {
     const { projects, commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<WorkspaceCommand['run']>(() => true);
     commands.add([
-      { id: 'test.run', label: 'Run', scope: 'workspace', group: DEFAULT_COMMAND_GROUPS.application.id, run },
+      { id: '@test/run', label: 'Run', scope: 'workspace', group: DEFAULT_COMMAND_GROUPS.application.id, run },
     ]);
-    projects.workspaces.addContextMenu([{ id: 'test', items: [{ command: 'test.run' }] }]);
+    projects.workspaces.addContextMenu([{ id: 'test', items: [{ command: '@test/run' }] }]);
 
     await userEvent.click(page.getByRole('treeitem', { name: 'Dhaka' }), { button: 'right' });
     await page.getByRole('menuitem', { name: 'Run' }).click();
@@ -591,9 +593,9 @@ describe('Projects', () => {
     const { projects, commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<ProjectCommand['run']>(() => true);
     commands.add([
-      { id: 'test.run', label: 'Run', scope: 'project', group: DEFAULT_COMMAND_GROUPS.application.id, run },
+      { id: '@test/run', label: 'Run', scope: 'project', group: DEFAULT_COMMAND_GROUPS.application.id, run },
     ]);
-    projects.addContextMenu([{ id: 'test', items: [{ command: 'test.run' }] }]);
+    projects.addContextMenu([{ id: 'test', items: [{ command: '@test/run' }] }]);
 
     await userEvent.click(page.getByRole('treeitem', { name: 'elsewise', exact: true }), { button: 'right' });
     await page.getByRole('menuitem', { name: 'Run' }).click();
@@ -606,7 +608,7 @@ describe('Projects', () => {
     const run = vi.fn<WorkspaceCommand['run']>(() => true);
     commands.add([
       {
-        id: 'test.run',
+        id: '@test/run',
         label: 'Run',
         scope: 'workspace',
         group: DEFAULT_COMMAND_GROUPS.application.id,
@@ -626,7 +628,7 @@ describe('Projects', () => {
     const run = vi.fn<ProjectCommand['run']>(() => true);
     commands.add([
       {
-        id: 'test.run',
+        id: '@test/run',
         label: 'Run',
         scope: 'project',
         group: DEFAULT_COMMAND_GROUPS.application.id,
@@ -895,7 +897,9 @@ describe('Projects', () => {
   test('draws state over plugin icons', async () => {
     const { projects } = await mount('/local/elsewise/singapore', DEFAULT_PROJECT_LAYOUT, { dotfiles: 'missing' });
 
-    projects.addIcons([{ id: 'test.icon', component: ({ project }) => <span data-testid={`icon-${project.name}`} /> }]);
+    projects.addIcons([
+      { id: '@test/icon', component: ({ project }) => <span data-testid={`icon-${project.name}`} /> },
+    ]);
 
     await expect.element(page.getByTestId('icon-elsewise')).toBeInTheDocument();
     await expect.element(page.getByTestId('icon-dotfiles')).not.toBeInTheDocument();
@@ -943,11 +947,11 @@ describe('Projects', () => {
     pickFolder(null);
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources([
-      { id: 'test', order: 20, sources: [{ id: 'test.clone', label: 'Clone…', add: async () => null }] },
+      { id: 'test', order: 20, sources: [{ id: '@test/clone', label: 'Clone…', add: async () => null }] },
       {
-        id: 'test.hidden',
+        id: '@test/hidden',
         order: 30,
-        sources: [{ id: 'test.hidden', label: 'Hidden', shown: () => false, add: async () => null }],
+        sources: [{ id: '@test/hidden', label: 'Hidden', shown: () => false, add: async () => null }],
       },
     ]);
 
@@ -965,8 +969,8 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const add = vi.fn(async () => null);
     projects.addSources([
-      { id: 'test', sources: [{ label: 'Clone from', submenu: 'test.hosts' }] },
-      { id: 'test.hosts', in: 'test.hosts', sources: [{ id: 'test.gitlab', label: 'GitLab…', add }] },
+      { id: 'test', sources: [{ label: 'Clone from', submenu: '@test/hosts' }] },
+      { id: '@test/hosts', in: '@test/hosts', sources: [{ id: '@test/gitlab', label: 'GitLab…', add }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -986,17 +990,17 @@ describe('Projects', () => {
       {
         id: 'test',
         sources: [
-          { label: 'Clone from', submenu: 'test.hosts' },
-          { label: 'Empty', submenu: 'test.empty' },
-          { label: 'Itself', submenu: 'test.itself' },
+          { label: 'Clone from', submenu: '@test/hosts' },
+          { label: 'Empty', submenu: '@test/empty' },
+          { label: 'Itself', submenu: '@test/itself' },
         ],
       },
       {
-        id: 'test.hosts',
-        in: 'test.hosts',
-        sources: [{ id: 'test.gitlab', label: 'GitLab…', shown: () => false, add: async () => null }],
+        id: '@test/hosts',
+        in: '@test/hosts',
+        sources: [{ id: '@test/gitlab', label: 'GitLab…', shown: () => false, add: async () => null }],
       },
-      { id: 'test.itself', in: 'test.itself', sources: [{ label: 'Itself', submenu: 'test.itself' }] },
+      { id: '@test/itself', in: '@test/itself', sources: [{ label: 'Itself', submenu: '@test/itself' }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -1013,7 +1017,7 @@ describe('Projects', () => {
   test('disables source', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources([
-      { id: 'test', sources: [{ id: 'test.clone', label: 'Clone…', enabled: () => false, add: async () => null }] },
+      { id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', enabled: () => false, add: async () => null }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -1024,7 +1028,7 @@ describe('Projects', () => {
   test('disables source while it adds', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const { promise, resolve } = Promise.withResolvers<null>();
-    projects.addSources([{ id: 'test', sources: [{ id: 'test.clone', label: 'Clone…', add: () => promise }] }]);
+    projects.addSources([{ id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', add: () => promise }] }]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.getByRole('menuitem', { name: 'Clone…' }).click();
@@ -1045,8 +1049,8 @@ describe('Projects', () => {
       {
         id: 'test',
         sources: [
-          { id: 'test.clone', label: 'Clone…', add: () => clone.promise },
-          { id: 'test.template', label: 'Template…', add: () => template.promise },
+          { id: '@test/clone', label: 'Clone…', add: () => clone.promise },
+          { id: '@test/template', label: 'Template…', add: () => template.promise },
         ],
       },
     ]);
@@ -1073,7 +1077,7 @@ describe('Projects', () => {
       {
         id: 'test',
         sources: [
-          { id: 'test.clone', label: 'Clone…', add: () => Promise.reject(new Error('authentication required')) },
+          { id: '@test/clone', label: 'Clone…', add: () => Promise.reject(new Error('authentication required')) },
         ],
       },
     ]);
@@ -1084,7 +1088,7 @@ describe('Projects', () => {
 
     await expect
       .poll(() => error.mock.lastCall)
-      .toEqual(['Project source test.clone failed', new Error('authentication required')]);
+      .toEqual(['Project source @test/clone failed', new Error('authentication required')]);
     expect(added).not.toHaveBeenCalled();
   });
 

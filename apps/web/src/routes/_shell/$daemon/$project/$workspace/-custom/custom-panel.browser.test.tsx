@@ -13,7 +13,7 @@ import { WorkspaceDock } from '../route';
 import 'dockview-react/dist/styles/dockview.css';
 
 const REPORT: CustomPanelSource = {
-  id: 'example/report',
+  id: '@example/report',
   label: 'Report',
   tab: true,
   closable: true,
@@ -85,7 +85,7 @@ describe('CustomHeader', () => {
     dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
     await expect.element(page.getByText('Report body')).toBeVisible();
-    expect(logged).toHaveBeenCalledWith('Header of panel source example/report failed', expect.any(Error));
+    expect(logged).toHaveBeenCalledWith('Header of panel source @example/report failed', expect.any(Error));
   });
 });
 
@@ -179,7 +179,7 @@ describe('CustomPanelContent', () => {
       id: 'custom:1',
       tabComponent: 'custom',
       component: 'custom',
-      params: { type: 'example/report', tab: true, closable: true },
+      params: { type: '@example/report', tab: true, closable: true },
       position: { referencePanel: FILE.id },
     });
     await vi.waitFor(() => expect(application.docks.active?.get('custom:1')).not.toBeNull());

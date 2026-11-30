@@ -167,7 +167,7 @@ describe('addTerminal', () => {
 });
 
 const REPORT = {
-  id: 'example/report',
+  id: '@example/report',
   label: 'Report',
   tab: true,
   closable: true,
@@ -175,7 +175,7 @@ const REPORT = {
   panel: () => null,
 } as const;
 const TOOL = {
-  id: 'example/tool',
+  id: '@example/tool',
   label: 'Tool',
   tab: false,
   closable: false,
@@ -190,7 +190,12 @@ describe('addPanel', () => {
 
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
-    expect(panel).toEqual({ id: expect.stringMatching(/^custom:/), type: 'example/report', tab: true, closable: true });
+    expect(panel).toEqual({
+      id: expect.stringMatching(/^custom:/),
+      type: '@example/report',
+      tab: true,
+      closable: true,
+    });
     expect(dock.groups[0]?.panels).toEqual([FILE, panel, OTHER]);
     expect(dock.activePanel).toEqual(panel);
   });
@@ -211,7 +216,12 @@ describe('addPanel', () => {
 
     const panel = dock.addPanel(TOOL.id, { edge: 'bottom' });
 
-    expect(panel).toEqual({ id: expect.stringMatching(/^custom:/), type: 'example/tool', tab: false, closable: false });
+    expect(panel).toEqual({
+      id: expect.stringMatching(/^custom:/),
+      type: '@example/tool',
+      tab: false,
+      closable: false,
+    });
     expect(dock.groups.at(-1)).toEqual({ panels: [panel], shown: panel });
   });
 

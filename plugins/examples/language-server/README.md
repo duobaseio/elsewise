@@ -55,4 +55,4 @@ Stopping `serve` while Elsewise runs shows that the server stopped; running Else
 start.
 
 `serve` logs each server it starts and stops. To remove the plugin, run `plugin.mjs remove
-io.duobase.elsewise.examples.language-server` from the same folder.
+@elsewise/example-language-server` from the same folder.

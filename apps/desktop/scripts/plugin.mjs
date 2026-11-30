@@ -36,7 +36,7 @@ if (command !== 'add' && !(command === 'remove' && argument !== undefined)) {
 const root = command === 'add' ? path.resolve(argument ?? '.') : undefined;
 const manifest = command === 'add' ? JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')) : undefined;
 const id = command === 'add' ? manifest.id : argument;
-if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id ?? '')) {
+if (!/^@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/.test(id ?? '')) {
   console.error(`[plugin] ${JSON.stringify(id)} is not a plugin id`);
   process.exit(1);
 }
@@ -79,6 +79,10 @@ if (command === 'add') {
   for (const part of Object.keys(sides)) {
     // Removes the plugin's settings too, which sit in its folder.
     fs.rmSync(path.join(sides[part], 'plugins', id), { recursive: true, force: true });
+    const scope = path.dirname(path.join(sides[part], 'plugins', id));
+    if (fs.existsSync(scope) && fs.readdirSync(scope).length === 0) {
+      fs.rmdirSync(scope);
+    }
     flag(part, false);
   }
 }

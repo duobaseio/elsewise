@@ -11,13 +11,19 @@ import { pluginStore } from '../../../../test/plugins';
 
 const DRACULA: ThemeId = { source: 'elsewise', id: 'dracula' };
 
-const MISSING: ThemeId = { source: 'plugin', plugin: 'io.missing', id: 'dusk' };
+const MISSING: ThemeId = { source: 'plugin', plugin: '@missing/plugin', id: 'dusk' };
 
 const NIGHT = { name: 'Night', dark: { interface: { background: '#000000' }, editor: {}, terminal: {} } };
 
 // A plugin with a theme named like the user's.
 const PLUGIN: InstalledFrontendPlugin = {
-  manifest: { id: 'io.example', name: 'Example', version: '1.0.0', elsewise: '^1.0.0', frontend: { main: 'main.js' } },
+  manifest: {
+    id: '@example/plugin',
+    name: 'Example',
+    version: '1.0.0',
+    elsewise: '^1.0.0',
+    frontend: { main: 'main.js' },
+  },
   enabled: true,
   themes: [{ id: 'night', theme: NIGHT }],
   keymaps: [],

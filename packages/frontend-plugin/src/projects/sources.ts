@@ -8,11 +8,11 @@ import type { Project } from './projects';
  */
 export const DEFAULT_PROJECT_SOURCE_GROUPS = {
   add: {
-    id: 'io.duobase.elsewise.project.sources.add',
+    id: '@elsewise/project/sources/add',
     order: 10,
     sources: {
-      new: { id: 'elsewise.project.source.new', order: 10 },
-      import: { id: 'elsewise.project.source.import', order: 20 },
+      new: { id: '@elsewise/project/source/new', order: 10 },
+      import: { id: '@elsewise/project/source/import', order: 20 },
     },
   },
 } as const;
@@ -57,7 +57,7 @@ export interface ProjectSourceGroup {
  */
 export interface ProjectSource {
   /**
-   * The source's id, namespaced by the plugin's, e.g. `io.example.github`.
+   * The source's id, namespaced by the plugin's, e.g. `@example/plugin/github`.
    */
   readonly id: string;
 
@@ -115,7 +115,7 @@ export interface ProjectSourceSubmenu {
   readonly label: string;
 
   /**
-   * The id of the submenu it opens, namespaced by the plugin's, e.g. `io.example.clone`.
+   * The id of the submenu it opens, namespaced by the plugin's, e.g. `@example/plugin/clone`.
    *
    * See {@link ProjectSourceGroup.in} for adding a group to it.
    */
