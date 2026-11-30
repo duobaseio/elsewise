@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { DockviewApi } from 'dockview-react';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -184,11 +185,11 @@ test.each(THEMES)('workspace dock panel menu (%s)', async (theme) => {
   });
   await mount(theme, ({ docks }) => {
     const source = { tab: true, closable: true, header: () => null, panel: () => null };
-    docks.addPanelSources([
+    docks.addPanelSources(APPLICATION_SCOPE, [
       { ...source, id: '@example/report', label: 'Report' },
       { ...source, id: '@example/chart', label: 'Chart' },
     ]);
-    docks.addPanelMenu([
+    docks.addPanelMenu(APPLICATION_SCOPE, [
       { id: '@example/panels', order: 20, items: [{ order: 10, source: '@example/report' }] },
       { id: '@example/more', order: 30, items: [{ label: 'More', submenu: '@example/more' }] },
       { id: '@example/charts', in: '@example/more', items: [{ source: '@example/chart' }] },

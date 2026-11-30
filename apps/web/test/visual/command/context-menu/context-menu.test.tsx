@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { type ApplicationCommand, type ContextMenuGroup, DEFAULT_COMMAND_GROUPS } from '@elsewise/frontend-plugin';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -110,7 +111,7 @@ test.each(THEMES)('context menu open submenu (%s)', async (theme) => {
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
   });
   const commands = application.commands;
-  commands.add(COMMANDS);
+  commands.add(APPLICATION_SCOPE, COMMANDS);
   render(
     <ApplicationManagerContext value={application}>
       <div

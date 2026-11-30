@@ -1,6 +1,7 @@
 import { DockTabHeader } from '@elsewise/components/components/dock';
 import { Popover, PopoverContent } from '@elsewise/components/components/popover';
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { CustomPanelSource } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { useRef } from 'react';
@@ -93,7 +94,7 @@ describe('Tab', () => {
 
   test('marks group of tabless custom panel', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, tab: false }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tab: false }]);
 
     dock.addPanel(REPORT.id, { edge: 'bottom' });
 
@@ -102,7 +103,7 @@ describe('Tab', () => {
 
   test('leaves group of tab custom panel unmarked', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
     dock.addPanel(REPORT.id, { edge: 'bottom' });
 
@@ -194,10 +195,12 @@ describe('Tab', () => {
   test('shows added group', async () => {
     const { application, dock } = await mount();
     addFiles(dock);
-    application.commands.add([
+    application.commands.add(APPLICATION_SCOPE, [
       { id: '@example/pin', label: 'Pin', scope: 'panel', group: '@elsewise/panel', run: () => true },
     ]);
-    application.docks.addContextMenu([{ id: '@example/panels', order: 30, items: [{ command: '@example/pin' }] }]);
+    application.docks.addContextMenu(APPLICATION_SCOPE, [
+      { id: '@example/panels', order: 30, items: [{ command: '@example/pin' }] },
+    ]);
 
     await userEvent.click(page.getByText('second.ts'), { button: 'right' });
 
@@ -258,8 +261,8 @@ describe('Tab', () => {
 
   test('leaves focus to field that item shows in header, and off close button after it', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, header: RenamedHeader }]);
-    application.commands.add([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, header: RenamedHeader }]);
+    application.commands.add(APPLICATION_SCOPE, [
       {
         id: '@example/rename',
         label: 'Rename report',
@@ -271,7 +274,9 @@ describe('Tab', () => {
         },
       },
     ]);
-    application.docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/rename' }] }]);
+    application.docks.addContextMenu(APPLICATION_SCOPE, [
+      { id: '@example/panels', items: [{ command: '@example/rename' }] },
+    ]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
 
     await userEvent.click(page.getByText('Report header'), { button: 'right' });
@@ -327,7 +332,9 @@ describe('Tab', () => {
 
   // Adds the report, with a tooltip, after the file, and hovers its tab.
   async function hoverReport({ application, dock }: Awaited<ReturnType<typeof mount>>, header = REPORT.header) {
-    application.docks.addPanelSources([{ ...REPORT, header, tooltip: () => <span>Report tooltip</span> }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
+      { ...REPORT, header, tooltip: () => <span>Report tooltip</span> },
+    ]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
     await userEvent.hover(page.getByText('Report header'));
   }
@@ -346,7 +353,7 @@ describe('Tab', () => {
 
   test('shows no tooltip for component without one', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
 
     await userEvent.hover(page.getByText('Report header'));
@@ -387,7 +394,7 @@ describe('Tab', () => {
 
   test('shows no tooltip while source returns none', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, tooltip: () => null }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tooltip: () => null }]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
 
     await userEvent.hover(page.getByText('Report header'));
@@ -409,7 +416,7 @@ describe('Tab', () => {
 
   test('shows no tooltip when popover of header takes focus', async () => {
     const mounted = await mount();
-    mounted.application.docks.addPanelSources([
+    mounted.application.docks.addPanelSources(APPLICATION_SCOPE, [
       { ...REPORT, header: RenamedHeader, tooltip: () => <span>Report tooltip</span> },
     ]);
     mounted.dock.addPanel(REPORT.id, { tab: 'last', with: FILE });

@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { formatKey } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   type ApplicationCommand,
   type Command,
@@ -44,7 +45,7 @@ function command(
 // Returns an application whose commands include `added`.
 function setUp(added: readonly Command[]): ApplicationManager {
   const application = builtInApplication();
-  application.commands.add(added);
+  application.commands.add(APPLICATION_SCOPE, added);
   return application;
 }
 

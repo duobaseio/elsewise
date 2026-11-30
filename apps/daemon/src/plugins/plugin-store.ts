@@ -2,7 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type EnabledSnapshot, type InstalledPlugin, type InvalidPlugin, PluginResolver } from '@elsewise/core';
 import { readPluginsSync } from '@elsewise/core/node';
-import type { Daemon, Disposable, Plugin } from '@elsewise/daemon-plugin';
+import type { Daemon, Plugin } from '@elsewise/daemon-plugin';
 import type { DataDirectory } from '../directories';
 import { TARGET, VERSION } from '../global';
 
@@ -44,9 +44,7 @@ export class PluginStore extends PluginResolver<InstalledPlugin, Daemon, Plugin,
     return { ...plugin, url: pathToFileURL(path.join(this.data.plugins, id, 'daemon', daemon.main)).href };
   }
 
-  protected onEnable(): readonly Disposable[] {
-    return [];
-  }
+  protected onEnable(): void {}
 
   protected describe(_plugin: InstalledPlugin, snapshot: EnabledSnapshot): EnabledSnapshot {
     return snapshot;

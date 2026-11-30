@@ -1,5 +1,6 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import type { InvalidPlugin } from '@elsewise/core';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   type ApplicationCommand,
   DEFAULT_COMMAND_GROUPS,
@@ -117,7 +118,7 @@ function install(...added: ApplicationCommand[]) {
   const window = new EventTarget() as Window;
   const commands = builtInCommands();
   for (const command of added) {
-    commands.add([command]);
+    commands.add(APPLICATION_SCOPE, [command]);
   }
   const dispose = installApplicationKeys(window, commands);
   return { window, dispose };
@@ -196,7 +197,7 @@ describe('installApplicationKeys', () => {
     const window = new EventTarget() as Window;
     window.addEventListener('keydown', (event) => event.preventDefault());
     const commands = builtInCommands();
-    commands.add([command('a', run)]);
+    commands.add(APPLICATION_SCOPE, [command('a', run)]);
     installApplicationKeys(window, commands);
     window.dispatchEvent(press());
 
@@ -241,7 +242,7 @@ describe('runPanelKeys', () => {
   function bound(run: PanelCommand['run'], enabled = true) {
     const application = builtInApplication();
     application.docks.active = { activePanel: PANEL } as never;
-    application.commands.add([
+    application.commands.add(APPLICATION_SCOPE, [
       {
         id: 'a',
         label: 'a',
@@ -313,7 +314,7 @@ describe('runFileTreeKeys', () => {
   // Returns commands with a file tree command bound to Ctrl-k that runs `run`.
   function bound(run: FileTreeCommand['run']) {
     const commands = builtInCommands();
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'a',
         label: 'a',

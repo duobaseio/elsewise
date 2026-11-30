@@ -1,6 +1,6 @@
 import type { LanguageDescription } from '@codemirror/language';
 import { languages as DEFAULT_LANGUAGES } from '@codemirror/language-data';
-import type { Disposable, EditorLanguages, LanguageServer } from '@elsewise/frontend-plugin';
+import type { EditorLanguages, LanguageServer, Scope } from '@elsewise/frontend-plugin';
 
 /**
  * The languages and their language servers as plugins see them.
@@ -20,16 +20,20 @@ export class LanguageManager implements EditorLanguages {
     return this.currentLanguages;
   }
 
-  add(languages: readonly LanguageDescription[]): Disposable {
+  add(scope: Scope, languages: readonly LanguageDescription[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...languages];
     this.addedLanguages = [added, ...this.addedLanguages];
     this.currentLanguages = this.addedLanguages.flat();
     this.notify();
-    return () => {
+    scope.add(() => {
       this.addedLanguages = this.addedLanguages.filter((other) => other !== added);
       this.currentLanguages = this.addedLanguages.flat();
       this.notify();
-    };
+    });
   }
 
   /**
@@ -39,15 +43,19 @@ export class LanguageManager implements EditorLanguages {
     return this.currentServers;
   }
 
-  addServers(servers: readonly LanguageServer[]): Disposable {
+  addServers(scope: Scope, servers: readonly LanguageServer[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...servers];
     this.addedServers = [added, ...this.addedServers];
     this.currentServers = this.addedServers.flat();
     this.notify();
-    return () => {
+    scope.add(() => {
       this.addedServers = this.addedServers.filter((other) => other !== added);
       this.currentServers = this.addedServers.flat();
       this.notify();
-    };
+    });
   }
 }

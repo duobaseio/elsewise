@@ -1,5 +1,6 @@
 import { openSearchPanel } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMANDS, DEFAULT_FRONTEND_SETTINGS, EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
@@ -103,7 +104,7 @@ describe('SplitLayout', () => {
   test('describes sides to plugins', async () => {
     const editor = new EditorManager();
     // Puts the document's layout into the content's `data-layout`, or `loading` while it is null.
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       EditorView.contentAttributes.compute([EDITOR_DOCUMENT], (state) => {
         const layout = state.facet(EDITOR_DOCUMENT)?.layout;
         return {

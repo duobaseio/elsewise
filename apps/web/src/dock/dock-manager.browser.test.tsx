@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   type CloseActivation,
   DEFAULT_FRONTEND_SETTINGS,
@@ -186,7 +187,7 @@ const TOOL = {
 describe('addPanel', () => {
   test('adds and activates panel of source', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
@@ -202,7 +203,7 @@ describe('addPanel', () => {
 
   test('shows panel without activating it', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
     const panel = dock.addPanel(REPORT.id, { tab: 'first', with: TERMINAL }, false);
 
@@ -212,7 +213,7 @@ describe('addPanel', () => {
 
   test('adds tabless panel in group of its own', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([TOOL]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [TOOL]);
 
     const panel = dock.addPanel(TOOL.id, { edge: 'bottom' });
 
@@ -234,14 +235,14 @@ describe('addPanel', () => {
 
   test('returns null for panel that is not open', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
     expect(dock.addPanel(REPORT.id, { tab: 'after', of: { ...OTHER, id: 'closed' } })).toBeNull();
   });
 
   test('returns null for tabless panel among tabs', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([TOOL]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [TOOL]);
 
     expect(dock.addPanel(TOOL.id, { tab: 'after', of: FILE })).toBeNull();
     expect(dock.panels).toHaveLength(4);
@@ -574,7 +575,7 @@ describe('close', () => {
   test('closes panel that source allows', async () => {
     const close = vi.fn(() => true);
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, close }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, close }]);
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
     await expect(dock.close(panel as Panel)).resolves.toBe(true);
@@ -585,7 +586,7 @@ describe('close', () => {
 
   test('keeps panel that source refuses', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, close: async () => false }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, close: async () => false }]);
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
     await expect(dock.close(panel as Panel)).resolves.toBe(false);
@@ -596,7 +597,7 @@ describe('close', () => {
   test('keeps panel that cannot be closed without asking its source', async () => {
     const close = vi.fn(() => true);
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...TOOL, close }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...TOOL, close }]);
     const panel = dock.addPanel(TOOL.id, { edge: 'bottom' });
 
     await expect(dock.close(panel as Panel)).resolves.toBe(false);

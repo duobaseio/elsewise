@@ -1,4 +1,5 @@
 export {
+  type CustomScope,
   DaemonManifestPart,
   DaemonTarget,
   type Disposable,
@@ -6,5 +7,6 @@ export {
   Manifest,
   PluginId,
   type PluginInfo,
+  type Scope,
 } from '@elsewise/plugin';
 export type { Daemon, Plugin } from './plugin';

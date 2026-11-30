@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ComponentType } from 'react';
 import type { FrontendSettings } from './frontend-settings';
 
@@ -15,7 +15,7 @@ export interface Settings {
    * Adds `panels` to the settings sidebar.
    *
    * ```ts
-   * settings.add([
+   * settings.add(scope, [
    *   {
    *     scope: 'local',
    *     id: '@example/plugin/words',
@@ -26,21 +26,21 @@ export interface Settings {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `panels`.
+   * Disposing `scope` removes the `panels`.
    */
-  add(panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): Disposable;
+  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): void;
 
   /**
    * Adds `previews` of languages to their editor settings, a later addition replacing an earlier one for the same
    * language.
    *
    * ```ts
-   * settings.addLanguagePreviews([{ language: 'Dotenv', path: '.env', code: 'PORT=3000\n' }]);
+   * settings.addLanguagePreviews(scope, [{ language: 'Dotenv', path: '.env', code: 'PORT=3000\n' }]);
    * ```
    *
-   * Returns a disposable that removes the `previews`.
+   * Disposing `scope` removes the `previews`.
    */
-  addLanguagePreviews(previews: readonly SettingsLanguagePreview[]): Disposable;
+  addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void;
 }
 
 /**

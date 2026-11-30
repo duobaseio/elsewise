@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ContextMenuGroup } from './context-menu';
 import type { Workspace } from './projects/workspaces';
 
@@ -11,9 +11,9 @@ export interface FileTree {
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 }
 
 /**

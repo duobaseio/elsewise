@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS, EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -76,7 +77,7 @@ async function mount(content: string | Uint8Array) {
   });
   const application = builtInApplication({ router });
   const transport = new StubTransport();
-  application.editor.languages.addServers([
+  application.editor.languages.addServers(APPLICATION_SCOPE, [
     { id: 'typescript', name: 'TypeScript', languages: { TypeScript: 'typescript' }, start: () => transport },
   ]);
   const screen = await render(

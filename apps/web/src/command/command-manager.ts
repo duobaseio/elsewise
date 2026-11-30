@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import type { Platform } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type {
   ActiveKeymap,
   Command,
@@ -10,6 +11,7 @@ import type {
   Keymap,
   Panel,
   Project,
+  Scope,
   TerminalView,
   Workspace,
 } from '@elsewise/frontend-plugin';
@@ -277,8 +279,8 @@ export class CommandManager implements Commands {
   ) {
     this.keymap = new ApplicationKeymap(platform);
     this.currentSelected = selected;
-    this.addGroups(DEFAULT_GROUPS);
-    this.add(DEFAULT_COMMANDS);
+    this.addGroups(APPLICATION_SCOPE, DEFAULT_GROUPS);
+    this.add(APPLICATION_SCOPE, DEFAULT_COMMANDS);
   }
 
   /**
@@ -326,7 +328,11 @@ export class CommandManager implements Commands {
   /**
    * {@inheritDoc}
    */
-  addGroups(groups: readonly CommandGroup[]): Disposable {
+  addGroups(scope: Scope, groups: readonly CommandGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const ids = new Set(this.currentGroups.keys());
     const added = groups.filter((group) => {
       if (ids.has(group.id)) {
@@ -344,7 +350,7 @@ export class CommandManager implements Commands {
     });
     this.addedGroups = [...this.addedGroups, added];
     this.update();
-    return () => {
+    scope.add(() => {
       // A group is added after the one it is in, so one pass in that order reaches every nested group.
       const removed = new Set(added.map((group) => group.id));
       this.addedGroups = this.addedGroups.map((other) =>
@@ -357,13 +363,17 @@ export class CommandManager implements Commands {
       );
       this.addedCommands = this.addedCommands.map((other) => other.filter((command) => !removed.has(command.group)));
       this.update();
-    };
+    });
   }
 
   /**
    * {@inheritDoc}
    */
-  add(commands: readonly Command[]): Disposable {
+  add(scope: Scope, commands: readonly Command[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const ids = new Set(this.currentCommands.keys());
     const added = commands.filter((command) => {
       if (ids.has(command.id)) {
@@ -381,11 +391,11 @@ export class CommandManager implements Commands {
     });
     this.addedCommands = [...this.addedCommands, added];
     this.update();
-    return () => {
+    scope.add(() => {
       // By command rather than addition, since removing a group may have thinned the addition already.
       this.addedCommands = this.addedCommands.map((other) => other.filter((command) => !added.includes(command)));
       this.update();
-    };
+    });
   }
 
   private update() {

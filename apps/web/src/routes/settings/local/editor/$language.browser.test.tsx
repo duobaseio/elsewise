@@ -38,14 +38,12 @@ const PREVIEWS: InstalledFrontendPlugin = {
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
-        onEnable(app) {
-          return [
-            app.settings.addLanguagePreviews([
-              { language: 'Toy', path: 'sample.toy', code: 'toy sample\\n' },
-              { language: 'Rust', path: 'sample.rs', code: 'fn plugin() {}\\n' },
-              { language: 'JSX', path: 'sample.jsx', code: 'const jsx = <p />;\\n' },
-            ]),
-          ];
+        onEnable(scope, app) {
+          app.settings.addLanguagePreviews(scope, [
+            { language: 'Toy', path: 'sample.toy', code: 'toy sample\\n' },
+            { language: 'Rust', path: 'sample.rs', code: 'fn plugin() {}\\n' },
+            { language: 'JSX', path: 'sample.jsx', code: 'const jsx = <p />;\\n' },
+          ]);
         },
       };
     }

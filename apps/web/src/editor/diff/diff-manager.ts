@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { Disposable, EditorDiffSource, EditorDiffSourceGroup, EditorDiffs } from '@elsewise/frontend-plugin';
+import type { EditorDiffSource, EditorDiffSourceGroup, EditorDiffs, Scope } from '@elsewise/frontend-plugin';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 
 /**
@@ -26,18 +26,22 @@ export class DiffManager implements EditorDiffs {
     return this.currentSources;
   }
 
-  add(groups: readonly EditorDiffSourceGroup[]): Disposable {
+  add(scope: Scope, groups: readonly EditorDiffSourceGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...groups];
     this.added = [...this.added, added];
     this.currentGroups = this.merge(this.added.flat());
     this.currentSources = this.currentGroups.flatMap((group) => group.sources);
     this.notify();
-    return () => {
+    scope.add(() => {
       this.added = this.added.filter((other) => other !== added);
       this.currentGroups = this.merge(this.added.flat());
       this.currentSources = this.currentGroups.flatMap((group) => group.sources);
       this.notify();
-    };
+    });
   }
 
   get(view: EditorView): string | null {

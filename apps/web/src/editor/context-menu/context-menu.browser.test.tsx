@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS, type EditorCommand } from '@elsewise/frontend-plugin';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -15,7 +16,7 @@ function command(id: string, run: EditorCommand['run'] = () => true): EditorComm
 function setUp(commands: readonly EditorCommand[]): [EditorManager, ApplicationManager] {
   const editor = new EditorManager();
   const application = builtInApplication({ editor });
-  application.commands.add(commands);
+  application.commands.add(APPLICATION_SCOPE, commands);
   return [editor, application];
 }
 
@@ -23,7 +24,7 @@ describe('EditorContextMenu', () => {
   test('runs command with view on click', async () => {
     const run = vi.fn();
     const [editor, application] = setUp([command('Item', run)]);
-    editor.addContextMenu([group('a', [item('Item')])]);
+    editor.addContextMenu(APPLICATION_SCOPE, [group('a', [item('Item')])]);
     const view = await mount(editor, application);
 
     await open(view, 0);
@@ -34,7 +35,7 @@ describe('EditorContextMenu', () => {
   test('focuses editor before running item', async () => {
     let focused: boolean | undefined;
     const [editor, application] = setUp([command('Item', (_, view) => (focused = view.hasFocus))]);
-    editor.addContextMenu([group('a', [item('Item')])]);
+    editor.addContextMenu(APPLICATION_SCOPE, [group('a', [item('Item')])]);
     const view = await mount(editor, application);
 
     await open(view, 0);
@@ -44,12 +45,10 @@ describe('EditorContextMenu', () => {
 
   test('fills submenu from several additions, until item disposed', async () => {
     const [editor, application] = setUp([command('A'), command('B'), command('Item')]);
-    editor.addContextMenu([group('base', [item('Item')], 0)]);
-    const dispose = editor.addContextMenu([
-      group('plugin', [submenu('more', 'More')]),
-      group('inner', [item('A')], 0, 'more'),
-    ]);
-    editor.addContextMenu([group('plugin', []), group('inner', [item('B')], 0, 'more')]);
+    editor.addContextMenu(APPLICATION_SCOPE, [group('base', [item('Item')], 0)]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addContextMenu(scope, [group('plugin', [submenu('more', 'More')]), group('inner', [item('A')], 0, 'more')]);
+    editor.addContextMenu(APPLICATION_SCOPE, [group('plugin', []), group('inner', [item('B')], 0, 'more')]);
     const view = await mount(editor, application);
 
     await open(view, 0);
@@ -59,7 +58,7 @@ describe('EditorContextMenu', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.keyboard('{Escape}');
 
-    dispose();
+    await scope.dispose();
     await open(view, 0);
     expect(labels()).toEqual(['Item', '-', 'Show context actions', '-', 'Paste', '-', 'Compare with']);
     expect(menuitem('More').query()).toBeNull();
@@ -69,7 +68,7 @@ describe('EditorContextMenu', () => {
 describe('RIGHT_CLICK_CONTEXT_MENU', () => {
   test('moves caret to right-click outside selection, and keeps it inside', async () => {
     const [editor, application] = setUp([command('Item')]);
-    editor.addContextMenu([group('a', [item('Item')])]);
+    editor.addContextMenu(APPLICATION_SCOPE, [group('a', [item('Item')])]);
     const view = await mount(editor, application);
     const second = view.state.doc.line(2);
 

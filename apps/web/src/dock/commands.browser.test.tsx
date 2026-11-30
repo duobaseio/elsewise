@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Panel } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { builtInApplication } from '../../test/commands';
@@ -54,7 +55,7 @@ async function mount(close?: PanelComponent['close']) {
   application.docks.active = dock;
 
   // A panel that is alone in its group and can be closed.
-  application.docks.addPanelSources([
+  application.docks.addPanelSources(APPLICATION_SCOPE, [
     { id: '@example/tool', label: 'Tool', tab: false, closable: true, header: () => null, panel: () => null },
   ]);
   const tool = dock.addPanel('@example/tool', { edge: 'bottom' }, false);

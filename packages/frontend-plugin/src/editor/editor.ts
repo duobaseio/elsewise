@@ -3,7 +3,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { Action, Diagnostic } from '@codemirror/lint';
 import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView, HoverTooltipSource } from '@codemirror/view';
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
@@ -100,7 +100,7 @@ export interface Editor {
    * Adds `extensions` to the editor, each an extension or a function that returns one for each document.
    *
    * ```ts
-   * editor.addExtensions([
+   * editor.addExtensions(scope, [
    *   // In every document.
    *   EditorState.languageData.of(() => [{ autocomplete: reactions }]),
    *
@@ -113,15 +113,15 @@ export interface Editor {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `extensions`.
+   * Disposing `scope` removes the `extensions`.
    */
-  addExtensions(extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): Disposable;
+  addExtensions(scope: Scope, extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): void;
 
   /**
    * Adds `items` to the floating toolbar in the editor's top right corner.
    *
    * ```ts
-   * editor.addToolbarItems([
+   * editor.addToolbarItems(scope, [
    *   // Left of the diagnostics summary.
    *   { type: 'command', order: 20, command: '@example/plugin/shrug', icon: ShrugIcon },
    *   // On the left.
@@ -129,18 +129,18 @@ export interface Editor {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `items`.
+   * Disposing `scope` removes the `items`.
    */
-  addToolbarItems(items: readonly EditorToolbarItem[]): Disposable;
+  addToolbarItems(scope: Scope, items: readonly EditorToolbarItem[]): void;
 
   /**
    * Adds `groups`, and their items, to the context menu.
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 }
 
 /**
@@ -177,7 +177,7 @@ export interface EditorDocument {
  *   return { from: word.from, options };
  * }
  *
- * editor.addExtensions([
+ * editor.addExtensions(scope, [
  *   ({ language }) =>
  *     language?.name === 'TypeScript' ? language.support.language.data.of({ autocomplete: source }) : [],
  * ]);
@@ -233,7 +233,7 @@ export type EditorCompletionIcon = { letters: string; tag?: Tag } | { svg: strin
  * const BLAME: EditorHoverSource = { source: blame }; // Last.
  * const SUMMARY: EditorHoverSource = { source: summarize, order: 15 }; // Between diagnostics and documentation.
  *
- * editor.addExtensions([
+ * editor.addExtensions(scope, [
  *   // In every document.
  *   EditorState.languageData.of(() => [{ hover: BLAME }]),
  *
@@ -265,7 +265,7 @@ export interface EditorHoverSource {
  * const TRIM: EditorFormatter = { format: trim }; // Last.
  * const PRETTIER: EditorFormatter = { order: 5, format: prettier }; // Before the language server.
  *
- * editor.addExtensions([
+ * editor.addExtensions(scope, [
  *   // In every document.
  *   EditorState.languageData.of(() => [{ formatter: TRIM }]),
  *
@@ -330,7 +330,7 @@ export interface EditorFormatter {
  * }; // Last.
  * const IMPORTS: EditorActionSource = { order: 5, actions: imports }; // Before the language server.
  *
- * editor.addExtensions([
+ * editor.addExtensions(scope, [
  *   // In every document.
  *   EditorState.languageData.of(() => [{ actions: EXPLAIN }]),
  *
@@ -404,7 +404,7 @@ export interface EditorAction {
  *   }];
  * }
  *
- * editor.addExtensions([linter(lint)]);
+ * editor.addExtensions(scope, [linter(lint)]);
  * ```
  *
  * The editor shows a diagnostic's message with the parts quoted in backticks as code, unless it has
@@ -455,7 +455,7 @@ export interface EditorDiagnosticAction extends Action {
  * const ISSUES: EditorNavigationSource = { navigation: issue }; // Last.
  * const IMPORTS: EditorNavigationSource = { order: 15, navigation: imported }; // Between URLs and the language server.
  *
- * editor.addExtensions([
+ * editor.addExtensions(scope, [
  *   // In every document.
  *   EditorState.languageData.of(() => [{ navigation: ISSUES }]),
  *

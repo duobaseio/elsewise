@@ -1,5 +1,6 @@
 import { EditorState, Facet } from '@codemirror/state';
 import { toast } from '@elsewise/components/components/toast';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { LanguageServer, LanguageServerTransport } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { EditorManager } from '@/editor/editor-manager';
@@ -28,10 +29,11 @@ describe('constructor', () => {
     const editor = new EditorManager();
     const servers = new LanguageServers(editor);
     const fake = new StubTransport();
-    const remove = editor.languages.addServers([server(() => fake)]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.languages.addServers(scope, [server(() => fake)]);
     servers.connect(ROOT, 'Toy', URI);
     await started();
-    remove();
+    await scope.dispose();
 
     expect(fake.closed).toBe(true);
   });
@@ -41,9 +43,10 @@ describe('constructor', () => {
     const servers = new LanguageServers(editor);
     const fake = new StubTransport();
     let open: (transport: LanguageServerTransport) => void = () => {};
-    const remove = editor.languages.addServers([server(() => new Promise((resolve) => (open = resolve)))]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.languages.addServers(scope, [server(() => new Promise((resolve) => (open = resolve)))]);
     servers.connect(ROOT, 'Toy', URI);
-    remove();
+    await scope.dispose();
     open(fake);
     await started();
 
@@ -57,32 +60,36 @@ describe('find', () => {
     const editor = new EditorManager();
     const earlier = server(() => new StubTransport());
     const later = server(() => new StubTransport());
-    editor.languages.addServers([earlier]);
-    editor.languages.addServers([later, server(() => new StubTransport(), { languages: { Other: 'other' } })]);
+    editor.languages.addServers(APPLICATION_SCOPE, [earlier]);
+    editor.languages.addServers(APPLICATION_SCOPE, [
+      later,
+      server(() => new StubTransport(), { languages: { Other: 'other' } }),
+    ]);
 
     expect(new LanguageServers(editor).find('Toy')).toBe(later);
   });
 
   test('returns nothing without server for language', () => {
     const editor = new EditorManager();
-    editor.languages.addServers([server(() => new StubTransport())]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => new StubTransport())]);
 
     expect(new LanguageServers(editor).find('Other')).toBeUndefined();
   });
 });
 
 describe('onChange', () => {
-  test('notifies on add and remove until disposed', () => {
+  test('notifies on add and remove until disposed', async () => {
     const editor = new EditorManager();
     const listener = vi.fn();
     const unsubscribe = new LanguageServers(editor).onChange(listener);
-    const remove = editor.languages.addServers([server(() => new StubTransport())]);
-    remove();
+    const scope = APPLICATION_SCOPE.child();
+    editor.languages.addServers(scope, [server(() => new StubTransport())]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
 
     unsubscribe();
-    editor.languages.addServers([server(() => new StubTransport())]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => new StubTransport())]);
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -92,7 +99,7 @@ describe('connect', () => {
   test('returns nothing without server for language', async () => {
     const editor = new EditorManager();
     const start = vi.fn(() => new StubTransport());
-    editor.languages.addServers([server(start)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(start)]);
 
     expect(new LanguageServers(editor).connect(ROOT, 'Other', URI)).toBeUndefined();
 
@@ -105,8 +112,8 @@ describe('connect', () => {
     const editor = new EditorManager();
     const earlier = vi.fn(() => new StubTransport());
     const later = vi.fn(() => new StubTransport());
-    editor.languages.addServers([server(earlier)]);
-    editor.languages.addServers([server(later)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(earlier)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(later)]);
 
     expect(new LanguageServers(editor).connect(ROOT, 'Toy', URI)).toBeDefined();
 
@@ -119,7 +126,7 @@ describe('connect', () => {
   test('initializes server with root as servers write it', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fake)]);
     new LanguageServers(editor).connect(new URL('file:///$worktree/'), 'Toy', URI);
     await started();
 
@@ -132,7 +139,7 @@ describe('connect', () => {
   test('initializes server with root and options', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake, { initializationOptions: { strict: true } })]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fake, { initializationOptions: { strict: true } })]);
     new LanguageServers(editor).connect(ROOT, 'Toy', URI);
     await started();
 
@@ -145,7 +152,7 @@ describe('connect', () => {
   test('tells server it can apply edits', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fake)]);
     new LanguageServers(editor).connect(ROOT, 'Toy', URI);
     await started();
 
@@ -158,7 +165,7 @@ describe('connect', () => {
   test('tells server it can ask to refresh diagnostics', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fake)]);
     new LanguageServers(editor).connect(ROOT, 'Toy', URI);
     await started();
 
@@ -171,7 +178,9 @@ describe('connect', () => {
   test('tells server it can ask for settings with handler', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake, { requestHandlers: { 'workspace/configuration': () => [] } })]);
+    editor.languages.addServers(APPLICATION_SCOPE, [
+      server(() => fake, { requestHandlers: { 'workspace/configuration': () => [] } }),
+    ]);
     new LanguageServers(editor).connect(ROOT, 'Toy', URI);
     await started();
 
@@ -184,7 +193,7 @@ describe('connect', () => {
   test('withholds settings capability without handler', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([server(() => fake)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fake)]);
     new LanguageServers(editor).connect(ROOT, 'Toy', URI);
     await started();
 
@@ -195,7 +204,7 @@ describe('connect', () => {
   test('calls connect after initialized', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([
+    editor.languages.addServers(APPLICATION_SCOPE, [
       server(() => fake, {
         connect: (client) => client.notification('workspace/didChangeConfiguration', { settings: { toy: true } }),
       }),
@@ -213,7 +222,7 @@ describe('connect', () => {
   test('sends client capabilities of extensions under core', async () => {
     const editor = new EditorManager();
     const fake = new StubTransport();
-    editor.languages.addServers([
+    editor.languages.addServers(APPLICATION_SCOPE, [
       server(() => fake, {
         extensions: [
           { clientCapabilities: { textDocument: { rename: { prepareSupport: false } }, experimental: { toy: 1 } } },
@@ -232,7 +241,7 @@ describe('connect', () => {
   test('adds extensions to documents', () => {
     const editor = new EditorManager();
     const toy = Facet.define<number>();
-    editor.languages.addServers([
+    editor.languages.addServers(APPLICATION_SCOPE, [
       server(() => new StubTransport(), { extensions: [toy.of(1), { editorExtension: toy.of(2) }] }),
     ]);
     const state = EditorState.create({ extensions: new LanguageServers(editor).connect(ROOT, 'Toy', URI) });
@@ -244,7 +253,7 @@ describe('connect', () => {
     const editor = new EditorManager();
     const servers = new LanguageServers(editor);
     const start = vi.fn(() => new StubTransport());
-    editor.languages.addServers([server(start)]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(start)]);
     servers.connect(ROOT, 'Toy', URI);
     servers.connect(ROOT, 'Toy', new URL('file:///worktree/other.toy'));
     await started();
@@ -258,7 +267,7 @@ describe('connect', () => {
     const editor = new EditorManager();
     const servers = new LanguageServers(editor);
     const fakes: StubTransport[] = [];
-    editor.languages.addServers([server(() => fakes[fakes.push(new StubTransport()) - 1])]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fakes[fakes.push(new StubTransport()) - 1])]);
     servers.connect(new URL('file:///first'), 'Toy', new URL('file:///first/main.toy'));
     servers.connect(new URL('file:///second'), 'Toy', new URL('file:///second/main.toy'));
     await started();
@@ -274,7 +283,7 @@ describe('connect', () => {
     const editor = new EditorManager();
     const servers = new LanguageServers(editor);
     const fakes: StubTransport[] = [];
-    editor.languages.addServers([server(() => fakes[fakes.push(new StubTransport()) - 1])]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fakes[fakes.push(new StubTransport()) - 1])]);
     servers.connect(ROOT, 'Toy', URI);
     await started();
     fakes[0].crash();
@@ -293,7 +302,7 @@ describe('connect', () => {
     const servers = new LanguageServers(editor);
     const fake = new StubTransport();
     const failure = new Error('No such server');
-    editor.languages.addServers([server(vi.fn(() => fake).mockRejectedValueOnce(failure))]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(vi.fn(() => fake).mockRejectedValueOnce(failure))]);
     servers.connect(ROOT, 'Toy', URI);
     await started();
 
@@ -328,7 +337,7 @@ describe('dispose', () => {
     const editor = new EditorManager();
     const servers = new LanguageServers(editor);
     const fakes: StubTransport[] = [];
-    editor.languages.addServers([server(() => fakes[fakes.push(new StubTransport()) - 1])]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server(() => fakes[fakes.push(new StubTransport()) - 1])]);
     servers.connect(new URL('file:///first'), 'Toy', new URL('file:///first/main.toy'));
     servers.connect(new URL('file:///second'), 'Toy', new URL('file:///second/main.toy'));
     await started();

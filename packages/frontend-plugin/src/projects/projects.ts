@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ContextMenuGroup } from '../context-menu';
 import type { RepositorySource } from './repositories';
 import type { ProjectIcon, ProjectSidebarItem } from './sidebar';
@@ -55,38 +55,38 @@ export interface Projects {
    * Adds `icons` to each project's sidebar row, in place of its default icon.
    *
    * ```ts
-   * projects.addIcons([{ id: '@example/plugin/github', component: GitHubIcon }]);
+   * projects.addIcons(scope, [{ id: '@example/plugin/github', component: GitHubIcon }]);
    * ```
    *
-   * Returns a disposable that removes the `icons`.
+   * Disposing `scope` removes the `icons`.
    */
-  addIcons(icons: readonly ProjectIcon[]): Disposable;
+  addIcons(scope: Scope, icons: readonly ProjectIcon[]): void;
 
   /**
    * Adds `items` to each project's sidebar row, between its name and its chevron.
    *
    * ```ts
-   * projects.addSidebarItems([{ id: '@example/plugin/ci', component: CiStatus }]);
+   * projects.addSidebarItems(scope, [{ id: '@example/plugin/ci', component: CiStatus }]);
    * ```
    *
-   * Returns a disposable that removes the `items`.
+   * Disposing `scope` removes the `items`.
    */
-  addSidebarItems(items: readonly ProjectSidebarItem[]): Disposable;
+  addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void;
 
   /**
    * Adds `groups`, and their items, to each project's context menu.
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 
   /**
    * Adds `groups`, and their sources from which a project can be added to a daemon.
    *
    * ```ts
-   * projects.addSources([
+   * projects.addSources(scope, [
    *   // Sources in a built-in group
    *   {
    *     id: DEFAULT_PROJECT_SOURCE_GROUPS.add.id,
@@ -111,15 +111,15 @@ export interface Projects {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addSources(groups: readonly ProjectSourceGroup[]): Disposable;
+  addSources(scope: Scope, groups: readonly ProjectSourceGroup[]): void;
 
   /**
    * Adds `sources` from which the 'New project' dialog finds cloneable git repositories.
    *
    * ```ts
-   * projects.addRepositorySources([
+   * projects.addRepositorySources(scope, [
    *   async (query, { signal }) => [
    *     {
    *       id: '@example/plugin/github/pante',
@@ -133,9 +133,9 @@ export interface Projects {
    *
    * See {@link RepositoryGroup} for merging groups.
    *
-   * Returns a disposable that removes the `sources`.
+   * Disposing `scope` removes the `sources`.
    */
-  addRepositorySources(sources: readonly RepositorySource[]): Disposable;
+  addRepositorySources(scope: Scope, sources: readonly RepositorySource[]): void;
 }
 
 /**

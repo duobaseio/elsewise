@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { CustomPanelProps, CustomPanelSource } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { useImperativeHandle } from 'react';
@@ -54,7 +55,7 @@ describe('CustomHeader', () => {
   test('renders header of source with its panel', async () => {
     const props: CustomPanelProps[] = [];
     const { application, dock } = await mount();
-    application.docks.addPanelSources([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
       {
         ...REPORT,
         header: (given) => {
@@ -73,7 +74,7 @@ describe('CustomHeader', () => {
   test('hides header that throws', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { application, dock } = await mount();
-    application.docks.addPanelSources([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
       {
         ...REPORT,
         header: () => {
@@ -93,7 +94,7 @@ describe('customTooltip', () => {
   test('shows tooltip of source for its panel', async () => {
     const tooltip = vi.fn(() => <span>Report tooltip</span>);
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, tooltip }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tooltip }]);
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE });
 
     await userEvent.hover(page.getByText('Report header'));
@@ -105,7 +106,7 @@ describe('customTooltip', () => {
   test('shows no tooltip of source that throws', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { application, dock } = await mount();
-    application.docks.addPanelSources([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
       {
         ...REPORT,
         tooltip: () => {
@@ -126,7 +127,7 @@ describe('CustomPanelContent', () => {
   test('renders panel of source with its panel', async () => {
     const props: CustomPanelProps[] = [];
     const { application, dock } = await mount();
-    application.docks.addPanelSources([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
       {
         ...REPORT,
         panel: (given) => {
@@ -145,7 +146,7 @@ describe('CustomPanelContent', () => {
   test('focuses through handle of panel that becomes active', async () => {
     const focused = vi.fn();
     const { application, dock } = await mount();
-    application.docks.addPanelSources([
+    application.docks.addPanelSources(APPLICATION_SCOPE, [
       {
         ...REPORT,
         panel: ({ ref }) => {
@@ -162,7 +163,7 @@ describe('CustomPanelContent', () => {
 
   test('focuses first focusable element of panel without handle', async () => {
     const { application, dock } = await mount();
-    application.docks.addPanelSources([{ ...REPORT, panel: () => <input aria-label="Query" /> }]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, panel: () => <input aria-label="Query" /> }]);
 
     const panel = dock.addPanel(REPORT.id, { tab: 'after', of: FILE }, false);
     await expect.element(page.getByRole('textbox', { name: 'Query' })).toBeVisible();
@@ -185,7 +186,7 @@ describe('CustomPanelContent', () => {
     await vi.waitFor(() => expect(application.docks.active?.get('custom:1')).not.toBeNull());
     expect(page.getByText('Report body').elements()).toHaveLength(0);
 
-    application.docks.addPanelSources([REPORT]);
+    application.docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
     await expect.element(page.getByText('Report body')).toBeVisible();
   });

@@ -230,7 +230,7 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
  * the first defined values.
  *
  * ```ts
- * editor.addContextMenu([
+ * editor.addContextMenu(scope, [
  *   // Items in a built-in group
  *   { id: DEFAULT_EDITOR_CONTEXT_MENU.refactor.id, items: [{ order: 20, command: '@example/plugin/excuse' }] },
  *

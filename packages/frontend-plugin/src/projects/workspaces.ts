@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ContextMenuGroup } from '../context-menu';
 import type { ProjectId } from './projects';
 import type { WorkspaceSidebarItem } from './sidebar';
@@ -85,21 +85,21 @@ export interface Workspaces {
    * Adds `items` to each workspace's sidebar row, between its name and its delete button.
    *
    * ```ts
-   * workspaces.addSidebarItems([{ id: '@example/plugin/pull-request', component: PullRequest }]);
+   * workspaces.addSidebarItems(scope, [{ id: '@example/plugin/pull-request', component: PullRequest }]);
    * ```
    *
-   * Returns a disposable that removes the `items`.
+   * Disposing `scope` removes the `items`.
    */
-  addSidebarItems(items: readonly WorkspaceSidebarItem[]): Disposable;
+  addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void;
 
   /**
    * Adds `groups`, and their items, to each workspace's context menu.
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 }
 
 /**

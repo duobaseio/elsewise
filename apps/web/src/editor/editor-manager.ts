@@ -7,6 +7,7 @@ import type {
   Editor,
   EditorDocument,
   EditorToolbarItem,
+  Scope,
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
@@ -62,16 +63,20 @@ export class EditorManager implements Editor {
     return this.currentExtensions;
   }
 
-  addExtensions(extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): Disposable {
+  addExtensions(scope: Scope, extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...extensions];
     this.addedExtensions = [...this.addedExtensions, added];
     this.currentExtensions = this.addedExtensions.flat();
     this.notify();
-    return () => {
+    scope.add(() => {
       this.addedExtensions = this.addedExtensions.filter((other) => other !== added);
       this.currentExtensions = this.addedExtensions.flat();
       this.notify();
-    };
+    });
   }
 
   /**
@@ -81,8 +86,12 @@ export class EditorManager implements Editor {
     return this.contextMenus.groups;
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**
@@ -92,16 +101,20 @@ export class EditorManager implements Editor {
     return this.currentToolbarItems;
   }
 
-  addToolbarItems(items: readonly EditorToolbarItem[]): Disposable {
+  addToolbarItems(scope: Scope, items: readonly EditorToolbarItem[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...items];
     this.addedToolbarItems = [...this.addedToolbarItems, added];
     this.currentToolbarItems = this.addedToolbarItems.flat();
     this.notify();
-    return () => {
+    scope.add(() => {
       this.addedToolbarItems = this.addedToolbarItems.filter((other) => other !== added);
       this.currentToolbarItems = this.addedToolbarItems.flat();
       this.notify();
-    };
+    });
   }
 
   /**

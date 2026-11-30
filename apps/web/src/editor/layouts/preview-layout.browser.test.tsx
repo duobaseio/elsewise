@@ -1,4 +1,5 @@
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
@@ -46,7 +47,7 @@ describe('PreviewLayout', () => {
   test('leaves out plugins', async () => {
     const editor = new EditorManager();
     const called = vi.fn(() => []);
-    editor.addExtensions([EditorView.contentAttributes.of({ 'data-plugin': '' }), called]);
+    editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' }), called]);
     const view = await mount(editor);
 
     expect(view.contentDOM.dataset.plugin).toBeUndefined();

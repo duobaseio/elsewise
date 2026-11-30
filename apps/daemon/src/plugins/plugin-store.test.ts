@@ -12,12 +12,9 @@ function tracked(enabled = 'enable'): string {
   return `
 import { events } from '../../../../recorder.mjs';
 export default ({ id }) => ({
-  onEnable() {
+  onEnable(scope) {
     events.push(\`${enabled} \${id}\`);
-    return [() => events.push(\`dispose \${id}\`)];
-  },
-  onDisable() {
-    events.push(\`disable \${id}\`);
+    scope.add(() => events.push(\`dispose \${id}\`));
   },
 });
 `;
@@ -188,7 +185,7 @@ describe('load', () => {
     await store.load('@test/a');
     await store.enable('@test/a', {});
 
-    expect(events).toEqual(['one @test/a', 'disable @test/a', 'dispose @test/a', 'two @test/a']);
+    expect(events).toEqual(['one @test/a', 'dispose @test/a', 'two @test/a']);
   });
 });
 
@@ -328,14 +325,7 @@ describe('disableAll', () => {
 
     await store.disableAll();
 
-    expect(events).toEqual([
-      'enable @test/a',
-      'enable @test/b',
-      'disable @test/b',
-      'dispose @test/b',
-      'disable @test/a',
-      'dispose @test/a',
-    ]);
+    expect(events).toEqual(['enable @test/a', 'enable @test/b', 'dispose @test/b', 'dispose @test/a']);
     expect(store.plugins.map((plugin) => plugin.status)).toEqual(['disabled', 'disabled']);
   });
 });

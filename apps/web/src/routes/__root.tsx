@@ -1,4 +1,5 @@
 import { Toaster } from '@elsewise/components/components/toast';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
@@ -70,7 +71,7 @@ function RootComponent() {
     application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
 
     // TODO: Replace with actual diffs once git daemon is ready
-    application.editor.diffs.add([FAKE_GIT]);
+    application.editor.diffs.add(APPLICATION_SCOPE, [FAKE_GIT]);
 
     return {
       application,

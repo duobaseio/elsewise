@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { describe, expect, test, vi } from 'vitest';
 import { FILE_MANAGER } from '@/projects/commands';
 import { ProjectManager } from '@/projects/project-manager';
@@ -94,8 +95,8 @@ describe('addPanelSources', () => {
   test('lists sources in order of addition', async () => {
     const { docks } = await applicationOf(false);
 
-    docks.addPanelSources([REPORT]);
-    docks.addPanelSources([TOOL]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [TOOL]);
 
     expect(docks.panelSources).toEqual([REPORT, TOOL]);
   });
@@ -103,9 +104,9 @@ describe('addPanelSources', () => {
   test('omits source whose id already exists', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
-    docks.addPanelSources([REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
-    docks.addPanelSources([{ ...REPORT, tab: false }, TOOL]);
+    docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tab: false }, TOOL]);
 
     expect(docks.panelSources).toEqual([REPORT, TOOL]);
     expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source @example/report already exists');
@@ -115,7 +116,7 @@ describe('addPanelSources', () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
 
-    docks.addPanelSources([{ ...REPORT, id: id as never }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, id: id as never }]);
 
     expect(docks.panelSources).toEqual([]);
     expect(warned).toHaveBeenCalledExactlyOnceWith(`Panel source ${id} is not namespaced`);
@@ -123,10 +124,11 @@ describe('addPanelSources', () => {
 
   test('removes sources when disposed', async () => {
     const { docks } = await applicationOf(false);
-    docks.addPanelSources([REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
-    const dispose = docks.addPanelSources([TOOL]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelSources(scope, [TOOL]);
+    await scope.dispose();
 
     expect(docks.panelSources).toEqual([REPORT]);
   });
@@ -134,10 +136,11 @@ describe('addPanelSources', () => {
   test('keeps source of same id that was added after omitted one is disposed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
-    docks.addPanelSources([REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
 
-    const dispose = docks.addPanelSources([{ ...REPORT, tab: false }]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelSources(scope, [{ ...REPORT, tab: false }]);
+    await scope.dispose();
 
     expect(docks.panelSources).toEqual([REPORT]);
   });
@@ -145,12 +148,13 @@ describe('addPanelSources', () => {
   test('closes panels of disposed sources without asking', async () => {
     const close = vi.fn(() => false);
     const { docks, attached } = await mount();
-    const dispose = docks.addPanelSources([{ ...REPORT, close }]);
-    docks.addPanelSources([TOOL]);
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelSources(scope, [{ ...REPORT, close }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [TOOL]);
     const report = attached.addPanel(REPORT.id, { tab: 'after', of: FILE });
     const tool = attached.addPanel(TOOL.id, { edge: 'bottom' });
 
-    void dispose();
+    await scope.dispose();
 
     expect(attached.panels).toEqual([FILE, FILE_TREE, tool]);
     expect(report).not.toBeNull();
@@ -164,8 +168,9 @@ describe('onPanelSourcesChange', () => {
     const changed = vi.fn();
     docks.onPanelSourcesChange(changed);
 
-    const dispose = docks.addPanelSources([REPORT]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelSources(scope, [REPORT]);
+    await scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
@@ -183,7 +188,9 @@ describe('addPanelMenu', () => {
   test('merges items into group of same id', async () => {
     const { docks } = await applicationOf(false);
 
-    docks.addPanelMenu([{ id: '@elsewise/dock/panel-menu/terminals', items: [{ source: REPORT.id }] }]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [
+      { id: '@elsewise/dock/panel-menu/terminals', items: [{ source: REPORT.id }] },
+    ]);
 
     expect(docks.panelMenu).toEqual([
       { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM, { source: REPORT.id }] },
@@ -193,8 +200,9 @@ describe('addPanelMenu', () => {
   test('removes groups when disposed', async () => {
     const { docks } = await applicationOf(false);
 
-    const dispose = docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
+    await scope.dispose();
 
     expect(docks.panelMenu).toHaveLength(1);
   });
@@ -203,7 +211,7 @@ describe('addPanelMenu', () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { docks } = await applicationOf(false);
 
-    docks.addPanelMenu([{ id: '@elsewise/dock/panel-menu/terminals', order: 20, items: [] }]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@elsewise/dock/panel-menu/terminals', order: 20, items: [] }]);
 
     expect(warned).toHaveBeenCalledExactlyOnceWith(
       'Panel menu group @elsewise/dock/panel-menu/terminals already has order 10, ignoring 20',
@@ -217,8 +225,9 @@ describe('onPanelMenuChange', () => {
     const changed = vi.fn();
     docks.onPanelMenuChange(changed);
 
-    const dispose = docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
+    await scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
@@ -290,9 +299,10 @@ describe('addContextMenu', () => {
   test('removes groups when disposed', async () => {
     const { docks } = await applicationOf(false);
 
-    const dispose = docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
+    const scope = APPLICATION_SCOPE.child();
+    docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
     expect(docks.contextMenu).toHaveLength(9);
-    void dispose();
+    await scope.dispose();
 
     expect(docks.contextMenu).toHaveLength(8);
   });
@@ -304,8 +314,9 @@ describe('onContextMenuChange', () => {
     const changed = vi.fn();
     docks.onContextMenuChange(changed);
 
-    const dispose = docks.addContextMenu([{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    void dispose();
+    const scope = APPLICATION_SCOPE.child();
+    docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
+    await scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
@@ -375,7 +386,7 @@ describe('requestPanelFocus', () => {
 describe('closeSourcelessPanels', () => {
   test('closes panels whose source was not added', async () => {
     const { docks, attached, api } = await mount();
-    docks.addPanelSources([REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
     const report = attached.addPanel(REPORT.id, { tab: 'after', of: FILE });
     api.addPanel({
       id: 'custom:gone',

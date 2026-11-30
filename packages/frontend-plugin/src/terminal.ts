@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import type { ContextMenuGroup } from './context-menu';
 import type { WorkspaceId } from './projects/workspaces';
@@ -39,7 +39,7 @@ export interface Terminals {
    * An addon is added to a terminal when the terminal is first shown.
    *
    * ```ts
-   * terminals.addAddons([
+   * terminals.addAddons(scope, [
    *   // In every terminal.
    *   () => new WebLinksAddon(),
    *
@@ -48,18 +48,18 @@ export interface Terminals {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `addons`.
+   * Disposing `scope` removes the `addons`.
    */
-  addAddons(addons: readonly ((view: TerminalView) => ITerminalAddon | null)[]): Disposable;
+  addAddons(scope: Scope, addons: readonly ((view: TerminalView) => ITerminalAddon | null)[]): void;
 
   /**
    * Adds `groups`, and their items, to the context menu.
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 }
 
 /**

@@ -14,3 +14,40 @@ export interface PluginInfo {
  * Elsewise waits for it if it returns a promise.
  */
 export type Disposable = () => void | Promise<void>;
+
+/**
+ * A lifetime that disposables are bound to.
+ */
+export interface Scope {
+  /**
+   * The id of the plugin the scope belongs to.
+   */
+  readonly id: string;
+
+  /**
+   * Whether the scope is disposed.
+   */
+  readonly disposed: boolean;
+
+  /**
+   * Adds a disposable that is disposed with the scope, in reverse order of adding.
+   *
+   * It is immediately disposed if this scope is already disposed.
+   */
+  add(disposable: Disposable): void;
+
+  /**
+   * Returns a scope that is disposed with this scope.
+   */
+  child(): CustomScope;
+}
+
+/**
+ * A scope that a plugin creates and can dispose.
+ */
+export interface CustomScope extends Scope {
+  /**
+   * Disposes the scope. Disposing it again does nothing.
+   */
+  dispose(): Promise<void>;
+}

@@ -5,6 +5,7 @@ import { findNext, openSearchPanel, SearchQuery, setSearchQuery } from '@codemir
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_FRONTEND_SETTINGS,
   type DiffLayout,
@@ -322,10 +323,10 @@ async function mount(
   });
   const editor = new EditorManager();
   if (hovered) {
-    editor.languages.addServers([RUST]);
+    editor.languages.addServers(APPLICATION_SCOPE, [RUST]);
   }
-  editor.addExtensions(extensions);
-  editor.diffs.add([
+  editor.addExtensions(APPLICATION_SCOPE, extensions);
+  editor.diffs.add(APPLICATION_SCOPE, [
     {
       id: 'test',
       sources: [

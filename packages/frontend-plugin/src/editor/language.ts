@@ -2,7 +2,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { LSPClient, LSPClientExtension } from '@codemirror/lsp-client';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { Disposable } from '@elsewise/plugin';
+import type { Disposable, Scope } from '@elsewise/plugin';
 import type { CompletionItem, CompletionParams, ConfigurationParams } from 'vscode-languageserver-protocol';
 
 /**
@@ -17,16 +17,16 @@ export interface EditorLanguages {
   /**
    * Adds `languages`, which take precedence over the built-in languages for the same files.
    *
-   * Returns a disposable that removes the `languages`.
+   * Disposing `scope` removes the `languages`.
    */
-  add(languages: readonly LanguageDescription[]): Disposable;
+  add(scope: Scope, languages: readonly LanguageDescription[]): void;
 
   /**
    * Adds language servers, which take precedence over the servers added earlier for the same languages.
    *
-   * Returns a disposable that removes the `servers`.
+   * Disposing `scope` removes the `servers`.
    */
-  addServers(servers: readonly LanguageServer[]): Disposable;
+  addServers(scope: Scope, servers: readonly LanguageServer[]): void;
 }
 
 /**

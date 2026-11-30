@@ -28,20 +28,18 @@ const WORDS: InstalledFrontendPlugin = {
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
-        onEnable(app) {
-          return [
-            app.settings.add([
-              { scope: 'local', id: '@example/words', label: 'Words', terms: {}, component: () => null },
-              {
-                scope: 'local',
-                id: '@example/words/spelling',
-                label: 'Spelling',
-                in: '@example/words',
-                terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
-                component: () => 'Spelling',
-              },
-            ]),
-          ];
+        onEnable(scope, app) {
+          app.settings.add(scope, [
+            { scope: 'local', id: '@example/words', label: 'Words', terms: {}, component: () => null },
+            {
+              scope: 'local',
+              id: '@example/words/spelling',
+              label: 'Spelling',
+              in: '@example/words',
+              terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
+              component: () => 'Spelling',
+            },
+          ]);
         },
       };
     }

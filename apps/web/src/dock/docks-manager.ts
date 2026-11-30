@@ -10,6 +10,7 @@ import {
   type PanelMenuGroup,
   type PanelMenuItem,
   type PanelMenuSubmenuItem,
+  type Scope,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
@@ -87,7 +88,11 @@ export class DocksManager implements Docks {
     return this.currentSources;
   }
 
-  addPanelSources(sources: readonly CustomPanelSource[]): Disposable {
+  addPanelSources(scope: Scope, sources: readonly CustomPanelSource[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added: CustomPanelSource[] = [];
     for (const source of sources) {
       if (!source.id.startsWith('@') || !source.id.includes('/')) {
@@ -101,11 +106,11 @@ export class DocksManager implements Docks {
 
     this.currentSources = [...this.currentSources, ...added];
     this.call(this.sourceListeners);
-    return () => {
+    scope.add(() => {
       this.currentSources = this.currentSources.filter((source) => !added.includes(source));
       this.attached?.closeCustomPanels(added.map((source) => source.id));
       this.call(this.sourceListeners);
-    };
+    });
   }
 
   /**
@@ -115,8 +120,12 @@ export class DocksManager implements Docks {
     return this.menu.groups;
   }
 
-  addPanelMenu(groups: readonly PanelMenuGroup[]): Disposable {
-    return this.menu.add(groups);
+  addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.menu.add(groups));
   }
 
   /**
@@ -126,8 +135,12 @@ export class DocksManager implements Docks {
     return this.contextMenus.groups;
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**

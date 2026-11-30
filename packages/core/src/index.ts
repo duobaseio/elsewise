@@ -7,3 +7,4 @@ export {
   PluginResolver,
   type PluginSnapshot,
 } from './plugins/plugin-resolver';
+export { APPLICATION_SCOPE, PluginScope } from './plugins/scope';

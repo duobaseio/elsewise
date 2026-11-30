@@ -5,6 +5,7 @@ import {
   type ExistingWorkspace,
   type NewWorkspace,
   type ProjectId,
+  type Scope,
   type Workspace,
   type WorkspaceAggregateStatus,
   type WorkspaceId,
@@ -284,8 +285,12 @@ export class WorkspaceManager implements Workspaces {
     return this.addedSidebarItems.items;
   }
 
-  addSidebarItems(items: readonly WorkspaceSidebarItem[]): Disposable {
-    return this.addedSidebarItems.add(items);
+  addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.addedSidebarItems.add(items));
   }
 
   /**
@@ -295,8 +300,12 @@ export class WorkspaceManager implements Workspaces {
     return this.contextMenus.groups;
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**
