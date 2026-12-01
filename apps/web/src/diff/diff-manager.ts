@@ -1,32 +1,31 @@
-import type { EditorView } from '@codemirror/view';
-import type { EditorDiffSource, EditorDiffSourceGroup, EditorDiffs, Scope } from '@elsewise/frontend-plugin';
-import { EDITOR_DIFF } from '@/editor/diff/diff';
+import type { DiffSource, DiffSourceGroup, Diffs, Disposable, Scope } from '@elsewise/frontend-plugin';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useApplicationManager } from '@/application-context';
 
 /**
- * The diffs of documents against sources as plugins see them.
+ * The sources that files can be diffed against as plugins see them.
  */
-export class DiffManager implements EditorDiffs {
-  private added: readonly (readonly EditorDiffSourceGroup[])[] = [];
-  private currentGroups: readonly EditorDiffSourceGroup[] = [];
-  private currentSources: readonly EditorDiffSource[] = [];
-
-  constructor(private readonly notify: () => void) {}
+export class DiffManager implements Diffs {
+  private readonly listeners = new Set<() => void>();
+  private added: readonly (readonly DiffSourceGroup[])[] = [];
+  private currentGroups: readonly DiffSourceGroup[] = [];
+  private currentSources: readonly DiffSource[] = [];
 
   /**
    * The groups, one per id, sorted by order, with their sources sorted by order.
    */
-  get groups(): readonly EditorDiffSourceGroup[] {
+  get groups(): readonly DiffSourceGroup[] {
     return this.currentGroups;
   }
 
   /**
    * The sources of every group, in the groups' order.
    */
-  get sources(): readonly EditorDiffSource[] {
+  get sources(): readonly DiffSource[] {
     return this.currentSources;
   }
 
-  add(scope: Scope, groups: readonly EditorDiffSourceGroup[]): void {
+  add(scope: Scope, groups: readonly DiffSourceGroup[]): void {
     if (scope.disposed) {
       return;
     }
@@ -44,21 +43,22 @@ export class DiffManager implements EditorDiffs {
     });
   }
 
-  get(view: EditorView): string | null {
-    return view.state.facet(EDITOR_DIFF)?.source ?? null;
-  }
-
-  set(view: EditorView, id: string | null): void {
-    const diff = view.state.facet(EDITOR_DIFF);
-    if (diff !== null && (id === null || this.currentSources.some((source) => source.id === id))) {
-      diff.source = id;
-    }
+  /**
+   * Registers a `listener` that is called when groups are added or removed.
+   *
+   * Returns a disposable that unregisters the `listener`.
+   */
+  onChange(listener: () => void): Disposable {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   // Merges the groups that share an id, sorted. `order` comes from the first group that sets it, and a source whose id
   // came earlier is skipped.
-  private merge(groups: readonly EditorDiffSourceGroup[]): EditorDiffSourceGroup[] {
-    const merged = new Map<string, { order?: number; sources: EditorDiffSource[] }>();
+  private merge(groups: readonly DiffSourceGroup[]): DiffSourceGroup[] {
+    const merged = new Map<string, { order?: number; sources: DiffSource[] }>();
     const ids = new Set<string>();
     for (const group of groups) {
       let existing = merged.get(group.id);
@@ -97,4 +97,23 @@ export class DiffManager implements EditorDiffs {
         (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
     );
   }
+
+  private notify() {
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error('Diff listener failed', error);
+      }
+    }
+  }
+}
+
+/**
+ * Returns what `select` reads of the diff sources.
+ */
+export function useDiffManager<T>(select: (diffs: DiffManager) => T): T {
+  const diffs = useApplicationManager().diffs;
+  const subscribe = useCallback((listener: () => void) => diffs.onChange(listener), [diffs]);
+  return useSyncExternalStore(subscribe, () => select(diffs));
 }

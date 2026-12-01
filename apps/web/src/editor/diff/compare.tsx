@@ -3,16 +3,16 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import type { EditorToolbarProps } from '@elsewise/frontend-plugin';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useDiffManager } from '@/diff/diff-manager';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
-import { useEditorManager } from '@/editor/editor-manager';
 
 /**
  * The toolbar's Compare button, which opens the sources while the file is not compared.
  */
 export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
   const listen = useCallback((listener: () => void) => onChange(() => listener()), [onChange]);
-  const sources = useEditorManager((editor) => editor.diffs.sources);
+  const sources = useDiffManager((diffs) => diffs.sources);
   const comparing = useSyncExternalStore(listen, () => view.state.facet(EDITOR_DIFF)?.source != null);
   const ref = useMemo(() => ({ current: view }), [view]);
 
@@ -24,6 +24,7 @@ export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
     <Tooltip>
       <DiffSourceMenu
         view={ref}
+        align="end"
         trigger={
           <TooltipTrigger
             render={

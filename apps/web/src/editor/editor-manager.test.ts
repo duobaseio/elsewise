@@ -1,8 +1,11 @@
+import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { ContextMenuGroup, ContextMenuItem, EditorToolbarItem } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
+import { DiffState } from '@/editor/diff/diff';
 import { EditorManager } from '@/editor/editor-manager';
 
 // Returns an item that runs the command with `id`.
@@ -20,13 +23,19 @@ function view(name: string): EditorView {
   return { name } as unknown as EditorView;
 }
 
+// Returns a view that stands in for an editor with a diff state, diffed against `source`.
+function diffable(source: string | null = null): EditorView {
+  const state = EditorState.create({ extensions: new DiffState(source, 'unified').extension });
+  return { state } as unknown as EditorView;
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('activate', () => {
   test('ignores active view', () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const listener = vi.fn();
     const a = view('a');
     editor.onChange(listener);
@@ -39,7 +48,7 @@ describe('activate', () => {
 
 describe('deactivate', () => {
   test('clears and notifies for active view', () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const listener = vi.fn();
     const a = view('a');
     editor.activate(a);
@@ -51,7 +60,7 @@ describe('deactivate', () => {
   });
 
   test('ignores another view', () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const listener = vi.fn();
     const a = view('a');
     editor.activate(a);
@@ -63,9 +72,51 @@ describe('deactivate', () => {
   });
 });
 
+describe('setDiff', () => {
+  test('diffs view against added source', () => {
+    const diffs = new DiffManager();
+    const manager = new EditorManager(diffs);
+    diffs.add(APPLICATION_SCOPE, [
+      { id: 'test', sources: [{ id: '@test/source', label: 'Source', revision: async () => ({ content: null }) }] },
+    ]);
+    const editor = diffable();
+
+    manager.setDiff(editor, '@test/source');
+
+    expect(manager.diff(editor)).toBe('@test/source');
+  });
+
+  test('ignores unknown source', () => {
+    const manager = new EditorManager(new DiffManager());
+    const editor = diffable();
+
+    manager.setDiff(editor, '@test/unknown');
+
+    expect(manager.diff(editor)).toBeNull();
+  });
+
+  test('stops diffing with null', () => {
+    const manager = new EditorManager(new DiffManager());
+    const editor = diffable('@test/source');
+
+    manager.setDiff(editor, null);
+
+    expect(manager.diff(editor)).toBeNull();
+  });
+
+  test('ignores view outside editor', () => {
+    const manager = new EditorManager(new DiffManager());
+    const editor = { state: EditorState.create() } as unknown as EditorView;
+
+    manager.setDiff(editor, null);
+
+    expect(manager.diff(editor)).toBeNull();
+  });
+});
+
 describe('addExtensions', () => {
   test('adds extensions until disposed', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const first = [EditorView.editable.of(false), () => []];
     const second = [() => []];
     const scope = APPLICATION_SCOPE.child();
@@ -80,7 +131,7 @@ describe('addExtensions', () => {
   });
 
   test('removes only disposed addition when added twice', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const extensions = [() => []];
     const scope = APPLICATION_SCOPE.child();
     editor.addExtensions(scope, extensions);
@@ -94,7 +145,7 @@ describe('addExtensions', () => {
     const scope = APPLICATION_SCOPE.child();
     await scope.dispose();
 
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(scope, [() => []]);
 
     expect(editor.extensions).toEqual([]);
@@ -103,7 +154,7 @@ describe('addExtensions', () => {
 
 describe('addContextMenu', () => {
   test('adds groups until disposed', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const added = [group('a', [item('first')]), group('b', [item('second')], { order: 1, in: 'menu' })];
     const scope = APPLICATION_SCOPE.child();
     editor.addContextMenu(scope, added);
@@ -119,7 +170,7 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     await scope.dispose();
 
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const menu = editor.contextMenu;
     editor.addContextMenu(scope, [group('a', [item('first')])]);
 
@@ -129,7 +180,7 @@ describe('addContextMenu', () => {
 
 describe('addToolbarItems', () => {
   test('appends items until disposed', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const first: EditorToolbarItem[] = [{ type: 'command', command: 'a', icon: () => null }];
     const second: EditorToolbarItem[] = [{ type: 'component', id: 'b', component: () => null }];
     const scope = APPLICATION_SCOPE.child();
@@ -144,7 +195,7 @@ describe('addToolbarItems', () => {
   });
 
   test('removes only disposed addition when added twice', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const items: EditorToolbarItem[] = [{ type: 'command', command: 'a', icon: () => null }];
     const scope = APPLICATION_SCOPE.child();
     editor.addToolbarItems(scope, items);
@@ -158,7 +209,7 @@ describe('addToolbarItems', () => {
     const scope = APPLICATION_SCOPE.child();
     await scope.dispose();
 
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: () => null }]);
 
     expect(editor.toolbarItems).toEqual([]);

@@ -1,3 +1,4 @@
+import type { FileContent } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 
@@ -10,8 +11,7 @@ import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/fil
  */
 export type FileHandleState =
   | { readonly type: 'loading' }
-  | { readonly type: 'binary'; readonly content: Uint8Array }
-  | { readonly type: 'text'; readonly content: string }
+  | FileContent
   | { readonly type: 'unavailable'; readonly message: string };
 
 /**

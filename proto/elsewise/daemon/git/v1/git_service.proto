@@ -50,7 +50,9 @@ service GitService {
 
   // Reads a file as it is at a revision.
   //
-  // A file over the daemon's read limit fails with RESOURCE_EXHAUSTED.
+  // Returns:
+  // * `NOT_FOUND` if the file does not exist at the given revision.
+  // * `RESOURCE_EXHAUSTED` if the file is over the daemon's read limit.
   rpc ReadFileAtRevision(ReadFileAtRevisionRequest) returns (ReadFileAtRevisionResponse);
 
   // Returns which commit last changed every line of a file.

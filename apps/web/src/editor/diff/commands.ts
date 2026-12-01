@@ -20,7 +20,7 @@ export const EDITOR_UNSTAGED_DIFF: EditorCommand = {
   enabled: (_, view) => !base(view),
   active: (_, view) => view.state.facet(EDITOR_DIFF)?.source === DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id,
   run: (application, view) => {
-    application.editor.diffs.set(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id);
+    application.editor.setDiff(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id);
     return true;
   },
 };
@@ -35,7 +35,7 @@ export const EDITOR_UNCOMMITTED_DIFF: EditorCommand = {
   enabled: (_, view) => !base(view),
   active: (_, view) => view.state.facet(EDITOR_DIFF)?.source === DEFAULT_DIFF_SOURCE_GROUPS.git.sources.uncommitted.id,
   run: (application, view) => {
-    application.editor.diffs.set(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.uncommitted.id);
+    application.editor.setDiff(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.uncommitted.id);
     return true;
   },
 };
@@ -50,7 +50,7 @@ export const EDITOR_BRANCH_DIFF: EditorCommand = {
   enabled: (_, view) => !base(view),
   active: (_, view) => view.state.facet(EDITOR_DIFF)?.source === DEFAULT_DIFF_SOURCE_GROUPS.git.sources.branch.id,
   run: (application, view) => {
-    application.editor.diffs.set(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.branch.id);
+    application.editor.setDiff(view, DEFAULT_DIFF_SOURCE_GROUPS.git.sources.branch.id);
     return true;
   },
 };

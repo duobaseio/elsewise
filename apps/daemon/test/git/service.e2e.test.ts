@@ -666,8 +666,35 @@ describe('content', () => {
       revision: 'HEAD',
     });
     expect(binary.binary).toBe(true);
-    const missing = harness.client.readFileAtRevision({ absolutePath: root, relativePath: 'nope', revision: 'HEAD' });
-    await expect(missing).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
+  });
+
+  test('fails a file missing at a revision or as staged with NOT_FOUND', async () => {
+    await repo.commit('folder/a.txt', 'a\n');
+    await repo.write('new.txt', 'new\n');
+    await repo.run('add', 'new.txt');
+
+    const read = (relativePath: string, revision?: string) =>
+      harness.client.readFileAtRevision({ absolutePath: root, relativePath, revision });
+    await expect(read('nope', 'HEAD')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+    await expect(read('new.txt', 'HEAD')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+    await expect(read('folder', 'HEAD')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+    await expect(read('nope')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+    await expect(read('folder')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+    expect(new TextDecoder().decode((await read('new.txt')).content)).toBe('new\n');
+  });
+
+  test('fails a file at a missing revision or with conflicts with FAILED_PRECONDITION', async () => {
+    await diverge();
+    await harness.client.merge({ absolutePath: root, revision: 'feature' });
+
+    const missing = harness.client.readFileAtRevision({
+      absolutePath: root,
+      relativePath: 'conflict.txt',
+      revision: 'nope',
+    });
+    await expect(missing).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION, message: /is not a revision/ });
+    const conflicted = harness.client.readFileAtRevision({ absolutePath: root, relativePath: 'conflict.txt' });
+    await expect(conflicted).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION, message: /has conflicts/ });
   });
 
   test('blames a file on disk and at a revision', async () => {

@@ -332,11 +332,45 @@ export class GitServiceImpl implements ServiceImpl<typeof GitService> {
   }
 
   readFileAtRevision(request: ReadFileAtRevisionRequest) {
+    // TODO: Disclaimer: This effect is AI generated and has not been thoroughly reviewed. I don't have a good enough
+    //  domain knowledge of git to properly review this at the moment (Matt).
     return attempt(async () => {
       const git = await this.#open(request.absolutePath);
       const revision = request.revision === '' ? '' : guardOperand(request.revision, 'revision');
-      const object = `${revision}:${filePath(request.relativePath)}`;
-      const content = await git.run(['cat-file', 'blob', object]);
+      const relativePath = filePath(request.relativePath);
+      const object = `${revision}:${relativePath}`;
+      const output = await git.run(['cat-file', '--batch-command', '-z'], {
+        stdin:
+          revision === ''
+            ? `contents ${object}\0info :1:${relativePath}\0info :2:${relativePath}\0info :3:${relativePath}\0`
+            : `info ${revision}\0contents ${object}\0`,
+      });
+
+      // <hash> <type> <size>
+      const header = /^[0-9a-f]+ (\w+) (\d+)$/;
+      let start = 0;
+      if (revision !== '') {
+        start = output.indexOf('\n') + 1;
+        if (!header.test(output.toString('utf8', 0, start - 1))) {
+          throw new TransportError(Code.FAILED_PRECONDITION, `"${revision}" is not a revision`);
+        }
+      }
+
+      const end = output.indexOf('\n', start);
+      const [, type, size] = header.exec(output.toString('utf8', start, end)) ?? [];
+      if (type !== 'blob') {
+        const stages = output.toString('utf8', end + 1).split('\n');
+        if (revision === '' && stages.some((stage) => header.test(stage))) {
+          throw new TransportError(Code.FAILED_PRECONDITION, `"${relativePath}" has conflicts`);
+        }
+
+        throw new TransportError(
+          Code.NOT_FOUND,
+          `"${relativePath}" does not exist ${revision === '' ? 'in the index' : `at ${revision}`}`,
+        );
+      }
+
+      const content = output.subarray(end + 1, end + 1 + Number(size));
       return { binary: isBinary(content), content };
     });
   }

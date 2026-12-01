@@ -6,7 +6,8 @@
 //
 // The renderer's HMR is handled entirely by Vite in apps/web — nothing to do here.
 import { execFileSync, spawn } from 'node:child_process';
-import { watch } from 'node:fs';
+import { statSync, watch } from 'node:fs';
+import path from 'node:path';
 import electronPath from 'electron';
 
 // Matches apps/web's dev server (`vite dev --port 3000`). Override with:
@@ -123,6 +124,7 @@ setInterval(() => {
   }
 }, 1000).unref();
 
+let built = Date.now();
 await Promise.all([bundle(), bundleDaemon()]);
 console.log(`[dev] waiting for renderer at ${RENDERER_URL} ...`);
 await waitForUrl(RENDERER_URL);
@@ -138,10 +140,19 @@ for (const folder of [
   '../daemon/src',
   '../../packages/transport/ts/src',
 ]) {
-  watch(folder, { recursive: true }, () => {
+  watch(folder, { recursive: true }, (_event, name) => {
+    // The daemon build's `pnpm deploy` clones the daemon's sources, which reports a change on each of them. Only a file
+    // written since the last build started, or one that is gone, is a change.
+    try {
+      if (name && statSync(path.join(folder, name)).mtimeMs <= built) {
+        return;
+      }
+    } catch {}
+
     clearTimeout(timer);
     timer = setTimeout(() => {
       void enqueue(async () => {
+        built = Date.now();
         try {
           await Promise.all([bundle(), bundleDaemon()]);
           await startElectron();

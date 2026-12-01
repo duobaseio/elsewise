@@ -89,9 +89,8 @@ export class DockManager implements Dock {
     this.update();
   }
 
-  // TODO: Drop once dockview can give the space of a group that leaves a row or column to a neighbour.
-  // Disclaimer: This method is AI generated. It is throwaway code until we have proper sizing on removal working in
-  // upstream.
+  // TODO: Disclaimer: This method is AI generated. It is throwaway code until we have proper sizing on removal working
+  //  in upstream. Drop once dockview can give the space of a group that leaves a row or column to a neighbour.
   private restoreSizes(left: string) {
     type Node = SerializedDockview['grid']['root'];
     const leaves = (node: Node): string[] => (Array.isArray(node.data) ? node.data.flatMap(leaves) : [node.data.id]);

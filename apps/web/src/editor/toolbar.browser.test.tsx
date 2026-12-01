@@ -15,6 +15,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { CommandManager } from '@/command/command-manager';
+import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { METRICS } from '@/editor/theme';
@@ -49,7 +50,7 @@ const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
 
 // Mounts `DOC` in an editor 200px high with the toolbar of `editor` and `application`, and `extensions`.
 function mount(
-  editor = new EditorManager(),
+  editor = new EditorManager(new DiffManager()),
   application = builtInApplication({ editor }),
   extensions: Extension = [],
 ): Promise<EditorView> {
@@ -124,7 +125,7 @@ afterEach(() => {
 
 describe('useToolbarExtension', () => {
   test('orders items from right edge, unordered left', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
     command(application.commands, 'b');
@@ -140,7 +141,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('tabs from left to right', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
     command(application.commands, 'b');
@@ -157,7 +158,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('hides command not shown, following edits', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { shown: (_, view) => view.state.doc.length === 0 });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -171,7 +172,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('disables command not enabled', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { enabled: () => false });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -181,7 +182,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('presses active command', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { active: () => true });
     command(application.commands, 'b', { active: () => false });
@@ -198,7 +199,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('runs active command, keeping editor focused', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run, active: () => false });
@@ -213,7 +214,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('runs command, keeping editor focused', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run });
@@ -228,7 +229,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('shows label and key in tooltip', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug', defaultKeys: ['Shift-F9'] });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -244,7 +245,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('shows neighbouring tooltip instantly', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug' });
     command(application.commands, 'b', { label: 'Wave' });
@@ -262,7 +263,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('removes items once disposed', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
     const scope = APPLICATION_SCOPE.child();
@@ -277,7 +278,7 @@ describe('useToolbarExtension', () => {
 
   test('skips unknown command', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'missing', icon: Dot }]);
     await mount(editor);
 
@@ -288,7 +289,7 @@ describe('useToolbarExtension', () => {
 
   test('skips duplicate id, first wins', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
     editor.addToolbarItems(APPLICATION_SCOPE, [
@@ -304,7 +305,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('lets component take focus', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'field', component: Field }]);
     const view = await mount(editor);
     view.focus();
@@ -315,7 +316,7 @@ describe('useToolbarExtension', () => {
   });
 
   test('passes editor updates to component', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'length', component: Length }]);
     const view = await mount(editor);
     await expect.element(page.getByText(String(DOC.length))).toBeInTheDocument();
@@ -327,7 +328,7 @@ describe('useToolbarExtension', () => {
 
   test('hides throwing component, keeping others', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'broken', component: Broken }]);
     await mount(editor);
 

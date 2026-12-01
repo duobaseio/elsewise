@@ -12,8 +12,9 @@ import type {
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { MenuManager } from '@/collections/menu-manager';
+import type { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
-import { DiffManager } from '@/editor/diff/diff-manager';
+import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { LanguageManager } from '@/editor/language-manager';
 
 /**
@@ -25,7 +26,6 @@ export const COMMANDS = Facet.define<Commands, Commands | null>({ combine: (valu
  * The code editor as plugins see it.
  */
 export class EditorManager implements Editor {
-  readonly diffs = new DiffManager(() => this.notify());
   readonly languages = new LanguageManager(() => this.notify());
   private readonly listeners = new Set<() => void>();
   private current: EditorView | null = null;
@@ -34,6 +34,8 @@ export class EditorManager implements Editor {
   private readonly contextMenus = new MenuManager(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
   private addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
   private currentToolbarItems: readonly EditorToolbarItem[] = [];
+
+  constructor(private readonly diffs: DiffManager) {}
 
   get active(): EditorView | null {
     return this.current;
@@ -56,6 +58,17 @@ export class EditorManager implements Editor {
     if (this.current === view) {
       this.current = null;
       this.notify();
+    }
+  }
+
+  diff(view: EditorView): string | null {
+    return view.state.facet(EDITOR_DIFF)?.source ?? null;
+  }
+
+  setDiff(view: EditorView, id: string | null): void {
+    const diff = view.state.facet(EDITOR_DIFF);
+    if (diff !== null && (id === null || this.diffs.sources.some((source) => source.id === id))) {
+      diff.source = id;
     }
   }
 

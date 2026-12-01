@@ -145,7 +145,7 @@ describe('FilePanel', () => {
   test('shows message for binary file', async () => {
     await mount(new Uint8Array([0, 1]));
 
-    await expect.element(page.getByText('The file is not text.')).toBeVisible();
+    await expect.element(page.getByText('The file is binary.')).toBeVisible();
   });
 
   test('applies change on disk to clean editor', async () => {

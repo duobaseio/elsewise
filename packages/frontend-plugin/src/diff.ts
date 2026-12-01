@@ -1,10 +1,13 @@
 import type { EditorView } from '@codemirror/view';
 import type { Scope } from '@elsewise/plugin';
+import type { FileContent } from './fs';
+import type { Application } from './plugin';
+import type { WorkspaceId } from './projects/workspaces';
 
 /**
  * The built-in diff groups and sources.
  *
- * See {@link EditorDiffSourceGroup}.
+ * See {@link DiffSourceGroup}.
  */
 export const DEFAULT_DIFF_SOURCE_GROUPS = {
   git: {
@@ -19,44 +22,32 @@ export const DEFAULT_DIFF_SOURCE_GROUPS = {
 } as const;
 
 /**
- * The diffs of documents against sources, such as the index or `HEAD`.
+ * The sources that files can be diffed against, such as the index or `HEAD`.
  */
-export interface EditorDiffs {
+export interface Diffs {
   /**
-   * Adds `groups`, and their sources against which a document can be diffed.
+   * Adds `groups`, and their sources against which a file can be diffed.
    *
    * ```ts
-   * editor.diffs.add(scope, [
+   * diffs.add(scope, [
    *   // Sources in a built-in group
    *   {
    *     id: DEFAULT_DIFF_SOURCE_GROUPS.git.id,
-   *     sources: [{ id: '@example/plugin/stash', order: 40, label: 'Stash', base: stash }],
+   *     sources: [{ id: '@example/plugin/stash', order: 40, label: 'Stash', revision: stash }],
    *   },
    *
    *   // After the built-in groups
    *   {
    *     id: '@example/plugin/agent',
    *     order: 20,
-   *     sources: [{ id: '@example/plugin/turn', label: 'This Turn', base: turn }],
+   *     sources: [{ id: '@example/plugin/turn', label: 'This Turn', revision: turn }],
    *   },
    * ]);
    * ```
    *
    * Disposing `scope` removes the `groups`. The documents diffed against their sources stop being diffed.
    */
-  add(scope: Scope, groups: readonly EditorDiffSourceGroup[]): void;
-
-  /**
-   * Returns the id of the source which `view` is diffed against.
-   */
-  get(view: EditorView): string | null;
-
-  /**
-   * Diffs the `view` against the source with `id`.
-   *
-   * Does nothing if no source has `id`.
-   */
-  set(view: EditorView, id: string | null): void;
+  add(scope: Scope, groups: readonly DiffSourceGroup[]): void;
 }
 
 /**
@@ -64,7 +55,7 @@ export interface EditorDiffs {
  *
  * Groups with the same id are merged. `order` uses the first defined value.
  */
-export interface EditorDiffSourceGroup {
+export interface DiffSourceGroup {
   /**
    * The id of this group, e.g. `DEFAULT_DIFF_SOURCE_GROUPS.git.id`.
    *
@@ -82,13 +73,13 @@ export interface EditorDiffSourceGroup {
   /**
    * The sources in this group. A source whose id already exists in any group is ignored.
    */
-  readonly sources: readonly EditorDiffSource[];
+  readonly sources: readonly DiffSource[];
 }
 
 /**
- * A source against which a document can be diffed, e.g. the index or `HEAD`.
+ * A source against which a file can be diffed, e.g. the index or `HEAD`.
  */
-export interface EditorDiffSource {
+export interface DiffSource {
   /**
    * The source's id, namespaced by the plugin's, e.g. `@example/plugin/turn`.
    */
@@ -109,26 +100,25 @@ export interface EditorDiffSource {
    * Returns whether the source is shown in menus. Defaults to true.
    */
   // TODO: Figure out how to implement this once git daemon is done.
-  shown?(view: EditorView): boolean;
+  shown?(application: Application, view: EditorView): boolean;
 
   /**
-   * Returns the base to diff against.
+   * Returns the file at `relativePath` in `workspace` as it is in this source, e.g. as staged or at `HEAD`.
    */
-  // TODO: Figure out how to implement this once git daemon is done.
-  base(): Promise<EditorDiffContent>;
+  revision(application: Application, workspace: WorkspaceId, relativePath: string): Promise<DiffContent>;
 }
 
 /**
- * One side of a comparison.
+ * A file as it is in a source.
  */
-export interface EditorDiffContent {
+export interface DiffContent {
   /**
-   * The side's label, e.g. `HEAD (a1b2c3d)` or `Turn 3`. Defaults label.
+   * The revision's label, e.g. `HEAD (a1b2c3d)` or `Turn 3`. Defaults to the source's label.
    */
   readonly label?: string;
 
   /**
-   * The document's content, or null if it did not exist.
+   * The file's content, or null if it did not exist.
    */
-  readonly code: string | null;
+  readonly content: FileContent | null;
 }

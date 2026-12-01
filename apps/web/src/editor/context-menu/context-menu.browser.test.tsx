@@ -3,6 +3,7 @@ import { DEFAULT_COMMAND_GROUPS, type EditorCommand } from '@elsewise/frontend-p
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { ApplicationManager } from '@/application-manager';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { builtInApplication } from '../../../test/commands';
 import { group, item, labels, menuitem, mount, open, submenu } from '../../../test/context-menu';
@@ -14,7 +15,7 @@ function command(id: string, run: EditorCommand['run'] = () => true): EditorComm
 
 // Returns an editor whose commands are `commands`, and the application.
 function setUp(commands: readonly EditorCommand[]): [EditorManager, ApplicationManager] {
-  const editor = new EditorManager();
+  const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({ editor });
   application.commands.add(APPLICATION_SCOPE, commands);
   return [editor, application];

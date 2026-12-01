@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
@@ -34,7 +35,7 @@ async function mount(
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
   });
-  const editor = new EditorManager();
+  const editor = new EditorManager(new DiffManager());
   const settings = new SettingsPanelManager();
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),

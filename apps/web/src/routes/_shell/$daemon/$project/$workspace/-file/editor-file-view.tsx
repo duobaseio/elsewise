@@ -1,4 +1,4 @@
-import type { DiffLayout } from '@elsewise/frontend-plugin';
+import type { DiffLayout, WorkspaceId } from '@elsewise/frontend-plugin';
 import { useEffect, useMemo, useState } from 'react';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
@@ -24,12 +24,14 @@ export interface EditorFileViewParams {
  * Shows a text file in the code editor.
  */
 export function EditorFileView({
+  workspace,
   file,
   root,
   relativePath,
   params,
   onParamsChange,
 }: {
+  workspace: WorkspaceId;
   file: FileHandle;
   /**
    * The absolute path of the workspace that the file is in.
@@ -60,6 +62,7 @@ export function EditorFileView({
 
   return (
     <Editor
+      workspace={workspace}
       root={rootUrl}
       relativePath={relativePath}
       diff={diff}

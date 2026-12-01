@@ -22,6 +22,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
   applyPlugins,
@@ -103,7 +104,7 @@ async function mount(
     code = 'alpha beta alpha\n',
     layout = { type: 'editor' },
     settings = withSettings(),
-    editor = new EditorManager(),
+    editor = new EditorManager(new DiffManager()),
   }: MountOptions = {},
 ) {
   const client = new QueryClient();
@@ -297,7 +298,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('connects language server for file with root', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { server, sent } = rustServer();
       editor.languages.addServers(APPLICATION_SCOPE, [server]);
       await mount('workingTree', { root: new URL('file:///worktree/'), relativePath: 'src/main.rs', editor });
@@ -308,7 +309,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('connects no language server without root', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { server, sent } = rustServer();
       editor.languages.addServers(APPLICATION_SCOPE, [server]);
       await mount('workingTree', { relativePath: 'src/main.rs', editor });
@@ -375,7 +376,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('applies language without rebuild', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { view } = await mount('workingTree', { relativePath: 'main.comment', editor });
       const built = view();
       built.dispatch({ selection: { anchor: 3 } });
@@ -388,7 +389,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('describes document by path and layout', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('workingTree', {
         relativePath: 'src/main.txt',
@@ -400,7 +401,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('withholds document while language loads', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { promise, resolve } = Promise.withResolvers<void>();
       editor.languages.add(APPLICATION_SCOPE, [commentLanguage(promise)]);
       editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
@@ -414,7 +415,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('applies plugins after rebuild', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' })]);
       const { view, code } = await mount('workingTree', { editor });
       const built = view();
@@ -428,7 +429,7 @@ describe('useEditorExtensions', () => {
 
     test('drops plugins that throw on reconfigure', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const broken = StateField.define({
         create: () => {
           throw new Error('broken');
@@ -479,7 +480,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('renders toolbar in portal', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addToolbarItems(APPLICATION_SCOPE, [
         { type: 'component', id: '@test/item', component: () => <span>Item</span> },
       ]);
@@ -511,7 +512,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('stays read-only under plugin facets', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [
         Prec.highest(EditorState.readOnly.of(false)),
         Prec.highest(EditorView.editable.of(true)),
@@ -525,7 +526,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('connects no language server', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { server, sent } = rustServer();
       editor.languages.addServers(APPLICATION_SCOPE, [server]);
       const { view } = await mount('blob', { relativePath: 'src/main.rs', code: 'fn main() {}\n', editor });
@@ -536,7 +537,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('shows no completions', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const options = [{ label: 'alphabet', type: 'function' }];
       editor.addExtensions(APPLICATION_SCOPE, [EditorState.languageData.of(() => [{ autocomplete: options }])]);
       const { view } = await mount('blob', { editor });
@@ -622,7 +623,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('applies language in place', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { view } = await mount('blob', { relativePath: 'main.comment', editor });
       const built = view();
 
@@ -633,7 +634,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('provides path and layout', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('blob', { relativePath: 'src/main.txt', layout: BASE, editor });
 
@@ -641,7 +642,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('provides no document while language loads', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { promise, resolve } = Promise.withResolvers<void>();
       editor.languages.add(APPLICATION_SCOPE, [commentLanguage(promise)]);
       editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
@@ -654,7 +655,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('passes document to plugin function', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [
         ({ relativePath, layout }) =>
           EditorView.contentAttributes.of({ 'data-document': `${relativePath} ${layout.type}` }),
@@ -665,7 +666,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('applies plugin added after build', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       const { view } = await mount('blob', { editor });
       const built = view();
 
@@ -676,7 +677,7 @@ describe('useEditorExtensions', () => {
     });
 
     test('drops plugins once one throws', async () => {
-      const editor = new EditorManager();
+      const editor = new EditorManager(new DiffManager());
       editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' })]);
       const { view } = await mount('blob', { editor });
       expect(view().contentDOM.dataset.plugin).toBe('');
@@ -798,7 +799,7 @@ async function mountLanguage(editor: EditorManager, path: string) {
 
 describe('useLanguage', () => {
   test('names language while support loads', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const toy = lateLanguage('Toy', 'toy');
     editor.languages.add(APPLICATION_SCOPE, [toy.description]);
 
@@ -808,7 +809,7 @@ describe('useLanguage', () => {
   });
 
   test('returns description once loaded', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const toy = lateLanguage('Toy', 'toy');
     editor.languages.add(APPLICATION_SCOPE, [toy.description]);
     const { latest } = await mountLanguage(editor, 'main.toy');
@@ -819,14 +820,14 @@ describe('useLanguage', () => {
   });
 
   test('returns undefined for unmatched path', async () => {
-    const { latest } = await mountLanguage(new EditorManager(), 'main.unmatched');
+    const { latest } = await mountLanguage(new EditorManager(new DiffManager()), 'main.unmatched');
 
     expect(latest()).toEqual({ name: undefined, language: undefined });
   });
 
   test('returns undefined once load fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const toy = lateLanguage('Toy', 'toy');
     editor.languages.add(APPLICATION_SCOPE, [toy.description]);
     const { latest } = await mountLanguage(editor, 'main.toy');
@@ -839,7 +840,7 @@ describe('useLanguage', () => {
   });
 
   test('ignores load settling after path change', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const toy = lateLanguage('Toy', 'toy');
     const other = lateLanguage('Other', 'other');
     editor.languages.add(APPLICATION_SCOPE, [toy.description, other.description]);
@@ -857,7 +858,7 @@ describe('useLanguage', () => {
 
   test('ignores failure after path change', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const toy = lateLanguage('Toy', 'toy');
     const other = lateLanguage('Other', 'other');
     editor.languages.add(APPLICATION_SCOPE, [toy.description, other.description]);
@@ -912,21 +913,21 @@ async function pluginValues(editor: EditorManager, document: EditorDocument | nu
 
 describe('usePlugins', () => {
   test('includes static entries', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [VALUES.of('static')]);
 
     expect(await pluginValues(editor, null)).toEqual(['static']);
   });
 
   test('passes document to function entries', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [(document) => VALUES.of(document.relativePath)]);
 
     expect(await pluginValues(editor, { relativePath: 'main.toy', layout: LAYOUT })).toEqual(['main.toy']);
   });
 
   test('skips function entries without document', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [VALUES.of('static'), (document) => VALUES.of(document.relativePath)]);
 
     expect(await pluginValues(editor, null)).toEqual(['static']);
@@ -934,7 +935,7 @@ describe('usePlugins', () => {
 
   test('drops all on throwing entry', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const failure = new Error('broken plugin');
     editor.addExtensions(APPLICATION_SCOPE, [
       VALUES.of('static'),
@@ -948,7 +949,7 @@ describe('usePlugins', () => {
   });
 
   test('applies changed plugins to view', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const view = new EditorView({ state: EditorState.create({ extensions: PLUGINS.of([]) }) });
     await render(
       <ApplicationManagerContext value={builtInApplication({ editor })}>

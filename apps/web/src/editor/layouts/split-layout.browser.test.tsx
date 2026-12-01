@@ -7,6 +7,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { SplitLayout, type SplitLayoutProps } from '@/editor/layouts/split-layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
@@ -20,7 +21,7 @@ const CODE = ['alpha', 'BETA', 'gamma', 'epsilon'].join('\n');
 
 // Renders a `SplitLayout` with `props` in the app's contexts, and returns its sides' views and a way to render it
 // again.
-async function mount(props: Partial<SplitLayoutProps>, editor = new EditorManager(), height = 200) {
+async function mount(props: Partial<SplitLayoutProps>, editor = new EditorManager(new DiffManager()), height = 200) {
   const client = new QueryClient();
   client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const application = builtInApplication({ editor });
@@ -102,7 +103,7 @@ describe('SplitLayout', () => {
   });
 
   test('describes sides to plugins', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     // Puts the document's layout into the content's `data-layout`, or `loading` while it is null.
     editor.addExtensions(APPLICATION_SCOPE, [
       EditorView.contentAttributes.compute([EDITOR_DOCUMENT], (state) => {

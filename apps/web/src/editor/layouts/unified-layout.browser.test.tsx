@@ -8,6 +8,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { UnifiedLayout, type UnifiedLayoutProps } from '@/editor/layouts/unified-layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
@@ -25,7 +26,7 @@ const LAYOUT_ATTRIBUTE = EditorView.contentAttributes.compute([EDITOR_DOCUMENT],
 }));
 
 // Renders a `UnifiedLayout` with `props` in the app's contexts, and returns its view and a way to render it again.
-async function mount(props: Partial<UnifiedLayoutProps>, editor = new EditorManager()) {
+async function mount(props: Partial<UnifiedLayoutProps>, editor = new EditorManager(new DiffManager())) {
   const client = new QueryClient();
   client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const application = builtInApplication({ editor });
@@ -79,7 +80,7 @@ function changedLines(view: EditorView): number {
 
 describe('UnifiedLayout', () => {
   test('shows plain editor without base', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view } = await mount({}, editor);
 
@@ -88,7 +89,7 @@ describe('UnifiedLayout', () => {
   });
 
   test('diffs against base inline', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view } = await mount({ base: BASE }, editor);
 
@@ -143,7 +144,7 @@ describe('UnifiedLayout', () => {
     const loaded = new Promise<void>((resolve) => {
       load = resolve;
     });
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.languages.add(APPLICATION_SCOPE, [
       LanguageDescription.of({
         name: 'Late',
@@ -182,7 +183,7 @@ describe('UnifiedLayout', () => {
   });
 
   test('stops diffing in place', async () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view, rerender } = await mount({ base: BASE }, editor);
     await expect.poll(() => changedLines(view())).toBe(1);

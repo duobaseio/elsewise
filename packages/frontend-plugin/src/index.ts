@@ -36,6 +36,13 @@ export {
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
 export {
+  DEFAULT_DIFF_SOURCE_GROUPS,
+  type DiffContent,
+  type DiffSource,
+  type DiffSourceGroup,
+  type Diffs,
+} from './diff';
+export {
   type CustomPanelHandle,
   type CustomPanelProps,
   type CustomPanelSource,
@@ -59,13 +66,6 @@ export type {
   TerminalPanel,
 } from './dock/panels';
 export type { GroupPlacement, Placement, TabPlacement } from './dock/placement';
-export {
-  DEFAULT_DIFF_SOURCE_GROUPS,
-  type EditorDiffContent,
-  type EditorDiffSource,
-  type EditorDiffSourceGroup,
-  type EditorDiffs,
-} from './editor/diff';
 export {
   DEFAULT_ACTION_SOURCES,
   DEFAULT_FORMATTERS,
@@ -119,6 +119,7 @@ export {
   LineSeparator,
   ThemeId,
 } from './frontend-settings';
+export type { FileContent } from './fs';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';
 export { type ActiveTheme, type Appearance, type Application, DEFAULT_ROUTES, type Plugin } from './plugin';

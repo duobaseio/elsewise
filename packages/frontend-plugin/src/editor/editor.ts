@@ -7,7 +7,6 @@ import type { Scope } from '@elsewise/plugin';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
-import type { EditorDiffs } from './diff';
 import type { EditorLanguages } from './language';
 import type { EditorToolbarItem } from './toolbar';
 
@@ -87,14 +86,21 @@ export interface Editor {
   readonly active: EditorView | null;
 
   /**
-   * The diffs of documents against sources, such as the index or `HEAD`.
-   */
-  readonly diffs: EditorDiffs;
-
-  /**
    * The languages and their language servers.
    */
   readonly languages: EditorLanguages;
+
+  /**
+   * Returns the id of the source that the document in `view` is diffed against, or null if it is not diffed.
+   */
+  diff(view: EditorView): string | null;
+
+  /**
+   * Diffs the document in `view` against the source with `id`, or stops diffing it if null.
+   *
+   * Does nothing if no source has `id`.
+   */
+  setDiff(view: EditorView, id: string | null): void;
 
   /**
    * Adds `extensions` to the editor, each an extension or a function that returns one for each document.
