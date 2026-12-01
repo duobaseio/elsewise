@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
-import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { daemonQuery } from '@/daemon';
 import type { FileHandle, FileHandleState } from '@/fs/file-handle';
@@ -31,6 +31,7 @@ interface FilePanelParams {
 
 export function FilePanel(props: IDockviewPanelProps<FilePanelParams>) {
   const { daemon, project, workspace } = route.useParams();
+  const id = useMemo(() => ({ daemon, project, workspace }), [daemon, project, workspace]);
   const client = useQuery(daemonQuery(daemon)).data;
   const root = useWorkspace({ daemon, project, workspace })?.absolutePath;
   const { files } = useApplicationManager();
@@ -71,6 +72,7 @@ export function FilePanel(props: IDockviewPanelProps<FilePanelParams>) {
   if (state.type === 'text') {
     return (
       <EditorFileView
+        workspace={id}
         file={file}
         root={file.root}
         relativePath={relativePath}
@@ -83,7 +85,7 @@ export function FilePanel(props: IDockviewPanelProps<FilePanelParams>) {
   // TODO: Show a binary file in a view for its kind, e.g. an image, once there are views besides the editor.
   return (
     <div className="flex h-full items-center justify-center font-sans text-sm text-text-3">
-      {state.type === 'binary' ? 'The file is not text.' : state.message}
+      {state.type === 'binary' ? 'The file is binary.' : state.message}
     </div>
   );
 }

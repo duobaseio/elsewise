@@ -36,6 +36,12 @@ export {
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
 export {
+  DEFAULT_DIFF_SOURCES,
+  type DiffContent,
+  type DiffSource,
+  type Diffs,
+} from './diff';
+export {
   type CustomPanelHandle,
   type CustomPanelProps,
   type CustomPanelSource,
@@ -60,12 +66,12 @@ export type {
 } from './dock/panels';
 export type { GroupPlacement, Placement, TabPlacement } from './dock/placement';
 export {
-  DEFAULT_DIFF_SOURCE_GROUPS,
-  type EditorDiffContent,
-  type EditorDiffSource,
-  type EditorDiffSourceGroup,
-  type EditorDiffs,
-} from './editor/diff';
+  DEFAULT_EDITOR_DIFF_MENU,
+  DEFAULT_PROJECT_SOURCE_MENU,
+  type DropdownMenuGroup,
+  type DropdownMenuItem,
+  type DropdownMenuSubmenuItem,
+} from './dropdown-menu';
 export {
   DEFAULT_ACTION_SOURCES,
   DEFAULT_FORMATTERS,
@@ -119,6 +125,7 @@ export {
   LineSeparator,
   ThemeId,
 } from './frontend-settings';
+export type { FileContent } from './fs';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';
 export { type ActiveTheme, type Appearance, type Application, DEFAULT_ROUTES, type Plugin } from './plugin';
@@ -140,12 +147,7 @@ export type {
   WorkspaceSidebarItem,
   WorkspaceSidebarItemProps,
 } from './projects/sidebar';
-export {
-  DEFAULT_PROJECT_SOURCE_GROUPS,
-  type ProjectSource,
-  type ProjectSourceGroup,
-  type ProjectSourceSubmenu,
-} from './projects/sources';
+export { DEFAULT_PROJECT_SOURCES, type ProjectSource } from './projects/sources';
 export type {
   ExistingWorkspace,
   NewWorkspace,

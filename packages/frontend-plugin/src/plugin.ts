@@ -1,6 +1,7 @@
 import type { Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
+import type { Diffs } from './diff';
 import type { Dock, Docks } from './dock/docks';
 import type { Panel } from './dock/panels';
 import type { Editor } from './editor/editor';
@@ -173,6 +174,11 @@ export interface Application {
    * The projects.
    */
   readonly projects: Projects;
+
+  /**
+   * The sources that files can be diffed against.
+   */
+  readonly diffs: Diffs;
 
   /**
    * The code editor.

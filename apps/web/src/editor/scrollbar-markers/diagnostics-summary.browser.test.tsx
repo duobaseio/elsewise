@@ -8,6 +8,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { hover } from '@/editor/hover';
@@ -28,7 +29,7 @@ function mount(
   const ready = new Promise<EditorView>((r) => {
     resolve = r;
   });
-  const editor = new EditorManager();
+  const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({ editor });
   client.setQueryData(settingsQuery.queryKey, settings);
   render(

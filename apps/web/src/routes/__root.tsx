@@ -8,11 +8,12 @@ import { useActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { ApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
+import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
-import { FAKE_GIT } from '@/editor/diff/fake-diff';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { FileTreeManager } from '@/fs/file-tree-manager';
+import { gitDiffSources } from '@/git/diff-sources';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
@@ -57,12 +58,14 @@ function RootComponent() {
   const [{ application, languageServers }] = useState(() => {
     const projects = new ProjectManager(client, router, workspaceStates);
     const terminals = new TerminalManager(client);
+    const diffs = new DiffManager();
     const application = new ApplicationManager(
       new AppearanceManager(brightness, theme),
       router,
       new SettingsPanelManager(Object.values(DEFAULT_PANELS), frontend),
       projects,
-      new EditorManager(),
+      diffs,
+      new EditorManager(diffs),
       terminals,
       new FileTreeManager(),
       keymap,
@@ -70,8 +73,7 @@ function RootComponent() {
 
     application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
 
-    // TODO: Replace with actual diffs once git daemon is ready
-    application.editor.diffs.add(APPLICATION_SCOPE, [FAKE_GIT]);
+    application.diffs.addSources(APPLICATION_SCOPE, gitDiffSources(client));
 
     return {
       application,

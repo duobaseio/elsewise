@@ -1,21 +1,23 @@
 import type { Disposable } from '@elsewise/frontend-plugin';
 
-interface MenuGroup<Item> {
+interface Group<T> {
   readonly id: string;
   readonly order?: number;
   readonly in?: string;
-  readonly items: readonly Item[];
+  readonly items: readonly T[];
 }
 
 /**
- * A menu's groups, which plugins add to. Its warnings call the menu by `name`, e.g. `Context menu`.
+ * A set of grouped items, keyed by group id, in order of addition.
+ *
+ * Each group's items are also in order of addition. Groups with the same id are merged.
  */
-export class MenuManager<Item> {
-  private added: readonly (readonly MenuGroup<Item>[])[];
-  private current: readonly MenuGroup<Item>[];
+export class GroupSet<T> {
+  private added: readonly (readonly Group<T>[])[];
+  private current: readonly Group<T>[];
 
   constructor(
-    defaults: readonly MenuGroup<Item>[],
+    defaults: readonly Group<T>[],
     private readonly notify: () => void,
     private readonly name: string,
   ) {
@@ -26,14 +28,14 @@ export class MenuManager<Item> {
   /**
    * The groups, one per id, in order of first addition.
    */
-  get groups(): readonly MenuGroup<Item>[] {
+  get groups(): readonly Group<T>[] {
     return this.current;
   }
 
   /**
    * Adds `groups` until the returned disposable is disposed.
    */
-  add(groups: readonly MenuGroup<Item>[]): Disposable {
+  add(groups: readonly Group<T>[]): Disposable {
     const added = [...groups];
     this.added = [...this.added, added];
     this.current = this.merge(this.added.flat());
@@ -47,8 +49,8 @@ export class MenuManager<Item> {
 
   // Merges the groups that share an id. Their items stay in order of addition, and `order` and `in` come from the first
   // group that sets them.
-  private merge(groups: readonly MenuGroup<Item>[]): MenuGroup<Item>[] {
-    const merged = new Map<string, { order?: number; in?: string; items: Item[] }>();
+  private merge(groups: readonly Group<T>[]): Group<T>[] {
+    const merged = new Map<string, { order?: number; in?: string; items: T[] }>();
     for (const group of groups) {
       const existing = merged.get(group.id);
       if (existing === undefined) {

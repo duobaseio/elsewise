@@ -9,6 +9,7 @@ import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManager } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
+import { DiffManager } from '@/diff/diff-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { FileTreeManager } from '@/fs/file-tree-manager';
@@ -24,19 +25,24 @@ export const EMPTY_KEYMAP: Keymap = { name: 'Empty', keys: {} };
 // have `panelComponents`, or the stubs.
 export function builtInApplication(
   parts: Partial<
-    Pick<ApplicationManager, 'appearance' | 'editor' | 'fileTree' | 'projects' | 'router' | 'settings' | 'terminals'>
+    Pick<
+      ApplicationManager,
+      'appearance' | 'diffs' | 'editor' | 'fileTree' | 'projects' | 'router' | 'settings' | 'terminals'
+    >
   > & { panelComponents?: readonly PanelComponent[] } = {},
   platform?: Platform,
 ): ApplicationManager {
   const router = parts.router ?? memoryRouter();
   const projects = parts.projects ?? new ProjectManager(new QueryClient(), router);
   const terminals = parts.terminals ?? new TerminalManager(new QueryClient());
+  const diffs = parts.diffs ?? new DiffManager();
   const application = new ApplicationManager(
     parts.appearance ?? new AppearanceManager('light', resolveActiveTheme(undefined, 'light')),
     router,
     parts.settings ?? new SettingsPanelManager(),
     projects,
-    parts.editor ?? new EditorManager(),
+    diffs,
+    parts.editor ?? new EditorManager(diffs),
     terminals,
     parts.fileTree ?? new FileTreeManager(),
     EMPTY_KEYMAP,

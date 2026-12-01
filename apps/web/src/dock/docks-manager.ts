@@ -17,7 +17,7 @@ import type { DockviewApi } from 'dockview-react';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import { MenuManager } from '@/collections/menu-manager';
+import { GroupSet } from '@/collections/group-set';
 import { sameWorkspace } from '@/projects/workspace-manager';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
@@ -43,13 +43,13 @@ export class DocksManager implements Docks {
   private currentSources: readonly CustomPanelSource[] = [];
   private pendingPanelSources = true;
   private readonly menuListeners = new Set<() => void>();
-  private readonly menu = new MenuManager<PanelMenuItem | PanelMenuSubmenuItem>(
+  private readonly menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
     DEFAULT_PANEL_MENU_GROUPS,
     () => this.call(this.menuListeners),
     'Panel menu',
   );
   private readonly contextMenuListeners = new Set<() => void>();
-  private readonly contextMenus = new MenuManager(
+  private readonly contextMenus = new GroupSet(
     DEFAULT_CONTEXT_MENU,
     () => this.call(this.contextMenuListeners),
     'Context menu',

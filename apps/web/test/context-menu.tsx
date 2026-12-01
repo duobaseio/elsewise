@@ -9,6 +9,7 @@ import { expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorContextMenu, RIGHT_CLICK_CONTEXT_MENU } from '@/editor/context-menu/context-menu';
 import { EditorManager } from '@/editor/editor-manager';
 import { builtInApplication } from './commands';
@@ -22,7 +23,7 @@ export const DOC = 'fn main() {\n    let a = 1;\n}\n';
  * Returns a view of `DOC` in Rust with the context menu of `editor` and `application`, and `extensions`.
  */
 export async function mount(
-  editor = new EditorManager(),
+  editor = new EditorManager(new DiffManager()),
   application = builtInApplication({ editor }),
   extensions: Extension = [],
 ): Promise<EditorView> {

@@ -1,15 +1,21 @@
 import type { EditorView } from '@codemirror/view';
 import { Button } from '@elsewise/components/components/button';
+import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useApplicationManager } from '@/application-context';
+import { useDiffManager } from '@/diff/diff-manager';
 import type { DiffState } from '@/editor/diff/diff';
 import { DiffHeader } from '@/editor/diff/diff-header';
-import { useEditorManager } from '@/editor/editor-manager';
 import type { EditorSession } from '@/editor/layouts/layout';
 import { SplitLayout } from '@/editor/layouts/split-layout';
 import { UnifiedLayout } from '@/editor/layouts/unified-layout';
 import type { FileHandle } from '@/fs/file-handle';
 
 export interface EditorProps {
+  /**
+   * The workspace that the file is in, if any. A file outside one cannot be diffed.
+   */
+  workspace?: WorkspaceId;
   /**
    * The root of the worktree that the file is in, ending in `/`.
    */
@@ -41,11 +47,12 @@ export interface EditorContent {
 /**
  * A code editor.
  */
-export function Editor({ root, relativePath, content, diff, file }: EditorProps) {
+export function Editor({ workspace, root, relativePath, content, diff, file }: EditorProps) {
   const subscribe = useCallback((listener: () => void) => diff.onChange(listener), [diff]);
   const source = useSyncExternalStore(subscribe, () => diff.source);
   const layout = useSyncExternalStore(subscribe, () => diff.layout);
-  const sources = useEditorManager((editor) => editor.diffs.sources);
+  const application = useApplicationManager();
+  const sources = useDiffManager((diffs) => diffs.list());
 
   // The base of the source once it has been fetched, or the previous source's while it is fetched, so that the layout
   // stays the same in the meantime.
@@ -61,12 +68,21 @@ export function Editor({ root, relativePath, content, diff, file }: EditorProps)
       return;
     }
 
+    if (workspace === undefined) {
+      setBase({ label: found.label, error: 'The file is not in a workspace.' });
+      return;
+    }
+
     let live = true;
-    found.base().then(
+    found.revision(application, workspace, relativePath).then(
       (read) => {
         if (live) {
-          // A null base means the file did not exist in the source, so all of it is added.
-          setBase({ label: read.label ?? found.label, code: read.code ?? '' });
+          const label = read.label ?? found.label;
+          setBase(
+            read.content?.type === 'binary'
+              ? { label, error: 'The file is binary.' }
+              : { label, code: read.content?.content ?? '' },
+          );
         }
       },
       (error) => {
@@ -80,13 +96,13 @@ export function Editor({ root, relativePath, content, diff, file }: EditorProps)
     return () => {
       live = false;
     };
-  }, [source, sources]);
+  }, [application, source, sources, workspace, relativePath]);
 
   const fetched = source === null ? null : base;
   if (fetched !== null && 'error' in fetched) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm">
-        <p>Could not show the diff</p>
+        <p>Cannot compare this file</p>
         <p className="text-muted-foreground">{fetched.error}</p>
         <Button
           variant="outline"

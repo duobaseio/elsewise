@@ -2,6 +2,7 @@ import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { DiffManager } from '@/diff/diff-manager';
 import { actions } from '@/editor/actions';
 import { EDITOR_COPY, EDITOR_CUT, EDITOR_PASTE } from '@/editor/context-menu/default-context-menu';
 import { diagnostics } from '@/editor/diagnostics';
@@ -13,7 +14,7 @@ import { StubTransport } from '../../../test/stub-transport';
 
 // Returns a view with the built-in menu and commands, and `extensions`, e.g. a language server's.
 function mountBuiltIn(extensions: Extension = []): Promise<EditorView> {
-  const editor = new EditorManager();
+  const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({ editor });
   return mount(editor, application, [commandsExtension(application.commands), diagnostics, actions(), extensions]);
 }

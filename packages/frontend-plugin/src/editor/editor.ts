@@ -7,7 +7,7 @@ import type { Scope } from '@elsewise/plugin';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
-import type { EditorDiffs } from './diff';
+import type { DropdownMenuGroup } from '../dropdown-menu';
 import type { EditorLanguages } from './language';
 import type { EditorToolbarItem } from './toolbar';
 
@@ -87,14 +87,21 @@ export interface Editor {
   readonly active: EditorView | null;
 
   /**
-   * The diffs of documents against sources, such as the index or `HEAD`.
-   */
-  readonly diffs: EditorDiffs;
-
-  /**
    * The languages and their language servers.
    */
   readonly languages: EditorLanguages;
+
+  /**
+   * Returns the id of the source that the document in `view` is diffed against, or null if it is not diffed.
+   */
+  diff(view: EditorView): string | null;
+
+  /**
+   * Diffs the document in `view` against the source with `id`, or stops diffing it if null.
+   *
+   * Does nothing if no source has `id`.
+   */
+  setDiff(view: EditorView, id: string | null): void;
 
   /**
    * Adds `extensions` to the editor, each an extension or a function that returns one for each document.
@@ -132,6 +139,24 @@ export interface Editor {
    * Disposing `scope` removes the `items`.
    */
   addToolbarItems(scope: Scope, items: readonly EditorToolbarItem[]): void;
+
+  /**
+   * Adds `groups`, and their items, to the menu from which a document is diffed against a source. An item's `value` is
+   * the id of a `DiffSource`.
+   *
+   * ```ts
+   * editor.addDiffMenu(scope, [
+   *   // In a built-in group
+   *   { id: DEFAULT_EDITOR_DIFF_MENU.git.id, items: [{ order: 40, value: '@example/plugin/stash' }] },
+   *
+   *   // After the built-in groups
+   *   { id: '@example/plugin/agent', order: 20, items: [{ value: '@example/plugin/turn' }] },
+   * ]);
+   * ```
+   *
+   * Disposing `scope` removes the `groups`.
+   */
+  addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void;
 
   /**
    * Adds `groups`, and their items, to the context menu.

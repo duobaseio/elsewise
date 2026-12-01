@@ -21,34 +21,21 @@ import {
 } from '@elsewise/components/components/sidebar';
 import { toast } from '@elsewise/components/components/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import {
-  type Application,
-  DEFAULT_ROUTES,
-  type Project,
-  type ProjectSource,
-  type ProjectSourceGroup,
-} from '@elsewise/frontend-plugin';
+import { DEFAULT_ROUTES, type Project, type ProjectSource } from '@elsewise/frontend-plugin';
 import { useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { DRAG_MODIFIERS, DRAG_PLUGINS, DRAG_SENSORS } from '@/components/drag';
+import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
-import { projectsQuery, useProjectSourceGroups } from '@/projects/project-manager';
+import { projectsQuery, useProjectSourceMenu, useProjectSources } from '@/projects/project-manager';
 import { DeleteProjectDialog } from './delete-project-dialog';
 import { DeleteWorkspaceDialog } from './delete-workspace-dialog';
 import { ImportWorkspaceDialog } from './import-workspace-dialog';
 import { NewProjectDialog } from './new-project-dialog';
 import { NewWorkspaceDialog } from './new-workspace-dialog';
 import { ProjectItem } from './project-item';
-
-interface SourceGroup {
-  readonly id: string;
-  readonly entries: readonly (
-    | ProjectSource
-    | { readonly submenu: string; readonly label: string; readonly groups: readonly SourceGroup[] }
-  )[];
-}
 
 /**
  * The projects on every daemon, each with its workspaces under it.
@@ -108,7 +95,8 @@ function DaemonGroup({ daemonId }: { daemonId: string }) {
   const layout = useProjectLayout(daemonId);
   const { moveProject, moveWorkspace } = useUpdateProjectLayout(daemonId);
 
-  const sourceGroups = useProjectSourceGroups();
+  const menu = useProjectSourceMenu();
+  const sources = useProjectSources();
   const addKey = ['daemons', daemonId, 'projects', 'add'];
   const add = useMutation({
     mutationKey: addKey,
@@ -132,7 +120,7 @@ function DaemonGroup({ daemonId }: { daemonId: string }) {
     select: (mutation) => mutation.state.variables,
   });
 
-  const groups = resolveSources(sourceGroups, application, daemonId, []);
+  const groups = resolveDropdownMenu(menu, sources, (source) => source.shown?.(application, daemonId) !== false);
 
   return (
     <SidebarGroup>
@@ -194,51 +182,12 @@ function DaemonGroup({ daemonId }: { daemonId: string }) {
   );
 }
 
-function resolveSources(
-  groups: readonly ProjectSourceGroup[],
-  application: Application,
-  daemonId: string,
-  path: readonly string[],
-): SourceGroup[] {
-  const shown: SourceGroup[] = [];
-  for (const group of groups) {
-    if (group.in !== path.at(-1)) {
-      continue;
-    }
-
-    const entries: SourceGroup['entries'][number][] = [];
-    for (const source of group.sources) {
-      if (!('submenu' in source)) {
-        if (source.shown?.(application, daemonId) !== false) {
-          entries.push(source);
-        }
-        continue;
-      }
-
-      if (path.includes(source.submenu)) {
-        continue;
-      }
-
-      const inner = resolveSources(groups, application, daemonId, [...path, source.submenu]);
-      if (inner.length > 0) {
-        entries.push({ submenu: source.submenu, label: source.label, groups: inner });
-      }
-    }
-
-    if (entries.length > 0) {
-      shown.push({ id: group.id, entries });
-    }
-  }
-
-  return shown;
-}
-
 function SourceGroups({
   groups,
   disabled,
   onAdd,
 }: {
-  groups: readonly SourceGroup[];
+  groups: readonly DropdownGroup<ProjectSource>[];
   disabled: (source: ProjectSource) => boolean;
   onAdd: (source: ProjectSource) => void;
 }) {
@@ -246,17 +195,21 @@ function SourceGroups({
     <Fragment key={group.id}>
       {i > 0 && <DropdownMenuSeparator />}
       <DropdownMenuGroup>
-        {group.entries.map((entry) =>
-          'submenu' in entry ? (
-            <DropdownMenuSub key={`submenu:${entry.submenu}`}>
-              <DropdownMenuSubTrigger>{entry.label}</DropdownMenuSubTrigger>
+        {group.items.map((item) =>
+          'submenu' in item ? (
+            <DropdownMenuSub key={`submenu:${item.submenu}`}>
+              <DropdownMenuSubTrigger>{item.label}</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <SourceGroups groups={entry.groups} disabled={disabled} onAdd={onAdd} />
+                <SourceGroups groups={item.groups} disabled={disabled} onAdd={onAdd} />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           ) : (
-            <DropdownMenuItem key={`source:${entry.id}`} disabled={disabled(entry)} onClick={() => onAdd(entry)}>
-              {entry.label}
+            <DropdownMenuItem
+              key={`source:${item.value.id}`}
+              disabled={disabled(item.value)}
+              onClick={() => onAdd(item.value)}
+            >
+              {item.label}
             </DropdownMenuItem>
           ),
         )}

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { type Daemon, daemonQuery } from '@/daemon';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
   CreateTerminalResponseSchema,
@@ -25,7 +26,7 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 // Singapore.
 function setUp() {
   const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
-  const editor = new EditorManager();
+  const editor = new EditorManager(new DiffManager());
   const settings = new SettingsPanelManager();
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();

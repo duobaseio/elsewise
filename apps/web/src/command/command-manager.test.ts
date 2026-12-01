@@ -23,6 +23,7 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandManager } from '@/command/command-manager';
 import { type Daemon, daemonQuery } from '@/daemon';
+import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { CreateTerminalResponseSchema } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { TerminalManager } from '@/terminals/terminal-manager';
@@ -66,7 +67,7 @@ const TERMINAL_PANEL: Panel = {
 
 // Returns the commands of an application whose editor is `editor` and terminal is `terminals`, on `platform`.
 function commands(
-  editor = new EditorManager(),
+  editor = new EditorManager(new DiffManager()),
   platform: Platform = 'linux',
   terminals = new TerminalManager(new QueryClient()),
 ): CommandManager {
@@ -75,7 +76,7 @@ function commands(
 
 // Returns commands on `platform` with an editor command for each id in `keys`, with those default keys, added in order.
 function bound(keys: Record<string, Keys>, platform: Platform = 'linux'): CommandManager {
-  const manager = commands(new EditorManager(), platform);
+  const manager = commands(new EditorManager(new DiffManager()), platform);
   for (const [id, defaultKeys] of Object.entries(keys)) {
     manager.add(APPLICATION_SCOPE, [{ id, label: id, scope: 'editor', group: EDITOR, defaultKeys, run: () => true }]);
   }
@@ -395,7 +396,7 @@ describe('run', () => {
   });
 
   test('runs editor command against view, else active editor', () => {
-    const editor = new EditorManager();
+    const editor = new EditorManager(new DiffManager());
     const manager = commands(editor);
     const run = vi.fn<EditorCommand['run']>(() => true);
     manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'editor', group: EDITOR, run }]);
@@ -416,7 +417,7 @@ describe('run', () => {
   test('runs terminal command against terminal, else active terminal', async () => {
     const client = new QueryClient();
     const terminals = new TerminalManager(client);
-    const manager = commands(new EditorManager(), 'linux', terminals);
+    const manager = commands(new EditorManager(new DiffManager()), 'linux', terminals);
     const run = vi.fn<TerminalCommand['run']>(() => true);
     manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'terminal', group: TERMINAL, run }]);
     const active = await terminal(terminals, client, 'active');

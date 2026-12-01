@@ -29,6 +29,7 @@ import type {
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
+import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { EditorManager } from '@/editor/editor-manager';
@@ -321,22 +322,20 @@ async function mount(
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
   });
-  const editor = new EditorManager();
+  const diffs = new DiffManager();
+  const editor = new EditorManager(diffs);
   if (hovered) {
     editor.languages.addServers(APPLICATION_SCOPE, [RUST]);
   }
   editor.addExtensions(APPLICATION_SCOPE, extensions);
-  editor.diffs.add(APPLICATION_SCOPE, [
-    {
-      id: 'test',
-      sources: [
-        { id: '@test/base', label: 'Base', base: async () => ({ code: BASE }) },
-        { id: '@test/branch', label: 'Branch main', base: async () => ({ code: BASE }) },
-      ],
-    },
+  diffs.addSources(APPLICATION_SCOPE, [
+    { id: '@test/base', label: 'Base', revision: async () => ({ content: { type: 'text', content: BASE } }) },
+    { id: '@test/branch', label: 'Branch main', revision: async () => ({ content: { type: 'text', content: BASE } }) },
   ]);
+  editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/base' }, { value: '@test/branch' }] }]);
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+    diffs,
     editor,
   });
   render(
@@ -359,6 +358,7 @@ async function mount(
                 />
               ) : (
                 <Editor
+                  workspace={{ daemon: 'local', project: 'project', workspace: 'workspace' }}
                   content={{ label: 'Current', code }}
                   relativePath="transport.rs"
                   diff={new DiffState(diff === undefined ? null : '@test/base', diff ?? 'unified')}

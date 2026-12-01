@@ -60,7 +60,7 @@ export function scrollbarsKeepFocus(): Extension {
  * Returns the extension that keeps the editor's scroll position when it is taken out of the document and put back,
  * e.g. as its tab is switched from and back to. The browser otherwise drops the position.
  */
-// Disclaimer: This effect is AI generated and has not been thoroughly reviewed.
+// TODO: Disclaimer: This effect is AI generated and has not been thoroughly reviewed.
 export function scrollKeepsPosition(): Extension {
   return ViewPlugin.fromClass(
     class {

@@ -1,8 +1,9 @@
 import type { Scope } from '@elsewise/plugin';
 import type { ContextMenuGroup } from '../context-menu';
+import type { DropdownMenuGroup } from '../dropdown-menu';
 import type { RepositorySource } from './repositories';
 import type { ProjectIcon, ProjectSidebarItem } from './sidebar';
-import type { ProjectSourceGroup } from './sources';
+import type { ProjectSource } from './sources';
 import type { Workspaces } from './workspaces';
 
 /**
@@ -83,37 +84,37 @@ export interface Projects {
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 
   /**
-   * Adds `groups`, and their sources from which a project can be added to a daemon.
+   * Adds `sources` from which a project can be added to a daemon. A source whose id already exists is ignored.
    *
    * ```ts
-   * projects.addSources(scope, [
-   *   // Sources in a built-in group
-   *   {
-   *     id: DEFAULT_PROJECT_SOURCE_GROUPS.add.id,
-   *     sources: [{ id: '@example/plugin/template', order: 30, label: 'New from template…', add: template }],
-   *   },
+   * projects.addSources(scope, [{ id: '@example/plugin/template', label: 'New from template…', add: template }]);
+   * ```
    *
-   *   // After the built-in groups
-   *   {
-   *     id: '@example/plugin/github',
-   *     order: 20,
-   *     sources: [{ id: '@example/plugin/github/clone', label: 'Clone…', add: clone }],
-   *   },
+   * See {@link Projects.addSourceMenu} for showing a source in the menu.
    *
-   *   // Submenu trigger
-   *   { id: '@example/plugin/from', order: 30, sources: [{ label: 'Clone from', submenu: '@example/plugin/from' }] },
+   * Disposing `scope` removes the `sources`.
+   */
+  addSources(scope: Scope, sources: readonly ProjectSource[]): void;
+
+  /**
+   * Adds `groups`, and their items, to the menu from which a project is added. An item's `value` is the id of a
+   * {@link ProjectSource}.
+   *
+   * ```ts
+   * projects.addSourceMenu(scope, [
+   *   // In a built-in group
+   *   { id: DEFAULT_PROJECT_SOURCE_MENU.add.id, items: [{ order: 30, value: '@example/plugin/template' }] },
+   *
+   *   // Submenu trigger, after the built-in groups
+   *   { id: '@example/plugin/from', order: 20, items: [{ label: 'Clone from', submenu: '@example/plugin/from' }] },
    *   // Submenu content
-   *   {
-   *     id: '@example/plugin/hosts',
-   *     in: '@example/plugin/from',
-   *     sources: [{ id: '@example/plugin/gitlab', label: 'GitLab…', add: clone }],
-   *   },
+   *   { id: '@example/plugin/hosts', in: '@example/plugin/from', items: [{ value: '@example/plugin/gitlab' }] },
    * ]);
    * ```
    *
    * Disposing `scope` removes the `groups`.
    */
-  addSources(scope: Scope, groups: readonly ProjectSourceGroup[]): void;
+  addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void;
 
   /**
    * Adds `sources` from which the 'New project' dialog finds cloneable git repositories.

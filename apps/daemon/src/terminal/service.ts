@@ -1,3 +1,4 @@
+import type { Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
@@ -369,15 +370,18 @@ function guardSize(size: SizeMessage): Size {
 }
 
 async function refuseMissingDirectory(nativePath: string): Promise<void> {
+  let stats: Stats;
   try {
-    if (!(await fs.stat(nativePath)).isDirectory()) {
-      throw new TransportError(Code.FAILED_PRECONDITION, 'the path is not a directory');
-    }
+    stats = await fs.stat(nativePath);
   } catch (error) {
     if (errnoOf(error) === 'ENOENT' || errnoOf(error) === 'ENOTDIR') {
       throw new TransportError(Code.FAILED_PRECONDITION, 'the directory does not exist');
     }
     throw error;
+  }
+
+  if (!stats.isDirectory()) {
+    throw new TransportError(Code.FAILED_PRECONDITION, 'the path is not a directory');
   }
 }
 

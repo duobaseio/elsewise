@@ -5,9 +5,16 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@elsewise/components/components/dropdown-menu';
+import type { DiffSource } from '@elsewise/frontend-plugin';
 import { Fragment, type ReactElement, type RefObject, useState } from 'react';
+import { useApplicationManager } from '@/application-context';
+import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
+import { useDiffManager } from '@/diff/diff-manager';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { useEditorManager } from '@/editor/editor-manager';
 
@@ -27,8 +34,9 @@ export interface DiffSourceMenuProps {
  * A menu of the sources that the file can be compared with, which checks the one it is compared with.
  */
 export function DiffSourceMenu({ view, align, trigger }: DiffSourceMenuProps) {
-  const diffs = useEditorManager((editor) => editor.diffs);
-  const groups = useEditorManager((editor) => editor.diffs.groups);
+  const application = useApplicationManager();
+  const menu = useEditorManager((manager) => manager.diffMenu);
+  const sources = useDiffManager((diffs) => diffs.list());
   // Controlled, so that the menu renders the editor's state as of opening.
   const [open, setOpen] = useState(false);
   const editor = view.current;
@@ -46,29 +54,55 @@ export function DiffSourceMenu({ view, align, trigger }: DiffSourceMenuProps) {
       <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent align={align}>
         {editor !== null && (
-          <DropdownMenuRadioGroup
+          <SourceGroups
+            groups={resolveDropdownMenu(menu, sources, (source) => source.shown?.(application, editor) !== false)}
             value={editor.state.facet(EDITOR_DIFF)?.source ?? null}
-            onValueChange={(id: string) => diffs.set(editor, id)}
-          >
-            {groups
-              .map((group) => ({
-                ...group,
-                sources: group.sources.filter((source) => source.shown?.(editor) !== false),
-              }))
-              .filter((group) => group.sources.length > 0)
-              .map((group, i) => (
-                <Fragment key={group.id}>
-                  {i > 0 && <DropdownMenuSeparator />}
-                  {group.sources.map((source) => (
-                    <DropdownMenuRadioItem key={source.id} value={source.id} closeOnClick>
-                      {source.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </Fragment>
-              ))}
-          </DropdownMenuRadioGroup>
+            disabled={(source) => source.enabled?.(application, editor) === false}
+            onChange={(id) => application.editor.setDiff(editor, id)}
+          />
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function SourceGroups({
+  groups,
+  value,
+  disabled,
+  onChange,
+}: {
+  groups: readonly DropdownGroup<DiffSource>[];
+  value: string | null;
+  disabled: (source: DiffSource) => boolean;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+      {groups.map((group, i) => (
+        <Fragment key={group.id}>
+          {i > 0 && <DropdownMenuSeparator />}
+          {group.items.map((item) =>
+            'submenu' in item ? (
+              <DropdownMenuSub key={`submenu:${item.submenu}`}>
+                <DropdownMenuSubTrigger>{item.label}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <SourceGroups groups={item.groups} value={value} disabled={disabled} onChange={onChange} />
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : (
+              <DropdownMenuRadioItem
+                key={`source:${item.value.id}`}
+                value={item.value.id}
+                disabled={disabled(item.value)}
+                closeOnClick
+              >
+                {item.label}
+              </DropdownMenuRadioItem>
+            ),
+          )}
+        </Fragment>
+      ))}
+    </DropdownMenuRadioGroup>
   );
 }

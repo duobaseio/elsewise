@@ -3,6 +3,9 @@ import {
   type ContextMenuGroup,
   DEFAULT_ROUTES,
   type Disposable,
+  type DropdownMenuGroup,
+  type DropdownMenuItem,
+  type DropdownMenuSubmenuItem,
   type ExistingProject,
   type NewProject,
   type Project,
@@ -11,8 +14,6 @@ import {
   type ProjectId,
   type ProjectSidebarItem,
   type ProjectSource,
-  type ProjectSourceGroup,
-  type ProjectSourceSubmenu,
   type Projects,
   type RepositoryGroup,
   type RepositorySource,
@@ -22,13 +23,13 @@ import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { MenuManager } from '@/collections/menu-manager';
+import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
 import { daemonQuery } from '@/daemon';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { Project as ProjectMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_PROJECT_MENU } from '@/projects/default-context-menu';
-import { DEFAULT_PROJECT_SOURCES } from '@/projects/default-sources';
+import { DEFAULT_SOURCE_MENU, DEFAULT_SOURCES } from '@/projects/default-sources';
 import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
@@ -54,9 +55,13 @@ export class ProjectManager implements Projects {
   private readonly listeners = new Set<() => void>();
   private readonly addedIcons = new SortedSet<ProjectIcon>('Project icon', () => this.notify());
   private readonly addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item', () => this.notify());
-  private readonly contextMenus = new MenuManager(DEFAULT_PROJECT_MENU, () => this.notify(), 'Context menu');
-  private addedSourceGroups: readonly (readonly ProjectSourceGroup[])[] = [DEFAULT_PROJECT_SOURCES];
-  private currentSourceGroups: readonly ProjectSourceGroup[] = this.mergeSources(DEFAULT_PROJECT_SOURCES);
+  private readonly contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, () => this.notify(), 'Context menu');
+  private readonly addedSources = new SortedSet<ProjectSource>('Project source', () => this.notify());
+  private readonly sourceMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
+    DEFAULT_SOURCE_MENU,
+    () => this.notify(),
+    'Source menu',
+  );
   private repositorySources: readonly (readonly RepositorySource[])[] = [];
 
   constructor(
@@ -65,6 +70,7 @@ export class ProjectManager implements Projects {
     private readonly states = new WorkspaceStateStore(undefined),
   ) {
     this.workspaces = new WorkspaceManager(client, router, states);
+    this.addedSources.add(DEFAULT_SOURCES);
   }
 
   async list(daemonId: string): Promise<readonly Project[]> {
@@ -190,103 +196,33 @@ export class ProjectManager implements Projects {
   }
 
   /**
-   * The source groups, one per id, sorted by order, with their sources sorted by order.
-   */
-  get sourceGroups(): readonly ProjectSourceGroup[] {
-    return this.currentSourceGroups;
-  }
-
-  /**
-   * The sources of every group, in the groups' order.
+   * The sources, one per id, by id.
    */
   get sources(): readonly ProjectSource[] {
-    return this.currentSourceGroups.flatMap((group) =>
-      group.sources.flatMap((source) => ('submenu' in source ? [] : [source])),
-    );
+    return this.addedSources.items;
   }
 
-  addSources(scope: Scope, groups: readonly ProjectSourceGroup[]): void {
+  addSources(scope: Scope, sources: readonly ProjectSource[]): void {
     if (scope.disposed) {
       return;
     }
 
-    const added = [...groups];
-    this.addedSourceGroups = [...this.addedSourceGroups, added];
-    this.currentSourceGroups = this.mergeSources(this.addedSourceGroups.flat());
-    this.notify();
-    scope.add(() => {
-      this.addedSourceGroups = this.addedSourceGroups.filter((other) => other !== added);
-      this.currentSourceGroups = this.mergeSources(this.addedSourceGroups.flat());
-      this.notify();
-    });
+    scope.add(this.addedSources.add(sources));
   }
 
-  // Merges the groups that share an id, sorted.
-  private mergeSources(groups: readonly ProjectSourceGroup[]): ProjectSourceGroup[] {
-    const merged = new Map<
-      string,
-      { order?: number; in?: string; sources: (ProjectSource | ProjectSourceSubmenu)[] }
-    >();
-    const ids = new Set<string>();
-    for (const group of groups) {
-      let existing = merged.get(group.id);
-      if (existing === undefined) {
-        existing = {
-          ...(group.order === undefined ? {} : { order: group.order }),
-          ...(group.in === undefined ? {} : { in: group.in }),
-          sources: [],
-        };
-        merged.set(group.id, existing);
-      } else {
-        if (group.order !== undefined) {
-          if (existing.order === undefined) {
-            existing.order = group.order;
-          } else if (existing.order !== group.order) {
-            console.warn(
-              `Project source group ${group.id} already has order ${existing.order}, ignoring ${group.order}`,
-            );
-          }
-        }
+  /**
+   * The source menu's groups, one per id, in order of first addition.
+   */
+  get sourceMenu(): readonly DropdownMenuGroup[] {
+    return this.sourceMenus.groups;
+  }
 
-        if (group.in !== undefined) {
-          if (existing.in === undefined) {
-            existing.in = group.in;
-          } else if (existing.in !== group.in) {
-            console.warn(`Project source group ${group.id} is already in ${existing.in}, ignoring ${group.in}`);
-          }
-        }
-      }
-
-      for (const source of group.sources) {
-        if ('submenu' in source) {
-          if (!existing.sources.some((other) => 'submenu' in other && other.submenu === source.submenu)) {
-            existing.sources.push(source);
-          }
-          continue;
-        }
-
-        if (ids.has(source.id)) {
-          console.warn(`Project source ${source.id} was already added`);
-          continue;
-        }
-
-        ids.add(source.id);
-        existing.sources.push(source);
-      }
+  addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
     }
 
-    return Array.from(merged, ([id, group]) => ({
-      id,
-      ...group,
-      sources: group.sources.sort(
-        (a, b) =>
-          (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) ||
-          a.label.localeCompare(b.label),
-      ),
-    })).sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
+    scope.add(this.sourceMenus.add(groups));
   }
 
   addRepositorySources(scope: Scope, sources: readonly RepositorySource[]): void {
@@ -413,10 +349,19 @@ export function useProjectContextMenu(): readonly ContextMenuGroup[] {
 }
 
 /**
- * Returns the groups of sources from which a project can be added.
+ * Returns the groups of the menu from which a project can be added.
  */
-export function useProjectSourceGroups(): readonly ProjectSourceGroup[] {
+export function useProjectSourceMenu(): readonly DropdownMenuGroup[] {
   const projects = useApplicationManager().projects;
   const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.sourceGroups);
+  return useSyncExternalStore(subscribe, () => projects.sourceMenu);
+}
+
+/**
+ * Returns the sources from which a project can be added.
+ */
+export function useProjectSources(): readonly ProjectSource[] {
+  const projects = useApplicationManager().projects;
+  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
+  return useSyncExternalStore(subscribe, () => projects.sources);
 }
