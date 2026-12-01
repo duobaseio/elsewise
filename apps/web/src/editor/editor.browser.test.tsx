@@ -6,12 +6,11 @@ import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMANDS,
-  DEFAULT_DIFF_SOURCE_GROUPS,
+  DEFAULT_DIFF_SOURCES,
   DEFAULT_FRONTEND_SETTINGS,
   type DiffContent,
   type DiffLayout,
   type DiffSource,
-  type DiffSourceGroup,
   EDITOR_DOCUMENT,
   type FrontendSettings,
   type LanguageServer,
@@ -516,7 +515,7 @@ describe('Editor', () => {
   describe('diff', () => {
     test('shows chunks once base arrives', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE)]);
       const { file } = await mountDiff('@test/source', 'unified', diffs);
 
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
@@ -525,7 +524,7 @@ describe('Editor', () => {
 
     test('clears source and chunks on close', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE)]);
       const { diff, file, commands } = await mountDiff('@test/source', 'unified', diffs);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
@@ -537,9 +536,7 @@ describe('Editor', () => {
 
     test('fetches base of changed source', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [
-        { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
-      ]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)]);
       const { diff, file } = await mountDiff('@test/source', 'unified', diffs);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
@@ -554,9 +551,7 @@ describe('Editor', () => {
       const late = new Promise<string>((resolve) => {
         resolveLate = resolve;
       });
-      diffs.add(APPLICATION_SCOPE, [
-        { id: 'test', sources: [diffSourceOf('@test/late', late), diffSourceOf('@test/other', CODE)] },
-      ]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/late', late), diffSourceOf('@test/other', CODE)]);
       const { diff, file } = await mountDiff('@test/late', 'unified', diffs);
 
       diff.source = '@test/other';
@@ -569,7 +564,7 @@ describe('Editor', () => {
 
     test('shows read-only base beside file in split', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE)]);
       const { file, base } = await mountDiff('@test/source', 'split', diffs);
 
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
@@ -580,7 +575,7 @@ describe('Editor', () => {
 
     test('keeps document, selection and undo history across layouts', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE)]);
       const { diff, file, base, commands } = await mountDiff('@test/source', 'unified', diffs);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
       file()?.dispatch({ changes: { from: 0, insert: 'x' }, selection: { anchor: 3 }, userEvent: 'input' });
@@ -603,9 +598,7 @@ describe('Editor', () => {
 
     test('replaces base of changed source in split', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, [
-        { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
-      ]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)]);
       const { diff, base } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
@@ -617,7 +610,7 @@ describe('Editor', () => {
     test('passes side layout to plugin extension function', async () => {
       const diffs = new DiffManager();
       const editor = new EditorManager(diffs);
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE)]);
       editor.addExtensions(APPLICATION_SCOPE, [
         (document) =>
           EditorView.contentAttributes.of({
@@ -636,7 +629,7 @@ describe('Editor', () => {
     test('keeps split while new base loads', async () => {
       const diffs = new DiffManager();
       const other = pendingSourceOf('@test/other');
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), other.source]);
       const { diff, file, base } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
       const shown = file();
@@ -654,7 +647,7 @@ describe('Editor', () => {
     test('keeps unified diff while new base loads', async () => {
       const diffs = new DiffManager();
       const other = pendingSourceOf('@test/other');
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), other.source]);
       const { diff, file } = await mountDiff('@test/source', 'unified', diffs);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
@@ -670,7 +663,7 @@ describe('Editor', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const diffs = new DiffManager();
       const failing = pendingSourceOf('@test/failing');
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE), failing.source] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), failing.source]);
       const { diff, file } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => file()).not.toBeNull();
 
@@ -692,7 +685,7 @@ describe('Editor', () => {
         label: 'Binary',
         revision: async () => ({ content: { type: 'binary', content: new Uint8Array([0]) } }),
       };
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE), binary] }]);
+      diffs.addSources(APPLICATION_SCOPE, [diffSourceOf('@test/source', BASE), binary]);
       const { diff, file } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => file()).not.toBeNull();
 
@@ -707,7 +700,7 @@ describe('Editor', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const diffs = new DiffManager();
       const failing = pendingSourceOf('@test/failing');
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [failing.source] }]);
+      diffs.addSources(APPLICATION_SCOPE, [failing.source]);
       const { diff, file } = await mountDiff('@test/failing', 'unified', diffs);
       failing.reject(new Error('unreadable'));
       await expect.element(page.getByText('unreadable')).toBeVisible();
@@ -722,7 +715,7 @@ describe('Editor', () => {
     test('stops on removed source', async () => {
       const diffs = new DiffManager();
       const scope = APPLICATION_SCOPE.child();
-      diffs.add(scope, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      diffs.addSources(scope, [diffSourceOf('@test/source', BASE)]);
       const { file, base } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
@@ -735,7 +728,7 @@ describe('Editor', () => {
     test('updates toolbar command while base loads', async () => {
       const diffs = new DiffManager();
       const editor = new EditorManager(diffs);
-      diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [pendingSourceOf('@test/source').source] }]);
+      diffs.addSources(APPLICATION_SCOPE, [pendingSourceOf('@test/source').source]);
       editor.addToolbarItems(APPLICATION_SCOPE, [
         {
           type: 'command',
@@ -756,13 +749,13 @@ describe('Editor', () => {
 
     test('starts comparing from toolbar', async () => {
       const diffs = new DiffManager();
-      diffs.add(APPLICATION_SCOPE, builtInGroups());
+      diffs.addSources(APPLICATION_SCOPE, builtInSources());
       const { diff } = await mountDiff(null, 'unified', diffs);
 
       await userEvent.click(page.getByRole('button', { name: 'Compare with' }));
       await userEvent.click(page.getByRole('menuitemradio', { name: 'Unstaged' }));
 
-      await expect.poll(() => diff.source).toBe(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id);
+      await expect.poll(() => diff.source).toBe(DEFAULT_DIFF_SOURCES.unstaged);
       await expect.element(page.getByRole('button', { name: 'Compared with Unstaged' })).toBeVisible();
       expect(page.getByRole('button', { name: 'Compare with' }).query()).toBeNull();
     });
@@ -774,26 +767,19 @@ function header(): Element | null {
   return document.querySelector('[data-slot="diff-header"]');
 }
 
-// Returns the built-in group with the unstaged and uncommitted sources, whose bases are `BASE`, named after their
-// content where `label` is given.
-function builtInGroups(label?: string): DiffSourceGroup[] {
-  const { git } = DEFAULT_DIFF_SOURCE_GROUPS;
+// Returns the unstaged and uncommitted sources, whose bases are `BASE`, named after their content where `label` is
+// given.
+function builtInSources(label?: string): DiffSource[] {
   return [
     {
-      id: git.id,
-      order: git.order,
-      sources: [
-        {
-          ...git.sources.unstaged,
-          label: 'Unstaged',
-          revision: async () => ({ label, content: { type: 'text', content: BASE } }),
-        },
-        {
-          ...git.sources.uncommitted,
-          label: 'Uncommitted',
-          revision: async () => ({ content: { type: 'text', content: BASE } }),
-        },
-      ],
+      id: DEFAULT_DIFF_SOURCES.unstaged,
+      label: 'Unstaged',
+      revision: async () => ({ label, content: { type: 'text', content: BASE } }),
+    },
+    {
+      id: DEFAULT_DIFF_SOURCES.uncommitted,
+      label: 'Uncommitted',
+      revision: async () => ({ content: { type: 'text', content: BASE } }),
     },
   ];
 }
@@ -801,8 +787,8 @@ function builtInGroups(label?: string): DiffSourceGroup[] {
 describe('DiffHeader', () => {
   test('names base and target', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups('HEAD (a1b2c3d)'));
-    await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources('HEAD (a1b2c3d)'));
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
 
     await expect.poll(() => header()?.textContent).toContain('HEAD (a1b2c3d)');
     expect(header()?.textContent).toContain('Current');
@@ -810,21 +796,21 @@ describe('DiffHeader', () => {
 
   test('switches source', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    const { diff } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const { diff } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
     await expect.element(page.getByRole('menuitemradio', { name: 'Unstaged' })).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(page.getByRole('menuitemradio', { name: 'Uncommitted' }));
 
-    await expect.poll(() => diff.source).toBe(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.uncommitted.id);
+    await expect.poll(() => diff.source).toBe(DEFAULT_DIFF_SOURCES.uncommitted);
     await expect.element(page.getByRole('button', { name: 'Compared with Uncommitted' })).toBeVisible();
   });
 
   test('lists sources', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
 
@@ -838,23 +824,68 @@ describe('DiffHeader', () => {
     expect(page.getByRole('menuitem').query()).toBeNull();
   });
 
+  test('diffs against source in submenu', async () => {
+    const diffs = new DiffManager();
+    diffs.addSources(APPLICATION_SCOPE, [...builtInSources(), diffSourceOf('@test/snapshot', BASE)]);
+    const editor = new EditorManager(diffs);
+    editor.addDiffMenu(APPLICATION_SCOPE, [
+      { id: 'test', items: [{ label: 'Snapshots', submenu: '@test/snapshots' }] },
+      { id: 'inner', in: '@test/snapshots', items: [{ value: '@test/snapshot' }] },
+    ]);
+    const { diff } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs, editor);
+
+    await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
+    await userEvent.click(page.getByRole('menuitem', { name: 'Snapshots' }));
+    await userEvent.click(page.getByRole('menuitemradio', { name: '@test/snapshot' }));
+
+    await expect.poll(() => diff.source).toBe('@test/snapshot');
+  });
+
+  test('hides submenu without shown sources', async () => {
+    const diffs = new DiffManager();
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const editor = new EditorManager(diffs);
+    editor.addDiffMenu(APPLICATION_SCOPE, [
+      { id: 'test', items: [{ label: 'Snapshots', submenu: '@test/snapshots' }] },
+    ]);
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs, editor);
+
+    await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
+
+    await expect.element(page.getByRole('menuitemradio', { name: 'Unstaged' })).toBeVisible();
+    expect(page.getByRole('menuitem').query()).toBeNull();
+  });
+
+  test('disables source that is not enabled', async () => {
+    const diffs = new DiffManager();
+    diffs.addSources(APPLICATION_SCOPE, [
+      ...builtInSources(),
+      { ...diffSourceOf('@test/disabled', BASE), enabled: () => false },
+    ]);
+    const editor = new EditorManager(diffs);
+    editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/disabled' }] }]);
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs, editor);
+
+    await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
+
+    await expect.element(page.getByRole('menuitemradio', { name: '@test/disabled' })).toBeDisabled();
+    await expect.element(page.getByRole('menuitemradio', { name: 'Uncommitted' })).toBeEnabled();
+  });
+
   test('skips hidden sources', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, [
-      ...builtInGroups(),
+    diffs.addSources(APPLICATION_SCOPE, [
+      ...builtInSources(),
       {
-        id: 'test',
-        sources: [
-          {
-            id: '@test/hidden',
-            label: 'Hidden',
-            shown: () => false,
-            revision: async () => ({ content: { type: 'text', content: BASE } }),
-          },
-        ],
+        id: '@test/hidden',
+        label: 'Hidden',
+        shown: () => false,
+        revision: async () => ({ content: { type: 'text', content: BASE } }),
       },
     ]);
-    await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    const editor = new EditorManager(diffs);
+    editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/hidden' }] }]);
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs, editor);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
 
@@ -864,12 +895,17 @@ describe('DiffHeader', () => {
 
   test('separates groups', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, [
-      ...builtInGroups(),
-      { id: 'test', order: 20, sources: [diffSourceOf('@test/turn', BASE)] },
-      { id: '@test/empty', order: 30, sources: [{ ...diffSourceOf('@test/hidden', BASE), shown: () => false }] },
+    diffs.addSources(APPLICATION_SCOPE, [
+      ...builtInSources(),
+      diffSourceOf('@test/turn', BASE),
+      { ...diffSourceOf('@test/hidden', BASE), shown: () => false },
     ]);
-    await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    const editor = new EditorManager(diffs);
+    editor.addDiffMenu(APPLICATION_SCOPE, [
+      { id: 'test', order: 20, items: [{ value: '@test/turn' }] },
+      { id: '@test/empty', order: 30, items: [{ value: '@test/hidden' }] },
+    ]);
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs, editor);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
 
@@ -883,10 +919,8 @@ describe('DiffHeader', () => {
 
   test('goes to next and previous change', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, [
-      { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, BASE)] },
-    ]);
-    const { file } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, [diffSourceOf(DEFAULT_DIFF_SOURCES.unstaged, BASE)]);
+    const { file } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
     const line = () => {
       const state = file()?.state;
       return state?.doc.lineAt(state.selection.main.head).number;
@@ -903,10 +937,8 @@ describe('DiffHeader', () => {
 
   test('disables change buttons without changes', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, [
-      { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, CODE)] },
-    ]);
-    const { file } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, [diffSourceOf(DEFAULT_DIFF_SOURCES.unstaged, CODE)]);
+    const { file } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
     await expect.element(page.getByRole('button', { name: 'Next change' })).toBeDisabled();
     await expect.element(page.getByRole('button', { name: 'Previous change' })).toBeDisabled();
 
@@ -918,10 +950,8 @@ describe('DiffHeader', () => {
 
   test('enables change buttons in split', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, [
-      { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, BASE)] },
-    ]);
-    await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', diffs);
+    diffs.addSources(APPLICATION_SCOPE, [diffSourceOf(DEFAULT_DIFF_SOURCES.unstaged, BASE)]);
+    await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'split', diffs);
 
     await expect.element(page.getByRole('button', { name: 'Next change' })).toBeEnabled();
     await expect.element(page.getByRole('button', { name: 'Previous change' })).toBeEnabled();
@@ -929,8 +959,8 @@ describe('DiffHeader', () => {
 
   test('switches layout', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    const { diff, base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const { diff, base } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
     await expect.element(page.getByRole('button', { name: 'Unified' })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(page.getByRole('button', { name: 'Split' }));
@@ -944,8 +974,8 @@ describe('DiffHeader', () => {
 
   test('stops comparing', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    const { diff } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const { diff } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'unified', diffs);
     await expect.poll(() => header()).not.toBeNull();
 
     await userEvent.click(page.getByRole('button', { name: 'Close comparison' }));
@@ -957,8 +987,8 @@ describe('DiffHeader', () => {
 
   test('follows resized sides in split', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    const { base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const { base } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'split', diffs);
     await expect.poll(() => base()).not.toBeNull();
     const handle = document.querySelector('[data-slot="split-handle"]') as HTMLElement;
     const left = base()?.dom.getBoundingClientRect().left ?? 0;
@@ -975,8 +1005,8 @@ describe('DiffHeader', () => {
 
   test('lines up with sides in split', async () => {
     const diffs = new DiffManager();
-    diffs.add(APPLICATION_SCOPE, builtInGroups());
-    const { file, base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', diffs);
+    diffs.addSources(APPLICATION_SCOPE, builtInSources());
+    const { file, base } = await mountDiff(DEFAULT_DIFF_SOURCES.unstaged, 'split', diffs);
     await expect.poll(() => base()).not.toBeNull();
 
     const picker = page.getByRole('button', { name: 'Compared with Unstaged' }).element().getBoundingClientRect();

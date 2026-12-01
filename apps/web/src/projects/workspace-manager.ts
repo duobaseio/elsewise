@@ -18,7 +18,7 @@ import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { MenuManager } from '@/collections/menu-manager';
+import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
 import { daemonQuery } from '@/daemon';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -57,7 +57,7 @@ export class WorkspaceManager implements Workspaces {
   private readonly addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () =>
     this.notify(),
   );
-  private readonly contextMenus = new MenuManager(DEFAULT_WORKSPACE_MENU, () => this.notify(), 'Context menu');
+  private readonly contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.notify(), 'Context menu');
   private shown: WorkspaceId | null = null;
   private lastActive: Workspace | null = null;
   private routing = 0;

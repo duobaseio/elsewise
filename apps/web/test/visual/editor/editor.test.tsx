@@ -328,19 +328,11 @@ async function mount(
     editor.languages.addServers(APPLICATION_SCOPE, [RUST]);
   }
   editor.addExtensions(APPLICATION_SCOPE, extensions);
-  diffs.add(APPLICATION_SCOPE, [
-    {
-      id: 'test',
-      sources: [
-        { id: '@test/base', label: 'Base', revision: async () => ({ content: { type: 'text', content: BASE } }) },
-        {
-          id: '@test/branch',
-          label: 'Branch main',
-          revision: async () => ({ content: { type: 'text', content: BASE } }),
-        },
-      ],
-    },
+  diffs.addSources(APPLICATION_SCOPE, [
+    { id: '@test/base', label: 'Base', revision: async () => ({ content: { type: 'text', content: BASE } }) },
+    { id: '@test/branch', label: 'Branch main', revision: async () => ({ content: { type: 'text', content: BASE } }) },
   ]);
+  editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/base' }, { value: '@test/branch' }] }]);
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
     diffs,

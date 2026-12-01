@@ -7,6 +7,7 @@ import type { Scope } from '@elsewise/plugin';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
+import type { DropdownMenuGroup } from '../dropdown-menu';
 import type { EditorLanguages } from './language';
 import type { EditorToolbarItem } from './toolbar';
 
@@ -138,6 +139,24 @@ export interface Editor {
    * Disposing `scope` removes the `items`.
    */
   addToolbarItems(scope: Scope, items: readonly EditorToolbarItem[]): void;
+
+  /**
+   * Adds `groups`, and their items, to the menu from which a document is diffed against a source. An item's `value` is
+   * the id of a `DiffSource`.
+   *
+   * ```ts
+   * editor.addDiffMenu(scope, [
+   *   // In a built-in group
+   *   { id: DEFAULT_EDITOR_DIFF_MENU.git.id, items: [{ order: 40, value: '@example/plugin/stash' }] },
+   *
+   *   // After the built-in groups
+   *   { id: '@example/plugin/agent', order: 20, items: [{ value: '@example/plugin/turn' }] },
+   * ]);
+   * ```
+   *
+   * Disposing `scope` removes the `groups`.
+   */
+  addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void;
 
   /**
    * Adds `groups`, and their items, to the context menu.

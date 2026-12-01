@@ -52,7 +52,7 @@ export function Editor({ workspace, root, relativePath, content, diff, file }: E
   const source = useSyncExternalStore(subscribe, () => diff.source);
   const layout = useSyncExternalStore(subscribe, () => diff.layout);
   const application = useApplicationManager();
-  const sources = useDiffManager((diffs) => diffs.sources);
+  const sources = useDiffManager((diffs) => diffs.list());
 
   // The base of the source once it has been fetched, or the previous source's while it is fetched, so that the layout
   // stays the same in the meantime.

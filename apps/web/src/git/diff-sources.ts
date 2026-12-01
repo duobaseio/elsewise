@@ -1,8 +1,8 @@
 import {
   type Application,
-  DEFAULT_DIFF_SOURCE_GROUPS,
+  DEFAULT_DIFF_SOURCES,
   type DiffContent,
-  type DiffSourceGroup,
+  type DiffSource,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
@@ -11,13 +11,11 @@ import { daemonQuery } from '@/daemon';
 import type { ReadFileAtRevisionResponse } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 
 /**
- * Returns the built-in git group, whose sources read a file as staged or at `HEAD` from its workspace's daemon.
+ * Returns the built-in git sources, which read a file as staged or at `HEAD` from its workspace's daemon.
  */
 // TODO: Add the branch source once the daemon returns the repository's default branch.
 // TODO: Declare as a constant once the application exposes the daemon.
-export function gitDiffSourceGroup(client: QueryClient): DiffSourceGroup {
-  const { sources, ...group } = DEFAULT_DIFF_SOURCE_GROUPS.git;
-
+export function gitDiffSources(client: QueryClient): DiffSource[] {
   // Returns the file at `revision`, as staged if empty, with null content if it does not exist there.
   const read = async (
     application: Application,
@@ -50,19 +48,16 @@ export function gitDiffSourceGroup(client: QueryClient): DiffSourceGroup {
     };
   };
 
-  return {
-    ...group,
-    sources: [
-      {
-        ...sources.unstaged,
-        label: 'Unstaged',
-        revision: (application, workspace, relativePath) => read(application, workspace, relativePath, '', 'Staged'),
-      },
-      {
-        ...sources.uncommitted,
-        label: 'Uncommitted',
-        revision: (application, workspace, relativePath) => read(application, workspace, relativePath, 'HEAD', 'HEAD'),
-      },
-    ],
-  };
+  return [
+    {
+      id: DEFAULT_DIFF_SOURCES.unstaged,
+      label: 'Unstaged',
+      revision: (application, workspace, relativePath) => read(application, workspace, relativePath, '', 'Staged'),
+    },
+    {
+      id: DEFAULT_DIFF_SOURCES.uncommitted,
+      label: 'Uncommitted',
+      revision: (application, workspace, relativePath) => read(application, workspace, relativePath, 'HEAD', 'HEAD'),
+    },
+  ];
 }

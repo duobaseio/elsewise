@@ -5,20 +5,12 @@ import type { Application } from './plugin';
 import type { WorkspaceId } from './projects/workspaces';
 
 /**
- * The built-in diff groups and sources.
- *
- * See {@link DiffSourceGroup}.
+ * The ids of the built-in diff sources.
  */
-export const DEFAULT_DIFF_SOURCE_GROUPS = {
-  git: {
-    id: '@elsewise/diff/git',
-    order: 10,
-    sources: {
-      unstaged: { id: '@elsewise/diff/unstaged', order: 10 },
-      uncommitted: { id: '@elsewise/diff/uncommitted', order: 20 },
-      branch: { id: '@elsewise/diff/branch', order: 30 },
-    },
-  },
+export const DEFAULT_DIFF_SOURCES = {
+  unstaged: '@elsewise/diff/unstaged',
+  uncommitted: '@elsewise/diff/uncommitted',
+  branch: '@elsewise/diff/branch',
 } as const;
 
 /**
@@ -26,54 +18,27 @@ export const DEFAULT_DIFF_SOURCE_GROUPS = {
  */
 export interface Diffs {
   /**
-   * Adds `groups`, and their sources against which a file can be diffed.
+   * Returns the sources, by id.
+   */
+  list(): readonly DiffSource[];
+
+  /**
+   * Returns the source with `id`, or null if there is none.
+   */
+  get(id: string): DiffSource | null;
+
+  /**
+   * Adds `sources` against which a file can be diffed. A source whose id already exists is ignored.
    *
    * ```ts
-   * diffs.add(scope, [
-   *   // Sources in a built-in group
-   *   {
-   *     id: DEFAULT_DIFF_SOURCE_GROUPS.git.id,
-   *     sources: [{ id: '@example/plugin/stash', order: 40, label: 'Stash', revision: stash }],
-   *   },
-   *
-   *   // After the built-in groups
-   *   {
-   *     id: '@example/plugin/agent',
-   *     order: 20,
-   *     sources: [{ id: '@example/plugin/turn', label: 'This Turn', revision: turn }],
-   *   },
-   * ]);
+   * diffs.addSources(scope, [{ id: '@example/plugin/stash', label: 'Stash', revision: stash }]);
    * ```
    *
-   * Disposing `scope` removes the `groups`. The documents diffed against their sources stop being diffed.
-   */
-  add(scope: Scope, groups: readonly DiffSourceGroup[]): void;
-}
-
-/**
- * A group of sources, separated from other groups in menus.
- *
- * Groups with the same id are merged. `order` uses the first defined value.
- */
-export interface DiffSourceGroup {
-  /**
-   * The id of this group, e.g. `DEFAULT_DIFF_SOURCE_GROUPS.git.id`.
+   * See `Editor.addDiffMenu` for showing a source in the editor's diff menu.
    *
-   * See {@link DEFAULT_DIFF_SOURCE_GROUPS} for the built-in groups.
+   * Disposing `scope` removes the `sources`. The documents diffed against them stop being diffed.
    */
-  readonly id: string;
-
-  /**
-   * The order of this group in menus, shown lowest first and by id when equal. Groups without one are shown last.
-   *
-   * A differing order added later is ignored.
-   */
-  readonly order?: number;
-
-  /**
-   * The sources in this group. A source whose id already exists in any group is ignored.
-   */
-  readonly sources: readonly DiffSource[];
+  addSources(scope: Scope, sources: readonly DiffSource[]): void;
 }
 
 /**
@@ -86,12 +51,6 @@ export interface DiffSource {
   readonly id: string;
 
   /**
-   * The order of this source in its group, shown lowest first and by label when equal. Sources without one are shown
-   * last.
-   */
-  readonly order?: number;
-
-  /**
    * The label of the comparison, shown in menus, e.g. `Uncommitted`.
    */
   readonly label: string;
@@ -101,6 +60,13 @@ export interface DiffSource {
    */
   // TODO: Figure out how to implement this once git daemon is done.
   shown?(application: Application, view: EditorView): boolean;
+
+  /**
+   * Returns whether the file in `view` can be diffed against the source. Defaults to true.
+   *
+   * A disabled source is greyed out in menus.
+   */
+  enabled?(application: Application, view: EditorView): boolean;
 
   /**
    * Returns the file at `relativePath` in `workspace` as it is in this source, e.g. as staged or at `HEAD`.

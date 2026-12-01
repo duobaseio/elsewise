@@ -955,12 +955,12 @@ describe('Projects', () => {
     pickFolder(null);
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources(APPLICATION_SCOPE, [
-      { id: 'test', order: 20, sources: [{ id: '@test/clone', label: 'Clone…', add: async () => null }] },
-      {
-        id: '@test/hidden',
-        order: 30,
-        sources: [{ id: '@test/hidden', label: 'Hidden', shown: () => false, add: async () => null }],
-      },
+      { id: '@test/clone', label: 'Clone…', add: async () => null },
+      { id: '@test/hidden', label: 'Hidden', shown: () => false, add: async () => null },
+    ]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [
+      { id: 'test', order: 20, items: [{ value: '@test/clone' }] },
+      { id: '@test/hidden', order: 30, items: [{ value: '@test/hidden' }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -976,9 +976,10 @@ describe('Projects', () => {
   test('adds from submenu', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const add = vi.fn(async () => null);
-    projects.addSources(APPLICATION_SCOPE, [
-      { id: 'test', sources: [{ label: 'Clone from', submenu: '@test/hosts' }] },
-      { id: '@test/hosts', in: '@test/hosts', sources: [{ id: '@test/gitlab', label: 'GitLab…', add }] },
+    projects.addSources(APPLICATION_SCOPE, [{ id: '@test/gitlab', label: 'GitLab…', add }]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [
+      { id: 'test', items: [{ label: 'Clone from', submenu: '@test/hosts' }] },
+      { id: '@test/hosts', in: '@test/hosts', items: [{ value: '@test/gitlab' }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -992,23 +993,23 @@ describe('Projects', () => {
     await expect.poll(() => add).toHaveBeenCalledOnce();
   });
 
-  test('hides submenu without shown source', async () => {
+  test('hides submenu without shown source and item without source', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources(APPLICATION_SCOPE, [
+      { id: '@test/gitlab', label: 'GitLab…', shown: () => false, add: async () => null },
+    ]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [
       {
         id: 'test',
-        sources: [
+        items: [
           { label: 'Clone from', submenu: '@test/hosts' },
           { label: 'Empty', submenu: '@test/empty' },
           { label: 'Itself', submenu: '@test/itself' },
+          { value: '@test/missing' },
         ],
       },
-      {
-        id: '@test/hosts',
-        in: '@test/hosts',
-        sources: [{ id: '@test/gitlab', label: 'GitLab…', shown: () => false, add: async () => null }],
-      },
-      { id: '@test/itself', in: '@test/itself', sources: [{ label: 'Itself', submenu: '@test/itself' }] },
+      { id: '@test/hosts', in: '@test/hosts', items: [{ value: '@test/gitlab' }] },
+      { id: '@test/itself', in: '@test/itself', items: [{ label: 'Itself', submenu: '@test/itself' }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -1025,8 +1026,9 @@ describe('Projects', () => {
   test('disables source', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources(APPLICATION_SCOPE, [
-      { id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', enabled: () => false, add: async () => null }] },
+      { id: '@test/clone', label: 'Clone…', enabled: () => false, add: async () => null },
     ]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/clone' }] }]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
 
@@ -1036,9 +1038,8 @@ describe('Projects', () => {
   test('disables source while it adds', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const { promise, resolve } = Promise.withResolvers<null>();
-    projects.addSources(APPLICATION_SCOPE, [
-      { id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', add: () => promise }] },
-    ]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: '@test/clone', label: 'Clone…', add: () => promise }]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/clone' }] }]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.getByRole('menuitem', { name: 'Clone…' }).click();
@@ -1056,13 +1057,11 @@ describe('Projects', () => {
     const clone = Promise.withResolvers<null>();
     const template = Promise.withResolvers<null>();
     projects.addSources(APPLICATION_SCOPE, [
-      {
-        id: 'test',
-        sources: [
-          { id: '@test/clone', label: 'Clone…', add: () => clone.promise },
-          { id: '@test/template', label: 'Template…', add: () => template.promise },
-        ],
-      },
+      { id: '@test/clone', label: 'Clone…', add: () => clone.promise },
+      { id: '@test/template', label: 'Template…', add: () => template.promise },
+    ]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [
+      { id: 'test', items: [{ value: '@test/clone' }, { value: '@test/template' }] },
     ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
@@ -1084,13 +1083,9 @@ describe('Projects', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { projects } = await mount('/local/elsewise/singapore');
     projects.addSources(APPLICATION_SCOPE, [
-      {
-        id: 'test',
-        sources: [
-          { id: '@test/clone', label: 'Clone…', add: () => Promise.reject(new Error('authentication required')) },
-        ],
-      },
+      { id: '@test/clone', label: 'Clone…', add: () => Promise.reject(new Error('authentication required')) },
     ]);
+    projects.addSourceMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/clone' }] }]);
     const added = vi.spyOn(toast, 'add');
 
     await page.getByRole('button', { name: 'Add project' }).click();

@@ -12,7 +12,7 @@ import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
  */
 export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
   const listen = useCallback((listener: () => void) => onChange(() => listener()), [onChange]);
-  const sources = useDiffManager((diffs) => diffs.sources);
+  const sources = useDiffManager((diffs) => diffs.list());
   const comparing = useSyncExternalStore(listen, () => view.state.facet(EDITOR_DIFF)?.source != null);
   const ref = useMemo(() => ({ current: view }), [view]);
 

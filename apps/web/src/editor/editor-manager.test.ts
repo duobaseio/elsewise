@@ -1,7 +1,12 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import type { ContextMenuGroup, ContextMenuItem, EditorToolbarItem } from '@elsewise/frontend-plugin';
+import {
+  type ContextMenuGroup,
+  type ContextMenuItem,
+  DEFAULT_EDITOR_DIFF_MENU,
+  type EditorToolbarItem,
+} from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
@@ -72,12 +77,27 @@ describe('deactivate', () => {
   });
 });
 
+describe('addDiffMenu', () => {
+  test('adds groups to built-in menu until disposed', async () => {
+    const editor = new EditorManager(new DiffManager());
+    const group = { id: 'test', items: [{ value: '@test/source' }] };
+    const scope = APPLICATION_SCOPE.child();
+    editor.addDiffMenu(scope, [group]);
+
+    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id, 'test']);
+
+    await scope.dispose();
+
+    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id]);
+  });
+});
+
 describe('setDiff', () => {
   test('diffs view against added source', () => {
     const diffs = new DiffManager();
     const manager = new EditorManager(diffs);
-    diffs.add(APPLICATION_SCOPE, [
-      { id: 'test', sources: [{ id: '@test/source', label: 'Source', revision: async () => ({ content: null }) }] },
+    diffs.addSources(APPLICATION_SCOPE, [
+      { id: '@test/source', label: 'Source', revision: async () => ({ content: null }) },
     ]);
     const editor = diffable();
 

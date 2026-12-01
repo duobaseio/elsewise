@@ -36,10 +36,9 @@ export {
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
 export {
-  DEFAULT_DIFF_SOURCE_GROUPS,
+  DEFAULT_DIFF_SOURCES,
   type DiffContent,
   type DiffSource,
-  type DiffSourceGroup,
   type Diffs,
 } from './diff';
 export {
@@ -66,6 +65,13 @@ export type {
   TerminalPanel,
 } from './dock/panels';
 export type { GroupPlacement, Placement, TabPlacement } from './dock/placement';
+export {
+  DEFAULT_EDITOR_DIFF_MENU,
+  DEFAULT_PROJECT_SOURCE_MENU,
+  type DropdownMenuGroup,
+  type DropdownMenuItem,
+  type DropdownMenuSubmenuItem,
+} from './dropdown-menu';
 export {
   DEFAULT_ACTION_SOURCES,
   DEFAULT_FORMATTERS,
@@ -141,12 +147,7 @@ export type {
   WorkspaceSidebarItem,
   WorkspaceSidebarItemProps,
 } from './projects/sidebar';
-export {
-  DEFAULT_PROJECT_SOURCE_GROUPS,
-  type ProjectSource,
-  type ProjectSourceGroup,
-  type ProjectSourceSubmenu,
-} from './projects/sources';
+export { DEFAULT_PROJECT_SOURCES, type ProjectSource } from './projects/sources';
 export type {
   ExistingWorkspace,
   NewWorkspace,

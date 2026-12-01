@@ -1,8 +1,9 @@
 import type { Disposable } from '@elsewise/frontend-plugin';
 
 /**
- * The items that plugins added, one per id, in order: lowest `order` first and by id when equal, those without an order
- * last.
+ * A set of items, keyed by id and sorted by `order`, then `id`, in ascending order.
+ *
+ * Items without `order` are last.
  */
 export class SortedSet<T extends { readonly id: string; readonly order?: number }> {
   private added: readonly (readonly T[])[] = [];

@@ -13,7 +13,7 @@ import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { FileTreeManager } from '@/fs/file-tree-manager';
-import { gitDiffSourceGroup } from '@/git/diff-sources';
+import { gitDiffSources } from '@/git/diff-sources';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
@@ -73,7 +73,7 @@ function RootComponent() {
 
     application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
 
-    application.diffs.add(APPLICATION_SCOPE, [gitDiffSourceGroup(client)]);
+    application.diffs.addSources(APPLICATION_SCOPE, gitDiffSources(client));
 
     return {
       application,

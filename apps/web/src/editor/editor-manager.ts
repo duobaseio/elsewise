@@ -4,6 +4,9 @@ import type {
   Commands,
   ContextMenuGroup,
   Disposable,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSubmenuItem,
   Editor,
   EditorDocument,
   EditorToolbarItem,
@@ -11,9 +14,10 @@ import type {
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { MenuManager } from '@/collections/menu-manager';
+import { GroupSet } from '@/collections/group-set';
 import type { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
+import { DEFAULT_DIFF_MENU } from '@/editor/diff/default-diff-menu';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { LanguageManager } from '@/editor/language-manager';
 
@@ -31,7 +35,12 @@ export class EditorManager implements Editor {
   private current: EditorView | null = null;
   private addedExtensions: readonly (readonly (Extension | ((document: EditorDocument) => Extension))[])[] = [];
   private currentExtensions: readonly (Extension | ((document: EditorDocument) => Extension))[] = [];
-  private readonly contextMenus = new MenuManager(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
+  private readonly diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
+    DEFAULT_DIFF_MENU,
+    () => this.notify(),
+    'Diff menu',
+  );
+  private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
   private addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
   private currentToolbarItems: readonly EditorToolbarItem[] = [];
 
@@ -67,7 +76,7 @@ export class EditorManager implements Editor {
 
   setDiff(view: EditorView, id: string | null): void {
     const diff = view.state.facet(EDITOR_DIFF);
-    if (diff !== null && (id === null || this.diffs.sources.some((source) => source.id === id))) {
+    if (diff !== null && (id === null || this.diffs.get(id) !== null)) {
       diff.source = id;
     }
   }
@@ -90,6 +99,21 @@ export class EditorManager implements Editor {
       this.currentExtensions = this.addedExtensions.flat();
       this.notify();
     });
+  }
+
+  /**
+   * The diff menu's groups, one per id, in order of first addition.
+   */
+  get diffMenu(): readonly DropdownMenuGroup[] {
+    return this.diffMenus.groups;
+  }
+
+  addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.diffMenus.add(groups));
   }
 
   /**

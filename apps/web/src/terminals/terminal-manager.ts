@@ -13,8 +13,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
+import { GroupSet } from '@/collections/group-set';
 import { KeyedMap } from '@/collections/keyed-map';
-import { MenuManager } from '@/collections/menu-manager';
 import { type Daemon, daemonQuery } from '@/daemon';
 import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
 import { SessionStore } from '@/terminals/session-store';
@@ -52,7 +52,7 @@ export class TerminalManager implements Terminals {
   private addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   private current: TerminalSessionId | null = null;
   private currentRenaming: TerminalSessionId | null = null;
-  private readonly contextMenus = new MenuManager(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
+  private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
 
   constructor(private readonly client: QueryClient) {
     this.store = new SessionStore(client);
