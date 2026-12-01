@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { RepositorySource } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -59,7 +60,7 @@ async function open(theme: 'light' | 'dark') {
   });
   await page.viewport(560, 720);
   const mounted = await mount('/local/elsewise/singapore');
-  mounted.projects.addRepositorySources([GITHUB]);
+  mounted.projects.addRepositorySources(APPLICATION_SCOPE, [GITHUB]);
   await page.getByRole('button', { name: 'Add project' }).click();
   await page.getByRole('menuitem', { name: 'New project…' }).click();
   await expect.element(page.getByRole('heading', { name: 'New project' })).toBeVisible();

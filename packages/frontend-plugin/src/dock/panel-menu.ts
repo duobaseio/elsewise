@@ -17,7 +17,7 @@ export const DEFAULT_PANEL_MENU = {
  * Groups with the same id are merged. `order` and `in` use the first defined values.
  *
  * ```ts
- * docks.addPanelMenu([
+ * docks.addPanelMenu(scope, [
  *   // Items in a built-in group
  *   { id: DEFAULT_PANEL_MENU.terminals.id, items: [{ order: 20, source: '@example/plugin/report' }] },
  *

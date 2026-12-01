@@ -3,6 +3,7 @@ import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirro
 import { openSearchPanel } from '@codemirror/search';
 import { Compartment, EditorState, type Extension, Facet, Prec, StateField } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -298,7 +299,7 @@ describe('useEditorExtensions', () => {
     test('connects language server for file with root', async () => {
       const editor = new EditorManager();
       const { server, sent } = rustServer();
-      editor.languages.addServers([server]);
+      editor.languages.addServers(APPLICATION_SCOPE, [server]);
       await mount('workingTree', { root: new URL('file:///worktree/'), relativePath: 'src/main.rs', editor });
 
       await expect
@@ -309,7 +310,7 @@ describe('useEditorExtensions', () => {
     test('connects no language server without root', async () => {
       const editor = new EditorManager();
       const { server, sent } = rustServer();
-      editor.languages.addServers([server]);
+      editor.languages.addServers(APPLICATION_SCOPE, [server]);
       await mount('workingTree', { relativePath: 'src/main.rs', editor });
       await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -350,7 +351,7 @@ describe('useEditorExtensions', () => {
       built.dispatch({ selection: { anchor: 3 } });
       const run = vi.fn<EditorCommand['run']>(() => true);
 
-      commands.add([
+      commands.add(APPLICATION_SCOPE, [
         {
           id: '@test/command',
           label: 'Test',
@@ -379,7 +380,7 @@ describe('useEditorExtensions', () => {
       const built = view();
       built.dispatch({ selection: { anchor: 3 } });
 
-      editor.languages.add([commentLanguage()]);
+      editor.languages.add(APPLICATION_SCOPE, [commentLanguage()]);
 
       await expect.poll(() => built.contentDOM.dataset.language).toBe('Comment');
       expect(view()).toBe(built);
@@ -388,7 +389,7 @@ describe('useEditorExtensions', () => {
 
     test('describes document by path and layout', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([DOCUMENT_ATTRIBUTE]);
+      editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('workingTree', {
         relativePath: 'src/main.txt',
         layout: { type: 'unified' },
@@ -401,8 +402,8 @@ describe('useEditorExtensions', () => {
     test('withholds document while language loads', async () => {
       const editor = new EditorManager();
       const { promise, resolve } = Promise.withResolvers<void>();
-      editor.languages.add([commentLanguage(promise)]);
-      editor.addExtensions([DOCUMENT_ATTRIBUTE]);
+      editor.languages.add(APPLICATION_SCOPE, [commentLanguage(promise)]);
+      editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('workingTree', { relativePath: 'main.comment', editor });
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(view().contentDOM.dataset.document).toBe('loading');
@@ -414,7 +415,7 @@ describe('useEditorExtensions', () => {
 
     test('applies plugins after rebuild', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([EditorView.contentAttributes.of({ 'data-plugin': '' })]);
+      editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' })]);
       const { view, code } = await mount('workingTree', { editor });
       const built = view();
       expect(built.contentDOM.dataset.plugin).toBe('');
@@ -434,7 +435,7 @@ describe('useEditorExtensions', () => {
         },
         update: (value) => value,
       });
-      editor.addExtensions([EditorView.contentAttributes.of({ 'data-plugin': '' }), broken]);
+      editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' }), broken]);
       const { view } = await mount('workingTree', { code: 'main\n', editor });
 
       expect(view().contentDOM.dataset.plugin).toBeUndefined();
@@ -479,7 +480,9 @@ describe('useEditorExtensions', () => {
 
     test('renders toolbar in portal', async () => {
       const editor = new EditorManager();
-      editor.addToolbarItems([{ type: 'component', id: '@test/item', component: () => <span>Item</span> }]);
+      editor.addToolbarItems(APPLICATION_SCOPE, [
+        { type: 'component', id: '@test/item', component: () => <span>Item</span> },
+      ]);
       const { view } = await mount('workingTree', { editor });
 
       await expect.element(page.getByText('Item')).toBeVisible();
@@ -509,7 +512,10 @@ describe('useEditorExtensions', () => {
 
     test('stays read-only under plugin facets', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([Prec.highest(EditorState.readOnly.of(false)), Prec.highest(EditorView.editable.of(true))]);
+      editor.addExtensions(APPLICATION_SCOPE, [
+        Prec.highest(EditorState.readOnly.of(false)),
+        Prec.highest(EditorView.editable.of(true)),
+      ]);
       const { view, commands } = await mount('blob', { editor });
       view().dispatch({ selection: { anchor: 2 } });
 
@@ -521,7 +527,7 @@ describe('useEditorExtensions', () => {
     test('connects no language server', async () => {
       const editor = new EditorManager();
       const { server, sent } = rustServer();
-      editor.languages.addServers([server]);
+      editor.languages.addServers(APPLICATION_SCOPE, [server]);
       const { view } = await mount('blob', { relativePath: 'src/main.rs', code: 'fn main() {}\n', editor });
       await expect.poll(() => firstTokenColor(view())).toBe(tokenColor('keyword', 'light'));
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -532,7 +538,7 @@ describe('useEditorExtensions', () => {
     test('shows no completions', async () => {
       const editor = new EditorManager();
       const options = [{ label: 'alphabet', type: 'function' }];
-      editor.addExtensions([EditorState.languageData.of(() => [{ autocomplete: options }])]);
+      editor.addExtensions(APPLICATION_SCOPE, [EditorState.languageData.of(() => [{ autocomplete: options }])]);
       const { view } = await mount('blob', { editor });
       view().dispatch({ selection: { anchor: 5 } });
 
@@ -595,7 +601,7 @@ describe('useEditorExtensions', () => {
       const built = view();
       const run = vi.fn<EditorCommand['run']>(() => true);
 
-      commands.add([
+      commands.add(APPLICATION_SCOPE, [
         {
           id: '@test/command',
           label: 'Test',
@@ -620,7 +626,7 @@ describe('useEditorExtensions', () => {
       const { view } = await mount('blob', { relativePath: 'main.comment', editor });
       const built = view();
 
-      editor.languages.add([commentLanguage()]);
+      editor.languages.add(APPLICATION_SCOPE, [commentLanguage()]);
 
       await expect.poll(() => firstTokenColor(view())).toBe(tokenColor('comment', 'light'));
       expect(view()).toBe(built);
@@ -628,7 +634,7 @@ describe('useEditorExtensions', () => {
 
     test('provides path and layout', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([DOCUMENT_ATTRIBUTE]);
+      editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('blob', { relativePath: 'src/main.txt', layout: BASE, editor });
 
       expect(view().contentDOM.dataset.document).toBe('src/main.txt split base');
@@ -637,8 +643,8 @@ describe('useEditorExtensions', () => {
     test('provides no document while language loads', async () => {
       const editor = new EditorManager();
       const { promise, resolve } = Promise.withResolvers<void>();
-      editor.languages.add([commentLanguage(promise)]);
-      editor.addExtensions([DOCUMENT_ATTRIBUTE]);
+      editor.languages.add(APPLICATION_SCOPE, [commentLanguage(promise)]);
+      editor.addExtensions(APPLICATION_SCOPE, [DOCUMENT_ATTRIBUTE]);
       const { view } = await mount('blob', { relativePath: 'main.comment', layout: BASE, editor });
       expect(view().contentDOM.dataset.document).toBe('loading');
 
@@ -649,7 +655,7 @@ describe('useEditorExtensions', () => {
 
     test('passes document to plugin function', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([
+      editor.addExtensions(APPLICATION_SCOPE, [
         ({ relativePath, layout }) =>
           EditorView.contentAttributes.of({ 'data-document': `${relativePath} ${layout.type}` }),
       ]);
@@ -663,7 +669,7 @@ describe('useEditorExtensions', () => {
       const { view } = await mount('blob', { editor });
       const built = view();
 
-      editor.addExtensions([EditorView.contentAttributes.of({ 'data-plugin': '' })]);
+      editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' })]);
 
       await expect.poll(() => view().contentDOM.dataset.plugin).toBe('');
       expect(view()).toBe(built);
@@ -671,12 +677,12 @@ describe('useEditorExtensions', () => {
 
     test('drops plugins once one throws', async () => {
       const editor = new EditorManager();
-      editor.addExtensions([EditorView.contentAttributes.of({ 'data-plugin': '' })]);
+      editor.addExtensions(APPLICATION_SCOPE, [EditorView.contentAttributes.of({ 'data-plugin': '' })]);
       const { view } = await mount('blob', { editor });
       expect(view().contentDOM.dataset.plugin).toBe('');
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      editor.addExtensions([
+      editor.addExtensions(APPLICATION_SCOPE, [
         StateField.define({
           create: () => {
             throw new Error('broken');
@@ -794,7 +800,7 @@ describe('useLanguage', () => {
   test('names language while support loads', async () => {
     const editor = new EditorManager();
     const toy = lateLanguage('Toy', 'toy');
-    editor.languages.add([toy.description]);
+    editor.languages.add(APPLICATION_SCOPE, [toy.description]);
 
     const { latest } = await mountLanguage(editor, 'main.toy');
 
@@ -804,7 +810,7 @@ describe('useLanguage', () => {
   test('returns description once loaded', async () => {
     const editor = new EditorManager();
     const toy = lateLanguage('Toy', 'toy');
-    editor.languages.add([toy.description]);
+    editor.languages.add(APPLICATION_SCOPE, [toy.description]);
     const { latest } = await mountLanguage(editor, 'main.toy');
 
     toy.load();
@@ -822,7 +828,7 @@ describe('useLanguage', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const editor = new EditorManager();
     const toy = lateLanguage('Toy', 'toy');
-    editor.languages.add([toy.description]);
+    editor.languages.add(APPLICATION_SCOPE, [toy.description]);
     const { latest } = await mountLanguage(editor, 'main.toy');
     const failure = new Error('missing grammar');
 
@@ -836,7 +842,7 @@ describe('useLanguage', () => {
     const editor = new EditorManager();
     const toy = lateLanguage('Toy', 'toy');
     const other = lateLanguage('Other', 'other');
-    editor.languages.add([toy.description, other.description]);
+    editor.languages.add(APPLICATION_SCOPE, [toy.description, other.description]);
     const { latest, path } = await mountLanguage(editor, 'main.toy');
     await path('main.other');
 
@@ -854,7 +860,7 @@ describe('useLanguage', () => {
     const editor = new EditorManager();
     const toy = lateLanguage('Toy', 'toy');
     const other = lateLanguage('Other', 'other');
-    editor.languages.add([toy.description, other.description]);
+    editor.languages.add(APPLICATION_SCOPE, [toy.description, other.description]);
     const { latest, path } = await mountLanguage(editor, 'main.toy');
     await path('main.other');
 
@@ -907,21 +913,21 @@ async function pluginValues(editor: EditorManager, document: EditorDocument | nu
 describe('usePlugins', () => {
   test('includes static entries', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([VALUES.of('static')]);
+    editor.addExtensions(APPLICATION_SCOPE, [VALUES.of('static')]);
 
     expect(await pluginValues(editor, null)).toEqual(['static']);
   });
 
   test('passes document to function entries', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([(document) => VALUES.of(document.relativePath)]);
+    editor.addExtensions(APPLICATION_SCOPE, [(document) => VALUES.of(document.relativePath)]);
 
     expect(await pluginValues(editor, { relativePath: 'main.toy', layout: LAYOUT })).toEqual(['main.toy']);
   });
 
   test('skips function entries without document', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([VALUES.of('static'), (document) => VALUES.of(document.relativePath)]);
+    editor.addExtensions(APPLICATION_SCOPE, [VALUES.of('static'), (document) => VALUES.of(document.relativePath)]);
 
     expect(await pluginValues(editor, null)).toEqual(['static']);
   });
@@ -930,7 +936,7 @@ describe('usePlugins', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const editor = new EditorManager();
     const failure = new Error('broken plugin');
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       VALUES.of('static'),
       () => {
         throw failure;
@@ -950,7 +956,7 @@ describe('usePlugins', () => {
       </ApplicationManagerContext>,
     );
 
-    editor.addExtensions([attribute('plugin')]);
+    editor.addExtensions(APPLICATION_SCOPE, [attribute('plugin')]);
 
     await expect.poll(() => view.contentDOM.dataset.value).toBe('plugin');
     view.destroy();

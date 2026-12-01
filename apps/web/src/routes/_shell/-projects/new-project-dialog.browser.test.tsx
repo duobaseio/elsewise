@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { RepositorySource } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -93,7 +94,7 @@ describe('NewProjectDialog', () => {
 
   test('lists groups from sources', async () => {
     const { projects } = await open();
-    projects.addRepositorySources([GITHUB]);
+    projects.addRepositorySources(APPLICATION_SCOPE, [GITHUB]);
 
     await page.getByRole('combobox', { name: 'Repository' }).click();
 
@@ -106,7 +107,7 @@ describe('NewProjectDialog', () => {
   test('searches sources with typed query', async () => {
     const { projects } = await open();
     const source = vi.fn<RepositorySource>(async () => []);
-    projects.addRepositorySources([source]);
+    projects.addRepositorySources(APPLICATION_SCOPE, [source]);
 
     await page.getByRole('combobox', { name: 'Repository' }).fill('note');
 
@@ -115,7 +116,7 @@ describe('NewProjectDialog', () => {
 
   test('clones picked repository', async () => {
     const { projects, router } = await open();
-    projects.addRepositorySources([GITHUB]);
+    projects.addRepositorySources(APPLICATION_SCOPE, [GITHUB]);
 
     await page.getByRole('combobox', { name: 'Repository' }).click();
     await page.getByRole('option', { name: 'matthias/notes' }).click();

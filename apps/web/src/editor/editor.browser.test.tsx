@@ -3,6 +3,7 @@ import { indentUnit, LanguageDescription, LanguageSupport, StreamLanguage } from
 import { findNext, openSearchPanel, SearchQuery, setSearchQuery } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMANDS,
   DEFAULT_DIFF_SOURCE_GROUPS,
@@ -251,7 +252,7 @@ describe('Editor', () => {
 
   test('applies plugin theme over metrics', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([EditorView.theme({ '.cm-content': { paddingBottom: '0px' } })]);
+    editor.addExtensions(APPLICATION_SCOPE, [EditorView.theme({ '.cm-content': { paddingBottom: '0px' } })]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
 
     expect(style(view.contentDOM).paddingBottom).toBe('0px');
@@ -259,7 +260,7 @@ describe('Editor', () => {
 
   test('prefers settings over plugin indentation facets', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([EditorState.tabSize.of(2), indentUnit.of('\t')]);
+    editor.addExtensions(APPLICATION_SCOPE, [EditorState.tabSize.of(2), indentUnit.of('\t')]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
 
     expect(view.state.tabSize).toBe(SETTINGS.editor.tabSize);
@@ -268,7 +269,7 @@ describe('Editor', () => {
 
   test('prefers file line separator over plugin facet', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([EditorState.lineSeparator.of('\r\n')]);
+    editor.addExtensions(APPLICATION_SCOPE, [EditorState.lineSeparator.of('\r\n')]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
 
     expect(view.state.lineBreak).toBe('\n');
@@ -276,7 +277,9 @@ describe('Editor', () => {
 
   test('passes file to plugin extension function', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([(document) => EditorView.contentAttributes.of({ 'data-path': document.relativePath })]);
+    editor.addExtensions(APPLICATION_SCOPE, [
+      (document) => EditorView.contentAttributes.of({ 'data-path': document.relativePath }),
+    ]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
 
     expect(view.contentDOM.dataset.path).toBe('main.rs');
@@ -284,7 +287,7 @@ describe('Editor', () => {
 
   test('provides file to plugin extension in state', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       EditorView.contentAttributes.compute([EDITOR_DOCUMENT], (state) => {
         const document = state.facet(EDITOR_DOCUMENT);
         return { 'data-file': document === null ? 'loading' : `${document.relativePath} ${document.layout.type}` };
@@ -297,7 +300,7 @@ describe('Editor', () => {
 
   test('passes loaded language to plugin extension function', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       ({ language }) =>
         EditorView.contentAttributes.of({
           'data-language': `${language?.name} ${language?.support?.language.name}`,
@@ -310,7 +313,7 @@ describe('Editor', () => {
 
   test('applies plain plugin extension before language loads', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       EditorView.contentAttributes.of({ 'data-plain': '' }),
       ({ language }) => EditorView.contentAttributes.of({ 'data-language': String(language?.name) }),
     ]);
@@ -323,7 +326,7 @@ describe('Editor', () => {
 
   test('passes no language for unknown file to plugin extension function', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([
+    editor.addExtensions(APPLICATION_SCOPE, [
       ({ language }) => EditorView.contentAttributes.of({ 'data-language': String(language?.name) }),
     ]);
     const view = await mountEditor('fn main() {}\n', 'main.unknown', editor);
@@ -334,7 +337,7 @@ describe('Editor', () => {
   test('shows plugin completions without language server', async () => {
     const editor = new EditorManager();
     const options = [{ label: 'main', type: 'function' }];
-    editor.addExtensions([EditorState.languageData.of(() => [{ autocomplete: options }])]);
+    editor.addExtensions(APPLICATION_SCOPE, [EditorState.languageData.of(() => [{ autocomplete: options }])]);
     const view = await mountEditor('ma\n', 'main.rs', editor);
     view.dispatch({ selection: { anchor: 2 } });
     view.focus();
@@ -346,7 +349,7 @@ describe('Editor', () => {
 
   test('shows plugin hover section without language server', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([blame('You, yesterday')]);
+    editor.addExtensions(APPLICATION_SCOPE, [blame('You, yesterday')]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
 
     const { left, top, bottom } = view.coordsAtPos(4) as DOMRect;
@@ -362,14 +365,15 @@ describe('Editor', () => {
 
   test('drops disposed plugin hover section', async () => {
     const editor = new EditorManager();
-    const dispose = editor.addExtensions([blame('You, yesterday')]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addExtensions(scope, [blame('You, yesterday')]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
     view.dispatch({ selection: { anchor: 4 } });
     const show = () => view.state.facet(COMMANDS)?.run(DEFAULT_COMMANDS.editor.hover.show, view);
     show();
     await expect.poll(() => view.dom.querySelector('.cm-tooltip-hover .blame')).not.toBeNull();
 
-    dispose();
+    await scope.dispose();
     // Waits for the editor to drop the plugin's extensions, which it does on its next render.
     await new Promise((resolve) => setTimeout(resolve, 50));
     view.dispatch({ selection: { anchor: 3 } });
@@ -381,7 +385,7 @@ describe('Editor', () => {
 
   test('shows plugin hover section on quick documentation', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([blame('You, yesterday')]);
+    editor.addExtensions(APPLICATION_SCOPE, [blame('You, yesterday')]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
     view.dispatch({ selection: { anchor: 4 } });
 
@@ -405,7 +409,7 @@ describe('Editor', () => {
         create: () => ({ dom: Object.assign(document.createElement('div'), { className: 'blame' }) }),
       }),
     };
-    editor.languages.add([
+    editor.languages.add(APPLICATION_SCOPE, [
       LanguageDescription.of({
         name: 'Comment',
         extensions: ['comment'],
@@ -429,7 +433,7 @@ describe('Editor', () => {
 
   test('highlights files by plugin language extension', async () => {
     const editor = new EditorManager();
-    editor.languages.add([commentLanguage(['comment'])]);
+    editor.languages.add(APPLICATION_SCOPE, [commentLanguage(['comment'])]);
     const view = await mountEditor('hello\n', 'main.comment', editor);
 
     await expect.poll(() => firstTokenColor(view)).toBe(rgb(EDITOR.tokens.comment.color));
@@ -437,18 +441,19 @@ describe('Editor', () => {
 
   test('prefers plugin language over built-in until disposed', async () => {
     const editor = new EditorManager();
-    const dispose = editor.languages.add([commentLanguage(['rs'])]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.languages.add(scope, [commentLanguage(['rs'])]);
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
     await expect.poll(() => firstTokenColor(view)).toBe(rgb(EDITOR.tokens.comment.color));
 
-    dispose();
+    await scope.dispose();
     await expect.poll(() => firstTokenColor(view)).toBe(rgb(EDITOR.tokens.keyword.color));
   });
 
   test('opens file on plugin language server', async () => {
     const editor = new EditorManager();
     const { server, sent } = rustServer();
-    editor.languages.addServers([server]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server]);
     await mountEditor('fn main() {}\n', 'src/main.rs', editor, new URL('file:///worktree/'));
 
     await expect
@@ -463,7 +468,7 @@ describe('Editor', () => {
     const editor = new EditorManager();
     const { server, sent } = rustServer();
     await mountEditor('fn main() {}\n', 'src/main.rs', editor, new URL('file:///worktree/'));
-    editor.languages.addServers([server]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server]);
 
     await expect
       .poll(() => sent.find((message) => message.method === 'textDocument/didOpen'))
@@ -473,11 +478,11 @@ describe('Editor', () => {
   test('keeps file open on adding other language server', async () => {
     const editor = new EditorManager();
     const { server, sent } = rustServer();
-    editor.languages.addServers([server]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server]);
     await mountEditor('fn main() {}\n', 'src/main.rs', editor, new URL('file:///worktree/'));
     await expect.poll(() => sent.filter((message) => message.method === 'textDocument/didOpen')).toHaveLength(1);
 
-    editor.languages.addServers([{ ...rustServer().server, id: 'toy', languages: { Toy: 'toy' } }]);
+    editor.languages.addServers(APPLICATION_SCOPE, [{ ...rustServer().server, id: 'toy', languages: { Toy: 'toy' } }]);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(sent.filter((message) => message.method === 'textDocument/didOpen')).toHaveLength(1);
@@ -486,7 +491,7 @@ describe('Editor', () => {
   test('skips language server without root', async () => {
     const editor = new EditorManager();
     const { server, sent } = rustServer();
-    editor.languages.addServers([server]);
+    editor.languages.addServers(APPLICATION_SCOPE, [server]);
     await mountEditor('fn main() {}\n', 'src/main.rs', editor);
     await new Promise((resolve) => setTimeout(resolve));
 
@@ -496,7 +501,7 @@ describe('Editor', () => {
   describe('diff', () => {
     test('shows chunks once base arrives', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       const { file } = await mountDiff('@test/source', 'unified', editor);
 
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
@@ -505,7 +510,7 @@ describe('Editor', () => {
 
     test('clears source and chunks on close', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       const { diff, file, commands } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
@@ -517,7 +522,7 @@ describe('Editor', () => {
 
     test('fetches base of changed source', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([
+      editor.diffs.add(APPLICATION_SCOPE, [
         { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
       ]);
       const { diff, file } = await mountDiff('@test/source', 'unified', editor);
@@ -534,7 +539,7 @@ describe('Editor', () => {
       const late = new Promise<string>((resolve) => {
         resolveLate = resolve;
       });
-      editor.diffs.add([
+      editor.diffs.add(APPLICATION_SCOPE, [
         { id: 'test', sources: [diffSourceOf('@test/late', late), diffSourceOf('@test/other', CODE)] },
       ]);
       const { diff, file } = await mountDiff('@test/late', 'unified', editor);
@@ -549,7 +554,7 @@ describe('Editor', () => {
 
     test('shows read-only base beside file in split', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       const { file, base } = await mountDiff('@test/source', 'split', editor);
 
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
@@ -560,7 +565,7 @@ describe('Editor', () => {
 
     test('keeps document, selection and undo history across layouts', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       const { diff, file, base, commands } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
       file()?.dispatch({ changes: { from: 0, insert: 'x' }, selection: { anchor: 3 }, userEvent: 'input' });
@@ -583,7 +588,7 @@ describe('Editor', () => {
 
     test('replaces base of changed source in split', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([
+      editor.diffs.add(APPLICATION_SCOPE, [
         { id: 'test', sources: [diffSourceOf('@test/source', BASE), diffSourceOf('@test/other', CODE)] },
       ]);
       const { diff, base } = await mountDiff('@test/source', 'split', editor);
@@ -596,8 +601,8 @@ describe('Editor', () => {
 
     test('passes side layout to plugin extension function', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
-      editor.addExtensions([
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      editor.addExtensions(APPLICATION_SCOPE, [
         (document) =>
           EditorView.contentAttributes.of({
             'data-layout': document.layout.type === 'split' ? `split ${document.layout.side}` : document.layout.type,
@@ -615,7 +620,9 @@ describe('Editor', () => {
     test('keeps split while new base loads', async () => {
       const editor = new EditorManager();
       const other = pendingSourceOf('@test/other');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [
+        { id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] },
+      ]);
       const { diff, file, base } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
       const shown = file();
@@ -633,7 +640,9 @@ describe('Editor', () => {
     test('keeps unified diff while new base loads', async () => {
       const editor = new EditorManager();
       const other = pendingSourceOf('@test/other');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [
+        { id: 'test', sources: [diffSourceOf('@test/source', BASE), other.source] },
+      ]);
       const { diff, file } = await mountDiff('@test/source', 'unified', editor);
       await expect.poll(() => file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(1);
 
@@ -649,7 +658,9 @@ describe('Editor', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const editor = new EditorManager();
       const failing = pendingSourceOf('@test/failing');
-      editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE), failing.source] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [
+        { id: 'test', sources: [diffSourceOf('@test/source', BASE), failing.source] },
+      ]);
       const { diff, file } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => file()).not.toBeNull();
 
@@ -668,7 +679,7 @@ describe('Editor', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const editor = new EditorManager();
       const failing = pendingSourceOf('@test/failing');
-      editor.diffs.add([{ id: 'test', sources: [failing.source] }]);
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [failing.source] }]);
       const { diff, file } = await mountDiff('@test/failing', 'unified', editor);
       failing.reject(new Error('unreadable'));
       await expect.element(page.getByText('unreadable')).toBeVisible();
@@ -682,11 +693,12 @@ describe('Editor', () => {
 
     test('stops on removed source', async () => {
       const editor = new EditorManager();
-      const remove = editor.diffs.add([{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
+      const scope = APPLICATION_SCOPE.child();
+      editor.diffs.add(scope, [{ id: 'test', sources: [diffSourceOf('@test/source', BASE)] }]);
       const { file, base } = await mountDiff('@test/source', 'split', editor);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
-      remove();
+      await scope.dispose();
 
       await expect.poll(() => base()).toBeNull();
       expect(file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(0);
@@ -694,8 +706,8 @@ describe('Editor', () => {
 
     test('updates toolbar command while base loads', async () => {
       const editor = new EditorManager();
-      editor.diffs.add([{ id: 'test', sources: [pendingSourceOf('@test/source').source] }]);
-      editor.addToolbarItems([
+      editor.diffs.add(APPLICATION_SCOPE, [{ id: 'test', sources: [pendingSourceOf('@test/source').source] }]);
+      editor.addToolbarItems(APPLICATION_SCOPE, [
         {
           type: 'command',
           command: DEFAULT_COMMANDS.editor.diff.split,
@@ -715,7 +727,7 @@ describe('Editor', () => {
 
     test('starts comparing from toolbar', async () => {
       const editor = new EditorManager();
-      editor.diffs.add(builtInGroups());
+      editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
       const { diff } = await mountDiff(null, 'unified', editor);
 
       await userEvent.click(page.getByRole('button', { name: 'Compare with' }));
@@ -752,7 +764,7 @@ function builtInGroups(label?: string): EditorDiffSourceGroup[] {
 describe('DiffHeader', () => {
   test('names base and target', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups('HEAD (a1b2c3d)'));
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups('HEAD (a1b2c3d)'));
     await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
 
     await expect.poll(() => header()?.textContent).toContain('HEAD (a1b2c3d)');
@@ -761,7 +773,7 @@ describe('DiffHeader', () => {
 
   test('switches source', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     const { diff } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
@@ -774,7 +786,7 @@ describe('DiffHeader', () => {
 
   test('lists sources', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
 
     await userEvent.click(page.getByRole('button', { name: 'Compared with Unstaged' }));
@@ -791,7 +803,7 @@ describe('DiffHeader', () => {
 
   test('skips hidden sources', async () => {
     const editor = new EditorManager();
-    editor.diffs.add([
+    editor.diffs.add(APPLICATION_SCOPE, [
       ...builtInGroups(),
       {
         id: 'test',
@@ -808,7 +820,7 @@ describe('DiffHeader', () => {
 
   test('separates groups', async () => {
     const editor = new EditorManager();
-    editor.diffs.add([
+    editor.diffs.add(APPLICATION_SCOPE, [
       ...builtInGroups(),
       { id: 'test', order: 20, sources: [diffSourceOf('@test/turn', BASE)] },
       { id: '@test/empty', order: 30, sources: [{ ...diffSourceOf('@test/hidden', BASE), shown: () => false }] },
@@ -827,7 +839,7 @@ describe('DiffHeader', () => {
 
   test('goes to next and previous change', async () => {
     const editor = new EditorManager();
-    editor.diffs.add([
+    editor.diffs.add(APPLICATION_SCOPE, [
       { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, BASE)] },
     ]);
     const { file } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
@@ -847,7 +859,7 @@ describe('DiffHeader', () => {
 
   test('disables change buttons without changes', async () => {
     const editor = new EditorManager();
-    editor.diffs.add([
+    editor.diffs.add(APPLICATION_SCOPE, [
       { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, CODE)] },
     ]);
     const { file } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
@@ -862,7 +874,7 @@ describe('DiffHeader', () => {
 
   test('enables change buttons in split', async () => {
     const editor = new EditorManager();
-    editor.diffs.add([
+    editor.diffs.add(APPLICATION_SCOPE, [
       { id: 'test', sources: [diffSourceOf(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, BASE)] },
     ]);
     await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', editor);
@@ -873,7 +885,7 @@ describe('DiffHeader', () => {
 
   test('switches layout', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     const { diff, base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
     await expect.element(page.getByRole('button', { name: 'Unified' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -888,7 +900,7 @@ describe('DiffHeader', () => {
 
   test('stops comparing', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     const { diff } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'unified', editor);
     await expect.poll(() => header()).not.toBeNull();
 
@@ -901,7 +913,7 @@ describe('DiffHeader', () => {
 
   test('follows resized sides in split', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     const { base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', editor);
     await expect.poll(() => base()).not.toBeNull();
     const handle = document.querySelector('[data-slot="split-handle"]') as HTMLElement;
@@ -919,7 +931,7 @@ describe('DiffHeader', () => {
 
   test('lines up with sides in split', async () => {
     const editor = new EditorManager();
-    editor.diffs.add(builtInGroups());
+    editor.diffs.add(APPLICATION_SCOPE, builtInGroups());
     const { file, base } = await mountDiff(DEFAULT_DIFF_SOURCE_GROUPS.git.sources.unstaged.id, 'split', editor);
     await expect.poll(() => base()).not.toBeNull();
 

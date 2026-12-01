@@ -21,7 +21,7 @@ describe('NewWorkspaceDialog', () => {
     expect(router.state.location.pathname).toBe('/local/dotfiles/lisbon');
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     expect(created).toEqual([
-      { projectId: 'dotfiles', source: { case: 'new', value: { name: 'otter', branch: '', base: '' } } },
+      { projectId: 'dotfiles', source: { case: 'new', value: { name: 'otter', branch: 'elsewise/otter', base: '' } } },
     ]);
   });
 

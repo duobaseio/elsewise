@@ -1,19 +1,43 @@
+import { create } from '@bufbuild/protobuf';
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
-import { DEFAULT_COMMAND_GROUPS, DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { APPLICATION_SCOPE } from '@elsewise/core';
+import { DEFAULT_COMMAND_GROUPS, DEFAULT_FRONTEND_SETTINGS, type WorkspaceId } from '@elsewise/frontend-plugin';
+import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
+import { type Daemon, daemonQuery } from '@/daemon';
 import { EditorManager } from '@/editor/editor-manager';
+import {
+  CreateTerminalResponseSchema,
+  DeleteTerminalsResponseSchema,
+  GetTerminalsResponseSchema,
+} from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore } from '@/plugins/plugin-store';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 
-// Returns a store over its own application, and a way to install and enable a plugin in it.
+const SINGAPORE: WorkspaceId = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
+const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
+
+// Returns a store over its own application, and a way to install and enable a plugin in it. Its daemon has tokyo-1 in
+// Singapore.
 function setUp() {
   const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
   const editor = new EditorManager();
   const settings = new SettingsPanelManager();
-  const application = builtInApplication({ appearance, settings, editor });
+  const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
+  const client = new QueryClient();
+  client.setQueryData(daemonQuery('local').queryKey, {
+    terminals: {
+      createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
+      getTerminals: async () => create(GetTerminalsResponseSchema, { terminals: [terminal] }),
+      deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
+    },
+  } as unknown as Daemon);
+  const terminals = new TerminalManager(client);
+  const application = builtInApplication({ appearance, settings, editor, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
   async function enable(id: string, url: string | undefined) {
@@ -22,7 +46,7 @@ function setUp() {
     await store.enable(id, application);
     return store.plugins.find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, commands: application.commands, store, enable };
+  return { appearance, editor, settings, terminals, commands: application.commands, store, enable };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -62,6 +86,18 @@ function plugin(source: string): string {
   return `data:text/javascript,${encodeURIComponent(source)}`;
 }
 
+// A plugin that records each terminal that opens, and when the terminal's scope is disposed.
+const TERMINAL = plugin(`
+  export default function () {
+    return {
+      onTerminalOpen(scope, app, view) {
+        events.push('open ' + scope.id);
+        scope.add(() => events.push('dispose'));
+      },
+    };
+  }
+`);
+
 describe('enable', () => {
   test('adds context menu until disabled', async () => {
     const { editor, store, enable } = setUp();
@@ -70,8 +106,8 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            onEnable(app) {
-              return [app.editor.addContextMenu([{ id: 'a.group', order: 0, items: [] }])];
+            onEnable(scope, app) {
+              app.editor.addContextMenu(scope, [{ id: 'a.group', order: 0, items: [] }]);
             },
           };
         }
@@ -92,8 +128,8 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            onEnable(app) {
-              return [app.commands.add([{ id: 'a.rename', label: 'Rename', scope: 'application', group: '@elsewise/application', run() {} }])];
+            onEnable(scope, app) {
+              app.commands.add(scope, [{ id: 'a.rename', label: 'Rename', scope: 'application', group: '@elsewise/application', run() {} }]);
             },
           };
         }
@@ -109,8 +145,8 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            onEnable(app) {
-              app.commands.add([
+            onEnable(scope, app) {
+              app.commands.add(scope, [
                 {
                   id: 'a.run',
                   label: 'Run',
@@ -150,6 +186,38 @@ describe('enable', () => {
     expect(events).toEqual(['brightness light with light', 'theme with application']);
   });
 
+  test('stops hooks before disposing scope', async () => {
+    const gate = Promise.withResolvers<void>();
+    vi.stubGlobal('gate', gate.promise);
+    const { appearance, terminals, store, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return {
+            onBrightnessChange: (app, brightness) => events.push('brightness ' + brightness),
+            onTerminalOpen(scope) {
+              scope.add(async () => {
+                events.push('dispose started');
+                await gate;
+              });
+            },
+          };
+        }
+      `),
+    );
+    await terminals.store.add(SINGAPORE);
+    await terminals.open(TOKYO);
+
+    const disabled = store.disable('a');
+    await vi.waitFor(() => expect(events).toContain('dispose started'));
+    appearance.brightness = 'light';
+    gate.resolve();
+    await disabled;
+
+    expect(events).toEqual(['dispose started']);
+  });
+
   test('calls keymap hook while enabled', async () => {
     const { commands, store, enable } = setUp();
     await enable(
@@ -160,7 +228,7 @@ describe('enable', () => {
         }
       `),
     );
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'a.run',
         label: 'Run',
@@ -170,7 +238,7 @@ describe('enable', () => {
       },
     ]);
     await store.disable('a');
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'a.other',
         label: 'Other',
@@ -198,6 +266,54 @@ describe('enable', () => {
     settings.frontend = DEFAULT_FRONTEND_SETTINGS;
 
     expect(events).toEqual(['keymap mine with application']);
+  });
+
+  test('disposes terminal scope on close', async () => {
+    const { terminals, enable } = setUp();
+    await enable('a', TERMINAL);
+    await terminals.store.add(SINGAPORE);
+    await terminals.open(TOKYO);
+
+    await terminals.delete(TOKYO);
+
+    await vi.waitFor(() => expect(events).toEqual(['open a', 'dispose']));
+  });
+
+  test('disposes terminal scope after onTerminalClose', async () => {
+    const { terminals, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          let terminal;
+          return {
+            onTerminalOpen(scope) {
+              terminal = scope;
+            },
+            onTerminalClose() {
+              events.push('disposed ' + terminal.disposed);
+            },
+          };
+        }
+      `),
+    );
+    await terminals.store.add(SINGAPORE);
+    await terminals.open(TOKYO);
+
+    await terminals.delete(TOKYO);
+
+    expect(events).toEqual(['disposed false']);
+  });
+
+  test('disposes terminal scope of open terminal when disabled', async () => {
+    const { terminals, store, enable } = setUp();
+    await enable('a', TERMINAL);
+    await terminals.store.add(SINGAPORE);
+    await terminals.open(TOKYO);
+
+    await store.disable('a');
+
+    expect(events).toEqual(['open a', 'dispose']);
   });
 
   test('logs throwing hook', async () => {

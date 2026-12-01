@@ -1,6 +1,7 @@
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language';
 import { updateOriginalDoc } from '@codemirror/merge';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMANDS, DEFAULT_FRONTEND_SETTINGS, EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
@@ -79,7 +80,7 @@ function changedLines(view: EditorView): number {
 describe('UnifiedLayout', () => {
   test('shows plain editor without base', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([LAYOUT_ATTRIBUTE]);
+    editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view } = await mount({}, editor);
 
     await expect.poll(() => view().contentDOM.dataset.layout).toBe('editor');
@@ -88,7 +89,7 @@ describe('UnifiedLayout', () => {
 
   test('diffs against base inline', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([LAYOUT_ATTRIBUTE]);
+    editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view } = await mount({ base: BASE }, editor);
 
     await expect.poll(() => changedLines(view())).toBe(1);
@@ -143,7 +144,7 @@ describe('UnifiedLayout', () => {
       load = resolve;
     });
     const editor = new EditorManager();
-    editor.languages.add([
+    editor.languages.add(APPLICATION_SCOPE, [
       LanguageDescription.of({
         name: 'Late',
         extensions: ['late'],
@@ -182,7 +183,7 @@ describe('UnifiedLayout', () => {
 
   test('stops diffing in place', async () => {
     const editor = new EditorManager();
-    editor.addExtensions([LAYOUT_ATTRIBUTE]);
+    editor.addExtensions(APPLICATION_SCOPE, [LAYOUT_ATTRIBUTE]);
     const { view, rerender } = await mount({ base: BASE }, editor);
     await expect.poll(() => changedLines(view())).toBe(1);
     const shown = view();

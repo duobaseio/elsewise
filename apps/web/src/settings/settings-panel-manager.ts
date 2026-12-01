@@ -4,6 +4,7 @@ import {
   type FrontendSettings,
   type LocalSettingsPanel,
   type RemoteSettingsPanel,
+  type Scope,
   type Settings,
   type SettingsLanguagePreview,
 } from '@elsewise/frontend-plugin';
@@ -92,7 +93,11 @@ export class SettingsPanelManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  add(panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): Disposable {
+  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const known = new Map(this.addedPanels.flat().map((panel) => [panel.id, panel]));
     const added = panels.filter((panel) => {
       if (known.has(panel.id)) {
@@ -123,13 +128,13 @@ export class SettingsPanelManager implements Settings {
     });
     this.addedPanels = [...this.addedPanels, added];
     this.updatePanels();
-    return () => {
+    scope.add(() => {
       const removed = new Set(added.map((panel) => panel.id));
       this.addedPanels = this.addedPanels
         .filter((other) => other !== added)
         .map((other) => other.filter((panel) => panel.in === undefined || !removed.has(panel.in)));
       this.updatePanels();
-    };
+    });
   }
 
   private updatePanels() {
@@ -149,14 +154,18 @@ export class SettingsPanelManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  addLanguagePreviews(previews: readonly SettingsLanguagePreview[]): Disposable {
+  addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...previews];
     this.addedPreviews = [...this.addedPreviews, added];
     this.updatePreviews();
-    return () => {
+    scope.add(() => {
       this.addedPreviews = this.addedPreviews.filter((other) => other !== added);
       this.updatePreviews();
-    };
+    });
   }
 
   private updatePreviews() {

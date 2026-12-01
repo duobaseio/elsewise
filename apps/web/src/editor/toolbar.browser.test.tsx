@@ -1,6 +1,7 @@
 import { openSearchPanel, search } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_FRONTEND_SETTINGS,
@@ -106,7 +107,7 @@ function command(commands: CommandManager, id: string, parts: Partial<EditorComm
     run: () => true,
     ...parts,
   };
-  commands.add([added]);
+  commands.add(APPLICATION_SCOPE, [added]);
   return added;
 }
 
@@ -128,7 +129,7 @@ describe('useToolbarExtension', () => {
     command(application.commands, 'a');
     command(application.commands, 'b');
     command(application.commands, 'c');
-    editor.addToolbarItems([
+    editor.addToolbarItems(APPLICATION_SCOPE, [
       { type: 'command', command: 'c', icon: Dot },
       { type: 'command', order: 20, command: 'a', icon: Dot },
       { type: 'command', order: 5, command: 'b', icon: Dot },
@@ -143,7 +144,7 @@ describe('useToolbarExtension', () => {
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
     command(application.commands, 'b');
-    editor.addToolbarItems([
+    editor.addToolbarItems(APPLICATION_SCOPE, [
       { type: 'command', order: 20, command: 'a', icon: Dot },
       { type: 'command', order: 30, command: 'b', icon: Dot },
     ]);
@@ -159,7 +160,7 @@ describe('useToolbarExtension', () => {
     const editor = new EditorManager();
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { shown: (_, view) => view.state.doc.length === 0 });
-    editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     const view = await mount(editor, application);
     await expect.element(page.getByRole('status')).toBeInTheDocument();
     expect(items()).toEqual(['diagnostics-summary']);
@@ -173,7 +174,7 @@ describe('useToolbarExtension', () => {
     const editor = new EditorManager();
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { enabled: () => false });
-    editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     await mount(editor, application);
 
     await expect.element(page.getByRole('button', { name: 'a' })).toBeDisabled();
@@ -185,7 +186,10 @@ describe('useToolbarExtension', () => {
     command(application.commands, 'a', { active: () => true });
     command(application.commands, 'b', { active: () => false });
     command(application.commands, 'c');
-    editor.addToolbarItems(['a', 'b', 'c'].map((id) => ({ type: 'command' as const, command: id, icon: Dot })));
+    editor.addToolbarItems(
+      APPLICATION_SCOPE,
+      ['a', 'b', 'c'].map((id) => ({ type: 'command' as const, command: id, icon: Dot })),
+    );
     await mount(editor, application);
 
     await expect.element(page.getByRole('button', { name: 'a' })).toHaveAttribute('aria-pressed', 'true');
@@ -198,7 +202,7 @@ describe('useToolbarExtension', () => {
     const application = builtInApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run, active: () => false });
-    editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     const view = await mount(editor, application);
     view.focus();
 
@@ -213,7 +217,7 @@ describe('useToolbarExtension', () => {
     const application = builtInApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run });
-    editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     const view = await mount(editor, application);
     view.focus();
 
@@ -227,7 +231,7 @@ describe('useToolbarExtension', () => {
     const editor = new EditorManager();
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug', defaultKeys: ['Shift-F9'] });
-    editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     await mount(editor, application);
 
     await userEvent.hover(page.getByRole('button', { name: 'Shrug' }));
@@ -244,7 +248,7 @@ describe('useToolbarExtension', () => {
     const application = builtInApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug' });
     command(application.commands, 'b', { label: 'Wave' });
-    editor.addToolbarItems([
+    editor.addToolbarItems(APPLICATION_SCOPE, [
       { type: 'command', command: 'a', icon: Dot },
       { type: 'command', command: 'b', icon: Dot },
     ]);
@@ -261,11 +265,12 @@ describe('useToolbarExtension', () => {
     const editor = new EditorManager();
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
-    const dispose = editor.addToolbarItems([{ type: 'command', command: 'a', icon: Dot }]);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: Dot }]);
     await mount(editor, application);
     await expect.element(page.getByRole('button', { name: 'a' })).toBeInTheDocument();
 
-    dispose();
+    await scope.dispose();
 
     await expect.element(page.getByRole('button', { name: 'a' })).not.toBeInTheDocument();
   });
@@ -273,7 +278,7 @@ describe('useToolbarExtension', () => {
   test('skips unknown command', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const editor = new EditorManager();
-    editor.addToolbarItems([{ type: 'command', command: 'missing', icon: Dot }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'missing', icon: Dot }]);
     await mount(editor);
 
     await expect.element(page.getByRole('status')).toBeInTheDocument();
@@ -286,7 +291,7 @@ describe('useToolbarExtension', () => {
     const editor = new EditorManager();
     const application = builtInApplication({ editor });
     command(application.commands, 'a');
-    editor.addToolbarItems([
+    editor.addToolbarItems(APPLICATION_SCOPE, [
       { type: 'command', command: 'a', icon: Dot },
       { type: 'component', id: 'a', component: () => <span data-slot="duplicate" /> },
       { type: 'command', command: 'a', icon: Dot },
@@ -300,7 +305,7 @@ describe('useToolbarExtension', () => {
 
   test('lets component take focus', async () => {
     const editor = new EditorManager();
-    editor.addToolbarItems([{ type: 'component', id: 'field', component: Field }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'field', component: Field }]);
     const view = await mount(editor);
     view.focus();
 
@@ -311,7 +316,7 @@ describe('useToolbarExtension', () => {
 
   test('passes editor updates to component', async () => {
     const editor = new EditorManager();
-    editor.addToolbarItems([{ type: 'component', id: 'length', component: Length }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'length', component: Length }]);
     const view = await mount(editor);
     await expect.element(page.getByText(String(DOC.length))).toBeInTheDocument();
 
@@ -323,7 +328,7 @@ describe('useToolbarExtension', () => {
   test('hides throwing component, keeping others', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const editor = new EditorManager();
-    editor.addToolbarItems([{ type: 'component', id: 'broken', component: Broken }]);
+    editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'component', id: 'broken', component: Broken }]);
     await mount(editor);
 
     await expect.element(page.getByRole('status')).toBeInTheDocument();

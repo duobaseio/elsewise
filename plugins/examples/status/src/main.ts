@@ -45,25 +45,23 @@ export default function ({ id }: PluginInfo): Plugin {
   }));
 
   return {
-    onEnable({ commands: registry, projects }) {
-      return [
-        registry.addGroups([{ id, label: 'Status example' }]),
-        registry.add(commands),
-        projects.workspaces.addContextMenu([
-          { id, order: 90, items: [{ label: 'Set status', submenu: `${id}/status` }] },
-          {
-            id: `${id}/statuses`,
-            in: `${id}/status`,
-            items: commands.map((command, index) => ({ order: (index + 1) * 10, command: command.id })),
-          },
-        ]),
-        () => {
-          for (const handle of [...agents.values()].flat()) {
-            handle.dispose();
-          }
-          agents.clear();
+    onEnable(scope, { commands: registry, projects }) {
+      registry.addGroups(scope, [{ id, label: 'Status example' }]);
+      registry.add(scope, commands);
+      projects.workspaces.addContextMenu(scope, [
+        { id, order: 90, items: [{ label: 'Set status', submenu: `${id}/status` }] },
+        {
+          id: `${id}/statuses`,
+          in: `${id}/status`,
+          items: commands.map((command, index) => ({ order: (index + 1) * 10, command: command.id })),
         },
-      ];
+      ]);
+      scope.add(() => {
+        for (const handle of [...agents.values()].flat()) {
+          handle.dispose();
+        }
+        agents.clear();
+      });
     },
   };
 }

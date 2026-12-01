@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 
 /**
  * The built-in diff groups and sources.
@@ -26,7 +26,7 @@ export interface EditorDiffs {
    * Adds `groups`, and their sources against which a document can be diffed.
    *
    * ```ts
-   * editor.diffs.add([
+   * editor.diffs.add(scope, [
    *   // Sources in a built-in group
    *   {
    *     id: DEFAULT_DIFF_SOURCE_GROUPS.git.id,
@@ -42,9 +42,9 @@ export interface EditorDiffs {
    * ]);
    * ```
    *
-   * Returns a disposable that removes the `groups`. The documents diffed against their sources stop being diffed.
+   * Disposing `scope` removes the `groups`. The documents diffed against their sources stop being diffed.
    */
-  add(groups: readonly EditorDiffSourceGroup[]): Disposable;
+  add(scope: Scope, groups: readonly EditorDiffSourceGroup[]): void;
 
   /**
    * Returns the id of the source which `view` is diffed against.

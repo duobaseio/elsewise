@@ -2,6 +2,7 @@ import { createDialogHandle } from '@elsewise/components/components/dialog';
 import type {
   ContextMenuGroup,
   Disposable,
+  Scope,
   TerminalExit,
   TerminalSession,
   TerminalSessionId,
@@ -48,7 +49,7 @@ export class TerminalManager implements Terminals {
   private readonly sessionListeners = new Set<(view: TerminalView) => void>();
   private readonly entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
   private readonly opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
-  private readonly factories = new Set<AddonFactory>();
+  private addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   private current: TerminalSessionId | null = null;
   private currentRenaming: TerminalSessionId | null = null;
   private readonly contextMenus = new MenuManager(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
@@ -219,27 +220,39 @@ export class TerminalManager implements Terminals {
     }
   }
 
-  addAddons(addons: readonly AddonFactory[]): Disposable {
-    for (const factory of addons) {
-      this.factories.add(factory);
+  addAddons(scope: Scope, addons: readonly AddonFactory[]): void {
+    if (scope.disposed) {
+      return;
     }
+
+    const added = [...addons];
+    this.addedAddons = [...this.addedAddons, added];
     for (const entry of this.entries.values()) {
       this.loadAddons(entry);
     }
 
-    return () => {
-      for (const factory of addons) {
-        this.factories.delete(factory);
+    scope.add(() => {
+      this.addedAddons = this.addedAddons.filter((other) => other !== added);
+      const kept = new Set(this.addedAddons.flat());
+      for (const factory of added) {
+        if (kept.has(factory)) {
+          continue;
+        }
+
         for (const entry of this.entries.values()) {
           entry.addons.get(factory)?.dispose();
           entry.addons.delete(factory);
         }
       }
-    };
+    });
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**
@@ -324,7 +337,7 @@ export class TerminalManager implements Terminals {
       return;
     }
 
-    for (const factory of this.factories) {
+    for (const factory of this.addedAddons.flat()) {
       if (!entry.addons.has(factory)) {
         entry.addons.set(factory, null);
         try {

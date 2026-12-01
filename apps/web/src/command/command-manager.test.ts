@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import type { EditorView } from '@codemirror/view';
 import type { Platform } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   type EditorCommand,
@@ -76,7 +77,7 @@ function commands(
 function bound(keys: Record<string, Keys>, platform: Platform = 'linux'): CommandManager {
   const manager = commands(new EditorManager(), platform);
   for (const [id, defaultKeys] of Object.entries(keys)) {
-    manager.add([{ id, label: id, scope: 'editor', group: EDITOR, defaultKeys, run: () => true }]);
+    manager.add(APPLICATION_SCOPE, [{ id, label: id, scope: 'editor', group: EDITOR, defaultKeys, run: () => true }]);
   }
 
   return manager;
@@ -121,7 +122,7 @@ describe('add', () => {
       group: EDITOR,
       run: () => true,
     } as const;
-    manager.add([rename]);
+    manager.add(APPLICATION_SCOPE, [rename]);
 
     expect(manager.commands.get('@example/rename')).toBe(rename);
     expect(manager.commands.get('rename')).toBeUndefined();
@@ -129,8 +130,10 @@ describe('add', () => {
 
   test('rejects existing id', () => {
     const manager = commands();
-    manager.add([{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
-    manager.add([{ id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
+    manager.add(APPLICATION_SCOPE, [
+      { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
+    ]);
 
     expect(manager.commands.get('rename')?.label).toBe('First');
     expect(warn).toHaveBeenCalledWith('Command rename already exists');
@@ -138,7 +141,7 @@ describe('add', () => {
 
   test('rejects existing id in same addition', () => {
     const manager = commands();
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true },
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
     ]);
@@ -148,7 +151,9 @@ describe('add', () => {
 
   test('rejects unknown group', () => {
     const manager = commands();
-    manager.add([{ id: 'rename', label: 'Rename', scope: 'editor', group: '@example/plugin', run: () => true }]);
+    manager.add(APPLICATION_SCOPE, [
+      { id: 'rename', label: 'Rename', scope: 'editor', group: '@example/plugin', run: () => true },
+    ]);
 
     expect(manager.commands.has('rename')).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
@@ -157,7 +162,7 @@ describe('add', () => {
   test('rejects built-in id', () => {
     const manager = commands();
     const builtIn = manager.commands.get('@elsewise/application/settings/open');
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       {
         id: '@elsewise/application/settings/open',
         label: 'Mine',
@@ -170,53 +175,69 @@ describe('add', () => {
     expect(manager.commands.get('@elsewise/application/settings/open')).toBe(builtIn);
   });
 
-  test('removes only disposed commands', () => {
+  test('removes only disposed commands', async () => {
     const manager = commands();
-    manager.add([{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
-    const dispose = manager.add([
+    manager.add(APPLICATION_SCOPE, [{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
       { id: 'format', label: 'Format', scope: 'editor', group: EDITOR, run: () => true },
     ]);
-    dispose();
+    await scope.dispose();
 
     expect(manager.commands.get('rename')?.label).toBe('First');
     expect(manager.commands.get('format')).toBeUndefined();
   });
 
-  test('forgets rejected command', () => {
+  test('forgets rejected command', async () => {
     const manager = commands();
-    const dispose = manager.add([{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
-    manager.add([{ id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true }]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [{ id: 'rename', label: 'First', scope: 'editor', group: EDITOR, run: () => true }]);
+    manager.add(APPLICATION_SCOPE, [
+      { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
+    ]);
+    await scope.dispose();
 
     expect(manager.commands.get('rename')).toBeUndefined();
   });
 
-  test('notifies listeners', () => {
+  test('notifies listeners', async () => {
     const manager = commands();
     const listener = vi.fn();
     manager.onChange(listener);
-    const dispose = manager.add([{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  test('removes only disposed addition when added twice', () => {
+  test('removes only disposed addition when added twice', async () => {
     const manager = commands();
     const added = [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }] as const;
-    manager.add(added);
-    const dispose = manager.add(added);
-    dispose();
+    manager.add(APPLICATION_SCOPE, added);
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, added);
+    await scope.dispose();
 
     expect(manager.commands.get('rename')).toBe(added[0]);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const manager = commands();
+    manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
+
+    expect(manager.commands.has('rename')).toBe(false);
   });
 });
 
 describe('addGroups', () => {
   test('appends after defaults', () => {
     const manager = commands();
-    manager.addGroups([{ id: '@example/plugin', label: 'Example' }]);
+    manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'Example' }]);
 
     expect([...manager.groups.keys()].slice(-2)).toEqual([DEFAULT_COMMAND_GROUPS.panel.id, '@example/plugin']);
     expect(manager.groups.get('@example/plugin')?.label).toBe('Example');
@@ -224,8 +245,8 @@ describe('addGroups', () => {
 
   test('rejects existing id', () => {
     const manager = commands();
-    manager.addGroups([{ id: '@example/plugin', label: 'First' }]);
-    manager.addGroups([{ id: '@example/plugin', label: 'Second' }]);
+    manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'First' }]);
+    manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'Second' }]);
 
     expect(manager.groups.get('@example/plugin')?.label).toBe('First');
     expect(warn).toHaveBeenCalledOnce();
@@ -233,7 +254,7 @@ describe('addGroups', () => {
 
   test('accepts group in built-in or earlier group', () => {
     const manager = commands();
-    manager.addGroups([
+    manager.addGroups(APPLICATION_SCOPE, [
       { id: '@example/plugin', in: EDITOR, label: 'Example' },
       { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
     ]);
@@ -243,7 +264,7 @@ describe('addGroups', () => {
 
   test('rejects group in unknown group', () => {
     const manager = commands();
-    manager.addGroups([
+    manager.addGroups(APPLICATION_SCOPE, [
       { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
       { id: '@example/plugin', label: 'Example' },
     ]);
@@ -253,46 +274,60 @@ describe('addGroups', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  test('removes nested groups and their commands on dispose', () => {
+  test('removes nested groups and their commands on dispose', async () => {
     const manager = commands();
-    const dispose = manager.addGroups([{ id: 'a', label: 'A' }]);
-    manager.addGroups([
+    const scope = APPLICATION_SCOPE.child();
+    manager.addGroups(scope, [{ id: 'a', label: 'A' }]);
+    manager.addGroups(APPLICATION_SCOPE, [
       { id: 'b', in: 'a', label: 'B' },
       { id: 'c', in: 'b', label: 'C' },
       { id: 'd', label: 'D' },
     ]);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'inC', label: 'In C', scope: 'editor', group: 'c', run: () => true },
       { id: 'inD', label: 'In D', scope: 'editor', group: 'd', run: () => true },
     ]);
-    dispose();
+    await scope.dispose();
 
     expect([...manager.groups.keys()].filter((id) => id.length === 1)).toEqual(['d']);
     expect(manager.commands.has('inC')).toBe(false);
     expect(manager.commands.has('inD')).toBe(true);
   });
 
-  test('keeps disposing commands after group removed some', () => {
+  test('keeps disposing commands after group removed some', async () => {
     const manager = commands();
-    const disposeGroup = manager.addGroups([{ id: 'a', label: 'A' }]);
-    const disposeCommands = manager.add([
+    const groupScope = APPLICATION_SCOPE.child();
+    manager.addGroups(groupScope, [{ id: 'a', label: 'A' }]);
+    const commandScope = APPLICATION_SCOPE.child();
+    manager.add(commandScope, [
       { id: 'inA', label: 'In A', scope: 'editor', group: 'a', run: () => true },
       { id: 'inEditor', label: 'In editor', scope: 'editor', group: EDITOR, run: () => true },
     ]);
-    disposeGroup();
-    disposeCommands();
+    await groupScope.dispose();
+    await commandScope.dispose();
 
     expect(manager.commands.has('inEditor')).toBe(false);
   });
 
-  test('notifies listeners', () => {
+  test('notifies listeners', async () => {
     const manager = commands();
     const listener = vi.fn();
     manager.onChange(listener);
-    const dispose = manager.addGroups([{ id: 'a', label: 'A' }]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    manager.addGroups(scope, [{ id: 'a', label: 'A' }]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const manager = commands();
+    manager.addGroups(scope, [{ id: '@example/plugin', label: 'Example' }]);
+
+    expect(manager.groups.has('@example/plugin')).toBe(false);
   });
 });
 
@@ -307,7 +342,7 @@ describe('run', () => {
   test('returns false for disabled command', () => {
     const manager = commands();
     const run = vi.fn(() => true);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       {
         id: 'application',
         label: 'Application',
@@ -326,7 +361,7 @@ describe('run', () => {
 
   test('returns false for unapplied command', () => {
     const manager = commands();
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'application', label: 'Application', scope: 'application', group: APPLICATION, run: () => false },
       { id: 'editor', label: 'Editor', scope: 'editor', group: EDITOR, run: () => false },
     ]);
@@ -338,7 +373,7 @@ describe('run', () => {
   test('runs project command against project only', () => {
     const manager = commands();
     const run = vi.fn<ProjectCommand['run']>(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'project', group: APPLICATION, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'project', group: APPLICATION, run }]);
 
     expect(manager.run('c')).toBe(false);
     expect(run).not.toHaveBeenCalled();
@@ -350,7 +385,7 @@ describe('run', () => {
   test('runs workspace command against workspace', () => {
     const manager = commands();
     const run = vi.fn<WorkspaceCommand['run']>(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'workspace', group: APPLICATION, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'workspace', group: APPLICATION, run }]);
 
     expect(manager.run('c')).toBe(false);
     expect(run).not.toHaveBeenCalled();
@@ -363,7 +398,7 @@ describe('run', () => {
     const editor = new EditorManager();
     const manager = commands(editor);
     const run = vi.fn<EditorCommand['run']>(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'editor', group: EDITOR, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'editor', group: EDITOR, run }]);
     const active = view('active');
     const target = view('target');
 
@@ -383,7 +418,7 @@ describe('run', () => {
     const terminals = new TerminalManager(client);
     const manager = commands(new EditorManager(), 'linux', terminals);
     const run = vi.fn<TerminalCommand['run']>(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'terminal', group: TERMINAL, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'terminal', group: TERMINAL, run }]);
     const active = await terminal(terminals, client, 'active');
     const target = await terminal(terminals, client, 'target');
 
@@ -401,7 +436,7 @@ describe('run', () => {
   test('runs file tree command against selection only', () => {
     const manager = commands();
     const run = vi.fn<FileTreeCommand['run']>(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'fileTree', group: APPLICATION, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'fileTree', group: APPLICATION, run }]);
     const selection: FileTreeSelection = { workspace: WORKSPACE, relativePaths: ['src/'] };
 
     expect(manager.run('c')).toBe(false);
@@ -414,7 +449,7 @@ describe('run', () => {
   test('runs panel command against panel, else active panel', () => {
     const application = builtInApplication();
     const run = vi.fn<PanelCommand['run']>(() => true);
-    application.commands.add([{ id: 'c', label: 'C', scope: 'panel', group: APPLICATION, run }]);
+    application.commands.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'panel', group: APPLICATION, run }]);
 
     expect(application.commands.run('c')).toBe(false);
     expect(run).not.toHaveBeenCalled();
@@ -430,7 +465,7 @@ describe('run', () => {
   test('refuses panel for command of other surface', () => {
     const manager = commands();
     const run = vi.fn(() => true);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'editor', label: 'Editor', scope: 'editor', group: EDITOR, run },
       { id: 'terminal', label: 'Terminal', scope: 'terminal', group: TERMINAL, run },
       { id: 'fileTree', label: 'File tree', scope: 'fileTree', group: APPLICATION, run },
@@ -449,7 +484,7 @@ describe('run', () => {
   test('refuses target of other surface', () => {
     const manager = commands();
     const run = vi.fn(() => true);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'project', label: 'Project', scope: 'project', group: APPLICATION, run },
       { id: 'workspace', label: 'Workspace', scope: 'workspace', group: APPLICATION, run },
       { id: 'editor', label: 'Editor', scope: 'editor', group: EDITOR, run },
@@ -471,7 +506,7 @@ describe('run', () => {
   test('runs application command regardless of view', () => {
     const manager = commands();
     const run = vi.fn(() => true);
-    manager.add([{ id: 'c', label: 'C', scope: 'application', group: APPLICATION, run }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'application', group: APPLICATION, run }]);
 
     expect(manager.run('c', view('a'))).toBe(true);
     expect(run).toHaveBeenCalledOnce();
@@ -479,7 +514,7 @@ describe('run', () => {
 
   test('logs throwing command and returns true', () => {
     const manager = commands();
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       {
         id: 'throws',
         label: 'Throws',
@@ -514,15 +549,16 @@ describe('keymap', () => {
     ]);
   });
 
-  test('follows added commands', () => {
+  test('follows added commands', async () => {
     const manager = commands();
-    const dispose = manager.add([
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [
       { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-k'], run: () => true },
     ]);
 
     expect(manager.keymap.keys.editor.get('Ctrl-k')).toEqual(['rename']);
 
-    dispose();
+    await scope.dispose();
     expect(manager.keymap.keys.editor.has('Ctrl-k')).toBe(false);
   });
 });
@@ -532,7 +568,7 @@ describe('onKeymapChange', () => {
     const manager = commands();
     const listener = vi.fn();
     manager.onKeymapChange(listener);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-r'], run: () => true },
     ]);
 
@@ -545,7 +581,7 @@ describe('onKeymapChange', () => {
     const listener = vi.fn();
     manager.onKeymapChange(listener);
     manager.selected = { ...EMPTY_KEYMAP, keys: { format: ['Shift-F6'] } };
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       {
         id: 'format',
         label: 'Format',
@@ -566,7 +602,7 @@ describe('onKeymapChange', () => {
       throw new Error('failed');
     });
     manager.onKeymapChange(listener);
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-r'], run: () => true },
     ]);
 

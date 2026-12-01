@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 
 /**
  * A `Plugin`.
@@ -7,9 +7,9 @@ import type { Disposable } from '@elsewise/plugin';
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
  *   return {
- *     async onEnable() {
+ *     async onEnable(scope) {
  *       const index = await buildIndex();
- *       return [() => index.close()];
+ *       scope.add(() => index.close());
  *     },
  *   };
  * }
@@ -19,18 +19,12 @@ export interface Plugin {
   /**
    * Called when the plugin is enabled.
    *
-   * The disposables it returns are disposed in reverse order when the plugin is disabled. It is recommended to avoid
-   * computationally expensive and high latency operations in this function since it may affect start-up time.
+   * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
+   * latency operations in this function since it may affect start-up time.
    *
-   * Throwing an error causes the plugin to be disabled (without calling `onDisable`). It is the plugin's responsibility
-   * to safely dispose of any added items in such cases.
+   * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
-  onEnable?(daemon: Daemon): Disposable[] | undefined | Promise<Disposable[] | undefined>;
-
-  /**
-   * Called when the plugin is disabled, before the disposables `onEnable` returned are disposed.
-   */
-  onDisable?(daemon: Daemon): void | Promise<void>;
+  onEnable?(scope: Scope, daemon: Daemon): void | Promise<void>;
 }
 
 /**

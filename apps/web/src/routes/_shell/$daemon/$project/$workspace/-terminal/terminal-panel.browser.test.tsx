@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -256,7 +257,7 @@ test('adds addons once shown', async () => {
   const setup = setUp();
   const { api } = await mount(setup);
   const activate = vi.fn();
-  setup.manager.addAddons([() => ({ activate, dispose() {} })]);
+  setup.manager.addAddons(APPLICATION_SCOPE, [() => ({ activate, dispose() {} })]);
 
   const id = await show(setup, api);
 
@@ -268,9 +269,30 @@ test('disposes addons once disposed', async () => {
   const { api } = await mount(setup);
   await show(setup, api);
   const dispose = vi.fn();
-  const remove = setup.manager.addAddons([() => ({ activate() {}, dispose })]);
+  const scope = APPLICATION_SCOPE.child();
+  setup.manager.addAddons(scope, [() => ({ activate() {}, dispose })]);
 
-  remove();
+  await scope.dispose();
+
+  expect(dispose).toHaveBeenCalledOnce();
+});
+
+test('keeps addon while another scope adds it', async () => {
+  const setup = setUp();
+  const { api } = await mount(setup);
+  await show(setup, api);
+  const dispose = vi.fn();
+  const factory = () => ({ activate() {}, dispose });
+  const first = APPLICATION_SCOPE.child();
+  const second = APPLICATION_SCOPE.child();
+  setup.manager.addAddons(first, [factory]);
+  setup.manager.addAddons(second, [factory]);
+
+  await first.dispose();
+
+  expect(dispose).not.toHaveBeenCalled();
+
+  await second.dispose();
 
   expect(dispose).toHaveBeenCalledOnce();
 });
@@ -279,7 +301,7 @@ test('attaches despite throwing addon', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const setup = setUp();
   const { api } = await mount(setup);
-  setup.manager.addAddons([
+  setup.manager.addAddons(APPLICATION_SCOPE, [
     () => {
       throw new Error('broken');
     },
@@ -297,14 +319,13 @@ test('adds remaining addons past throwing addon', async () => {
   await show(setup, api);
   const activate = vi.fn();
 
-  const remove = setup.manager.addAddons([
+  setup.manager.addAddons(APPLICATION_SCOPE, [
     () => {
       throw new Error('broken');
     },
     () => ({ activate, dispose() {} }),
   ]);
 
-  expect(remove).toBeTypeOf('function');
   expect(activate).toHaveBeenCalledOnce();
   expect(error).toHaveBeenCalledOnce();
 });

@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { ContextMenuGroup, TerminalView, WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -230,26 +231,39 @@ describe('delete', () => {
 });
 
 describe('addContextMenu', () => {
-  test('adds groups until disposed', () => {
+  test('adds groups until disposed', async () => {
     const terminals = setUp();
     const added: ContextMenuGroup[] = [{ id: 'reactions', order: 50, items: [{ order: 10, command: 'shrug' }] }];
-    const dispose = terminals.addContextMenu(added);
+    const scope = APPLICATION_SCOPE.child();
+    terminals.addContextMenu(scope, added);
 
     expect(terminals.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
-    dispose();
+    await scope.dispose();
 
     expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
   });
 
-  test('notifies on change', () => {
+  test('notifies on change', async () => {
     const terminals = setUp();
     const listener = vi.fn();
     terminals.onChange(listener);
 
-    terminals.addContextMenu([{ id: 'reactions', items: [] }])();
+    const scope = APPLICATION_SCOPE.child();
+    terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const terminals = setUp();
+    terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
+
+    expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
   });
 });
 

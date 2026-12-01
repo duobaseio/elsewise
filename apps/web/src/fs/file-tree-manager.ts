@@ -4,6 +4,7 @@ import type {
   Disposable,
   FileTree,
   FileTreeSelection,
+  Scope,
   Workspace,
   WorkspaceId,
 } from '@elsewise/frontend-plugin';
@@ -55,8 +56,12 @@ export class FileTreeManager implements FileTree {
     return this.contextMenus.groups;
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**

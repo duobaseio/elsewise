@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Dock, Docks } from './dock/docks';
@@ -49,14 +49,12 @@ export const DEFAULT_ROUTES = {
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
  *   return {
- *     async onEnable(app) {
+ *     async onEnable(scope, app) {
  *       const index = await buildIndex();
- *       return [
- *         app.commands.addGroups([...]),
- *         app.commands.add([...]),
- *         app.editor.addContextMenu([...]),
- *         () => index.close(),
- *       ];
+ *       scope.add(() => index.close());
+ *       app.commands.addGroups(scope, [...]);
+ *       app.commands.add(scope, [...]);
+ *       app.editor.addContextMenu(scope, [...]);
  *     },
  *   };
  * }
@@ -66,18 +64,12 @@ export interface Plugin {
   /**
    * Called when the plugin is enabled.
    *
-   * The disposables it returns are disposed in reverse order when the plugin is disabled. It is recommended to avoid
-   * computationally expensive and high latency operations in this function since it may affect start-up time.
+   * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
+   * latency operations in this function since it may affect start-up time.
    *
-   * Throwing an error causes the plugin to be disabled (without calling `onDisable`). It is the plugin's responsibility
-   * to safely dispose of any added items in such cases.
+   * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
-  onEnable?(app: Application): Disposable[] | undefined | Promise<Disposable[] | undefined>;
-
-  /**
-   * Called when the plugin is disabled, before the disposables `onEnable` returned are disposed.
-   */
-  onDisable?(app: Application): void | Promise<void>;
+  onEnable?(scope: Scope, app: Application): void | Promise<void>;
 
   /**
    * Called with the new brightness when it changes.
@@ -108,8 +100,10 @@ export interface Plugin {
 
   /**
    * Called with a terminal when it opens.
+   *
+   * `scope` is disposed when the terminal closes.
    */
-  onTerminalOpen?(app: Application, view: TerminalView): void;
+  onTerminalOpen?(scope: Scope, app: Application, view: TerminalView): void;
 
   /**
    * Called with a terminal when it closes.

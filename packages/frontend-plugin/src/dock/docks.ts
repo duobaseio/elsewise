@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { ComponentType, ReactNode, Ref } from 'react';
 import type { ContextMenuGroup } from '../context-menu';
 import type { Application } from '../plugin';
@@ -30,30 +30,30 @@ export interface Docks {
    *
    * A source whose id already exists is omitted.
    *
-   * Disposing it removes the sources and closes their panels, without calling `close`.
+   * Disposing `scope` removes the sources and closes their panels, without calling `close`.
    */
-  addPanelSources(sources: readonly CustomPanelSource[]): Disposable;
+  addPanelSources(scope: Scope, sources: readonly CustomPanelSource[]): void;
 
   /**
    * Adds `groups` to the panel menu, the menu of a tab group's button that adds a panel.
    *
    * ```ts
-   * docks.addPanelMenu([
+   * docks.addPanelMenu(scope, [
    *   { id: '@example/plugin/panels', order: 20, items: [{ order: 10, source: '@example/plugin/report' }] },
    * ]);
    * ```
    *
    * The button adds a panel at once, without a menu, while the menu has a single item.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addPanelMenu(groups: readonly PanelMenuGroup[]): Disposable;
+  addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void;
 
   /**
    * Adds `groups`, and their items, to the context menu of a panel's header.
    *
    * ```ts
-   * docks.addContextMenu([
+   * docks.addContextMenu(scope, [
    *   { id: '@example/plugin/panels', order: 30, items: [{ order: 10, command: '@example/plugin/pin' }] },
    * ]);
    * ```
@@ -63,9 +63,9 @@ export interface Docks {
    *
    * See {@link ContextMenuGroup} for adding to a built-in group or submenu.
    *
-   * Returns a disposable that removes the `groups`.
+   * Disposing `scope` removes the `groups`.
    */
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable;
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void;
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { Disposable } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/plugin';
 import type { Panel } from './dock/panels';
 import type { FileTreeSelection } from './file-tree';
 import type { Key, Keys } from './keymap';
@@ -429,9 +429,9 @@ export interface Commands {
    * A group with an already existing id, or in a group that does not exist, is rejected. Groups are listed in order
    * of addition.
    *
-   * Returns a disposable that removes the added `groups`, the groups in them, and the commands in any of those.
+   * Disposing `scope` removes the added `groups`, the groups in them, and the commands in any of those.
    */
-  addGroups(groups: readonly CommandGroup[]): Disposable;
+  addGroups(scope: Scope, groups: readonly CommandGroup[]): void;
 
   /**
    * Adds `commands`.
@@ -439,9 +439,9 @@ export interface Commands {
    * A command with an already existing id or an unknown group is rejected. Commands that share a key are tried from
    * the last added to the first, until one applies.
    *
-   * Returns a disposable that removes the added `commands`.
+   * Disposing `scope` removes the added `commands`.
    */
-  add(commands: readonly Command[]): Disposable;
+  add(scope: Scope, commands: readonly Command[]): void;
 
   /**
    * Runs the command with `id` against an optional `target` of the command's scope, e.g. an editor for an editor

@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_FRONTEND_SETTINGS,
   type FrontendSettings,
@@ -24,22 +25,23 @@ describe('add', () => {
     const settings = new SettingsPanelManager([localPanel('a')]);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const b = localPanel('b');
-    settings.add([localPanel('a'), b]);
+    settings.add(APPLICATION_SCOPE, [localPanel('a'), b]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
     expect(settings.localPanels[1]).toBe(b);
   });
 
-  test('appends panels until disposed', () => {
+  test('appends panels until disposed', async () => {
     const settings = new SettingsPanelManager();
     const first = [localPanel('a')];
     const second = [localPanel('b')];
-    const dispose = settings.add(first);
-    settings.add(second);
+    const scope = APPLICATION_SCOPE.child();
+    settings.add(scope, first);
+    settings.add(APPLICATION_SCOPE, second);
 
     expect(settings.localPanels).toEqual([...first, ...second]);
 
-    dispose();
+    await scope.dispose();
 
     expect(settings.localPanels).toEqual(second);
   });
@@ -48,27 +50,28 @@ describe('add', () => {
     const settings = new SettingsPanelManager();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const a = localPanel('a');
-    settings.add([a]);
-    settings.add([localPanel('a'), localPanel('b')]);
+    settings.add(APPLICATION_SCOPE, [a]);
+    settings.add(APPLICATION_SCOPE, [localPanel('a'), localPanel('b')]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
     expect(settings.localPanels[0]).toBe(a);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
   });
 
-  test('frees disposed id', () => {
+  test('frees disposed id', async () => {
     const settings = new SettingsPanelManager();
-    const dispose = settings.add([localPanel('a')]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    settings.add(scope, [localPanel('a')]);
+    await scope.dispose();
     const again = localPanel('a');
-    settings.add([again]);
+    settings.add(APPLICATION_SCOPE, [again]);
 
     expect(settings.localPanels).toEqual([again]);
   });
 
   test('accepts top-level panel or panel in earlier panel', () => {
     const settings = new SettingsPanelManager([localPanel('a')]);
-    settings.add([localPanel('b'), localPanel('c', 'a'), localPanel('d', 'b')]);
+    settings.add(APPLICATION_SCOPE, [localPanel('b'), localPanel('c', 'a'), localPanel('d', 'b')]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b', 'c', 'd']);
   });
@@ -76,7 +79,7 @@ describe('add', () => {
   test('omits panel in unknown panel, warning', () => {
     const settings = new SettingsPanelManager();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    settings.add([localPanel('a', 'missing')]);
+    settings.add(APPLICATION_SCOPE, [localPanel('a', 'missing')]);
 
     expect(settings.localPanels).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a is in unknown panel missing');
@@ -85,7 +88,7 @@ describe('add', () => {
   test('omits panel in nested panel, warning', () => {
     const settings = new SettingsPanelManager([localPanel('a'), localPanel('b', 'a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    settings.add([localPanel('c', 'b')]);
+    settings.add(APPLICATION_SCOPE, [localPanel('c', 'b')]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
     expect(warn).toHaveBeenCalledWith('Settings panel c is in b, which is itself in a panel');
@@ -94,7 +97,7 @@ describe('add', () => {
   test('separates panels by scope', () => {
     const settings = new SettingsPanelManager([localPanel('a')]);
     const b = remotePanel('b');
-    settings.add([b, localPanel('c')]);
+    settings.add(APPLICATION_SCOPE, [b, localPanel('c')]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'c']);
     expect(settings.remotePanels).toEqual([b]);
@@ -103,7 +106,7 @@ describe('add', () => {
   test('omits existing id of other scope, warning', () => {
     const settings = new SettingsPanelManager([localPanel('a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    settings.add([remotePanel('a')]);
+    settings.add(APPLICATION_SCOPE, [remotePanel('a')]);
 
     expect(settings.remotePanels).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
@@ -112,70 +115,94 @@ describe('add', () => {
   test('omits panel in panel of other scope, warning', () => {
     const settings = new SettingsPanelManager([localPanel('a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    settings.add([remotePanel('b', 'a')]);
+    settings.add(APPLICATION_SCOPE, [remotePanel('b', 'a')]);
 
     expect(settings.remotePanels).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel b is remote, but a is local');
   });
 
-  test('removes panels in disposed panel', () => {
+  test('removes panels in disposed panel', async () => {
     const settings = new SettingsPanelManager();
-    const dispose = settings.add([localPanel('a')]);
-    settings.add([localPanel('b', 'a'), localPanel('c')]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    settings.add(scope, [localPanel('a')]);
+    settings.add(APPLICATION_SCOPE, [localPanel('b', 'a'), localPanel('c')]);
+    await scope.dispose();
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c']);
 
-    settings.add([localPanel('a')]);
+    settings.add(APPLICATION_SCOPE, [localPanel('a')]);
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c', 'a']);
   });
 
-  test('notifies on add and dispose', () => {
+  test('notifies on add and dispose', async () => {
     const settings = new SettingsPanelManager();
     const listener = vi.fn();
     settings.onChange(listener);
-    const dispose = settings.add([localPanel('a')]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    settings.add(scope, [localPanel('a')]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const settings = new SettingsPanelManager();
+    settings.add(scope, [localPanel('a')]);
+
+    expect(settings.localPanels).toEqual([]);
   });
 });
 
 describe('addLanguagePreviews', () => {
-  test('keys previews by language, later addition replacing earlier', () => {
+  test('keys previews by language, later addition replacing earlier', async () => {
     const settings = new SettingsPanelManager();
-    settings.addLanguagePreviews([
+    settings.addLanguagePreviews(APPLICATION_SCOPE, [
       { language: 'a', path: 'a.toy', code: 'first' },
       { language: 'b', path: 'b.toy', code: 'b' },
     ]);
-    const dispose = settings.addLanguagePreviews([{ language: 'a', path: 'a.toy', code: 'second' }]);
+    const scope = APPLICATION_SCOPE.child();
+    settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'second' }]);
 
     expect(settings.previews).toEqual({
       a: { language: 'a', path: 'a.toy', code: 'second' },
       b: { language: 'b', path: 'b.toy', code: 'b' },
     });
 
-    dispose();
+    await scope.dispose();
 
     expect(settings.previews.a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
   });
 
   test('keys preview by name language is listed as', () => {
     const settings = new SettingsPanelManager();
-    settings.addLanguagePreviews([{ language: 'JSX', path: 'a.jsx', code: 'a' }]);
+    settings.addLanguagePreviews(APPLICATION_SCOPE, [{ language: 'JSX', path: 'a.jsx', code: 'a' }]);
 
     expect(Object.keys(settings.previews)).toEqual(['JavaScript']);
   });
 
-  test('notifies on addition and disposal', () => {
+  test('notifies on addition and disposal', async () => {
     const settings = new SettingsPanelManager();
     const listener = vi.fn();
     settings.onChange(listener);
-    const dispose = settings.addLanguagePreviews([{ language: 'a', path: 'a.toy', code: 'a' }]);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
+    await scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const settings = new SettingsPanelManager();
+    settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
+
+    expect(settings.previews).toEqual({});
   });
 });
 

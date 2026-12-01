@@ -1,4 +1,5 @@
 import { EditorView } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { ContextMenuGroup, ContextMenuItem, EditorToolbarItem } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
@@ -63,67 +64,103 @@ describe('deactivate', () => {
 });
 
 describe('addExtensions', () => {
-  test('adds extensions until disposed', () => {
+  test('adds extensions until disposed', async () => {
     const editor = new EditorManager();
     const first = [EditorView.editable.of(false), () => []];
     const second = [() => []];
-    const dispose = editor.addExtensions(first);
-    editor.addExtensions(second);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addExtensions(scope, first);
+    editor.addExtensions(APPLICATION_SCOPE, second);
 
     expect(editor.extensions).toEqual([...first, ...second]);
 
-    dispose();
+    await scope.dispose();
 
     expect(editor.extensions).toEqual(second);
   });
 
-  test('removes only disposed addition when added twice', () => {
+  test('removes only disposed addition when added twice', async () => {
     const editor = new EditorManager();
     const extensions = [() => []];
-    const dispose = editor.addExtensions(extensions);
-    editor.addExtensions(extensions);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    editor.addExtensions(scope, extensions);
+    editor.addExtensions(APPLICATION_SCOPE, extensions);
+    await scope.dispose();
 
     expect(editor.extensions).toEqual(extensions);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const editor = new EditorManager();
+    editor.addExtensions(scope, [() => []]);
+
+    expect(editor.extensions).toEqual([]);
   });
 });
 
 describe('addContextMenu', () => {
-  test('adds groups until disposed', () => {
+  test('adds groups until disposed', async () => {
     const editor = new EditorManager();
     const added = [group('a', [item('first')]), group('b', [item('second')], { order: 1, in: 'menu' })];
-    const dispose = editor.addContextMenu(added);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addContextMenu(scope, added);
 
     expect(editor.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
-    dispose();
+    await scope.dispose();
 
     expect(editor.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const editor = new EditorManager();
+    const menu = editor.contextMenu;
+    editor.addContextMenu(scope, [group('a', [item('first')])]);
+
+    expect(editor.contextMenu).toEqual(menu);
   });
 });
 
 describe('addToolbarItems', () => {
-  test('appends items until disposed', () => {
+  test('appends items until disposed', async () => {
     const editor = new EditorManager();
     const first: EditorToolbarItem[] = [{ type: 'command', command: 'a', icon: () => null }];
     const second: EditorToolbarItem[] = [{ type: 'component', id: 'b', component: () => null }];
-    const dispose = editor.addToolbarItems(first);
-    editor.addToolbarItems(second);
+    const scope = APPLICATION_SCOPE.child();
+    editor.addToolbarItems(scope, first);
+    editor.addToolbarItems(APPLICATION_SCOPE, second);
 
     expect(editor.toolbarItems).toEqual([...first, ...second]);
 
-    dispose();
+    await scope.dispose();
 
     expect(editor.toolbarItems).toEqual(second);
   });
 
-  test('removes only disposed addition when added twice', () => {
+  test('removes only disposed addition when added twice', async () => {
     const editor = new EditorManager();
     const items: EditorToolbarItem[] = [{ type: 'command', command: 'a', icon: () => null }];
-    const dispose = editor.addToolbarItems(items);
-    editor.addToolbarItems(items);
-    dispose();
+    const scope = APPLICATION_SCOPE.child();
+    editor.addToolbarItems(scope, items);
+    editor.addToolbarItems(APPLICATION_SCOPE, items);
+    await scope.dispose();
 
     expect(editor.toolbarItems).toEqual(items);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const editor = new EditorManager();
+    editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: () => null }]);
+
+    expect(editor.toolbarItems).toEqual([]);
   });
 });

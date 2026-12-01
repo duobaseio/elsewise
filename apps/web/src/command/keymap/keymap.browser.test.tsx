@@ -1,5 +1,6 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   type EditorCommand,
@@ -27,7 +28,7 @@ afterEach(() => {
 function open(fallback: () => boolean, ...added: EditorCommand[]): EditorView {
   const commands = builtInCommands();
   for (const command of added) {
-    commands.add([command]);
+    commands.add(APPLICATION_SCOPE, [command]);
   }
   const view = new EditorView({
     state: EditorState.create({
@@ -160,7 +161,7 @@ describe('editorKeymap', () => {
 function openTerminal(...added: TerminalCommand[]) {
   const commands = builtInCommands();
   for (const command of added) {
-    commands.add([command]);
+    commands.add(APPLICATION_SCOPE, [command]);
   }
   const terminal = new XTerm();
   terminal.loadAddon(
@@ -236,7 +237,7 @@ describe('terminalKeymap', () => {
 
   test('sends key of other panel command to shell', () => {
     const commands = builtInCommands();
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'a',
         label: 'A',

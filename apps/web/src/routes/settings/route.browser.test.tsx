@@ -27,35 +27,33 @@ const PANELS: InstalledFrontendPlugin = {
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
-        onEnable(app) {
-          return [
-            app.settings.add([
-              {
-                scope: 'local',
-                id: '@example/words',
-                label: 'Words',
-                terms: { dictionary: { label: 'Dictionary', keywords: ['spelling'] } },
-                component: () => 'Dictionary',
-              },
-              { scope: 'local', id: '@example/hooks', label: 'Hooks', terms: {}, component: () => 'Hooks' },
-              {
-                scope: 'local',
-                id: '@example/words/spelling',
-                label: 'Spelling',
-                in: '@example/words',
-                terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
-                component: () => 'Spelling',
-              },
-              { scope: 'local', id: '@example/broken', label: 'Broken', terms: {}, component: () => { throw new Error('boom'); } },
-              {
-                scope: 'remote',
-                id: '@example/shell',
-                label: 'Shell',
-                terms: { program: { label: 'Program', keywords: ['shell'] } },
-                component: ({ id }) => 'Shell on ' + id,
-              },
-            ]),
-          ];
+        onEnable(scope, app) {
+          app.settings.add(scope, [
+            {
+              scope: 'local',
+              id: '@example/words',
+              label: 'Words',
+              terms: { dictionary: { label: 'Dictionary', keywords: ['spelling'] } },
+              component: () => 'Dictionary',
+            },
+            { scope: 'local', id: '@example/hooks', label: 'Hooks', terms: {}, component: () => 'Hooks' },
+            {
+              scope: 'local',
+              id: '@example/words/spelling',
+              label: 'Spelling',
+              in: '@example/words',
+              terms: { locale: { label: 'Locale', keywords: ['language', 'region'] } },
+              component: () => 'Spelling',
+            },
+            { scope: 'local', id: '@example/broken', label: 'Broken', terms: {}, component: () => { throw new Error('boom'); } },
+            {
+              scope: 'remote',
+              id: '@example/shell',
+              label: 'Shell',
+              terms: { program: { label: 'Program', keywords: ['shell'] } },
+              component: ({ id }) => 'Shell on ' + id,
+            },
+          ]);
         },
       };
     }

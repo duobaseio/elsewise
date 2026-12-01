@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { EditorDiffSource } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DiffManager } from '@/editor/diff/diff-manager';
@@ -12,15 +13,16 @@ afterEach(() => {
 });
 
 describe('add', () => {
-  test('adds groups until disposed, notifying', () => {
+  test('adds groups until disposed, notifying', async () => {
     const notify = vi.fn();
     const manager = new DiffManager(notify);
     const a = source('a');
-    const dispose = manager.add([{ id: 'test', sources: [a] }]);
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [{ id: 'test', sources: [a] }]);
 
     expect(manager.groups).toEqual([{ id: 'test', sources: [a] }]);
 
-    dispose();
+    await scope.dispose();
 
     expect(manager.groups).toEqual([]);
     expect(notify).toHaveBeenCalledTimes(2);
@@ -30,8 +32,8 @@ describe('add', () => {
     const manager = new DiffManager(() => {});
     const a = source('a');
     const b = source('b');
-    manager.add([{ id: 'test', order: 10, sources: [a] }]);
-    manager.add([{ id: 'test', sources: [b] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'test', order: 10, sources: [a] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'test', sources: [b] }]);
 
     expect(manager.groups).toEqual([{ id: 'test', order: 10, sources: [a, b] }]);
   });
@@ -39,8 +41,8 @@ describe('add', () => {
   test('keeps first order, warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const manager = new DiffManager(() => {});
-    manager.add([{ id: 'test', order: 10, sources: [] }]);
-    manager.add([{ id: 'test', order: 20, sources: [] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'test', order: 10, sources: [] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'test', order: 20, sources: [] }]);
 
     expect(manager.groups.map(({ order }) => order)).toEqual([10]);
     expect(warn).toHaveBeenCalledWith('Diff source group test already has order 10, ignoring 20');
@@ -48,18 +50,18 @@ describe('add', () => {
 
   test('sorts groups by order, then id', () => {
     const manager = new DiffManager(() => {});
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'c', order: 20, sources: [] },
       { id: 'b', order: 10, sources: [] },
     ]);
-    manager.add([{ id: 'a', order: 10, sources: [] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'a', order: 10, sources: [] }]);
 
     expect(manager.groups.map(({ id }) => id)).toEqual(['a', 'b', 'c']);
   });
 
   test('puts unordered groups last, by id', () => {
     const manager = new DiffManager(() => {});
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'b', sources: [] },
       { id: 'a', sources: [] },
       { id: 'c', order: 30, sources: [] },
@@ -70,7 +72,7 @@ describe('add', () => {
 
   test('sorts sources by order, then label', () => {
     const manager = new DiffManager(() => {});
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       {
         id: 'test',
         sources: [source('none', undefined, 'None'), source('c', 10, 'C'), source('b', 10, 'B'), source('a', 5, 'A')],
@@ -82,7 +84,7 @@ describe('add', () => {
 
   test('lists sources in group order', () => {
     const manager = new DiffManager(() => {});
-    manager.add([
+    manager.add(APPLICATION_SCOPE, [
       { id: 'second', order: 20, sources: [source('b')] },
       { id: 'first', order: 10, sources: [source('a')] },
     ]);
@@ -94,35 +96,49 @@ describe('add', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const manager = new DiffManager(() => {});
     const first = source('a', undefined, 'first');
-    manager.add([{ id: 'test', sources: [first] }]);
-    manager.add([{ id: 'other', sources: [source('a', undefined, 'second')] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'test', sources: [first] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'other', sources: [source('a', undefined, 'second')] }]);
 
     expect(manager.sources).toEqual([first]);
     expect(warn).toHaveBeenCalledWith('Diff source a was already added');
   });
 
-  test('restores duplicate once first is disposed', () => {
+  test('restores duplicate once first is disposed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const manager = new DiffManager(() => {});
-    const dispose = manager.add([{ id: 'test', sources: [source('a', undefined, 'first')] }]);
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, [{ id: 'test', sources: [source('a', undefined, 'first')] }]);
     const second = source('a', undefined, 'second');
-    manager.add([{ id: 'other', sources: [second] }]);
+    manager.add(APPLICATION_SCOPE, [{ id: 'other', sources: [second] }]);
 
-    dispose();
+    await scope.dispose();
 
     expect(manager.sources).toEqual([second]);
   });
 
-  test('removes only disposed addition when added twice', () => {
+  test('removes only disposed addition when added twice', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const manager = new DiffManager(() => {});
     const a = source('a');
     const added = [{ id: 'test', sources: [a] }];
-    const dispose = manager.add(added);
-    manager.add(added);
+    const scope = APPLICATION_SCOPE.child();
+    manager.add(scope, added);
+    manager.add(APPLICATION_SCOPE, added);
 
-    dispose();
+    await scope.dispose();
 
     expect(manager.sources).toEqual([a]);
+  });
+
+  test('adds nothing in disposed scope', async () => {
+    const scope = APPLICATION_SCOPE.child();
+    await scope.dispose();
+
+    const notify = vi.fn();
+    const manager = new DiffManager(notify);
+    manager.add(scope, [{ id: 'test', sources: [source('a')] }]);
+
+    expect(manager.groups).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
   });
 });

@@ -35,20 +35,18 @@ const PLUGIN: InstalledFrontendPlugin = {
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
-        onEnable(app) {
-          return [
-            app.commands.addGroups([
-              { id: '@example/plugin', label: 'Example' },
-              { id: '@example/empty', in: '@example/plugin', label: 'Empty' },
-              { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
-              { id: '@example/editor', in: '@elsewise/editor', label: 'Extras' },
-            ]),
-            app.commands.add([
-              { id: '@example/shrug', group: '@example/plugin', scope: 'application', label: 'Shrug', run: () => true },
-              { id: '@example/uwu', group: '@example/tone', scope: 'editor', label: 'uwu', run: () => true },
-              { id: '@example/extra', group: '@example/editor', scope: 'editor', label: 'Extra', run: () => true },
-            ]),
-          ];
+        onEnable(scope, app) {
+          app.commands.addGroups(scope, [
+            { id: '@example/plugin', label: 'Example' },
+            { id: '@example/empty', in: '@example/plugin', label: 'Empty' },
+            { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
+            { id: '@example/editor', in: '@elsewise/editor', label: 'Extras' },
+          ]);
+          app.commands.add(scope, [
+            { id: '@example/shrug', group: '@example/plugin', scope: 'application', label: 'Shrug', run: () => true },
+            { id: '@example/uwu', group: '@example/tone', scope: 'editor', label: 'uwu', run: () => true },
+            { id: '@example/extra', group: '@example/editor', scope: 'editor', label: 'Extra', run: () => true },
+          ]);
         },
       };
     }

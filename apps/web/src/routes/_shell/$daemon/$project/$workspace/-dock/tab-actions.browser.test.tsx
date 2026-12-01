@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { CustomPanelSource } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
@@ -60,8 +61,8 @@ describe('AddTabAction', () => {
 
   test('opens menu once it has several items', async () => {
     const { docks, addedTerminal } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
 
@@ -72,8 +73,8 @@ describe('AddTabAction', () => {
 
   test('adds panel of chosen source last in group', async () => {
     const { docks, dock } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
     await page.getByRole('menuitem', { name: 'Report' }).click();
@@ -83,8 +84,8 @@ describe('AddTabAction', () => {
 
   test('adds chosen terminal', async () => {
     const { docks, addedTerminal } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
     await page.getByRole('menuitem', { name: 'Terminal' }).click();
@@ -94,8 +95,10 @@ describe('AddTabAction', () => {
 
   test('labels item as given over source', async () => {
     const { docks } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([{ id: '@example/panels', items: [{ label: 'Weekly report', source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [
+      { id: '@example/panels', items: [{ label: 'Weekly report', source: REPORT.id }] },
+    ]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
 
@@ -104,7 +107,7 @@ describe('AddTabAction', () => {
 
   test('hides item whose source is not added', async () => {
     const { docks, addedTerminal } = await mount();
-    docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
 
@@ -113,8 +116,8 @@ describe('AddTabAction', () => {
 
   test('hides item of tabless source', async () => {
     const { docks, addedTerminal } = await mount();
-    docks.addPanelSources([{ ...REPORT, tab: false }]);
-    docks.addPanelMenu([{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tab: false }]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
 
@@ -123,8 +126,8 @@ describe('AddTabAction', () => {
 
   test('separates groups', async () => {
     const { docks } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [{ id: '@example/panels', order: 20, items: [{ source: REPORT.id }] }]);
 
     await page.getByRole('button', { name: 'New tab' }).click();
 
@@ -134,7 +137,7 @@ describe('AddTabAction', () => {
 
   test('hides submenu without shown item', async () => {
     const { docks, addedTerminal } = await mount();
-    docks.addPanelMenu([
+    docks.addPanelMenu(APPLICATION_SCOPE, [
       { id: '@example/more', items: [{ label: 'More', submenu: '@example/more' }] },
       { id: '@example/reports', in: '@example/more', items: [{ source: REPORT.id }] },
     ]);
@@ -146,8 +149,8 @@ describe('AddTabAction', () => {
 
   test('opens submenu of groups in it', async () => {
     const { docks } = await mount();
-    docks.addPanelSources([REPORT]);
-    docks.addPanelMenu([
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
+    docks.addPanelMenu(APPLICATION_SCOPE, [
       { id: '@example/more', items: [{ label: 'More', submenu: '@example/more' }] },
       { id: '@example/reports', in: '@example/more', items: [{ source: REPORT.id }] },
     ]);
@@ -174,7 +177,7 @@ describe('OverflowTabsAction', () => {
 
   test('shows header of custom panel', async () => {
     const { docks, dock } = await mount();
-    docks.addPanelSources([REPORT]);
+    docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
     dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
 
     await openOverflowing(dock);

@@ -1,5 +1,6 @@
 import { DEFAULT_PROJECT_LAYOUT } from '@elsewise/bridge';
 import { toast } from '@elsewise/components/components/toast';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS, type ProjectCommand, type WorkspaceCommand } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -404,7 +405,7 @@ describe('Projects', () => {
   test('draws icons over their fallbacks', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.addIcons([
+    projects.addIcons(APPLICATION_SCOPE, [
       { id: '@test/inner', order: 2, component: ({ project }) => <span data-testid={`inner-${project.name}`} /> },
       { id: '@test/outer', order: 1, component: ({ fallback }) => <span data-testid="outer">{fallback}</span> },
     ]);
@@ -416,7 +417,7 @@ describe('Projects', () => {
   test('falls back from throwing icon', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.addIcons([
+    projects.addIcons(APPLICATION_SCOPE, [
       {
         id: '@test/throwing',
         order: 1,
@@ -433,7 +434,8 @@ describe('Projects', () => {
   test('draws icon in place of removed throwing one', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { projects } = await mount('/local/elsewise/singapore');
-    const dispose = projects.addIcons([
+    const scope = APPLICATION_SCOPE.child();
+    projects.addIcons(scope, [
       {
         id: '@test/throwing',
         component: () => {
@@ -443,8 +445,8 @@ describe('Projects', () => {
     ]);
     await expect.poll(() => error).toHaveBeenCalledWith('Project icon @test/throwing failed', expect.any(Error));
 
-    dispose();
-    projects.addIcons([
+    await scope.dispose();
+    projects.addIcons(APPLICATION_SCOPE, [
       { id: '@test/next', component: ({ project }) => <span data-testid={`next-${project.name}`} /> },
     ]);
 
@@ -454,7 +456,8 @@ describe('Projects', () => {
   test('shows item added again under same id', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { projects } = await mount('/local/elsewise/singapore');
-    const dispose = projects.workspaces.addSidebarItems([
+    const scope = APPLICATION_SCOPE.child();
+    projects.workspaces.addSidebarItems(scope, [
       {
         id: '@test/a',
         component: () => {
@@ -464,8 +467,10 @@ describe('Projects', () => {
     ]);
     await expect.poll(() => error).toHaveBeenCalledWith('Workspace sidebar item @test/a failed', expect.any(Error));
 
-    dispose();
-    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">A</button> }]);
+    await scope.dispose();
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
+      { id: '@test/a', component: () => <button type="button">A</button> },
+    ]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
   });
@@ -473,7 +478,7 @@ describe('Projects', () => {
   test('orders items from right', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.workspaces.addSidebarItems([
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/c', component: () => <button type="button">C</button> },
       { id: '@test/a', order: 1, component: () => <button type="button">A</button> },
       { id: '@test/b', order: 2, component: () => <button type="button">B</button> },
@@ -485,8 +490,12 @@ describe('Projects', () => {
   test('skips duplicate item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">A</button> }]);
-    projects.workspaces.addSidebarItems([{ id: '@test/a', component: () => <button type="button">B</button> }]);
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
+      { id: '@test/a', component: () => <button type="button">A</button> },
+    ]);
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
+      { id: '@test/a', component: () => <button type="button">B</button> },
+    ]);
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
   });
@@ -494,7 +503,7 @@ describe('Projects', () => {
   test('hides throwing item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.workspaces.addSidebarItems([
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       {
         id: '@test/throwing',
         component: () => {
@@ -509,12 +518,11 @@ describe('Projects', () => {
 
   test('removes disposed items', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    const dispose = projects.workspaces.addSidebarItems([
-      { id: '@test/a', component: () => <button type="button">A</button> },
-    ]);
+    const scope = APPLICATION_SCOPE.child();
+    projects.workspaces.addSidebarItems(scope, [{ id: '@test/a', component: () => <button type="button">A</button> }]);
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
 
-    dispose();
+    await scope.dispose();
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['Delete Dhaka']);
   });
@@ -522,7 +530,7 @@ describe('Projects', () => {
   test('passes workspace to item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
 
-    projects.workspaces.addSidebarItems([
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/name', component: ({ workspace }) => <button type="button">{workspace.id.workspace}</button> },
     ]);
 
@@ -531,7 +539,7 @@ describe('Projects', () => {
 
   test('clicks workspace item without opening workspace', async () => {
     const { router, projects } = await mount('/local/elsewise/singapore');
-    projects.workspaces.addSidebarItems([
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
     ]);
 
@@ -542,7 +550,7 @@ describe('Projects', () => {
 
   test('clicks project item without collapsing project', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSidebarItems([
+    projects.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
     ]);
 
@@ -553,7 +561,7 @@ describe('Projects', () => {
 
   test('ignores keys from workspace item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.workspaces.addSidebarItems([
+    projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/a', component: ({ workspace }) => <button type="button">{`A ${workspace.name}`}</button> },
     ]);
     (await page.getByRole('button', { name: 'A Dhaka' }).findElement()).focus();
@@ -565,7 +573,7 @@ describe('Projects', () => {
 
   test('ignores keys from project item', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSidebarItems([
+    projects.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/a', component: ({ project }) => <button type="button">{`A ${project.name}`}</button> },
     ]);
     (await page.getByRole('button', { name: 'A dotfiles' }).findElement()).focus();
@@ -578,10 +586,10 @@ describe('Projects', () => {
   test('runs workspace command from context menu', async () => {
     const { projects, commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<WorkspaceCommand['run']>(() => true);
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       { id: '@test/run', label: 'Run', scope: 'workspace', group: DEFAULT_COMMAND_GROUPS.application.id, run },
     ]);
-    projects.workspaces.addContextMenu([{ id: 'test', items: [{ command: '@test/run' }] }]);
+    projects.workspaces.addContextMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ command: '@test/run' }] }]);
 
     await userEvent.click(page.getByRole('treeitem', { name: 'Dhaka' }), { button: 'right' });
     await page.getByRole('menuitem', { name: 'Run' }).click();
@@ -592,10 +600,10 @@ describe('Projects', () => {
   test('runs project command from context menu', async () => {
     const { projects, commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<ProjectCommand['run']>(() => true);
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       { id: '@test/run', label: 'Run', scope: 'project', group: DEFAULT_COMMAND_GROUPS.application.id, run },
     ]);
-    projects.addContextMenu([{ id: 'test', items: [{ command: '@test/run' }] }]);
+    projects.addContextMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ command: '@test/run' }] }]);
 
     await userEvent.click(page.getByRole('treeitem', { name: 'elsewise', exact: true }), { button: 'right' });
     await page.getByRole('menuitem', { name: 'Run' }).click();
@@ -606,7 +614,7 @@ describe('Projects', () => {
   test('runs workspace command on its keys', async () => {
     const { commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<WorkspaceCommand['run']>(() => true);
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: '@test/run',
         label: 'Run',
@@ -626,7 +634,7 @@ describe('Projects', () => {
   test('runs project command on its keys', async () => {
     const { commands } = await mount('/local/elsewise/singapore');
     const run = vi.fn<ProjectCommand['run']>(() => true);
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: '@test/run',
         label: 'Run',
@@ -897,7 +905,7 @@ describe('Projects', () => {
   test('draws state over plugin icons', async () => {
     const { projects } = await mount('/local/elsewise/singapore', DEFAULT_PROJECT_LAYOUT, { dotfiles: 'missing' });
 
-    projects.addIcons([
+    projects.addIcons(APPLICATION_SCOPE, [
       { id: '@test/icon', component: ({ project }) => <span data-testid={`icon-${project.name}`} /> },
     ]);
 
@@ -946,7 +954,7 @@ describe('Projects', () => {
   test('separates source groups', async () => {
     pickFolder(null);
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       { id: 'test', order: 20, sources: [{ id: '@test/clone', label: 'Clone…', add: async () => null }] },
       {
         id: '@test/hidden',
@@ -968,7 +976,7 @@ describe('Projects', () => {
   test('adds from submenu', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const add = vi.fn(async () => null);
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       { id: 'test', sources: [{ label: 'Clone from', submenu: '@test/hosts' }] },
       { id: '@test/hosts', in: '@test/hosts', sources: [{ id: '@test/gitlab', label: 'GitLab…', add }] },
     ]);
@@ -986,7 +994,7 @@ describe('Projects', () => {
 
   test('hides submenu without shown source', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       {
         id: 'test',
         sources: [
@@ -1016,7 +1024,7 @@ describe('Projects', () => {
 
   test('disables source', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       { id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', enabled: () => false, add: async () => null }] },
     ]);
 
@@ -1028,7 +1036,9 @@ describe('Projects', () => {
   test('disables source while it adds', async () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const { promise, resolve } = Promise.withResolvers<null>();
-    projects.addSources([{ id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', add: () => promise }] }]);
+    projects.addSources(APPLICATION_SCOPE, [
+      { id: 'test', sources: [{ id: '@test/clone', label: 'Clone…', add: () => promise }] },
+    ]);
 
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.getByRole('menuitem', { name: 'Clone…' }).click();
@@ -1045,7 +1055,7 @@ describe('Projects', () => {
     const { projects } = await mount('/local/elsewise/singapore');
     const clone = Promise.withResolvers<null>();
     const template = Promise.withResolvers<null>();
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       {
         id: 'test',
         sources: [
@@ -1073,7 +1083,7 @@ describe('Projects', () => {
   test('logs rejecting source', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { projects } = await mount('/local/elsewise/singapore');
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       {
         id: 'test',
         sources: [

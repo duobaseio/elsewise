@@ -15,9 +15,7 @@ class TestResolver extends PluginResolver<InstalledPlugin, object, Lifecycle<obj
     return this.source(id);
   }
 
-  protected onEnable() {
-    return [];
-  }
+  protected onEnable() {}
 
   protected describe(_plugin: InstalledPlugin, snapshot: EnabledSnapshot): EnabledSnapshot {
     return snapshot;
@@ -89,9 +87,10 @@ function plugin(source: string): string {
 const RECORDING = plugin(`
   export default function ({ id }) {
     return {
-      onEnable() {
+      onEnable(scope) {
         events.push('enable ' + id);
-        return [() => events.push('dispose first'), () => events.push('dispose second')];
+        scope.add(() => events.push('dispose first'));
+        scope.add(() => events.push('dispose second'));
       },
     };
   }
@@ -101,11 +100,11 @@ const RECORDING = plugin(`
 const SLOW = plugin(`
   export default function () {
     return {
-      async onEnable() {
+      async onEnable(scope) {
         events.push('enable started');
         await gate;
         events.push('enable finished');
-        return [() => events.push('dispose')];
+        scope.add(() => events.push('dispose'));
       },
     };
   }
@@ -182,6 +181,37 @@ describe('enable', () => {
     ).resolves.toBe('failed');
 
     expect(error).toHaveBeenCalledOnce();
+  });
+
+  test('passes scope with plugin id', async () => {
+    await setUp().enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onEnable: (scope) => void events.push('scope ' + scope.id) };
+        }
+      `),
+    );
+
+    expect(events).toEqual(['scope a']);
+  });
+
+  test('disposes scope of throwing onEnable', async () => {
+    await setUp().enable(
+      'a',
+      plugin(`
+        export default function () {
+          return {
+            onEnable(scope) {
+              scope.add(() => events.push('dispose'));
+              throw new Error('failed');
+            },
+          };
+        }
+      `),
+    );
+
+    expect(events).toEqual(['dispose']);
   });
 
   test('re-enables disabled plugin', async () => {
@@ -305,9 +335,9 @@ describe('enable', () => {
 const TRACKED = plugin(`
   export default function ({ id }) {
     return {
-      onEnable() {
+      onEnable(scope) {
         events.push('enable ' + id);
-        return [() => events.push('dispose ' + id)];
+        scope.add(() => events.push('dispose ' + id));
       },
     };
   }
@@ -338,46 +368,6 @@ describe('disable', () => {
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 
-  test('calls onDisable before disposing', async () => {
-    const { resolver, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return {
-            onEnable: () => [() => events.push('dispose')],
-            async onDisable() {
-              await Promise.resolve();
-              events.push('disable');
-            },
-          };
-        }
-      `),
-    );
-    await resolver.disable('a');
-
-    expect(events).toEqual(['disable', 'dispose']);
-  });
-
-  test('disposes past throwing onDisable', async () => {
-    const { resolver, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return {
-            onEnable: () => [() => events.push('dispose')],
-            onDisable() { throw new Error('failed'); },
-          };
-        }
-      `),
-    );
-    await resolver.disable('a');
-
-    expect(events).toEqual(['dispose']);
-    expect(error).toHaveBeenCalledOnce();
-  });
-
   test('ignores disabled plugin', async () => {
     const { resolver, enable } = setUp();
     await resolver.disable('a');
@@ -395,13 +385,13 @@ describe('disable', () => {
       plugin(`
         export default function () {
           return {
-            onEnable: () => [
-              () => events.push('dispose first'),
-              async () => {
+            onEnable(scope) {
+              scope.add(() => events.push('dispose first'));
+              scope.add(async () => {
                 await Promise.resolve();
                 events.push('dispose second');
-              },
-            ],
+              });
+            },
           };
         }
       `),
@@ -418,11 +408,11 @@ describe('disable', () => {
       plugin(`
         export default function () {
           return {
-            onEnable: () => [
-              () => events.push('dispose first'),
-              () => { throw new Error('failed'); },
-              () => events.push('dispose third'),
-            ],
+            onEnable(scope) {
+              scope.add(() => events.push('dispose first'));
+              scope.add(() => { throw new Error('failed'); });
+              scope.add(() => events.push('dispose third'));
+            },
           };
         }
       `),
@@ -439,7 +429,12 @@ describe('disable', () => {
       'a',
       plugin(`
         export default function () {
-          return { onEnable: () => [() => events.push('dispose first'), () => new Promise(() => {})] };
+          return {
+            onEnable(scope) {
+              scope.add(() => events.push('dispose first'));
+              scope.add(() => new Promise(() => {}));
+            },
+          };
         }
       `),
     );
@@ -450,18 +445,16 @@ describe('disable', () => {
 
     expect(events).toEqual(['dispose first']);
     expect(error).toHaveBeenCalledOnce();
-    expect(error.mock.calls[0]?.[0]).toContain('Plugin a failed to dispose');
+    expect(error.mock.calls[0]?.[0]).toContain('Scope a failed to dispose');
   });
 
   test('re-enables after failed disable', async () => {
     const url = plugin(`
       export default function ({ id }) {
         return {
-          onEnable() {
+          onEnable(scope) {
             events.push('enable ' + id);
-          },
-          get onDisable() {
-            throw new Error('failed');
+            scope.add(() => { throw new Error('failed'); });
           },
         };
       }
@@ -624,7 +617,7 @@ describe('disableAll', () => {
   test('disables every plugin in reverse id order', async () => {
     const url = plugin(`
       export default function ({ id }) {
-        return { onEnable: () => [() => events.push('dispose ' + id)] };
+        return { onEnable: (scope) => scope.add(() => events.push('dispose ' + id)) };
       }
     `);
     const { resolver, enable } = setUp();
@@ -640,9 +633,9 @@ describe('disableAll', () => {
     const url = plugin(`
       export default function ({ id }) {
         return {
-          onEnable() {
+          onEnable(scope) {
             events.push('enable ' + id);
-            return [() => events.push('dispose ' + id)];
+            scope.add(() => events.push('dispose ' + id));
           },
         };
       }
@@ -674,7 +667,9 @@ describe('disableAll', () => {
     const slow = plugin(`
       export default function ({ id }) {
         return {
-          onEnable: () => [async () => { events.push('disposing ' + id); await gate; events.push('dispose ' + id); }],
+          onEnable(scope) {
+            scope.add(async () => { events.push('disposing ' + id); await gate; events.push('dispose ' + id); });
+          },
         };
       }
     `);
@@ -766,10 +761,12 @@ describe('load', () => {
       plugin(`
         export default function () {
           return {
-            onEnable: () => events.push('enable'),
-            async onDisable() {
-              events.push('disable started');
-              await gate;
+            onEnable(scope) {
+              events.push('enable');
+              scope.add(async () => {
+                events.push('dispose started');
+                await gate;
+              });
             },
           };
         }
@@ -778,12 +775,12 @@ describe('load', () => {
     resolver.source = async () => undefined;
 
     const removed = resolver.load('a');
-    await vi.waitFor(() => expect(events).toContain('disable started'));
+    await vi.waitFor(() => expect(events).toContain('dispose started'));
     const enabled = resolver.enable('a', {});
     gate.resolve();
     await Promise.all([removed, enabled]);
 
-    expect(events).toEqual(['enable', 'disable started']);
+    expect(events).toEqual(['enable', 'dispose started']);
   });
 
   test('places new plugin in id order', async () => {

@@ -1,4 +1,5 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -11,7 +12,7 @@ afterEach(() => {
 describe('TerminalContextMenu', () => {
   test('shows added group', async () => {
     const { commands, terminals, xterm } = await mount(session());
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'shrug',
         label: 'Shrug',
@@ -20,7 +21,9 @@ describe('TerminalContextMenu', () => {
         run: () => true,
       },
     ]);
-    terminals.addContextMenu([{ id: 'reactions', order: 50, items: [{ order: 10, command: 'shrug' }] }]);
+    terminals.addContextMenu(APPLICATION_SCOPE, [
+      { id: 'reactions', order: 50, items: [{ order: 10, command: 'shrug' }] },
+    ]);
 
     await rightClick(xterm);
 
@@ -30,7 +33,7 @@ describe('TerminalContextMenu', () => {
   test('focuses terminal before running item', async () => {
     const { commands, terminals, xterm } = await mount(session());
     let focused: Element | null = null;
-    commands.add([
+    commands.add(APPLICATION_SCOPE, [
       {
         id: 'shrug',
         label: 'Shrug',
@@ -42,7 +45,9 @@ describe('TerminalContextMenu', () => {
         },
       },
     ]);
-    terminals.addContextMenu([{ id: 'reactions', order: 50, items: [{ order: 10, command: 'shrug' }] }]);
+    terminals.addContextMenu(APPLICATION_SCOPE, [
+      { id: 'reactions', order: 50, items: [{ order: 10, command: 'shrug' }] },
+    ]);
     await rightClick(xterm);
 
     await userEvent.click(page.getByRole('menuitem', { name: 'Shrug' }));

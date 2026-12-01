@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { type ApplicationCommand, DEFAULT_COMMAND_GROUPS } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import {
@@ -57,7 +58,7 @@ async function mount() {
   const terminals = new TerminalManager(new QueryClient());
   const renamed = vi.spyOn(terminals, 'rename').mockResolvedValue();
   const application = builtInApplication({ router, terminals });
-  application.commands.add([RENAME]);
+  application.commands.add(APPLICATION_SCOPE, [RENAME]);
   await render(
     <ApplicationManagerContext value={application}>
       <RouterProvider router={router} />

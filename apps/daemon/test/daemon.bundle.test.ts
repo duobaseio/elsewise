@@ -190,11 +190,9 @@ async function installPlugin(data: string): Promise<void> {
     `
 import fs from 'node:fs';
 export default () => ({
-  onEnable() {
+  onEnable(scope) {
     fs.writeFileSync(new URL('./enabled', import.meta.url), '');
-  },
-  onDisable() {
-    fs.writeFileSync(new URL('./disabled', import.meta.url), '');
+    scope.add(() => fs.writeFileSync(new URL('./disabled', import.meta.url), ''));
   },
 });
 `,

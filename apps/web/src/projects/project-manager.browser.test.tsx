@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_PROJECT_SOURCE_GROUPS, type ProjectSource, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
@@ -249,7 +250,7 @@ describe('searchRepositories', () => {
 
   test('merges groups by id with first defined values', async () => {
     const { projects } = setup();
-    projects.addRepositorySources([
+    projects.addRepositorySources(APPLICATION_SCOPE, [
       async () => [{ id: 'github.matthias', label: 'GitHub · matthias', items: [DOTFILES] }],
       async () => [{ id: 'github.matthias', order: 10, label: 'GitHub', items: [NOTES] }],
     ]);
@@ -261,7 +262,7 @@ describe('searchRepositories', () => {
 
   test('keeps first defined icon', async () => {
     const { projects } = setup();
-    projects.addRepositorySources([
+    projects.addRepositorySources(APPLICATION_SCOPE, [
       async () => [{ id: 'github.matthias', items: [DOTFILES] }],
       async () => [{ id: 'github.matthias', icon: First, items: [NOTES] }],
       async () => [{ id: 'github.matthias', icon: Second, items: [] }],
@@ -272,7 +273,7 @@ describe('searchRepositories', () => {
 
   test('orders by order then id, unordered last', async () => {
     const { projects } = setup();
-    projects.addRepositorySources([
+    projects.addRepositorySources(APPLICATION_SCOPE, [
       async () => [
         { id: 'c', items: [DOTFILES] },
         { id: 'b', order: 20, items: [DOTFILES] },
@@ -286,7 +287,7 @@ describe('searchRepositories', () => {
 
   test('hides empty groups', async () => {
     const { projects } = setup();
-    projects.addRepositorySources([
+    projects.addRepositorySources(APPLICATION_SCOPE, [
       async () => [
         { id: 'github.matthias', items: [] },
         { id: 'github.elsewise', items: [TOOLS] },
@@ -299,7 +300,7 @@ describe('searchRepositories', () => {
   test('skips rejecting source', async () => {
     const { projects } = setup();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    projects.addRepositorySources([
+    projects.addRepositorySources(APPLICATION_SCOPE, [
       async () => {
         throw new Error('Signed out');
       },
@@ -314,7 +315,7 @@ describe('searchRepositories', () => {
   test('passes query and signal', async () => {
     const { projects } = setup();
     const source = vi.fn(async () => []);
-    projects.addRepositorySources([source]);
+    projects.addRepositorySources(APPLICATION_SCOPE, [source]);
 
     await projects.searchRepositories('dot', SIGNAL);
 
@@ -323,9 +324,10 @@ describe('searchRepositories', () => {
 
   test('removes sources on dispose', async () => {
     const { projects } = setup();
-    const dispose = projects.addRepositorySources([async () => [{ id: 'github.elsewise', items: [TOOLS] }]]);
+    const scope = APPLICATION_SCOPE.child();
+    projects.addRepositorySources(scope, [async () => [{ id: 'github.elsewise', items: [TOOLS] }]]);
 
-    dispose();
+    await scope.dispose();
 
     expect(await projects.searchRepositories('', SIGNAL)).toEqual([]);
   });
@@ -350,16 +352,17 @@ describe('addSources', () => {
     expect(projects.sources.map(({ id }) => id)).toEqual([add.sources.new.id, add.sources.import.id]);
   });
 
-  test('adds groups until disposed, notifying', () => {
+  test('adds groups until disposed, notifying', async () => {
     const { projects } = setup();
     const notify = vi.fn();
     projects.onChange(notify);
     const a = source('@test/a');
-    const dispose = projects.addSources([{ id: 'test', sources: [a] }]);
+    const scope = APPLICATION_SCOPE.child();
+    projects.addSources(scope, [{ id: 'test', sources: [a] }]);
 
     expect(projects.sourceGroups.at(-1)).toEqual({ id: 'test', sources: [a] });
 
-    dispose();
+    await scope.dispose();
 
     expect(projects.sourceGroups.map(({ id }) => id)).toEqual([add.id]);
     expect(notify).toHaveBeenCalledTimes(2);
@@ -368,7 +371,7 @@ describe('addSources', () => {
   test('merges groups by id', () => {
     const { projects } = setup();
     const template = source('@test/template', 30);
-    projects.addSources([{ id: add.id, sources: [template] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: add.id, sources: [template] }]);
 
     expect(projects.sourceGroups).toHaveLength(1);
     expect(projects.sources.map(({ id }) => id)).toEqual([add.sources.new.id, add.sources.import.id, template.id]);
@@ -377,7 +380,7 @@ describe('addSources', () => {
   test('keeps first order, warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    projects.addSources([{ id: add.id, order: 20, sources: [] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: add.id, order: 20, sources: [] }]);
 
     expect(projects.sourceGroups.map(({ order }) => order)).toEqual([add.order]);
     expect(warn).toHaveBeenCalledWith(`Project source group ${add.id} already has order 10, ignoring 20`);
@@ -386,8 +389,8 @@ describe('addSources', () => {
   test('keeps first submenu, warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    projects.addSources([{ id: 'test', in: '@test/clone', sources: [] }]);
-    projects.addSources([{ id: 'test', in: '@test/other', sources: [] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', in: '@test/clone', sources: [] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', in: '@test/other', sources: [] }]);
 
     expect(projects.sourceGroups.at(-1)?.in).toBe('@test/clone');
     expect(warn).toHaveBeenCalledWith('Project source group test is already in @test/clone, ignoring @test/other');
@@ -396,8 +399,8 @@ describe('addSources', () => {
   test('keeps first of duplicate submenu in group', () => {
     const { projects } = setup();
     const first = { label: 'first', submenu: '@test/clone' };
-    projects.addSources([{ id: 'test', sources: [first] }]);
-    projects.addSources([{ id: 'test', sources: [{ label: 'second', submenu: '@test/clone' }] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', sources: [first] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', sources: [{ label: 'second', submenu: '@test/clone' }] }]);
 
     expect(projects.sourceGroups.at(-1)?.sources).toEqual([first]);
   });
@@ -407,7 +410,7 @@ describe('addSources', () => {
     const a = source('@test/a', 10);
     const c = source('@test/c', 30);
     const b = { order: 20, label: 'b', submenu: '@test/b' };
-    projects.addSources([{ id: 'test', sources: [c, b, a] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', sources: [c, b, a] }]);
 
     expect(projects.sourceGroups.at(-1)?.sources).toEqual([a, b, c]);
     expect(projects.sources.slice(-2)).toEqual([a, c]);
@@ -415,7 +418,7 @@ describe('addSources', () => {
 
   test('sorts groups by order, then id', () => {
     const { projects } = setup();
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       { id: '@test/none', sources: [source('@test/d')] },
       { id: '@test/b', order: 20, sources: [source('@test/c')] },
       { id: '@test/a', order: 20, sources: [source('@test/b')] },
@@ -433,7 +436,7 @@ describe('addSources', () => {
 
   test('sorts sources by order, then label', () => {
     const { projects } = setup();
-    projects.addSources([
+    projects.addSources(APPLICATION_SCOPE, [
       {
         id: 'test',
         sources: [
@@ -452,21 +455,22 @@ describe('addSources', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
     const first = source('@test/a', undefined, 'first');
-    projects.addSources([{ id: 'test', sources: [first] }]);
-    projects.addSources([{ id: 'other', sources: [source('@test/a', undefined, 'second')] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'test', sources: [first] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'other', sources: [source('@test/a', undefined, 'second')] }]);
 
     expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([first]);
     expect(warn).toHaveBeenCalledWith('Project source @test/a was already added');
   });
 
-  test('restores duplicate once first is disposed', () => {
+  test('restores duplicate once first is disposed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { projects } = setup();
-    const dispose = projects.addSources([{ id: 'test', sources: [source('@test/a', undefined, 'first')] }]);
+    const scope = APPLICATION_SCOPE.child();
+    projects.addSources(scope, [{ id: 'test', sources: [source('@test/a', undefined, 'first')] }]);
     const second = source('@test/a', undefined, 'second');
-    projects.addSources([{ id: 'other', sources: [second] }]);
+    projects.addSources(APPLICATION_SCOPE, [{ id: 'other', sources: [second] }]);
 
-    dispose();
+    await scope.dispose();
 
     expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([second]);
   });

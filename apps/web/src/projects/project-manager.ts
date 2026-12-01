@@ -16,6 +16,7 @@ import {
   type Projects,
   type RepositoryGroup,
   type RepositorySource,
+  type Scope,
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
@@ -150,8 +151,12 @@ export class ProjectManager implements Projects {
     return this.addedIcons.items;
   }
 
-  addIcons(icons: readonly ProjectIcon[]): Disposable {
-    return this.addedIcons.add(icons);
+  addIcons(scope: Scope, icons: readonly ProjectIcon[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.addedIcons.add(icons));
   }
 
   /**
@@ -161,8 +166,12 @@ export class ProjectManager implements Projects {
     return this.addedSidebarItems.items;
   }
 
-  addSidebarItems(items: readonly ProjectSidebarItem[]): Disposable {
-    return this.addedSidebarItems.add(items);
+  addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.addedSidebarItems.add(items));
   }
 
   /**
@@ -172,8 +181,12 @@ export class ProjectManager implements Projects {
     return this.contextMenus.groups;
   }
 
-  addContextMenu(groups: readonly ContextMenuGroup[]): Disposable {
-    return this.contextMenus.add(groups);
+  addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
+    scope.add(this.contextMenus.add(groups));
   }
 
   /**
@@ -192,16 +205,20 @@ export class ProjectManager implements Projects {
     );
   }
 
-  addSources(groups: readonly ProjectSourceGroup[]): Disposable {
+  addSources(scope: Scope, groups: readonly ProjectSourceGroup[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...groups];
     this.addedSourceGroups = [...this.addedSourceGroups, added];
     this.currentSourceGroups = this.mergeSources(this.addedSourceGroups.flat());
     this.notify();
-    return () => {
+    scope.add(() => {
       this.addedSourceGroups = this.addedSourceGroups.filter((other) => other !== added);
       this.currentSourceGroups = this.mergeSources(this.addedSourceGroups.flat());
       this.notify();
-    };
+    });
   }
 
   // Merges the groups that share an id, sorted.
@@ -272,12 +289,16 @@ export class ProjectManager implements Projects {
     );
   }
 
-  addRepositorySources(sources: readonly RepositorySource[]): Disposable {
+  addRepositorySources(scope: Scope, sources: readonly RepositorySource[]): void {
+    if (scope.disposed) {
+      return;
+    }
+
     const added = [...sources];
     this.repositorySources = [...this.repositorySources, added];
-    return () => {
+    scope.add(() => {
       this.repositorySources = this.repositorySources.filter((other) => other !== added);
-    };
+    });
   }
 
   /**

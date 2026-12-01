@@ -1,14 +1,14 @@
-import type { Disposable, Manifest, PluginInfo } from '@elsewise/plugin';
+import type { Disposable, Manifest, PluginInfo, Scope } from '@elsewise/plugin';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
+import { PluginScope } from './scope';
 
 /**
  * A plugin's lifecycle hooks.
  */
 export interface Lifecycle<Host> {
-  onEnable?(host: Host): Disposable[] | undefined | Promise<Disposable[] | undefined>;
-  onDisable?(host: Host): void | Promise<void>;
+  onEnable?(scope: Scope, host: Host): void | Promise<void>;
 }
 
 /**
@@ -34,14 +34,10 @@ export interface EnabledSnapshot {
   readonly manifest: Manifest;
 }
 
-interface Running<Host, Plugin> {
-  readonly plugin: Plugin;
-  readonly host: Host;
-  readonly onEnableDisposables: readonly Disposable[];
-  readonly attached: readonly Disposable[];
+interface Running {
+  readonly scope: PluginScope;
+  readonly hooks: PluginScope;
 }
-
-const DISPOSE_TIMEOUT = 15_000;
 
 /**
  * Loads, enables and disables the installed plugins.
@@ -54,7 +50,7 @@ const DISPOSE_TIMEOUT = 15_000;
 export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Plugin extends Lifecycle<Host>, Enabled> {
   private static imports = 0;
 
-  private readonly entries = new Map<string, Entry<Installed, Running<Host, Plugin>>>();
+  private readonly entries = new Map<string, Entry<Installed, Running>>();
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly PluginSnapshot<Enabled>[] = [];
 
@@ -270,12 +266,17 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           }
 
           const created = module.default({ id });
-          const disposables = (await created.onEnable?.(host)) ?? [];
-          const attached = this.onEnable(id, created, host);
-          entry.state = {
-            status: 'enabled',
-            running: { plugin: created, host, onEnableDisposables: disposables, attached },
-          };
+          const scope = new PluginScope(id);
+          const hooks = new PluginScope(id);
+          try {
+            await created.onEnable?.(scope, host);
+            this.onEnable(scope, hooks, id, created, host);
+            entry.state = { status: 'enabled', running: { scope, hooks } };
+          } catch (error) {
+            await hooks.dispose();
+            await scope.dispose();
+            throw error;
+          }
         } catch (error) {
           console.error(`Plugin ${id} failed to enable`, error);
           entry.state = { status: 'failed' };
@@ -287,9 +288,10 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   }
 
   /**
-   * Called when a plugin is enabled. The returned disposables run when it is disabled.
+   * Called when a plugin is enabled. When it is disabled, `hooks` is disposed before `scope`, so that no hook is called
+   * while `scope` is being disposed.
    */
-  protected abstract onEnable(id: string, plugin: Plugin, host: Host): readonly Disposable[];
+  protected abstract onEnable(scope: Scope, hooks: Scope, id: string, plugin: Plugin, host: Host): void;
 
   private reason(manifest: Manifest, unsatisfied: Unsatisfied): string {
     if ('elsewise' in unsatisfied) {
@@ -383,13 +385,8 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         if (state.status === 'enabled' && state.running !== undefined) {
           const { running } = state;
           entry.state = { status: 'enabled' };
-          for (const disposable of running.attached) {
-            disposable();
-          }
-          await this.guard(id, 'disable', () => running.plugin.onDisable?.(running.host));
-          for (const disposable of running.onEnableDisposables.toReversed()) {
-            await this.guard(id, 'dispose', disposable);
-          }
+          await running.hooks.dispose();
+          await running.scope.dispose();
         }
 
         if ('error' in entry.plugin) {
@@ -438,22 +435,6 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * Returns an enabled plugin's snapshot, with anything the host loaded for it.
    */
   protected abstract describe(plugin: Installed, snapshot: EnabledSnapshot): Enabled;
-
-  private async guard(id: string, what: string, run: () => void | Promise<void>) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      await Promise.race([
-        run(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`Took longer than ${DISPOSE_TIMEOUT}ms`)), DISPOSE_TIMEOUT);
-        }),
-      ]);
-    } catch (error) {
-      console.error(`Plugin ${id} failed to ${what}`, error);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
 
   onChange(listener: () => void): Disposable {
     this.listeners.add(listener);
