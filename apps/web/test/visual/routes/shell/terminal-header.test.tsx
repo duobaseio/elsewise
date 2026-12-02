@@ -10,8 +10,8 @@ import type { DockviewPanelApi } from 'dockview-react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-
 import { ApplicationManagerContext } from '@/application-context';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { TerminalHeader } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../commands';
@@ -51,7 +51,8 @@ test.each(THEMES)('terminal header while session is renamed (%s)', async (theme)
     routeTree: root.addChildren([shell.addChildren([workspace])]),
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
-  const terminals = new TerminalManager(new QueryClient());
+  const client = new QueryClient();
+  const terminals = new TerminalManager(client, new DaemonsManager(client));
   await render(
     <ApplicationManagerContext value={builtInApplication({ router, terminals })}>
       <RouterProvider router={router} />

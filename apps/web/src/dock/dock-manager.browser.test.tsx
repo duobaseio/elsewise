@@ -8,6 +8,7 @@ import {
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
@@ -30,7 +31,8 @@ async function mount(close?: PanelComponent['close'], closeActivation: CloseActi
   addTerminal(dockview);
   dockview.getPanel(FILE.id)?.api.setActive();
 
-  const terminals = new TerminalManager(new QueryClient());
+  const client = new QueryClient();
+  const terminals = new TerminalManager(client, new DaemonsManager(client));
   const deleted = vi.spyOn(terminals, 'delete').mockResolvedValue();
   const created = vi
     .spyOn(terminals.store, 'add')

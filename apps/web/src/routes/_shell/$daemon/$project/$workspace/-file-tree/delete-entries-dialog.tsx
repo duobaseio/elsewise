@@ -10,17 +10,16 @@ import {
 } from '@elsewise/components/components/dialog';
 import { toast } from '@elsewise/components/components/toast';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon';
+import { daemonQuery } from '@/daemon/daemons-manager';
 import { sameWorkspace } from '@/projects/workspace-manager';
 
 export function DeleteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();
-  const client = useQueryClient();
 
   const remove = useMutation({
-    mutationFn: async ({ workspace, relativePaths }: FileTreeSelection) => {
+    mutationFn: async ({ workspace, relativePaths }: FileTreeSelection, { client }) => {
       const daemon = await client.query(daemonQuery(workspace.id.daemon));
       const folders = relativePaths.filter((path) => path.endsWith('/'));
       const outermost = relativePaths.filter(

@@ -2,6 +2,7 @@ import type { Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import { attempt, attemptEach, errnoOf } from '../fs/error';
 import { toNativeAbsolutePath, toNativePathOrRoot } from '../fs/path';
@@ -24,23 +25,6 @@ import type { Shell, ShellEvent, Size } from './shell';
 import { type Outcome, Shells } from './shells';
 import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 
-export interface TerminalOptions {
-  /**
-   * The most rows a terminal keeps above its viewport.
-   */
-  scrollback: number;
-
-  /**
-   * How long after an output a running shell's buffer is saved in milliseconds.
-   */
-  saveDelayMs: number;
-
-  /**
-   * The most bytes of output held for a client that is not reading before the entire buffer is sent instead.
-   */
-  maxQueuedBytes: number;
-}
-
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
 type ExecEvent = MessageInitShape<typeof ExecResponseSchema>;
 type AttachEvent = MessageInitShape<typeof AttachTerminalResponseSchema>;
@@ -54,12 +38,12 @@ const MAX_CELLS = 65_535; // The most columns or rows a pseudoterminal's window 
 export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> {
   readonly #store: TerminalStore;
   readonly #shells: Shells;
-  readonly #options: TerminalOptions;
+  readonly #settings: () => DaemonSettings['terminal'];
 
-  constructor(store: TerminalStore, options: TerminalOptions) {
+  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal']) {
     this.#store = store;
-    this.#shells = new Shells(store, options);
-    this.#options = options;
+    this.#shells = new Shells(store, settings);
+    this.#settings = settings;
   }
 
   /**
@@ -70,6 +54,13 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   }
 
   /**
+   * Sets the most rows each running shell keeps above its viewport.
+   */
+  setScrollback(rows: number): void {
+    this.#shells.setScrollback(rows);
+  }
+
+  /**
    * Gracefully closes every shell.
    */
   close(): Promise<void> {
@@ -77,6 +68,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   }
 
   async *exec(request: ExecRequest, { signal }: HandlerContext): AsyncGenerator<ExecEvent> {
+    const { maxQueuedBytes } = this.#settings();
     if (request.program === '' || request.program.includes('\0')) {
       throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
     }
@@ -89,7 +81,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
         cwd,
         env: request.env,
         stdin: request.stdin,
-        maxQueuedBytes: this.#options.maxQueuedBytes,
+        maxQueuedBytes,
       },
       signal,
     );
@@ -186,6 +178,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     requests: AsyncIterable<AttachTerminalRequest>,
     { signal }: HandlerContext,
   ): AsyncGenerator<AttachEvent> {
+    const { maxQueuedBytes } = this.#settings();
     const iterator = requests[Symbol.asyncIterator]();
     const first = await iterator.next();
     if (first.done || first.value.event.case !== 'open') {
@@ -225,7 +218,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
             return; // Applied before the buffer is sent, these bytes will be covered by the sending buffer.
           }
           queued += event.value.byteLength;
-          if (queued > this.#options.maxQueuedBytes) {
+          if (queued > maxQueuedBytes) {
             // The client is not keeping up, so a buffer taken after this output replaces the output it has not read.
             queue = queue.filter((held) => held.case !== 'output' && held.case !== 'buffer');
             queued = 0;

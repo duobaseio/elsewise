@@ -13,6 +13,10 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/web <script>`.
 - **Never hand-edit `routeTree.gen.ts`.**
 - **Node only in `vite.config.ts`, `vitest.config.ts` and `vite/`.** `tsconfig.node.json` gives them Node's types;
   `tsconfig.app.json` keeps them out of `src/`.
+- **Take the `QueryClient` from the function's own arguments.** A `queryFn` receives `{ client }` as its argument and a
+  `mutationFn` as its second: `mutationFn: async (entry: NewEntry, { client }) => …`. Never call `useQueryClient()`,
+  or take `daemons` from the application, to close over it in either; reach a daemon with
+  `client.query(daemonQuery(id))`.
 - **Tests sit beside their source** as `src/**/*.test.ts` and run in Node on Vitest: `test`. Group them in a `describe`
   per function under test, and name each test for what that function does, without repeating its name or using
   articles and possessives, and with one exact word over a plain phrase: `keys each command by full id`, not `adds

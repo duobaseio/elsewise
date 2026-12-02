@@ -12,12 +12,12 @@ export interface WatchStatusOptions {
   /**
    * How often the status is polled in milliseconds.
    */
-  pollIntervalMs: number;
+  pollInterval: number;
 
   /**
    * How long notified changes are debounced in milliseconds.
    */
-  debounceMs: number;
+  debounce: number;
 
   /**
    * Reads the status.
@@ -44,12 +44,12 @@ export async function* watchStatus(
     debounce ??= setTimeout(() => {
       debounce = undefined;
       mark();
-    }, options.debounceMs);
+    }, options.debounce);
   };
 
   const subscriptions = (await watchedDirectories(git)).map((root) => options.watcher.watch(root, notified));
   await Promise.all(subscriptions.map((subscription) => subscription.ready));
-  const poll = setInterval(mark, options.pollIntervalMs);
+  const poll = setInterval(mark, options.pollInterval);
   signal.addEventListener('abort', mark, { once: true });
 
   let last: string | undefined;

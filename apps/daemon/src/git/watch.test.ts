@@ -6,7 +6,7 @@ import type { StatusInit } from './commands/status';
 import { Git } from './git';
 import { watchStatus } from './watch';
 
-const DEBOUNCE_MS = 10;
+const DEBOUNCE = 10;
 
 let repo: TestRepo;
 let streams: Stream[];
@@ -39,7 +39,7 @@ function status(branch: string): StatusInit {
   return { branch, hash: '', upstream: '', upstreamGone: false, ahead: 0, behind: 0, entries: [] };
 }
 
-function start(git: Git, { pollIntervalMs = 60_000 } = {}): Stream {
+function start(git: Git, { pollInterval = 60_000 } = {}): Stream {
   let current = status('main');
   const stream: Stream = {
     abort: new AbortController(),
@@ -64,8 +64,8 @@ function start(git: Git, { pollIntervalMs = 60_000 } = {}): Stream {
   } as unknown as DirectoryWatcher;
   const statuses = watchStatus(git, stream.abort.signal, {
     watcher,
-    pollIntervalMs,
-    debounceMs: DEBOUNCE_MS,
+    pollInterval,
+    debounce: DEBOUNCE,
     read: () => stream.read(),
   });
   stream.ended = (async () => {
@@ -78,7 +78,7 @@ function start(git: Git, { pollIntervalMs = 60_000 } = {}): Stream {
 }
 
 function settleDebounce(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, DEBOUNCE_MS * 5));
+  return new Promise((resolve) => setTimeout(resolve, DEBOUNCE * 5));
 }
 
 test('yields the current status and when it changes', async () => {
@@ -109,7 +109,7 @@ test('debounce the notified changes', async () => {
 });
 
 test('polls for changes', async () => {
-  const stream = start(repo.git, { pollIntervalMs: 20 });
+  const stream = start(repo.git, { pollInterval: 20 });
 
   await vi.waitFor(() => expect(stream.read.mock.calls.length).toBeGreaterThanOrEqual(3));
   expect(stream.seen).toHaveLength(1);

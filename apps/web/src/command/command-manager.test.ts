@@ -22,7 +22,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandManager } from '@/command/command-manager';
-import { type Daemon, daemonQuery } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { CreateTerminalResponseSchema } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
@@ -69,7 +70,7 @@ const TERMINAL_PANEL: Panel = {
 function commands(
   editor = new EditorManager(new DiffManager()),
   platform: Platform = 'linux',
-  terminals = new TerminalManager(new QueryClient()),
+  terminals?: TerminalManager,
 ): CommandManager {
   return builtInApplication({ editor, terminals }, platform).commands;
 }
@@ -92,7 +93,7 @@ function view(name: string): EditorView {
 // Opens the terminal `name` in `terminals`, through the daemon that `client` fakes.
 async function terminal(terminals: TerminalManager, client: QueryClient, name: string): Promise<TerminalView> {
   const createTerminal = async () => create(CreateTerminalResponseSchema, { terminal: { id: name, name } });
-  client.setQueryData(daemonQuery('local').queryKey, { terminals: { createTerminal } } as unknown as Daemon);
+  client.setQueryData(daemonQuery('local').queryKey, { terminals: { createTerminal } } as unknown as DaemonManager);
   const { id } = await terminals.store.add({ daemon: 'local', project: 'p', workspace: 'w' });
   const view = await terminals.open(id);
   if (view === null) {
@@ -416,7 +417,7 @@ describe('run', () => {
 
   test('runs terminal command against terminal, else active terminal', async () => {
     const client = new QueryClient();
-    const terminals = new TerminalManager(client);
+    const terminals = new TerminalManager(client, new DaemonsManager(client));
     const manager = commands(new EditorManager(new DiffManager()), 'linux', terminals);
     const run = vi.fn<TerminalCommand['run']>(() => true);
     manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'terminal', group: TERMINAL, run }]);

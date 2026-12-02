@@ -27,7 +27,7 @@ import { Fragment, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { DRAG_MODIFIERS, DRAG_PLUGINS, DRAG_SENSORS } from '@/components/drag';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
-import { LOCAL_DAEMON_ID } from '@/daemon';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
 import { projectsQuery, useProjectSourceMenu, useProjectSources } from '@/projects/project-manager';
 import { DeleteProjectDialog } from './delete-project-dialog';

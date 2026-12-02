@@ -1,36 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { configLocalDir, frontendDataDir, writeJsonSync } from '@elsewise/core/node';
+import { frontendConfigDir, frontendDataDir, loadSettings, writeJsonSync } from '@elsewise/core/node';
 import { DEFAULT_FRONTEND_SETTINGS, FrontendSettings, Keymap, PluginId, Theme } from '@elsewise/frontend-plugin';
 import { BrowserWindow, ipcMain } from 'electron';
 import { JsonFileId, readJsonFolder } from '../fs/json-folder';
 
 /**
  * Handles the renderer's settings channels:
- * - `settings:load` and `settings:save` read and replace `<config folder>/settings.json`.
+ * - `settings:load` and `settings:save` read and replace `<frontend config folder>/settings.json`.
  * - `settings:load-plugin` and `settings:save-plugin` read and replace
  *   `<frontend data folder>/plugins/<id>/settings.json`.
  * - `settings:load-user-themes`, `settings:save-user-theme` and `settings:delete-user-theme` read, replace and delete
- *   the user's themes in `<config folder>/themes`.
+ *   the user's themes in `<frontend config folder>/themes`.
  * - `settings:load-user-keymaps`, `settings:save-user-keymap` and `settings:delete-user-keymap` do the same for the
- *   user's keymaps in `<config folder>/keymaps`.
+ *   user's keymaps in `<frontend config folder>/keymaps`.
  */
 export function handleSettings(): void {
-  ipcMain.handle('settings:load', () => {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(fs.readFileSync(path.join(configLocalDir(), 'settings.json'), 'utf8'));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.error('settings: unreadable, starting from defaults', error);
-      }
-      parsed = {};
-    }
-
-    return FrontendSettings.safeParse(parsed).data ?? DEFAULT_FRONTEND_SETTINGS;
-  });
+  ipcMain.handle('settings:load', () =>
+    loadSettings(path.join(frontendConfigDir(), 'settings.json'), FrontendSettings, DEFAULT_FRONTEND_SETTINGS),
+  );
   ipcMain.handle('settings:save', (_event, value: unknown) => {
-    writeJsonSync(path.join(configLocalDir(), 'settings.json'), FrontendSettings.parse(value));
+    writeJsonSync(path.join(frontendConfigDir(), 'settings.json'), FrontendSettings.parse(value));
   });
   ipcMain.handle('settings:load-plugin', (_event, plugin: unknown) => {
     try {
@@ -51,7 +41,7 @@ export function handleSettings(): void {
     writeJsonSync(file, value);
   });
   ipcMain.handle('settings:load-user-themes', () =>
-    readJsonFolder(path.join(configLocalDir(), 'themes'), Theme).map((entry) =>
+    readJsonFolder(path.join(frontendConfigDir(), 'themes'), Theme).map((entry) =>
       'error' in entry ? entry : { id: entry.id, theme: entry.content },
     ),
   );
@@ -62,7 +52,7 @@ export function handleSettings(): void {
     fs.rmSync(userFile('themes', id), { force: true });
   });
   ipcMain.handle('settings:load-user-keymaps', () =>
-    readJsonFolder(path.join(configLocalDir(), 'keymaps'), Keymap).map((entry) =>
+    readJsonFolder(path.join(frontendConfigDir(), 'keymaps'), Keymap).map((entry) =>
       'error' in entry ? entry : { id: entry.id, keymap: entry.content },
     ),
   );
@@ -89,15 +79,15 @@ function userFile(folder: 'themes' | 'keymaps', id: unknown): string {
     throw new Error(`settings: invalid ${folder === 'themes' ? 'theme' : 'keymap'} id ${JSON.stringify(id)}`);
   }
 
-  return path.join(configLocalDir(), folder, `${parsed.data}.json`);
+  return path.join(frontendConfigDir(), folder, `${parsed.data}.json`);
 }
 
 export function watchUserThemesAndKeymaps(): () => void {
-  fs.mkdirSync(path.join(configLocalDir(), 'themes'), { recursive: true });
-  fs.mkdirSync(path.join(configLocalDir(), 'keymaps'), { recursive: true });
+  fs.mkdirSync(path.join(frontendConfigDir(), 'themes'), { recursive: true });
+  fs.mkdirSync(path.join(frontendConfigDir(), 'keymaps'), { recursive: true });
 
   const timers = new Map<'themes' | 'keymaps', ReturnType<typeof setTimeout>>();
-  const watcher = fs.watch(configLocalDir(), { recursive: true }, (_, file) => {
+  const watcher = fs.watch(frontendConfigDir(), { recursive: true }, (_, file) => {
     const folder = file === null ? undefined : path.dirname(file);
     if ((folder !== 'themes' && folder !== 'keymaps') || path.extname(file ?? '') !== '.json') {
       return;

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ChangeListener, DirectoryWatcher } from '../directory-watcher';
 import { type Snapshot, type WatchRequest, watchPaths } from './watch';
 
-const DEBOUNCE_MS = 10;
+const DEBOUNCE = 10;
 
 let root: string;
 let streams: Stream[];
@@ -71,7 +71,7 @@ async function readContent(absoluteNativePath: string): Promise<Snapshot<string>
   return { key: content, state: content };
 }
 
-function start({ includesChildren = false, pollIntervalMs = 60_000 } = {}): Stream {
+function start({ includesChildren = false, pollInterval = 60_000 } = {}): Stream {
   const stream: Stream = {
     requests: new Requests(),
     abort: new AbortController(),
@@ -91,8 +91,8 @@ function start({ includesChildren = false, pollIntervalMs = 60_000 } = {}): Stre
   } as unknown as DirectoryWatcher;
   const states = watchPaths(stream.requests, stream.abort.signal, {
     watcher,
-    pollIntervalMs,
-    debounceMs: DEBOUNCE_MS,
+    pollInterval,
+    debounce: DEBOUNCE,
     includesChildren,
     snapshot: stream.read,
   });
@@ -107,7 +107,7 @@ function start({ includesChildren = false, pollIntervalMs = 60_000 } = {}): Stre
 }
 
 function settleDebounce(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, DEBOUNCE_MS * 5));
+  return new Promise((resolve) => setTimeout(resolve, DEBOUNCE * 5));
 }
 
 function at(...segments: string[]): string {
@@ -222,7 +222,7 @@ test('reads a path again when a change is notified while it is being read', asyn
 
 test('reads a path on the poll only once it changes without a notification', async () => {
   await fs.writeFile(at('a.txt'), 'A');
-  const stream = start({ pollIntervalMs: 20 });
+  const stream = start({ pollInterval: 20 });
   stream.requests.push({ root, relativePaths: ['a.txt'] });
   await vi.waitFor(() => expect(stream.seen).toHaveLength(1));
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -268,7 +268,7 @@ test('reads a link when its deleted target is created again', async () => {
 test('resolves a path on the poll only once it changes', async () => {
   await fs.writeFile(at('a.txt'), 'A');
   const realpath = vi.spyOn(fs, 'realpath');
-  const stream = start({ pollIntervalMs: 20 });
+  const stream = start({ pollInterval: 20 });
   stream.requests.push({ root, relativePaths: ['a.txt'] });
   await vi.waitFor(() => expect(stream.seen).toHaveLength(1));
 

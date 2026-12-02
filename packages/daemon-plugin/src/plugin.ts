@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Daemon, DaemonSettings, Scope } from '@elsewise/plugin';
 
 /**
  * A `Plugin`.
@@ -25,11 +25,9 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, daemon: Daemon): void | Promise<void>;
-}
 
-/**
- * The daemon.
- */
-// TODO: Add what the daemon provides a plugin, once it has an API for plugins.
-// biome-ignore lint/suspicious/noEmptyInterface: Nothing to provide yet, see above.
-export interface Daemon {}
+  /**
+   * Called with the daemon's new settings when they change.
+   */
+  onDaemonSettingsChange?(daemon: Daemon, settings: DaemonSettings): void;
+}

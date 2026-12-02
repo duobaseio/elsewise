@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
 import { TARGET } from '../global';
@@ -178,12 +179,12 @@ describe('load', () => {
   test('runs reloaded code', async () => {
     await install('@test/a', { code: tracked('one') });
     await store.loadAll();
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
     await fs.writeFile(path.join(data.plugins, '@test/a', 'daemon', 'main.js'), tracked('two'));
 
     await store.disable('@test/a');
     await store.load('@test/a');
-    await store.enable('@test/a', {});
+    await store.enable('@test/a', { settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(events).toEqual(['one @test/a', 'dispose @test/a', 'two @test/a']);
   });
@@ -195,7 +196,7 @@ describe('enableAll', () => {
     await install('@test/a');
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(events).toEqual(['enable @test/a', 'enable @test/b']);
   });
@@ -204,7 +205,7 @@ describe('enableAll', () => {
     await install('@test/a', { enabled: false });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(events).toEqual([]);
     expect(status('@test/a')).toBe('disabled');
@@ -214,7 +215,7 @@ describe('enableAll', () => {
     await install('@test/a', { elsewise: '^2.0.0' });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } },
@@ -226,7 +227,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET === 'win32-arm64' ? 'win32-x64' : 'win32-arm64'] });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(store.plugins).toMatchObject([{ id: '@test/a', status: 'incompatible', unsatisfied: { target: TARGET } }]);
     expect(events).toEqual([]);
@@ -236,7 +237,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET] });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual(['enable @test/a']);
@@ -246,7 +247,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(store.plugins).toMatchObject([
       { id: '@test/b', status: 'incompatible', unsatisfied: { dependency: '@test/a', cause: 'missing' } },
@@ -258,7 +259,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/b')).toBe('incompatible');
     expect(events).toEqual(['enable @test/a']);
@@ -269,7 +270,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '*' } });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { cycle: ['@test/a', '@test/b'] } },
@@ -281,7 +282,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export const x = 1;' });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -290,7 +291,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export default () => ({ onEnable() { throw new Error("no"); } });' });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -300,7 +301,7 @@ describe('enableAll', () => {
     await fs.rm(path.join(data.plugins, '@test/a', 'daemon', 'main.js'));
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -309,7 +310,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: null });
     await store.loadAll();
 
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual([]);
@@ -321,7 +322,7 @@ describe('disableAll', () => {
     await install('@test/a');
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
-    await store.enableAll({});
+    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
 
     await store.disableAll();
 

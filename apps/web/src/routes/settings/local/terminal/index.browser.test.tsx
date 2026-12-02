@@ -1,10 +1,12 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -14,9 +16,11 @@ afterEach(() => {
   window.bridge = undefined;
 });
 
-// Opens the Terminal page with the default settings. Returns the bridge's save.
-async function mount() {
+// Opens the Terminal page with the default settings and the local daemon's `daemonSettings`. Returns the bridge's save
+// and the local daemon's settings update.
+async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   const save = vi.fn(async () => {});
+  const updateSettings = vi.fn(async () => ({}));
   window.bridge = {
     settings: {
       load: async () => DEFAULT_FRONTEND_SETTINGS,
@@ -34,6 +38,21 @@ async function mount() {
   };
   const client = new QueryClient();
   client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(
+    daemonQuery(LOCAL_DAEMON_ID).queryKey,
+    new DaemonManager(
+      undefined as never,
+      undefined as never,
+      undefined as never,
+      {
+        watchSettings: async function* () {
+          yield { settings: JSON.stringify(daemonSettings) };
+        },
+        updateSettings,
+      } as never,
+      undefined as never,
+    ),
+  );
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/terminal'] }),
@@ -48,7 +67,7 @@ async function mount() {
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Terminal' })).toBeVisible();
-  return save;
+  return { save, updateSettings };
 }
 
 function withTerminal(changes: Partial<FrontendSettings['terminal']>): FrontendSettings {
@@ -66,7 +85,7 @@ describe('Terminal', () => {
   });
 
   test('saves theme', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('combobox', { name: 'Theme' }));
     await userEvent.click(page.getByRole('option', { name: 'Dracula' }));
@@ -76,7 +95,7 @@ describe('Terminal', () => {
   });
 
   test('saves cursor style', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('combobox', { name: 'Cursor style' }));
     await userEvent.click(page.getByRole('option', { name: 'Underline' }));
@@ -86,7 +105,7 @@ describe('Terminal', () => {
   });
 
   test('saves cursor blinking', async () => {
-    const save = await mount();
+    const { save } = await mount();
     const toggle = page.getByRole('switch', { name: 'Cursor blinking' });
     await expect.element(toggle).toBeChecked();
 
@@ -98,7 +117,7 @@ describe('Terminal', () => {
   });
 
   test('saves ligatures', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Ligatures' }));
 
@@ -109,7 +128,7 @@ describe('Terminal', () => {
   });
 
   test('saves line height within limits', async () => {
-    const save = await mount();
+    const { save } = await mount();
     const input = page.getByRole('textbox', { name: 'Line height' });
 
     await userEvent.fill(input, '0.9');
@@ -128,7 +147,7 @@ describe('Terminal', () => {
   });
 
   test('keeps trailing zero of line height', async () => {
-    const save = await mount();
+    const { save } = await mount();
     const input = page.getByRole('textbox', { name: 'Line height' });
 
     await userEvent.fill(input, '1.02');
@@ -143,7 +162,7 @@ describe('Terminal', () => {
   });
 
   test('saves close confirmation', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Close confirmation' }));
 
@@ -152,7 +171,7 @@ describe('Terminal', () => {
   });
 
   test('saves copy on select', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Copy on select' }));
 
@@ -161,7 +180,7 @@ describe('Terminal', () => {
   });
 
   test.runIf(PLATFORM === 'mac')('saves option-click to select', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Option-click to select' }));
 
@@ -170,7 +189,7 @@ describe('Terminal', () => {
   });
 
   test.runIf(PLATFORM === 'mac')('saves option as meta', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Option as Meta' }));
 
@@ -186,12 +205,19 @@ describe('Terminal', () => {
     expect(document.querySelector('[aria-label="Option as Meta"]')).toBeNull();
   });
 
-  test('saves scrollback', async () => {
-    const save = await mount();
+  test('shows scrollback of local daemon', async () => {
+    await mount({ ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 30000 } });
+
+    await expect.element(page.getByRole('textbox', { name: 'Scrollback' })).toHaveValue('30000');
+  });
+
+  test('saves scrollback to local daemon', async () => {
+    const { save, updateSettings } = await mount();
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Scrollback' }), '20000');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withTerminal({ scrollback: 20000 }));
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'scrollback'], value: '20000' }] });
+    expect(save).not.toHaveBeenCalled();
   });
 });

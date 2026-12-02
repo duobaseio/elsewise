@@ -15,7 +15,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { KeyedMap } from '@/collections/keyed-map';
-import { type Daemon, daemonQuery } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import type { DaemonsManager } from '@/daemon/daemons-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
 import { SessionStore } from '@/terminals/session-store';
 import { TerminalAttachment } from '@/terminals/terminal-attachment';
@@ -54,8 +55,11 @@ export class TerminalManager implements Terminals {
   private currentRenaming: TerminalSessionId | null = null;
   private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
 
-  constructor(private readonly client: QueryClient) {
-    this.store = new SessionStore(client);
+  constructor(
+    client: QueryClient,
+    private readonly daemons: DaemonsManager,
+  ) {
+    this.store = new SessionStore(client, daemons);
   }
 
   /**
@@ -169,9 +173,9 @@ export class TerminalManager implements Terminals {
   }
 
   private async attach(entry: TerminalEntry) {
-    let daemon: Daemon;
+    let daemon: DaemonManager;
     try {
-      daemon = await this.client.query(daemonQuery(entry.id.daemon));
+      daemon = await this.daemons.get(entry.id.daemon);
     } catch (error) {
       if (this.entries.get(entry.id) === entry) {
         entry.xterm.write(`\x1b[2m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`);

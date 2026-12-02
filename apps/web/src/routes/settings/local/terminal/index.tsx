@@ -6,7 +6,8 @@ import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { CursorStyle, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
@@ -34,7 +35,7 @@ export const TERMINAL_TERMS = {
   }),
   scrollback: { label: 'Scrollback', keywords: ['history', 'lines', 'buffer', 'scroll'] },
 } as const satisfies Partial<
-  Record<keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures', SettingsSearchTerm>
+  Record<keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'scrollback', SettingsSearchTerm>
 >;
 
 const CURSOR_STYLES: Record<CursorStyle, string> = { block: 'Block', underline: 'Underline', bar: 'Bar' };
@@ -64,6 +65,11 @@ const TRANSCRIPT = [
 export function Terminal() {
   const terminal = useSettings((settings) => settings.terminal);
   const set = useUpdateSettingsSection('terminal');
+
+  const local = useDaemon(LOCAL_DAEMON_ID);
+  const subscribeLocal = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
+  const scrollback = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.scrollback);
+
   const [preview, setPreview] = useState<XTerm | null>(null);
 
   useEffect(() => {
@@ -201,8 +207,12 @@ export function Terminal() {
       >
         <ScrollbackInput
           label={TERMINAL_TERMS.scrollback.label}
-          onChange={(scrollback) => set({ scrollback })}
-          value={terminal.scrollback}
+          onChange={(value) =>
+            void local
+              .updateSettings([{ path: ['terminal', 'scrollback'], value }])
+              .catch((error: unknown) => console.error('settings: save failed on daemon local', error))
+          }
+          value={scrollback}
         />
       </Row>
     </SplitPage>

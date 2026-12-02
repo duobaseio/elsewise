@@ -19,7 +19,7 @@ const SHELL_OWNED = new Set(['_', 'SHLVL', 'PWD', 'OLDPWD']);
  */
 export async function loginEnvironment(
   shell = process.env.SHELL || '/bin/sh',
-  timeoutMs = 10_000,
+  timeout = 10_000,
 ): Promise<Record<string, string>> {
   if (process.platform === 'win32') {
     return {};
@@ -31,12 +31,12 @@ export async function loginEnvironment(
     env: { DISABLE_AUTO_UPDATE: 'true' }, // Auto update could mess with the shell output.
     stdin: 'ignore',
     stderr: 'ignore',
-    timeout: timeoutMs,
+    timeout,
     killSignal: 'SIGKILL', // An interactive shell ignores SIGTERM.
     buffer: false,
     reject: false,
   });
-  const printed = await readBetween(subprocess.stdout, marker, timeoutMs);
+  const printed = await readBetween(subprocess.stdout, marker, timeout);
   if (!printed) {
     const result = await subprocess;
     console.error(`${shell}: the login shell's environment could not be read:`, result.shortMessage ?? 'no output');
@@ -95,7 +95,7 @@ export function pathOf(environment: Environment): string | undefined {
 /**
  * Returns what the stream carries between two markers.
  */
-function readBetween(stream: Readable, marker: string, timeoutMs: number): Promise<string | undefined> {
+function readBetween(stream: Readable, marker: string, timeout: number): Promise<string | undefined> {
   return new Promise((resolve) => {
     let output = '';
     const finish = (printed?: string) => {
@@ -103,7 +103,7 @@ function readBetween(stream: Readable, marker: string, timeoutMs: number): Promi
       stream.destroy();
       resolve(printed);
     };
-    const timer = setTimeout(finish, timeoutMs);
+    const timer = setTimeout(finish, timeout);
     stream.setEncoding('utf8');
     stream.on('data', (chunk: string) => {
       output += chunk;

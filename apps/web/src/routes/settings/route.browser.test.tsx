@@ -1,11 +1,13 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -84,6 +86,10 @@ function chevron(name: string) {
 async function mount(entries: string[], plugins: InstalledFrontendPlugin[] = [], settings = DEFAULT_FRONTEND_SETTINGS) {
   const client = new QueryClient();
   client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
+    settings: DEFAULT_DAEMON_SETTINGS,
+    onSettingsChange: () => () => {},
+  } as unknown as DaemonManager);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: entries }) });
   const store = await pluginStore(plugins);
   await render(

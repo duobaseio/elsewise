@@ -1,7 +1,7 @@
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { whichCommand } from 'which-command';
 import { mergeEnvironment } from '../environment';
-import type { TerminalOptions } from './service';
 import { type Exit, Shell, type Size } from './shell';
 import type { TerminalRow, TerminalStore } from './store';
 
@@ -48,14 +48,14 @@ interface Entry {
  */
 export class Shells {
   readonly #store: TerminalStore;
-  readonly #options: TerminalOptions;
+  readonly #settings: () => DaemonSettings['terminal'];
   readonly #entries = new Map<string, Entry>();
   readonly #starting = new Map<string, Promise<Shell>>();
   readonly #deleting = new Set<string>(); // The terminals and workspaces whose shells may not start.
 
-  constructor(store: TerminalStore, options: TerminalOptions) {
+  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal']) {
     this.#store = store;
-    this.#options = options;
+    this.#settings = settings;
   }
 
   /**
@@ -64,6 +64,15 @@ export class Shells {
   get(terminalId: string): Shell | undefined {
     const entry = this.#entries.get(terminalId);
     return entry && !entry.shell.exit ? entry.shell : undefined;
+  }
+
+  /**
+   * Sets the most rows each running shell keeps above its viewport.
+   */
+  setScrollback(rows: number): void {
+    for (const entry of this.#entries.values()) {
+      entry.shell.setScrollback(rows);
+    }
   }
 
   /**
@@ -161,6 +170,7 @@ export class Shells {
    * Starts the shell or returns a shell if it already exists.
    */
   async #start(terminalId: string, cwd: string, requestedSize: Size | undefined): Promise<Shell> {
+    const settings = this.#settings();
     const running = this.get(terminalId);
     if (running) {
       return running;
@@ -176,14 +186,17 @@ export class Shells {
     }
     const size = requestedSize ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
+    const command =
+      terminal.program === ''
+        ? (settings.shell ?? (await loginShell()))
+        : { program: terminal.program, args: JSON.parse(terminal.args) };
     const shell = await Shell.start({
-      ...(terminal.program === ''
-        ? await loginShell()
-        : { program: terminal.program, args: JSON.parse(terminal.args) }),
+      program: command.program,
+      args: [...command.args],
       cwd,
-      env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, env]),
+      env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, settings.environment, env]),
       size,
-      scrollback: this.#options.scrollback,
+      scrollback: settings.scrollback,
       restore: terminal.buffer
         ? {
             buffer: terminal.buffer,
@@ -207,7 +220,7 @@ export class Shells {
         entry.timer ??= setTimeout(() => {
           entry.timer = undefined;
           this.#save(entry, {});
-        }, this.#options.saveDelayMs);
+        }, settings.saveDelay);
       }
     });
     await this.#store.updateTerminal(terminal.id, {

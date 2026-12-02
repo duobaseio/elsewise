@@ -23,7 +23,7 @@ beforeEach(async () => {
     return { unsubscribe };
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  directoryWatcher = new DirectoryWatcher({ ignore: ['**/node_modules/**'] });
+  directoryWatcher = new DirectoryWatcher({ ignore: () => ['**/node_modules/**'] });
 });
 
 afterEach(async () => {

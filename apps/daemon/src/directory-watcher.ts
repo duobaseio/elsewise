@@ -4,12 +4,12 @@ import { relativeTo } from './fs/path';
 
 export interface DirectoryWatcherOptions {
   /**
-   * Globs over the paths relative to a root, or patterns matched against the native paths, whose changes are not
-   * notified.
+   * Returns the globs over the paths relative to a root, or patterns matched against the native paths, whose changes
+   * are not notified. A root reads them when it starts being watched.
    *
    * For example: `node_modules/**`.
    */
-  ignore: (string | RegExp)[];
+  ignore: () => (string | RegExp)[];
 }
 
 /**
@@ -43,7 +43,7 @@ export interface RootState {
  * Repeated subscriptions to the same directory will share the same OS notifiers.
  */
 export class DirectoryWatcher {
-  readonly #ignore: (string | RegExp)[];
+  readonly #ignore: () => (string | RegExp)[];
   readonly #roots = new Map<string, Root>();
   readonly #observers = new Set<() => void>();
 
@@ -92,7 +92,7 @@ export class DirectoryWatcher {
   }
 
   #open(root: string): Root {
-    const entry = new Root(root, this.#ignore, () => this.#announce());
+    const entry = new Root(root, this.#ignore(), () => this.#announce());
     this.#roots.set(root, entry);
     return entry;
   }

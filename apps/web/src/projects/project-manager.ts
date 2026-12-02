@@ -25,7 +25,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
-import { daemonQuery } from '@/daemon';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { Project as ProjectMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_PROJECT_MENU } from '@/projects/default-context-menu';
@@ -66,10 +66,11 @@ export class ProjectManager implements Projects {
 
   constructor(
     private readonly client: QueryClient,
+    private readonly daemons: DaemonsManager,
     router: AnyRouter,
     private readonly states = new WorkspaceStateStore(undefined),
   ) {
-    this.workspaces = new WorkspaceManager(client, router, states);
+    this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.addedSources.add(DEFAULT_SOURCES);
   }
 
@@ -85,7 +86,7 @@ export class ProjectManager implements Projects {
   }
 
   async add(daemonId: string, project: NewProject | ExistingProject): Promise<Project> {
-    const daemon = await this.client.query(daemonQuery(daemonId));
+    const daemon = await this.daemons.get(daemonId);
     const { project: added } = await daemon.projects.createProject({
       source:
         project.type === 'new'
@@ -101,7 +102,7 @@ export class ProjectManager implements Projects {
     clone: ProjectClone,
     { onProgress, signal }: { onProgress?: (progress: CloneProgress) => void; signal?: AbortSignal } = {},
   ): Promise<Project> {
-    const daemon = await this.client.query(daemonQuery(daemonId));
+    const daemon = await this.daemons.get(daemonId);
     const request = { url: clone.url, name: clone.name, absolutePath: clone.absolutePath };
     for await (const { event } of daemon.projects.cloneProject(request, { signal })) {
       if (event.case === 'progress') {
@@ -123,7 +124,7 @@ export class ProjectManager implements Projects {
     );
 
     try {
-      const daemon = await this.client.query(daemonQuery(project.daemon));
+      const daemon = await this.daemons.get(project.daemon);
       const updated = await daemon.projects.updateProject({ projectId: project.project, name });
       return mapProject(project.daemon, updated.project);
     } catch (error) {
@@ -135,7 +136,7 @@ export class ProjectManager implements Projects {
   }
 
   async delete(project: ProjectId, { deleteFiles = false } = {}): Promise<void> {
-    const daemon = await this.client.query(daemonQuery(project.daemon));
+    const daemon = await this.daemons.get(project.daemon);
     const { failures } = await daemon.projects.deleteProjects({ projectIds: [project.project], deleteFiles });
     if (failures[0]) {
       throw new Error(failures[0].message);
@@ -147,7 +148,10 @@ export class ProjectManager implements Projects {
     updateProjectLayout(this.client, project.daemon).removeProject(project.project);
 
     this.client.removeQueries({ queryKey: workspacesQuery(project.daemon, project.project).queryKey });
-    await this.client.invalidateQueries({ queryKey: projectsQuery(project.daemon).queryKey, exact: true });
+    await this.client.invalidateQueries({
+      queryKey: projectsQuery(project.daemon).queryKey,
+      exact: true,
+    });
   }
 
   /**

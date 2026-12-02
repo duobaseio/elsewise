@@ -2,7 +2,7 @@ import type { TerminalOptions, TerminalSession, TerminalSessionId, WorkspaceId }
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { KeyedMap } from '@/collections/keyed-map';
 
-import { daemonQuery } from '@/daemon';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type Terminal as TerminalMessage,
@@ -39,10 +39,13 @@ function terminalsQuery(workspace: WorkspaceId) {
 export class SessionStore {
   readonly sessions = new KeyedMap<TerminalSessionId, TerminalSession>(keyOf);
 
-  constructor(private readonly client: QueryClient) {}
+  constructor(
+    private readonly client: QueryClient,
+    private readonly daemons: DaemonsManager,
+  ) {}
 
   async add(id: WorkspaceId, options: TerminalOptions = {}): Promise<TerminalSession> {
-    const daemon = await this.client.query(daemonQuery(id.daemon));
+    const daemon = await this.daemons.get(id.daemon);
     const { terminal } = await daemon.terminals.createTerminal({
       workspaceId: id.workspace,
       name: options.name,
@@ -79,7 +82,7 @@ export class SessionStore {
   }
 
   async rename(session: TerminalSessionId, name: string): Promise<TerminalSession> {
-    const daemon = await this.client.query(daemonQuery(session.daemon));
+    const daemon = await this.daemons.get(session.daemon);
     const { terminal } = await daemon.terminals.updateTerminal({ terminalId: session.session, name });
     if (terminal === undefined) {
       throw new Error('The daemon sent no terminal.');
@@ -91,7 +94,7 @@ export class SessionStore {
   }
 
   async delete(session: TerminalSessionId): Promise<void> {
-    const daemon = await this.client.query(daemonQuery(session.daemon));
+    const daemon = await this.daemons.get(session.daemon);
     const { failures } = await daemon.terminals.deleteTerminals({ terminalIds: [session.session] });
     const failure = failures.find((failure) => failure.reason !== DeleteReason.NOT_FOUND);
     if (failure) {

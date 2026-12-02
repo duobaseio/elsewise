@@ -3,7 +3,6 @@ import { FileTree, type FileTreeModel, useFileTree } from '@elsewise/components/
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace, type WorkspaceId } from '@elsewise/frontend-plugin';
-import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
@@ -11,7 +10,8 @@ import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runFileTreeKeys } from '@/command/keymap/keymap';
-import { type Daemon, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
@@ -30,7 +30,7 @@ const EDGE_SCROLL_SPEED = 18;
 
 export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
   const { daemon, project, workspace: workspaceId } = route.useParams();
-  const client = useQuery(daemonQuery(daemon)).data;
+  const client = useDaemon(daemon);
   const gitStatusBadges = useSettings((settings) => settings.fileTree.gitStatusBadges);
   const indentGuides = useSettings((settings) => settings.fileTree.indentGuides);
   const workspace = useWorkspace({ daemon, project, workspace: workspaceId });
@@ -169,7 +169,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
 
 function useWorkspaceTree(
   { daemon, project, workspace: name }: WorkspaceId,
-  client: Daemon | undefined,
+  client: DaemonManager,
   workspace: Workspace | undefined,
 ): FileTreeModel {
   const { docks, fileTree, git } = useApplicationManager();
@@ -178,7 +178,7 @@ function useWorkspaceTree(
   const root = workspace?.absolutePath;
 
   const move = (model: FileTreeModel, paths: readonly string[], folder: string, moved: boolean) => {
-    if (client === undefined || workspace === undefined) {
+    if (workspace === undefined) {
       return;
     }
 
@@ -250,7 +250,7 @@ function useWorkspaceTree(
     initialPaths: [],
     canRename: () => true,
     onRename: ({ sourcePath, destinationPath }, model) => {
-      if (client === undefined || workspace === undefined) {
+      if (workspace === undefined) {
         return;
       }
 
@@ -283,7 +283,7 @@ function useWorkspaceTree(
   });
 
   useEffect(() => {
-    if (client === undefined || root === undefined) {
+    if (root === undefined) {
       return undefined;
     }
 
@@ -319,10 +319,10 @@ function useWorkspaceTree(
 }
 
 // TODO: Upload the contents to other daemons once remotes exist.
-function usePlatformDrop(model: FileTreeModel, client: Daemon | undefined, workspace: Workspace | undefined) {
+function usePlatformDrop(model: FileTreeModel, client: DaemonManager, workspace: Workspace | undefined) {
   const { fileTree } = useApplicationManager();
   const absolutePathOf = workspace?.id.daemon === LOCAL_DAEMON_ID ? window.bridge?.window?.absolutePathOf : undefined;
-  if (client === undefined || workspace === undefined || absolutePathOf === undefined) {
+  if (workspace === undefined || absolutePathOf === undefined) {
     return undefined;
   }
 

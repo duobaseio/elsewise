@@ -1,7 +1,10 @@
 export {
   type CustomScope,
+  type Daemon,
   DaemonManifestPart,
+  DaemonSettings,
   DaemonTarget,
+  DEFAULT_DAEMON_SETTINGS,
   type Disposable,
   FrontendManifestPart,
   Manifest,
@@ -9,4 +12,4 @@ export {
   type PluginInfo,
   type Scope,
 } from '@elsewise/plugin';
-export type { Daemon, Plugin } from './plugin';
+export type { Plugin } from './plugin';

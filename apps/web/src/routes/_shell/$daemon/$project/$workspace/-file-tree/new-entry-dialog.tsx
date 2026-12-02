@@ -11,10 +11,10 @@ import { Input } from '@elsewise/components/components/input';
 import { Label } from '@elsewise/components/components/label';
 import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon';
+import { daemonQuery } from '@/daemon/daemons-manager';
 
 interface NewEntry {
   readonly workspace: Workspace;
@@ -24,13 +24,12 @@ interface NewEntry {
 
 export function NewEntryDialog() {
   const { commands, fileTree } = useApplicationManager();
-  const client = useQueryClient();
   const [opening, setOpening] = useState(0);
   const [failure, setFailure] = useState<Error | null>(null);
   const created = useRef<FileTreeSelection | null>(null);
 
   const add = useMutation({
-    mutationFn: async ({ workspace, kind, path }: NewEntry) => {
+    mutationFn: async ({ workspace, kind, path }: NewEntry, { client }) => {
       const daemon = await client.query(daemonQuery(workspace.id.daemon));
       const request = { root: workspace.absolutePath, relativePath: path };
       await (kind === 'file' ? daemon.fileSystem.writeFile(request) : daemon.fileSystem.createDirectory(request));

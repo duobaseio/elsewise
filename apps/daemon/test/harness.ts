@@ -4,13 +4,25 @@ import path from 'node:path';
 import type { DescService } from '@bufbuild/protobuf';
 import { Channel, type Client, createClient, WebSocketWire } from '@elsewise/transport';
 import { createDaemon, type Daemon, type DaemonOptions } from '../src/daemon';
-import { type CodeDirectory, codeDirectory, type DataDirectory, dataDirectory } from '../src/directories';
+import {
+  type CodeDirectory,
+  type ConfigDirectory,
+  codeDirectory,
+  configDirectory,
+  type DataDirectory,
+  dataDirectory,
+} from '../src/directories';
 import { toProtocolPath } from '../src/fs/path';
 import { PROTOCOL, startWebSocketServer, TOKEN_PREFIX, type WebSocketServerHandle } from '../src/websocket';
 
 const TOKEN = 'test-token';
 
-type HarnessOptions = Omit<DaemonOptions, 'dataDirectory' | 'codeDirectory'>;
+type HarnessOptions = Omit<DaemonOptions, 'configDirectory' | 'dataDirectory' | 'codeDirectory'> & {
+  /**
+   * The settings the config directory's `settings.json` holds when the daemon starts.
+   */
+  settings?: object;
+};
 
 /**
  * A harness that starts the service with a client.
@@ -32,6 +44,11 @@ export class Harness<S extends DescService> {
   readonly nativeRoot: string;
 
   /**
+   * A fresh temporary daemon's config directory.
+   */
+  readonly config: ConfigDirectory;
+
+  /**
    * A fresh temporary daemon's data directory.
    */
   readonly data: DataDirectory;
@@ -49,6 +66,7 @@ export class Harness<S extends DescService> {
 
   constructor(
     nativeRoot: string,
+    config: ConfigDirectory,
     data: DataDirectory,
     code: CodeDirectory,
     daemon: Daemon,
@@ -61,6 +79,7 @@ export class Harness<S extends DescService> {
     this.client = client;
     this.protocolRoot = toProtocolPath(nativeRoot);
     this.nativeRoot = nativeRoot;
+    this.config = config;
     this.data = data;
     this.code = code;
     this.daemon = daemon;
@@ -76,6 +95,7 @@ export class Harness<S extends DescService> {
   protected static async connect<S extends DescService, T extends Harness<S>>(
     this: new (
       nativeRoot: string,
+      config: ConfigDirectory,
       data: DataDirectory,
       code: CodeDirectory,
       daemon: Daemon,
@@ -89,10 +109,16 @@ export class Harness<S extends DescService> {
     options: HarnessOptions,
   ): Promise<T> {
     const nativeRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-')));
+    const config = configDirectory(
+      await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-config-'))),
+    );
     const data = dataDirectory(await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-data-'))));
     const code = codeDirectory(await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-code-'))));
-    const { daemon, server, channel, client } = await start(service, data, code, options);
-    return new this(nativeRoot, data, code, daemon, server, channel, client, service, options);
+    if (options.settings !== undefined) {
+      await fs.writeFile(config.settings, JSON.stringify(options.settings));
+    }
+    const { daemon, server, channel, client } = await start(service, config, data, code, options);
+    return new this(nativeRoot, config, data, code, daemon, server, channel, client, service, options);
   }
 
   /**
@@ -102,7 +128,7 @@ export class Harness<S extends DescService> {
     this.channel.close();
     await this.server.close();
     await this.daemon.close();
-    const started = await start(this.service, this.data, this.code, this.options);
+    const started = await start(this.service, this.config, this.data, this.code, this.options);
     this.daemon = started.daemon;
     this.server = started.server;
     this.channel = started.channel;
@@ -125,6 +151,7 @@ export class Harness<S extends DescService> {
     await this.daemon.close();
     // Windows may report EBUSY briefly.
     await fs.rm(this.nativeRoot, { recursive: true, force: true, maxRetries: 10 });
+    await fs.rm(this.config.root, { recursive: true, force: true, maxRetries: 10 });
     await fs.rm(this.data.root, { recursive: true, force: true, maxRetries: 10 });
     await fs.rm(this.code.root, { recursive: true, force: true, maxRetries: 10 });
   }
@@ -132,11 +159,17 @@ export class Harness<S extends DescService> {
 
 async function start<S extends DescService>(
   service: S,
+  config: ConfigDirectory,
   data: DataDirectory,
   code: CodeDirectory,
   options: HarnessOptions,
 ): Promise<{ daemon: Daemon; server: WebSocketServerHandle; channel: Channel; client: Client<S> }> {
-  const daemon = await createDaemon({ dataDirectory: data.root, codeDirectory: code.root, ...options });
+  const daemon = await createDaemon({
+    configDirectory: config.root,
+    dataDirectory: data.root,
+    codeDirectory: code.root,
+    pluginHost: options.pluginHost,
+  });
   const server = await startWebSocketServer(daemon, { port: 0, token: TOKEN });
   const socket = new WebSocket(`ws://127.0.0.1:${server.port}`, [PROTOCOL, TOKEN_PREFIX + TOKEN]);
   const channel = new Channel(await WebSocketWire.open(socket));

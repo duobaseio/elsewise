@@ -1,6 +1,21 @@
 import path from 'node:path';
 
 /**
+ * Where the directory where the daemon's settings live.
+ */
+export interface ConfigDirectory {
+  /**
+   * The directory itself.
+   */
+  root: string;
+
+  /**
+   * The settings file.
+   */
+  settings: string;
+}
+
+/**
  * Where the directory where the application's state lives.
  */
 export interface DataDirectory {
@@ -38,6 +53,16 @@ export interface CodeDirectory {
    * Where the projects' folders are stored (e.g. workspaces/<project>/<worktree>).
    */
   workspaces: string;
+}
+
+/**
+ * Returns the config directory under the root.
+ */
+export function configDirectory(root: string): ConfigDirectory {
+  return {
+    root,
+    settings: path.join(root, 'settings.json'),
+  };
 }
 
 /**

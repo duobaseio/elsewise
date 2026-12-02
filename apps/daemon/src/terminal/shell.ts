@@ -101,7 +101,7 @@ const PAUSE_BYTES = 1024 * 1024;
 const RESUME_BYTES = PAUSE_BYTES / 4;
 
 // Represents how long a killed shell has to exit before it is killed with SIGKILL.
-const KILL_TIMEOUT_MS = 1_000;
+const KILL_TIMEOUT = 1_000;
 
 /**
  * A shell running in a pseudoterminal with the headless terminal.
@@ -203,6 +203,13 @@ export class Shell {
   }
 
   /**
+   * Sets the most rows the buffer keeps above its viewport.
+   */
+  setScrollback(rows: number): void {
+    this.#terminal.options.scrollback = rows;
+  }
+
+  /**
    * Adds a listener. Returns a function that clears the listener.
    */
   onEvent(listener: (event: ShellEvent) => void): () => void {
@@ -259,7 +266,6 @@ export class Shell {
     }
     this.#process.write(Buffer.from(input.buffer, input.byteOffset, input.byteLength) as unknown as string);
   }
-
   /**
    * Resizes the terminal and pseudoterminal.
    */
@@ -281,7 +287,7 @@ export class Shell {
     if (!this.#exit) {
       this.#process.kill();
       if (process.platform !== 'win32') {
-        const timer = setTimeout(() => this.#process.kill('SIGKILL'), KILL_TIMEOUT_MS);
+        const timer = setTimeout(() => this.#process.kill('SIGKILL'), KILL_TIMEOUT);
         void this.exited.then(() => clearTimeout(timer));
       }
     }

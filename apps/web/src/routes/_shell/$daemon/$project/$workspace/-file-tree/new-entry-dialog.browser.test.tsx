@@ -8,7 +8,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import { type Daemon, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
   CreateDirectoryResponseSchema,
   WriteFileResponseSchema,
@@ -33,14 +34,15 @@ async function mount({
   writeFile = async () => create(WriteFileResponseSchema),
   createDirectory = async () => create(CreateDirectoryResponseSchema),
 }: {
-  writeFile?: Daemon['fileSystem']['writeFile'];
-  createDirectory?: Daemon['fileSystem']['createDirectory'];
+  writeFile?: DaemonManager['fileSystem']['writeFile'];
+  createDirectory?: DaemonManager['fileSystem']['createDirectory'];
 } = {}): Promise<ApplicationManager> {
   const client = new QueryClient();
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { writeFile, createDirectory },
-  } as unknown as Daemon);
-  const application = builtInApplication();
+  } as unknown as DaemonManager);
+  const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>
@@ -65,13 +67,15 @@ function Editor() {
 // Renders the dialog beside the workspace's active dock, whose file tree has the focus.
 async function mountWithDock(): Promise<ApplicationManager> {
   const client = new QueryClient();
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: {
       writeFile: async () => create(WriteFileResponseSchema),
       createDirectory: async () => create(CreateDirectoryResponseSchema),
     },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   const application = builtInApplication({
+    daemons,
     panelComponents: stubComponents({
       file: { panel: Editor },
       fileTree: { panel: () => <button type="button">Tree</button> },
@@ -101,7 +105,7 @@ function open(application: ApplicationManager, folder: string, kind: 'file' | 'f
 
 describe('NewEntryDialog', () => {
   test('creates file', async () => {
-    const writeFile = vi.fn<Daemon['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
+    const writeFile = vi.fn<DaemonManager['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
     const application = await mount({ writeFile });
     open(application, 'src/', 'file');
 
@@ -138,7 +142,7 @@ describe('NewEntryDialog', () => {
   });
 
   test('creates folder in root on enter', async () => {
-    const createDirectory = vi.fn<Daemon['fileSystem']['createDirectory']>(async () =>
+    const createDirectory = vi.fn<DaemonManager['fileSystem']['createDirectory']>(async () =>
       create(CreateDirectoryResponseSchema),
     );
     const application = await mount({ createDirectory });
@@ -153,7 +157,7 @@ describe('NewEntryDialog', () => {
   });
 
   test('creates nested path', async () => {
-    const writeFile = vi.fn<Daemon['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
+    const writeFile = vi.fn<DaemonManager['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
     const application = await mount({ writeFile });
     open(application, 'src/', 'file');
 
@@ -165,7 +169,7 @@ describe('NewEntryDialog', () => {
   });
 
   test('refuses backslash', async () => {
-    const writeFile = vi.fn<Daemon['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
+    const writeFile = vi.fn<DaemonManager['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
     const application = await mount({ writeFile });
     open(application, 'src/', 'file');
 
@@ -228,7 +232,7 @@ describe('NewEntryDialog', () => {
   });
 
   test('cancels', async () => {
-    const writeFile = vi.fn<Daemon['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
+    const writeFile = vi.fn<DaemonManager['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
     const application = await mount({ writeFile });
     open(application, 'src/', 'file');
 
@@ -240,8 +244,8 @@ describe('NewEntryDialog', () => {
   });
 
   test('switches to file for file name', async () => {
-    const writeFile = vi.fn<Daemon['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
-    const createDirectory = vi.fn<Daemon['fileSystem']['createDirectory']>(async () =>
+    const writeFile = vi.fn<DaemonManager['fileSystem']['writeFile']>(async () => create(WriteFileResponseSchema));
+    const createDirectory = vi.fn<DaemonManager['fileSystem']['createDirectory']>(async () =>
       create(CreateDirectoryResponseSchema),
     );
     const application = await mount({ writeFile, createDirectory });
@@ -260,7 +264,7 @@ describe('NewEntryDialog', () => {
   });
 
   test('creates folder for file name on enter', async () => {
-    const createDirectory = vi.fn<Daemon['fileSystem']['createDirectory']>(async () =>
+    const createDirectory = vi.fn<DaemonManager['fileSystem']['createDirectory']>(async () =>
       create(CreateDirectoryResponseSchema),
     );
     const application = await mount({ createDirectory });

@@ -18,7 +18,7 @@ let workspaceId: string;
 let workspacePath: string;
 
 beforeEach(async () => {
-  harness = await TerminalHarness.start({ saveDelayMs: 50 });
+  harness = await TerminalHarness.start({ saveDelay: 50 });
   ({ id: workspaceId, absolutePath: workspacePath } = await harness.workspace());
 });
 
@@ -277,13 +277,28 @@ describe('AttachTerminal', () => {
 
   test('replaces the output a client that exceeds the max queued bytes', async () => {
     await harness.close();
-    harness = await TerminalHarness.start({ saveDelayMs: 50, maxQueuedBytes: 0 });
+    harness = await TerminalHarness.start({ saveDelay: 50, maxQueuedBytes: 0 });
     workspaceId = (await harness.workspace()).id;
     const terminal = await create();
     const attached = attach(terminal.id);
     attached.type('echo hel""lo\r');
     await expect.poll(() => attached.buffer()).toContain('hello');
     expect(attached.events()).not.toContain('output');
+    attached.cancel();
+  });
+
+  test.skipIf(process.platform === 'win32')('starts the shell with the variables of the settings', async () => {
+    await harness.close();
+    harness = await TerminalHarness.start({
+      saveDelay: 50,
+      shell: { program: '/bin/sh', args: [] },
+      environment: { ELSEWISE_GREETING: 'hello' },
+    });
+    workspaceId = (await harness.workspace()).id;
+    const terminal = await create();
+    const attached = attach(terminal.id);
+    attached.type('echo "$0 $ELSEWISE_GREETING"\r');
+    await expect.poll(() => attached.text()).toContain('/bin/sh hello');
     attached.cancel();
   });
 

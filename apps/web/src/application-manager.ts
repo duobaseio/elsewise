@@ -3,6 +3,7 @@ import type { Application, Keymap } from '@elsewise/frontend-plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { AppearanceManager } from '@/appearance/appearance-manager';
 import { CommandManager } from '@/command/command-manager';
+import type { DaemonsManager } from '@/daemon/daemons-manager';
 import type { DiffManager } from '@/diff/diff-manager';
 import { DocksManager } from '@/dock/docks-manager';
 import type { EditorManager } from '@/editor/editor-manager';
@@ -30,6 +31,7 @@ export class ApplicationManager implements Application {
     readonly appearance: AppearanceManager,
     readonly router: AnyRouter,
     readonly settings: SettingsPanelManager,
+    readonly daemons: DaemonsManager,
     readonly projects: ProjectManager,
     readonly diffs: DiffManager,
     readonly editor: EditorManager,

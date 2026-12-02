@@ -13,10 +13,10 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Label } from '@elsewise/components/components/label';
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon';
+import { daemonQuery } from '@/daemon/daemons-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 
 interface Overwrite {
@@ -31,11 +31,10 @@ interface Overwrite {
  */
 export function OverwriteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();
-  const client = useQueryClient();
   const [opening, setOpening] = useState(0);
 
   const overwrite = useMutation({
-    mutationFn: async ({ workspace, cut, entries }: Overwrite) => {
+    mutationFn: async ({ workspace, cut, entries }: Overwrite, { client }) => {
       const daemon = await client.query(daemonQuery(workspace.id.daemon));
       const { failures } = await pasteEntries(daemon, workspace, cut, entries, true);
 

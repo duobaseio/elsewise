@@ -1,3 +1,4 @@
+import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { type DatabaseHandle, openDatabase } from '../database/database';
@@ -16,7 +17,7 @@ let terminalId: string;
 beforeEach(async () => {
   db = openDatabase(':memory:', MIGRATIONS);
   const store = new TerminalStore(db.database);
-  shells = new Shells(store, { scrollback: 100, saveDelayMs: 50, maxQueuedBytes: 1024 * 1024 });
+  shells = new Shells(store, () => ({ ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 100, saveDelay: 50 }));
   const { workspace } = await new ProjectStore(db.database).createProject({
     name: 'Demo',
     folder: 'demo',

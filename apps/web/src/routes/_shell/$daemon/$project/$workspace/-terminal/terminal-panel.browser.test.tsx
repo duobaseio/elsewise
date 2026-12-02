@@ -15,7 +15,8 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { type Daemon, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon';
+import { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
   CreateTerminalResponseSchema,
   DeleteTerminalsResponseSchema,
@@ -50,9 +51,19 @@ function setUp(program = '') {
     updateTerminal: async ({ name }) => create(UpdateTerminalResponseSchema, { terminal: { ...terminal, name } }),
   });
   const client = new QueryClient();
-  client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, { terminals: fake.client } as unknown as Daemon);
+  const daemons = new DaemonsManager(client);
+  client.setQueryData(
+    daemonQuery(LOCAL_DAEMON_ID).queryKey,
+    new DaemonManager(
+      undefined as never,
+      undefined as never,
+      undefined as never,
+      { watchSettings: async function* () {} } as never,
+      fake.client,
+    ),
+  );
   client.setQueryData(settingsQuery.queryKey, SETTINGS);
-  return { ...fake, client, deleteTerminals, getTerminals, manager: new TerminalManager(client) };
+  return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
 }
 
 // Renders the dock of Singapore with real terminal panels, restoring `layout` if given.
@@ -121,11 +132,8 @@ async function show(setup: ReturnType<typeof setUp>, api: DockviewApi) {
 }
 
 // Makes the daemon lookups from now on return what `daemon` does.
-function lookUpDaemon(setup: ReturnType<typeof setUp>, daemon: () => Promise<Daemon>) {
-  const query = setup.client.query.bind(setup.client);
-  return vi
-    .spyOn(setup.client, 'query')
-    .mockImplementation((options) => (options.queryKey[0] === 'daemons' ? daemon() : query(options)) as never);
+function lookUpDaemon(setup: ReturnType<typeof setUp>, daemon: () => Promise<DaemonManager>) {
+  return vi.spyOn(setup.daemons, 'get').mockImplementation(daemon);
 }
 
 // Returns the text on `xterm`'s screen.
@@ -375,8 +383,8 @@ test('skips attaching terminal deleted while attaching', async () => {
   const setup = setUp();
   const { api } = await mount(setup);
   const id = await add(setup, api);
-  const real = setup.client.getQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey) as Daemon;
-  const { promise: held, resolve } = Promise.withResolvers<Daemon>();
+  const real = await setup.daemons.get(LOCAL_DAEMON_ID);
+  const { promise: held, resolve } = Promise.withResolvers<DaemonManager>();
   let lookups = 0;
   lookUpDaemon(setup, () => (++lookups === 1 ? held : Promise.resolve(real)));
   await expect.poll(() => lookups).toBe(1);

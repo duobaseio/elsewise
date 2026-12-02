@@ -1,0 +1,64 @@
+import { type Daemon, DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/frontend-plugin';
+import type { Client } from '@elsewise/transport';
+import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
+import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
+import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
+import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+
+/**
+ * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
+ */
+export class DaemonManager implements Daemon {
+  private readonly settingsListeners = new Set<() => void>();
+  private current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
+
+  constructor(
+    readonly fileSystem: Client<typeof FileSystemService>,
+    readonly git: Client<typeof GitService>,
+    readonly projects: Client<typeof ProjectService>,
+    private readonly settingsService: Client<typeof SettingsService>,
+    readonly terminals: Client<typeof TerminalService>,
+  ) {
+    void this.watchSettings();
+  }
+
+  private async watchSettings(): Promise<void> {
+    try {
+      for await (const { settings } of this.settingsService.watchSettings({})) {
+        this.current = DaemonSettings.parse(JSON.parse(settings));
+        for (const listener of this.settingsListeners) {
+          listener();
+        }
+      }
+    } catch (error) {
+      console.error('Watching the settings of the daemon failed', error);
+    }
+  }
+
+  /**
+   * The daemon's settings, the defaults until they arrive.
+   */
+  get settings(): DaemonSettings {
+    return this.current;
+  }
+
+  /**
+   * Sets each setting at `path` to `value`, all or none of them.
+   */
+  async updateSettings(edits: readonly { path: string[]; value: unknown }[]): Promise<void> {
+    await this.settingsService.updateSettings({
+      edits: edits.map(({ path, value }) => ({ path, value: JSON.stringify(value) })),
+    });
+  }
+
+  /**
+   * Calls `listener` whenever the settings change.
+   *
+   * To stop, call the returned function.
+   */
+  onSettingsChange(listener: () => void): () => void {
+    this.settingsListeners.add(listener);
+    return () => this.settingsListeners.delete(listener);
+  }
+}

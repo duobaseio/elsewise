@@ -1,5 +1,6 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { describe, expect, test, vi } from 'vitest';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_MANAGER } from '@/projects/commands';
 import { ProjectManager } from '@/projects/project-manager';
 import { builtInApplication } from '../../test/commands';
@@ -24,7 +25,11 @@ function settle() {
 // An application that shows the workspace if `shown`, whose docks have `panelComponents`.
 async function applicationOf(shown: boolean, panelComponents: readonly PanelComponent[] = []) {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({ router, projects: new ProjectManager(client, router), panelComponents });
+  const application = builtInApplication({
+    router,
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    panelComponents,
+  });
   if (shown) {
     await showWorkspace(router);
     await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());

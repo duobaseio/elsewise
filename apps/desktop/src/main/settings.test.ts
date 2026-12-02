@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { configLocalDir, frontendDataDir } from '@elsewise/core/node';
+import { frontendConfigDir, frontendDataDir } from '@elsewise/core/node';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { BrowserWindow, ipcMain } from 'electron';
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
@@ -15,22 +15,22 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
   const home = mkdtempSync(join(tmpdir(), 'elsewise-'));
   return {
     ...(await importOriginal<typeof import('@elsewise/core/node')>()),
-    configLocalDir: () => join(home, 'config'),
+    frontendConfigDir: () => join(home, 'config'),
     frontendDataDir: () => join(home, 'frontend'),
   };
 });
 
-const FILE = path.join(configLocalDir(), 'settings.json');
+const FILE = path.join(frontendConfigDir(), 'settings.json');
 const PLUGIN_FILE = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
 
 afterEach(() => {
   vi.restoreAllMocks();
-  fs.rmSync(configLocalDir(), { recursive: true, force: true });
+  fs.rmSync(frontendConfigDir(), { recursive: true, force: true });
   fs.rmSync(frontendDataDir(), { recursive: true, force: true });
 });
 
 afterAll(() => {
-  fs.rmSync(path.dirname(configLocalDir()), { recursive: true, force: true });
+  fs.rmSync(path.dirname(frontendConfigDir()), { recursive: true, force: true });
 });
 
 // Returns the handler `handleSettings` registers for `channel`.
@@ -61,7 +61,7 @@ describe('settings:load', () => {
 
   test('returns the defaults when the file is not JSON', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    fs.mkdirSync(configLocalDir(), { recursive: true });
+    fs.mkdirSync(frontendConfigDir(), { recursive: true });
     fs.writeFileSync(FILE, '{not json');
 
     expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
@@ -278,7 +278,6 @@ describe('settings:load', () => {
       copyOnSelect: true,
       macOptionClickForcesSelection: true,
       macOptionIsMeta: true,
-      scrollback: 50000,
     };
     write({ terminal });
     expect(load()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, terminal });
@@ -290,9 +289,6 @@ describe('settings:load', () => {
       { copyOnSelect: 'yes' },
       { macOptionClickForcesSelection: 'yes' },
       { macOptionIsMeta: 'yes' },
-      { scrollback: 999 },
-      { scrollback: 100001 },
-      { scrollback: 5000.5 },
     ]) {
       write({ terminal: bad });
       expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
@@ -398,7 +394,7 @@ describe('settings:save', () => {
   test('leaves no temporary file behind', () => {
     save(DEFAULT_FRONTEND_SETTINGS);
 
-    expect(fs.readdirSync(configLocalDir())).toEqual(['settings.json']);
+    expect(fs.readdirSync(frontendConfigDir())).toEqual(['settings.json']);
   });
 });
 
@@ -466,7 +462,7 @@ describe.each([
 
   test('saves, loads and deletes', () => {
     save('dusk', content);
-    expect(JSON.parse(fs.readFileSync(path.join(configLocalDir(), folder, 'dusk.json'), 'utf8'))).toEqual(content);
+    expect(JSON.parse(fs.readFileSync(path.join(frontendConfigDir(), folder, 'dusk.json'), 'utf8'))).toEqual(content);
     expect(load()).toEqual([{ id: 'dusk', [kind]: content }]);
 
     del('dusk');
@@ -478,15 +474,15 @@ describe.each([
   });
 
   test('returns a file that is not JSON with why', () => {
-    fs.mkdirSync(path.join(configLocalDir(), folder), { recursive: true });
-    fs.writeFileSync(path.join(configLocalDir(), folder, 'dusk.json'), '{');
+    fs.mkdirSync(path.join(frontendConfigDir(), folder), { recursive: true });
+    fs.writeFileSync(path.join(frontendConfigDir(), folder, 'dusk.json'), '{');
 
     expect(load()).toEqual([{ id: 'dusk', error: expect.stringMatching(/dusk\.json is not JSON/) }]);
   });
 
   test('throws and writes nothing for a malformed value', () => {
     expect(() => save('dusk', { name: '' })).toThrow();
-    expect(fs.existsSync(path.join(configLocalDir(), folder))).toBe(false);
+    expect(fs.existsSync(path.join(frontendConfigDir(), folder))).toBe(false);
   });
 
   test.each(['', '..', '../other', 'a/b', 'a\\b', '.hidden', 7, undefined])('throws for the id %j', (id) => {
@@ -508,8 +504,8 @@ describe('watchUserThemesAndKeymaps', () => {
   }
 
   function put(file: string, content = '{}') {
-    fs.mkdirSync(path.dirname(path.join(configLocalDir(), file)), { recursive: true });
-    fs.writeFileSync(path.join(configLocalDir(), file), content);
+    fs.mkdirSync(path.dirname(path.join(frontendConfigDir(), file)), { recursive: true });
+    fs.writeFileSync(path.join(frontendConfigDir(), file), content);
   }
 
   afterEach(() => {
@@ -520,8 +516,8 @@ describe('watchUserThemesAndKeymaps', () => {
   test('creates themes and keymaps folders', async () => {
     await watch();
 
-    expect(fs.existsSync(path.join(configLocalDir(), 'themes'))).toBe(true);
-    expect(fs.existsSync(path.join(configLocalDir(), 'keymaps'))).toBe(true);
+    expect(fs.existsSync(path.join(frontendConfigDir(), 'themes'))).toBe(true);
+    expect(fs.existsSync(path.join(frontendConfigDir(), 'keymaps'))).toBe(true);
   });
 
   test('sends themes for written theme', async () => {
@@ -537,14 +533,14 @@ describe('watchUserThemesAndKeymaps', () => {
     put('keymaps/emacs.json');
     await watch();
 
-    fs.rmSync(path.join(configLocalDir(), 'keymaps', 'emacs.json'));
+    fs.rmSync(path.join(frontendConfigDir(), 'keymaps', 'emacs.json'));
 
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('settings:changed', 'keymaps'));
   });
 
   test('sends themes for recreated themes folder', async () => {
     await watch();
-    fs.rmSync(path.join(configLocalDir(), 'themes'), { recursive: true });
+    fs.rmSync(path.join(frontendConfigDir(), 'themes'), { recursive: true });
 
     put('themes/dusk.json');
 
@@ -564,6 +560,6 @@ describe('watchUserThemesAndKeymaps', () => {
 });
 
 function write(settings: unknown) {
-  fs.mkdirSync(configLocalDir(), { recursive: true });
+  fs.mkdirSync(frontendConfigDir(), { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(settings));
 }

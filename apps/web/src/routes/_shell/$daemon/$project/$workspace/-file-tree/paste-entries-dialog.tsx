@@ -20,10 +20,10 @@ import { Label } from '@elsewise/components/components/label';
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { Workspace } from '@elsewise/frontend-plugin';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
@@ -39,12 +39,11 @@ interface Paste {
 
 export function PasteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();
-  const client = useQueryClient();
   const [opening, setOpening] = useState(0);
   const [failure, setFailure] = useState<Error | null>(null);
 
   const paste = useMutation({
-    mutationFn: async ({ workspace, cut, entries }: Paste) => {
+    mutationFn: async ({ workspace, cut, entries }: Paste, { client }) => {
       const daemon = await client.query(daemonQuery(workspace.id.daemon));
       return pasteEntries(daemon, workspace, cut, entries, false);
     },

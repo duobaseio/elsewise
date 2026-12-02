@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { kebabCase } from '@elsewise/core';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { CodeDirectory } from '../directories';
 import { refuseExisting } from '../fs/directory';
@@ -45,13 +46,6 @@ type CloneEvent = MessageInitShape<typeof CloneProjectResponseSchema>;
 // How many random names a workspace is attempted when a conflict occurs.
 const WORKSPACE_NAME_ATTEMPTS = 5;
 
-export interface ProjectOptions {
-  /**
-   * The size in bytes past which the output of a git command fails the call.
-   */
-  readLimitBytes: number;
-}
-
 /**
  * Represents a repository along with its corresponding git instance.
  */
@@ -67,13 +61,18 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   readonly #store: ProjectStore;
   readonly #terminals: TerminalServiceImpl;
   readonly #code: CodeDirectory;
-  readonly #options: ProjectOptions;
+  readonly #settings: () => DaemonSettings['project'];
 
-  constructor(store: ProjectStore, terminals: TerminalServiceImpl, code: CodeDirectory, options: ProjectOptions) {
+  constructor(
+    store: ProjectStore,
+    terminals: TerminalServiceImpl,
+    code: CodeDirectory,
+    settings: () => DaemonSettings['project'],
+  ) {
     this.#store = store;
     this.#terminals = terminals;
     this.#code = code;
-    this.#options = options;
+    this.#settings = settings;
   }
 
   createProject(request: CreateProjectRequest) {
@@ -90,6 +89,7 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   }
 
   async *cloneProject(request: CloneProjectRequest, { signal }: HandlerContext): AsyncGenerator<CloneEvent> {
+    const { readLimitBytes } = this.#settings();
     const url = guardOperand(request.url, 'url');
     const { name, folder, mainWorkspaceNativePath } = await attempt(async () => {
       let name = request.name;
@@ -107,7 +107,7 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
 
     let cloned = false;
     try {
-      const git = new Git(path.dirname(mainWorkspaceNativePath), this.#options.readLimitBytes);
+      const git = new Git(path.dirname(mainWorkspaceNativePath), readLimitBytes);
       for await (const progress of transfer(git, ['clone', '--progress', '--', url, mainWorkspaceNativePath], signal)) {
         yield { event: { case: 'progress', value: progress } };
       }
@@ -246,6 +246,7 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   }
 
   async #createNewProject(source: CreateProjectRequest_New): Promise<ProjectInit> {
+    const { readLimitBytes } = this.#settings();
     if (source.name === '') {
       throw new TransportError(Code.INVALID_ARGUMENT, 'the name must not be empty');
     }
@@ -253,7 +254,7 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
 
     const created = !(await exists(mainWorkspaceNativePath));
     await fs.mkdir(mainWorkspaceNativePath, { recursive: true });
-    const git = new Git(mainWorkspaceNativePath, this.#options.readLimitBytes);
+    const git = new Git(mainWorkspaceNativePath, readLimitBytes);
     try {
       await git.run(['init', '--quiet']);
       await git.run([
@@ -282,10 +283,11 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   }
 
   async #addExistingProject(source: CreateProjectRequest_Existing): Promise<ProjectInit> {
+    const { readLimitBytes } = this.#settings();
     const mainWorkspaceNativePath = await canonicalPath(toNativeAbsolutePath(source.absolutePath));
     await this.#refuseStoredWorkspace(mainWorkspaceNativePath);
     await refuseNonDirectory(mainWorkspaceNativePath);
-    const git = new Git(mainWorkspaceNativePath, this.#options.readLimitBytes);
+    const git = new Git(mainWorkspaceNativePath, readLimitBytes);
     const worktree = await readWorktree(git, mainWorkspaceNativePath); // Fails for a folder that is not a repository.
     if (!worktree.main) {
       throw new TransportError(Code.FAILED_PRECONDITION, "the folder is not a repository's main working tree");
@@ -456,12 +458,13 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
    * Verify the state of a project.
    */
   async #inspectProject(project: ProjectRow): Promise<{ state: ProjectState; repository?: Repository }> {
+    const { readLimitBytes } = this.#settings();
     const mainWorkspaceNativePath = path.resolve(project.absolute_path);
     const kind = await kindOf(mainWorkspaceNativePath);
     if (kind !== 'directory') {
       return { state: { case: kind === 'missing' ? 'missing' : 'broken', value: {} } };
     }
-    const git = new Git(mainWorkspaceNativePath, this.#options.readLimitBytes);
+    const git = new Git(mainWorkspaceNativePath, readLimitBytes);
     let worktrees: WorktreeInit[];
     try {
       worktrees = await readWorktrees(git);

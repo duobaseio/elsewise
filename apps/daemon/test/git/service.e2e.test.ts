@@ -25,7 +25,7 @@ let repo: Repo;
 let root: string;
 
 beforeEach(async () => {
-  harness = await GitHarness.start({ readLimitBytes: 1024, logLimit: 3, pollIntervalMs: NEVER_POLL });
+  harness = await GitHarness.start({ readLimitBytes: 1024, logLimit: 3, pollInterval: NEVER_POLL });
   repo = await harness.repo('repo');
   root = repo.protocolRoot;
 });

@@ -1,7 +1,10 @@
 export {
   type CustomScope,
+  type Daemon,
   DaemonManifestPart,
+  DaemonSettings,
   DaemonTarget,
+  DEFAULT_DAEMON_SETTINGS,
   type Disposable,
   FrontendManifestPart,
   Manifest,
@@ -35,6 +38,7 @@ export {
   DEFAULT_TERMINAL_CONTEXT_MENU,
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
+export type { Daemons } from './daemons';
 export {
   DEFAULT_DIFF_SOURCES,
   type DiffContent,
