@@ -181,6 +181,7 @@ describe('Settings', () => {
       'Editor',
       'File tree',
       'Terminal',
+      'Advanced',
       'Words',
       'Hooks',
       'Broken',
@@ -207,6 +208,7 @@ describe('Settings', () => {
       'Markdown',
       'File tree',
       'Terminal',
+      'Advanced',
     ]);
 
     await userEvent.click(sidebar().getByRole('treeitem', { name: 'JavaScript/JSX' }));

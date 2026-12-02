@@ -33,7 +33,7 @@ describe('DaemonSettings', () => {
         crashWindow: 300000,
         closeTimeout: 20000,
       },
-      loginEnvironment: {
+      shellEnvironment: {
         timeout: 10000,
       },
     });
@@ -47,7 +47,7 @@ describe('DaemonSettings', () => {
         git: undefined,
         project: undefined,
         plugins: undefined,
-        loginEnvironment: undefined,
+        shellEnvironment: undefined,
       }),
     ).toEqual(DEFAULT_DAEMON_SETTINGS);
   });

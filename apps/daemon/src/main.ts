@@ -15,7 +15,7 @@ const dataDirectory = process.env.ELSEWISE_DAEMON_DATA ?? daemonDataDir();
 const codeDirectory = process.env.ELSEWISE_DAEMON_CODE ?? projectDir();
 
 // Everything the daemon runs inherits its environment.
-const { timeout } = loadSettings(config.settings, DaemonSettings, DEFAULT_DAEMON_SETTINGS).loginEnvironment;
+const { timeout } = loadSettings(config.settings, DaemonSettings, DEFAULT_DAEMON_SETTINGS).shellEnvironment;
 Object.assign(process.env, await loginEnvironment(undefined, timeout));
 
 const module = fileURLToPath(new URL(PLUGIN_HOST, import.meta.url));

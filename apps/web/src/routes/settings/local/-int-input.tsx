@@ -1,28 +1,38 @@
 import { Input } from '@elsewise/components/components/input';
 import { useState } from 'react';
 
-const SCROLLBACK_LIMIT = { min: 1000, max: 100000 } as const;
-
-export function ScrollbackInput({
+/**
+ * A field for a whole number between `min` and `max`. A draft outside them is marked invalid and not saved.
+ */
+export function IntInput({
   label,
+  min,
+  max = Number.MAX_SAFE_INTEGER,
   value,
   onChange,
 }: {
   label: string;
+  min: number;
+  max?: number;
   value: number;
   onChange: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value));
   const [previous, setPrevious] = useState(value);
 
+  const parse = (text: string) => {
+    const number = Number(text);
+    return /^\d+$/.test(text) && number >= min && number <= max ? number : undefined;
+  };
+
   if (previous !== value) {
     setPrevious(value);
-    if (parseScrollback(draft) !== value) {
+    if (parse(draft) !== value) {
       setDraft(String(value));
     }
   }
 
-  const valid = parseScrollback(draft) !== undefined;
+  const valid = parse(draft) !== undefined;
 
   return (
     <Input
@@ -38,17 +48,12 @@ export function ScrollbackInput({
       onChange={(event) => {
         const next = event.target.value;
         setDraft(next);
-        const scrollback = parseScrollback(next);
-        if (scrollback !== undefined && scrollback !== value) {
-          onChange(scrollback);
+        const number = parse(next);
+        if (number !== undefined && number !== value) {
+          onChange(number);
         }
       }}
       value={draft}
     />
   );
-}
-
-function parseScrollback(text: string): number | undefined {
-  const lines = Number(text);
-  return /^\d+$/.test(text) && lines >= SCROLLBACK_LIMIT.min && lines <= SCROLLBACK_LIMIT.max ? lines : undefined;
 }

@@ -2,7 +2,7 @@ import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/fron
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
@@ -109,6 +109,18 @@ describe('Preview', () => {
     await drag(-53.3);
 
     expect(await settle()).toBe(before + 53);
+  });
+
+  test('keeps width when guide added', async () => {
+    await mount({ viewport: 2200 });
+    const before = width();
+
+    const input = page.getByLabelText('Add guide');
+    await input.fill('160');
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => document.querySelector('.cm-visual-guide')).not.toBeNull();
+    expect(await settle()).toBe(before);
   });
 
   test('refits when code font grows', async () => {

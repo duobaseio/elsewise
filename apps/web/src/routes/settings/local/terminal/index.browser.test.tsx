@@ -220,4 +220,16 @@ describe('Terminal', () => {
     expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'scrollback'], value: '20000' }] });
     expect(save).not.toHaveBeenCalled();
   });
+
+  test('resets scrollback to default', async () => {
+    const { updateSettings } = await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 30000 },
+    });
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Scrollback' }));
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'scrollback'], value: '10000' }] });
+  });
 });

@@ -11,52 +11,13 @@ export type Shell = DeepReadonly<z.infer<typeof Shell>>;
  */
 export const DaemonSettings = z.lazy(() =>
   z.object({
-    terminal: z.preprocess(
-      (section) => section ?? {},
-      z.object({
-        /**
-         * The shell a terminal runs.
-         *
-         * Defaults to `$SHELL -l` on Unix, and PowerShell on Windows.
-         */
-        shell: Shell.nullable().catch(null),
-        /**
-         * The terminal's environment variables.
-         */
-        environment: z.record(z.string(), z.string()).catch({}),
-        /**
-         * The number of lines kept above the screen. Defaults to 10000.
-         */
-        scrollback: z.int().min(1000).max(100000).catch(10000),
-        /**
-         * The delay, in milliseconds, before a shell's buffer is saved after it prints output. Defaults to 2 seconds.
-         */
-        saveDelay: z.int().min(0).catch(2000),
-        /**
-         * The maximum number of queued output bytes for slow clients. Defaults to 1 MiB.
-         *
-         * Exceeding this causes the queue to be cleared and the terminal's current contents to be sent instead.
-         */
-        maxQueuedBytes: z
-          .int()
-          .min(0)
-          .catch(1024 * 1024),
-      }),
-    ),
     fileSystem: z.preprocess(
       (section) => section ?? {},
       z.object({
         /**
-         * The paths ignored by the file system watcher. Defaults to git's objects and `node_modules`.
+         * How long notified changes are debounced, in milliseconds. Defaults to 50 milliseconds.
          */
-        watcherIgnore: z.array(z.string().min(1)).catch(['**/.git/objects/**', '**/node_modules/**']),
-        /**
-         * The size,in bytes, of the largest file `ReadFile` returns. Defaults to 10 MiB.
-         */
-        readLimitBytes: z
-          .int()
-          .min(1)
-          .catch(10 * 1024 * 1024),
+        debounce: z.int().min(0).catch(50),
         /**
          * The most entries a directory listing can hold. Defaults to 10000.
          */
@@ -66,21 +27,25 @@ export const DaemonSettings = z.lazy(() =>
          */
         pollInterval: z.int().min(1).catch(5000),
         /**
-         * How long notified changes are debounced, in milliseconds. Defaults to 50 milliseconds.
+         * The size,in bytes, of the largest file `ReadFile` returns. Defaults to 10 MiB.
          */
-        debounce: z.int().min(0).catch(50),
+        readLimitBytes: z
+          .int()
+          .min(1)
+          .catch(10 * 1024 * 1024),
+        /**
+         * The paths ignored by the file system watcher. Defaults to git's objects and `node_modules`.
+         */
+        watcherIgnore: z.array(z.string().min(1)).catch(['**/.git/objects/**', '**/node_modules/**']),
       }),
     ),
     git: z.preprocess(
       (section) => section ?? {},
       z.object({
         /**
-         * The maximum size, in bytes, of a git command's output before an RPC fails. Defaults to 10 MiB.
+         * How long notified changes are debounced in milliseconds. Defaults to 100 milliseconds.
          */
-        readLimitBytes: z
-          .int()
-          .min(1)
-          .catch(10 * 1024 * 1024),
+        debounce: z.int().min(0).catch(100),
         /**
          * The maximum number of commits in a log page. Defaults to 500.
          */
@@ -91,9 +56,34 @@ export const DaemonSettings = z.lazy(() =>
          */
         pollInterval: z.int().min(1).catch(5000),
         /**
-         * How long notified changes are debounced in milliseconds. Defaults to 100 milliseconds.
+         * The maximum size, in bytes, of a git command's output before an RPC fails. Defaults to 10 MiB.
          */
-        debounce: z.int().min(0).catch(100),
+        readLimitBytes: z
+          .int()
+          .min(1)
+          .catch(10 * 1024 * 1024),
+      }),
+    ),
+    plugins: z.preprocess(
+      (section) => section ?? {},
+      z.object({
+        /**
+         * The amount of time, in milliseconds, the daemon waits before killing the plugins. Defaults to 20 seconds.
+         */
+        closeTimeout: z.int().min(1).catch(20000),
+        /**
+         * The number of crashes in a window before the plugin host is no longer restarted. Defaults to 3.
+         */
+        crashLimit: z.int().min(1).catch(3),
+        /**
+         * The crash windows, in milliseconds. Defaults to 5 minutes.
+         */
+        crashWindow: z.int().min(1).catch(300000),
+        /**
+         * The initial restart, in milliseconds, after a crash. Doubles with each crash in a window. Defaults to 1
+         * second.
+         */
+        restartDelay: z.int().min(0).catch(1000),
       }),
     ),
     project: z.preprocess(
@@ -108,35 +98,45 @@ export const DaemonSettings = z.lazy(() =>
           .catch(10 * 1024 * 1024),
       }),
     ),
-    plugins: z.preprocess(
-      (section) => section ?? {},
-      z.object({
-        /**
-         * The initial restart, in milliseconds, after a crash. Doubles with each crash in a window. Defaults to 1
-         * second.
-         */
-        restartDelay: z.int().min(0).catch(1000),
-        /**
-         * The number of crashes in a window before the plugin host is no longer restarted. Defaults to 3.
-         */
-        crashLimit: z.int().min(1).catch(3),
-        /**
-         * The crash windows, in milliseconds. Defaults to 5 minutes.
-         */
-        crashWindow: z.int().min(1).catch(300000),
-        /**
-         * The amount of time, in milliseconds, the daemon waits before killing the plugins. Defaults to 20 seconds.
-         */
-        closeTimeout: z.int().min(1).catch(20000),
-      }),
-    ),
-    loginEnvironment: z.preprocess(
+    shellEnvironment: z.preprocess(
       (section) => section ?? {},
       z.object({
         /**
          * How long the login shell's environment is waited for, in milliseconds. Defaults to 10 seconds.
          */
         timeout: z.int().min(1).catch(10000),
+      }),
+    ),
+    terminal: z.preprocess(
+      (section) => section ?? {},
+      z.object({
+        /**
+         * The terminal's environment variables.
+         */
+        environment: z.record(z.string(), z.string()).catch({}),
+        /**
+         * The maximum number of queued output bytes for slow clients. Defaults to 1 MiB.
+         *
+         * Exceeding this causes the queue to be cleared and the terminal's current contents to be sent instead.
+         */
+        maxQueuedBytes: z
+          .int()
+          .min(0)
+          .catch(1024 * 1024),
+        /**
+         * The delay, in milliseconds, before a shell's buffer is saved after it prints output. Defaults to 2 seconds.
+         */
+        saveDelay: z.int().min(0).catch(2000),
+        /**
+         * The number of lines kept above the screen. Defaults to 10000.
+         */
+        scrollback: z.int().min(1000).max(100000).catch(10000),
+        /**
+         * The shell a terminal runs.
+         *
+         * Defaults to `$SHELL -l` on Unix, and PowerShell on Windows.
+         */
+        shell: Shell.nullable().catch(null),
       }),
     ),
   }),

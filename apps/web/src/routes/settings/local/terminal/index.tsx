@@ -3,7 +3,12 @@ import { Separator } from '@elsewise/components/components/separator';
 import { Row, SplitPage } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import type { CursorStyle, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type CursorStyle,
+  DEFAULT_DAEMON_SETTINGS,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+} from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -12,8 +17,8 @@ import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
 import { FontRows } from '../-font-rows';
+import { IntInput } from '../-int-input';
 import { ThemeSelect } from '../-theme';
-import { ScrollbackInput } from './-scrollback-input';
 
 export const Route = createFileRoute('/settings/local/terminal/')({ component: Terminal });
 
@@ -69,6 +74,10 @@ export function Terminal() {
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribeLocal = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const scrollback = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.scrollback);
+  const saveScrollback = (value: number) =>
+    void local
+      .updateSettings([{ path: ['terminal', 'scrollback'], value }])
+      .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
 
   const [preview, setPreview] = useState<XTerm | null>(null);
 
@@ -204,14 +213,17 @@ export function Terminal() {
         id="scrollback"
         label={TERMINAL_TERMS.scrollback.label}
         description="The maximum number of lines the terminal keeps in its buffer, between 1,000 and 100,000."
+        onReset={
+          scrollback === DEFAULT_DAEMON_SETTINGS.terminal.scrollback
+            ? undefined
+            : () => saveScrollback(DEFAULT_DAEMON_SETTINGS.terminal.scrollback)
+        }
       >
-        <ScrollbackInput
+        <IntInput
           label={TERMINAL_TERMS.scrollback.label}
-          onChange={(value) =>
-            void local
-              .updateSettings([{ path: ['terminal', 'scrollback'], value }])
-              .catch((error: unknown) => console.error('settings: save failed on daemon local', error))
-          }
+          max={100000}
+          min={1000}
+          onChange={saveScrollback}
           value={scrollback}
         />
       </Row>
