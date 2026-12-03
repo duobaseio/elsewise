@@ -60,7 +60,7 @@ export function Workspace() {
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const fileSystem = useSyncExternalStore(subscribe, () => local.settings.fileSystem);
-  const [excluded, setExcluded] = useDraft(fileSystem.excluded, undefined, (patterns) => patterns);
+  const [excluded, setExcluded] = useDraft(fileSystem.excluded, { initial: (patterns) => patterns });
 
   return (
     <Page title="Workspace">

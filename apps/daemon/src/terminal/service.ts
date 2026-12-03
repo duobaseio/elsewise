@@ -22,7 +22,7 @@ import {
 } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { exec } from './exec';
 import type { Shell, ShellEvent, Size } from './shell';
-import { type Outcome, Shells } from './shells';
+import { loginShell, type Outcome, Shells } from './shells';
 import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
@@ -65,6 +65,11 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
    */
   close(): Promise<void> {
     return this.#shells.close();
+  }
+
+  async getDefaultShell() {
+    const { program, args } = await loginShell();
+    return { command: [program, ...args].map((part) => (/\s/.test(part) ? `"${part}"` : part)).join(' ') };
   }
 
   async *exec(request: ExecRequest, { signal }: HandlerContext): AsyncGenerator<ExecEvent> {

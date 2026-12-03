@@ -10,11 +10,13 @@ import {
   DEFAULT_DAEMON_SETTINGS,
   type FrontendSettings,
   type SettingsSearchTerm,
+  Shell,
 } from '@elsewise/frontend-plugin';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
@@ -31,6 +33,7 @@ export const TERMINAL_TERMS = {
   cursorStyle: { label: 'Cursor style', keywords: ['caret', 'block', 'underline', 'bar', 'beam'] },
   cursorBlink: { label: 'Cursor blinking', keywords: ['caret', 'blink', 'flash'] },
   defaultName: { label: 'Default name', keywords: ['title', 'tab', 'label', 'new', 'rename'] },
+  shell: { label: 'Shell', keywords: ['command', 'arguments', 'bash', 'zsh', 'fish', 'powershell', 'login'] },
   closeConfirmation: { label: 'Close confirmation', keywords: ['ask', 'prompt', 'warn', 'exit', 'kill', 'tab'] },
   copyOnSelect: { label: 'Copy on select', keywords: ['clipboard', 'selection', 'auto copy'] },
   ...(PLATFORM === 'mac' && {
@@ -43,7 +46,7 @@ export const TERMINAL_TERMS = {
   scrollback: { label: 'Scrollback', keywords: ['history', 'lines', 'buffer', 'scroll'] },
 } as const satisfies Partial<
   Record<
-    keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'defaultName' | 'scrollback',
+    keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'defaultName' | 'shell' | 'scrollback',
     SettingsSearchTerm
   >
 >;
@@ -86,14 +89,15 @@ export function Terminal() {
       .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
 
   const savedDefaultName = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.defaultName);
-  const [defaultName, setDefaultName] = useDraft(
-    savedDefaultName,
-    (draft) => draft.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName,
-  );
+  const [defaultName, setDefaultName] = useDraft(savedDefaultName, {
+    parse: (draft) => draft.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName,
+  });
   const saveDefaultName = (value: string) =>
     void local
       .updateSettings([{ path: ['terminal', 'defaultName'], value }])
       .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+
+  const shell = useShell(LOCAL_DAEMON_ID);
 
   const [preview, setPreview] = useState<XTerm | null>(null);
 
@@ -199,6 +203,31 @@ export function Terminal() {
         />
       </Row>
 
+      <Row
+        id="shell"
+        label={TERMINAL_TERMS.shell.label}
+        description="The command run by new terminals. Defaults to the system's shell."
+        onReset={shell.reset}
+      >
+        <Input
+          aria-invalid={shell.invalid}
+          aria-label={TERMINAL_TERMS.shell.label}
+          className="h-7 w-64 rounded-[min(var(--radius-md),12px)] text-sm"
+          onBlur={shell.commit}
+          onChange={(event) => shell.setCommand(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              shell.commit();
+            } else if (event.key === 'Escape') {
+              shell.restore();
+            }
+          }}
+          placeholder={shell.defaultCommand}
+          spellCheck={false}
+          value={shell.command}
+        />
+      </Row>
+
       <Separator />
 
       <Row
@@ -274,4 +303,43 @@ export function Terminal() {
       </Row>
     </SplitPage>
   );
+}
+
+function useShell(id: string) {
+  const daemon = useDaemon(id);
+  const subscribe = useCallback((listener: () => void) => daemon.onSettingsChange(listener), [daemon]);
+  const saved = useSyncExternalStore(subscribe, () => daemon.settings.terminal.shell);
+  const { data: defaultCommand = '' } = useQuery({
+    queryKey: ['daemons', id, 'default-shell'],
+    queryFn: async ({ client }) => (await (await client.query(daemonQuery(id))).terminals.getDefaultShell({})).command,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+  const savedCommand = saved ?? defaultCommand;
+  const [command, setCommand] = useDraft(savedCommand);
+  const trimmed = command.trim();
+  const shell = trimmed === '' || trimmed === defaultCommand ? null : Shell.safeParse(trimmed).data;
+  const save = (value: string | null) =>
+    void daemon
+      .updateSettings([{ path: ['terminal', 'shell'], value }])
+      .catch((error: unknown) => console.error(`settings: save failed on daemon ${id}`, error));
+
+  return {
+    command,
+    setCommand,
+    defaultCommand,
+    invalid: shell === undefined,
+    commit: () => {
+      if (shell === undefined) {
+        return;
+      }
+      if (shell === saved) {
+        setCommand(savedCommand);
+      } else {
+        save(shell);
+      }
+    },
+    restore: () => setCommand(savedCommand),
+    reset: saved === null ? undefined : () => save(null),
+  };
 }

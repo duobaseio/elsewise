@@ -1,5 +1,6 @@
 import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
+import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
 import { mergeEnvironment } from '../environment';
 import { type Exit, Shell, type Size } from './shell';
@@ -186,13 +187,16 @@ export class Shells {
     }
     const size = requestedSize ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
+    const [program = '', ...args] = parseArgsStringToArgv(settings.shell ?? '');
     const command =
-      terminal.program === ''
-        ? (settings.shell ?? (await loginShell()))
-        : { program: terminal.program, args: JSON.parse(terminal.args) };
+      terminal.program !== ''
+        ? { program: terminal.program, args: JSON.parse(terminal.args) }
+        : program === ''
+          ? await loginShell()
+          : { program, args };
     const shell = await Shell.start({
       program: command.program,
-      args: [...command.args],
+      args: command.args,
       cwd,
       env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, settings.environment, env]),
       size,
@@ -284,7 +288,7 @@ export class Shells {
 /**
  * Returns the machine's login shell. The user's on Unix and PowerShell on Windows.
  */
-async function loginShell(): Promise<{ program: string; args: string[] }> {
+export async function loginShell(): Promise<{ program: string; args: string[] }> {
   if (process.platform === 'win32') {
     const program = (await whichCommand('pwsh')) ?? (await whichCommand('powershell')) ?? 'powershell.exe';
     return { program, args: [] };

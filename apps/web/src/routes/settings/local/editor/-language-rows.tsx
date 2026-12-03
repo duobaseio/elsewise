@@ -136,7 +136,7 @@ export function LanguageRows({
 }
 
 function WidthInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  const [draft, setDraft] = useDraft(value, parseWidth);
+  const [draft, setDraft] = useDraft(value, { parse: parseWidth });
 
   const valid = parseWidth(draft) !== undefined;
 

@@ -23,7 +23,7 @@ export function IntInput({
     const number = Number(text);
     return /^\d+$/.test(text) && number >= min && number <= max ? number : undefined;
   };
-  const [draft, setDraft] = useDraft(value, parse);
+  const [draft, setDraft] = useDraft(value, { parse });
 
   const valid = parse(draft) !== undefined;
 

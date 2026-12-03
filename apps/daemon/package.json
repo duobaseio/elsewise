@@ -35,6 +35,7 @@
     "@xterm/headless": "^6.0.0",
     "execa": "^10.2.1",
     "kysely": "^0.29.8",
+    "string-argv": "^0.4.0",
     "which-command": "^0.1.0",
     "ws": "^8.22.2",
     "zod": "^4.6.7"

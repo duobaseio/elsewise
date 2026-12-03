@@ -75,27 +75,35 @@ describe('DaemonSettings', () => {
   test('drops unknown keys', () => {
     const settings = DaemonSettings.parse({
       editor: {},
-      terminal: { theme: 'dark', shell: { program: '/bin/zsh', args: [], cwd: '/' } },
+      terminal: { theme: 'dark', scrollback: 2000 },
     });
 
     expect(settings).not.toHaveProperty('editor');
     expect(settings.terminal).not.toHaveProperty('theme');
-    expect(settings.terminal.shell).toEqual({ program: '/bin/zsh', args: [] });
+    expect(settings.terminal.scrollback).toBe(2000);
   });
 
   test('keeps null shell', () => {
     expect(DaemonSettings.parse({ terminal: { shell: null } }).terminal.shell).toBeNull();
   });
 
-  test('keeps shell', () => {
-    expect(DaemonSettings.parse({ terminal: { shell: { program: '/bin/zsh', args: ['-l'] } } }).terminal.shell).toEqual(
-      { program: '/bin/zsh', args: ['-l'] },
-    );
+  test.each(['/bin/zsh -l', `'/bin/bash'  -c "tmux new -A"`, String.raw`"C:\Program Files\Git\bin\bash.exe" -i`])(
+    'keeps shell of %j as written',
+    (shell) => {
+      expect(DaemonSettings.parse({ terminal: { shell } }).terminal.shell).toBe(shell);
+    },
+  );
+
+  test('trims shell', () => {
+    expect(DaemonSettings.parse({ terminal: { shell: ' /bin/zsh -l ' } }).terminal.shell).toBe('/bin/zsh -l');
   });
 
-  test('falls back for shell without program', () => {
-    expect(DaemonSettings.parse({ terminal: { shell: { args: ['-l'] } } }).terminal.shell).toBeNull();
-  });
+  test.each(['', '  ', '/bin/zsh -c "tmux new', "it's", '"" -l', "''", { program: '/bin/zsh', args: ['-l'] }])(
+    'falls back for shell of %j',
+    (shell) => {
+      expect(DaemonSettings.parse({ terminal: { shell } }).terminal.shell).toBeNull();
+    },
+  );
 
   test('keeps default name', () => {
     expect(DaemonSettings.parse({ terminal: { defaultName: ' Shell ' } }).terminal.defaultName).toBe('Shell');

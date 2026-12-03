@@ -73,14 +73,15 @@ kills it.
 ## Terminals
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first
-`AttachTerminal` and never by `CreateTerminal`. `src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`)
-with a headless xterm (`@xterm/headless`) that keeps the buffer, so an attaching client gets the shell's size, the
-number of clients, one serialized snapshot (`@xterm/addon-serialize`) and then the live output. Every client is told of
-a resize and of a client attaching or detaching. `src/terminal/shells.ts` is the registry the service builds over them:
-it saves a running shell's buffer to the row shortly after each output and on exit. The service's `killWorkspace` is
-what the project service calls before deleting a workspace, and its `close` is what the daemon's close awaits before the
-database. A shell that the daemon's own close kills leaves no exit on the row, so after a restart the terminal is
-`stopped` and the next attach writes a `daemon restarted` marker between the old buffer and the new shell.
+`AttachTerminal` and never by `CreateTerminal`. `GetDefaultShell` returns the shell it is when the settings name none.
+`src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`) with a headless xterm (`@xterm/headless`) that
+keeps the buffer, so an attaching client gets the shell's size, the number of clients, one serialized snapshot
+(`@xterm/addon-serialize`) and then the live output. Every client is told of a resize and of a client attaching or
+detaching. `src/terminal/shells.ts` is the registry the service builds over them: it saves a running shell's buffer to
+the row shortly after each output and on exit. The service's `killWorkspace` is what the project service calls before
+deleting a workspace, and its `close` is what the daemon's close awaits before the database. A shell that the daemon's
+own close kills leaves no exit on the row, so after a restart the terminal is `stopped` and the next attach writes a
+`daemon restarted` marker between the old buffer and the new shell.
 
 ## Settings
 

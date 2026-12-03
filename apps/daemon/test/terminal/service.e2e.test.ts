@@ -64,6 +64,14 @@ function textOf(responses: AttachTerminalResponse[]): string {
   return Buffer.concat(chunks).toString();
 }
 
+describe('GetDefaultShell', () => {
+  test.skipIf(process.platform === 'win32')('returns the login shell', async () => {
+    expect(await harness.client.getDefaultShell({})).toMatchObject({
+      command: `${process.env.SHELL || '/bin/sh'} -l`,
+    });
+  });
+});
+
 describe('CreateTerminal', () => {
   test('creates a stopped terminal named Terminal, numbered if taken', async () => {
     const terminal = await create();
@@ -300,7 +308,7 @@ describe('AttachTerminal', () => {
     await harness.close();
     harness = await TerminalHarness.start({
       saveDelay: 50,
-      shell: { program: '/bin/sh', args: [] },
+      shell: '/bin/sh',
       environment: { ELSEWISE_GREETING: 'hello' },
     });
     workspaceId = (await harness.workspace()).id;
@@ -308,6 +316,15 @@ describe('AttachTerminal', () => {
     const attached = attach(terminal.id);
     attached.type('echo "$0 $ELSEWISE_GREETING"\r');
     await expect.poll(() => attached.text()).toContain('/bin/sh hello');
+    attached.cancel();
+  });
+
+  test.skipIf(process.platform === 'win32')('starts the shell of the settings with its quoted argument', async () => {
+    await harness.close();
+    harness = await TerminalHarness.start({ saveDelay: 50, shell: `'/bin/sh' -c "echo one  two; cat"` });
+    workspaceId = (await harness.workspace()).id;
+    const attached = attach((await create()).id);
+    await expect.poll(() => attached.text()).toContain('one two');
     attached.cancel();
   });
 

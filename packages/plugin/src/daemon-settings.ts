@@ -137,7 +137,7 @@ export const DaemonSettings = z.lazy(() =>
          */
         scrollback: z.int().min(1000).max(100000).catch(10000),
         /**
-         * The shell a terminal runs.
+         * The command line of the shell a terminal runs.
          *
          * Defaults to `$SHELL -l` on Unix, and PowerShell on Windows.
          */
@@ -148,12 +148,13 @@ export const DaemonSettings = z.lazy(() =>
 );
 
 /**
- * A program and the arguments it is started with.
+ * A command line: a program and its arguments, separated by spaces.
  */
-export const Shell = z.object({
-  program: z.string().min(1),
-  args: z.array(z.string()),
-});
+export const Shell = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((command) => !/['"]/.test(command.replace(/"[^"]*"|'[^']*'/g, '')) && !/^(?:""|'')+(?:\s|$)/.test(command));
 
 /**
  * The settings a missing or invalid value is replaced with.

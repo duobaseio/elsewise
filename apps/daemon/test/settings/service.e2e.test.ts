@@ -64,8 +64,8 @@ describe('updateSettings', () => {
     expect(await file()).toEqual({ terminal: { scrollback: 3000 } });
   });
 
-  test('writes object setting', async () => {
-    const shell = { program: '/bin/zsh', args: ['-l'] };
+  test('writes shell as written', async () => {
+    const shell = `'/bin/zsh'  -l`;
     await update([['terminal', 'shell'], shell]);
 
     expect(await file()).toEqual({ terminal: { shell } });
@@ -104,7 +104,7 @@ describe('updateSettings', () => {
     for (const edits of [
       [[['terminal', 'scrollback'], 5]],
       [[['terminal', 'scrollback'], '5000']],
-      [[['terminal', 'shell'], { program: '', args: [] }]],
+      [[['terminal', 'shell'], '/bin/zsh -c "tmux new']],
       [[['terminal', 'environment', 'FOO'], 1]],
       [
         [['git', 'logLimit'], 100],
@@ -132,7 +132,6 @@ describe('updateSettings', () => {
       ['terminal', 'unknown'],
       ['unknown', 'scrollback'],
       ['terminal', 'scrollback', 'extra'],
-      ['terminal', 'shell', 'program'],
       ['terminal', 'environment', 'FOO', 'BAR'],
       ['__proto__', 'scrollback'],
       ['terminal', 'toString'],

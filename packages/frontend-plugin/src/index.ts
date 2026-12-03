@@ -11,6 +11,7 @@ export {
   PluginId,
   type PluginInfo,
   type Scope,
+  Shell,
 } from '@elsewise/plugin';
 export type {
   ActiveKeymap,

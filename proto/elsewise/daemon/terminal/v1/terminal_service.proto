@@ -4,6 +4,9 @@ package elsewise.daemon.terminal.v1;
 
 // Runs a terminal or executes a command on the daemon's machine.
 service TerminalService {
+  // Returns the shell a terminal runs when the settings name none.
+  rpc GetDefaultShell(GetDefaultShellRequest) returns (GetDefaultShellResponse);
+
   // Runs a program to completion.
   //
   // Outputs are streamed with the last response stating exit code. Cancelling the stream kills the program.
@@ -30,6 +33,13 @@ service TerminalService {
   // may stream inputs and outputs to multiple clients concurrently. However, only the latest set size will be
   // respected.
   rpc AttachTerminal(stream AttachTerminalRequest) returns (stream AttachTerminalResponse);
+}
+
+message GetDefaultShellRequest {}
+
+message GetDefaultShellResponse {
+  // The shell's command line, as the shell setting takes it.
+  string command = 1;
 }
 
 message ExecRequest {

@@ -12,7 +12,7 @@ export function LineHeightInput({
   onChange: (value: number) => void;
 }) {
   // Keeps the text as typed, e.g. `1.50`, when the value it saved comes back.
-  const [draft, setDraft] = useDraft(value, parseLineHeight);
+  const [draft, setDraft] = useDraft(value, { parse: parseLineHeight });
   const valid = parseLineHeight(draft) !== undefined;
 
   return (

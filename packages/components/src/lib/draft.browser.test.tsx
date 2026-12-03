@@ -8,13 +8,13 @@ function parse(text: string): number | undefined {
 
 describe('useDraft', () => {
   test('starts from saved', async () => {
-    const { result } = await renderHook(() => useDraft(1.5, parse));
+    const { result } = await renderHook(() => useDraft(1.5, { parse }));
 
     expect(result.current[0]).toBe('1.5');
   });
 
   test('replaces draft with new saved', async () => {
-    const { result, rerender } = await renderHook((saved: number = 1) => useDraft(saved, parse));
+    const { result, rerender } = await renderHook((saved: number = 1) => useDraft(saved, { parse }));
     await result.current[1]('abc');
 
     await rerender(2);
@@ -23,7 +23,7 @@ describe('useDraft', () => {
   });
 
   test('keeps draft parsing to new saved', async () => {
-    const { result, rerender } = await renderHook((saved: number = 1) => useDraft(saved, parse));
+    const { result, rerender } = await renderHook((saved: number = 1) => useDraft(saved, { parse }));
     await result.current[1]('1.50');
     await rerender(1);
     expect(result.current[0]).toBe('1.50');
@@ -46,7 +46,7 @@ describe('useDraft', () => {
 
   test('starts from initial of saved', async () => {
     const saved = ['a', 'b'];
-    const { result } = await renderHook(() => useDraft(saved, undefined, (list) => list));
+    const { result } = await renderHook(() => useDraft(saved, { initial: (list) => list }));
 
     expect(result.current[0]).toBe(saved);
   });

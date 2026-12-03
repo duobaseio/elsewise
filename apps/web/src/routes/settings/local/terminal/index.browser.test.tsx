@@ -1,5 +1,10 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import {
+  type DaemonSettings,
+  DEFAULT_DAEMON_SETTINGS,
+  DEFAULT_FRONTEND_SETTINGS,
+  type FrontendSettings,
+} from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -16,8 +21,8 @@ afterEach(() => {
   window.bridge = undefined;
 });
 
-// Opens the Terminal page with the default settings and the local daemon's `daemonSettings`. Returns the bridge's save
-// and the local daemon's settings update.
+// Opens the Terminal page with the default settings and the local daemon's `daemonSettings`, whose default shell is
+// `/bin/zsh -l`. Returns the bridge's save and the local daemon's settings update.
 async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   const save = vi.fn(async () => {});
   const updateSettings = vi.fn(async () => ({}));
@@ -50,7 +55,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
         },
         updateSettings,
       } as never,
-      undefined as never,
+      { getDefaultShell: async () => ({ command: '/bin/zsh -l' }) } as never,
     ),
   );
   const router = createRouter({
@@ -67,6 +72,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Terminal' })).toBeVisible();
+  await expect.element(page.getByRole('textbox', { name: 'Shell' })).not.toHaveValue('');
   return { save, updateSettings };
 }
 
@@ -75,6 +81,10 @@ function withTerminal(changes: Partial<FrontendSettings['terminal']>): FrontendS
     ...DEFAULT_FRONTEND_SETTINGS,
     terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, ...changes },
   };
+}
+
+function withShell(shell: DaemonSettings['terminal']['shell']): DaemonSettings {
+  return { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, shell } };
 }
 
 describe('Terminal', () => {
@@ -252,6 +262,109 @@ describe('Terminal', () => {
     expect(updateSettings).toHaveBeenCalledWith({
       edits: [{ path: ['terminal', 'defaultName'], value: '"Terminal"' }],
     });
+  });
+
+  test('shows default shell of local daemon', async () => {
+    await mount();
+
+    await expect.element(page.getByRole('textbox', { name: 'Shell' })).toHaveValue('/bin/zsh -l');
+    await expect.element(page.getByRole('button', { name: 'Reset Shell' })).not.toBeInTheDocument();
+  });
+
+  test('shows shell of local daemon as written', async () => {
+    await mount(withShell(`'/bin/zsh'  -c "tmux new -A"`));
+
+    await expect.element(page.getByRole('textbox', { name: 'Shell' })).toHaveValue(`'/bin/zsh'  -c "tmux new -A"`);
+  });
+
+  test('saves shell on Enter', async () => {
+    const { save, updateSettings } = await mount();
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Shell' }), '/bin/bash -l');
+    expect(updateSettings).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: '"/bin/bash -l"' }] });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test('saves trimmed shell on blur, keeping quotes', async () => {
+    const { updateSettings } = await mount();
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Shell' }), ` 'fish'  -l `);
+    await userEvent.tab();
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['terminal', 'shell'], value: JSON.stringify(`'fish'  -l`) }],
+    });
+  });
+
+  test('saves null for emptied shell', async () => {
+    const { updateSettings } = await mount(withShell('fish'));
+
+    await userEvent.clear(page.getByRole('textbox', { name: 'Shell' }));
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
+  });
+
+  test('saves null for default shell', async () => {
+    const { updateSettings } = await mount(withShell('fish'));
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Shell' }), '/bin/zsh -l');
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
+  });
+
+  test('restores default shell when emptied', async () => {
+    const { updateSettings } = await mount();
+    const input = page.getByRole('textbox', { name: 'Shell' });
+
+    await userEvent.clear(input);
+    await expect.element(input).toHaveAttribute('placeholder', '/bin/zsh -l');
+    await userEvent.tab();
+
+    await expect.element(input).toHaveValue('/bin/zsh -l');
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  test('restores saved shell on Escape', async () => {
+    const { updateSettings } = await mount(withShell('/bin/bash -l'));
+    const input = page.getByRole('textbox', { name: 'Shell' });
+
+    await userEvent.fill(input, 'fish');
+    await userEvent.keyboard('{Escape}');
+
+    await expect.element(input).toHaveValue('/bin/bash -l');
+    await userEvent.tab();
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  test.each(['/bin/zsh -c "tmux new', '"" -l'])('rejects %s, keeping text', async (command) => {
+    const { updateSettings } = await mount();
+    const input = page.getByRole('textbox', { name: 'Shell' });
+
+    await userEvent.fill(input, command);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.tab();
+
+    await expect.element(input).toHaveValue(command);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  test('resets shell to default', async () => {
+    const { updateSettings } = await mount(withShell('fish'));
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Shell' }));
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
   });
 
   test('shows scrollback of local daemon', async () => {
