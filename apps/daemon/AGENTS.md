@@ -92,12 +92,12 @@ edit takes effect when the daemon restarts.
 
 Each service takes a getter for its section of the settings. A method calls it once, at its start, and uses that copy
 throughout, so a change never reaches an operation halfway. A limit applies from the next call, and a poll interval, a
-debounce or a terminal stream's max queued bytes from the next watch or attach. A new shell takes the shell, the
-variables, the scrollback and the save delay, and `createDaemon` hands running shells a changed scrollback. It also
-hands the directory watcher changed excluded patterns, and the watcher watches every root again with them. The plugin
-host takes the crash limits and its close timeout when it starts, and the supervisor kills it on that same timeout. The
-login shell's environment timeout applies from the daemon's next start. Tests set the settings by writing
-`settings.json` before the daemon starts.
+debounce or a terminal stream's max queued bytes from the next watch or attach. A new terminal takes the default name,
+and a new shell the shell, the variables, the scrollback and the save delay, and `createDaemon` hands running shells a
+changed scrollback. It also hands the directory watcher changed excluded patterns, and the watcher watches every root
+again with them. The plugin host takes the crash limits and its close timeout when it starts, and the supervisor kills
+it on that same timeout. The login shell's environment timeout applies from the daemon's next start. Tests set the
+settings by writing `settings.json` before the daemon starts.
 
 ## Imports
 

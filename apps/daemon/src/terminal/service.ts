@@ -93,6 +93,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   }
 
   createTerminal(request: CreateTerminalRequest) {
+    const { defaultName } = this.#settings();
     return attempt(async () => {
       const workspace = await this.#store.getWorkspace(request.workspaceId);
       if (!workspace) {
@@ -110,9 +111,9 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       let name = request.name;
       if (name === '') {
         const taken = new Set((await this.#store.getTerminals(workspace.id)).map((terminal) => terminal.name));
-        name = 'Terminal';
+        name = defaultName;
         for (let number = 1; taken.has(name); number++) {
-          name = `Terminal (${number})`;
+          name = `${defaultName} (${number})`;
         }
       }
       const terminal = await this.#store.createTerminal({

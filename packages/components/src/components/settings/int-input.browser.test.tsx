@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { IntInput } from '@/routes/settings/local/-int-input';
+import { IntInput } from './int-input';
 
 describe('IntInput', () => {
   test('changes within limits', async () => {

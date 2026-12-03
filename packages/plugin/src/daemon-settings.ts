@@ -112,6 +112,10 @@ export const DaemonSettings = z.lazy(() =>
       (section) => section ?? {},
       z.object({
         /**
+         * The name of a terminal created without one. Defaults to `Terminal`.
+         */
+        defaultName: z.string().trim().min(1).catch('Terminal'),
+        /**
          * The terminal's environment variables.
          */
         environment: z.record(z.string(), z.string()).catch({}),

@@ -1,5 +1,7 @@
-import { Input } from '@elsewise/components/components/input';
-import { useState } from 'react';
+'use client';
+
+import { useDraft } from '../../lib/draft';
+import { Input } from '../input';
 
 /**
  * A field for a whole number between `min` and `max`. A draft outside them is marked invalid and not saved.
@@ -17,20 +19,11 @@ export function IntInput({
   value: number;
   onChange: (value: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  const [previous, setPrevious] = useState(value);
-
   const parse = (text: string) => {
     const number = Number(text);
     return /^\d+$/.test(text) && number >= min && number <= max ? number : undefined;
   };
-
-  if (previous !== value) {
-    setPrevious(value);
-    if (parse(draft) !== value) {
-      setDraft(String(value));
-    }
-  }
+  const [draft, setDraft] = useDraft(value, parse);
 
   const valid = parse(draft) !== undefined;
 

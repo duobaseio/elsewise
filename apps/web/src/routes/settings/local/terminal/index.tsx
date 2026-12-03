@@ -1,7 +1,9 @@
+import { Input } from '@elsewise/components/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Separator } from '@elsewise/components/components/separator';
-import { Row, SplitPage } from '@elsewise/components/components/settings';
+import { IntInput, Row, SplitPage } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
+import { useDraft } from '@elsewise/components/lib/draft';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import {
   type CursorStyle,
@@ -17,7 +19,6 @@ import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
 import { FontRows } from '../-font-rows';
-import { IntInput } from '../-int-input';
 import { ThemeSelect } from '../-theme';
 
 export const Route = createFileRoute('/settings/local/terminal/')({ component: Terminal });
@@ -29,6 +30,7 @@ export const TERMINAL_TERMS = {
   ligatures: { label: 'Ligatures', keywords: ['font', 'glyphs', 'monospace', 'terminal font'] },
   cursorStyle: { label: 'Cursor style', keywords: ['caret', 'block', 'underline', 'bar', 'beam'] },
   cursorBlink: { label: 'Cursor blinking', keywords: ['caret', 'blink', 'flash'] },
+  defaultName: { label: 'Default name', keywords: ['title', 'tab', 'label', 'new', 'rename'] },
   closeConfirmation: { label: 'Close confirmation', keywords: ['ask', 'prompt', 'warn', 'exit', 'kill', 'tab'] },
   copyOnSelect: { label: 'Copy on select', keywords: ['clipboard', 'selection', 'auto copy'] },
   ...(PLATFORM === 'mac' && {
@@ -40,7 +42,10 @@ export const TERMINAL_TERMS = {
   }),
   scrollback: { label: 'Scrollback', keywords: ['history', 'lines', 'buffer', 'scroll'] },
 } as const satisfies Partial<
-  Record<keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'scrollback', SettingsSearchTerm>
+  Record<
+    keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'defaultName' | 'scrollback',
+    SettingsSearchTerm
+  >
 >;
 
 const CURSOR_STYLES: Record<CursorStyle, string> = { block: 'Block', underline: 'Underline', bar: 'Bar' };
@@ -73,10 +78,21 @@ export function Terminal() {
 
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribeLocal = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
+
   const scrollback = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.scrollback);
   const saveScrollback = (value: number) =>
     void local
       .updateSettings([{ path: ['terminal', 'scrollback'], value }])
+      .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+
+  const savedDefaultName = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.defaultName);
+  const [defaultName, setDefaultName] = useDraft(
+    savedDefaultName,
+    (draft) => draft.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName,
+  );
+  const saveDefaultName = (value: string) =>
+    void local
+      .updateSettings([{ path: ['terminal', 'defaultName'], value }])
       .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
 
   const [preview, setPreview] = useState<XTerm | null>(null);
@@ -151,6 +167,35 @@ export function Terminal() {
           aria-label={TERMINAL_TERMS.cursorBlink.label}
           checked={terminal.cursorBlink}
           onCheckedChange={(cursorBlink) => set({ cursorBlink })}
+        />
+      </Row>
+
+      <Separator />
+
+      <Row
+        id="defaultName"
+        label={TERMINAL_TERMS.defaultName.label}
+        description="The default name for new terminals."
+        onReset={
+          savedDefaultName === DEFAULT_DAEMON_SETTINGS.terminal.defaultName
+            ? undefined
+            : () => saveDefaultName(DEFAULT_DAEMON_SETTINGS.terminal.defaultName)
+        }
+      >
+        <Input
+          aria-label={TERMINAL_TERMS.defaultName.label}
+          className="h-7 w-40 rounded-[min(var(--radius-md),12px)] text-sm"
+          onBlur={() => setDefaultName(savedDefaultName)}
+          onChange={(event) => {
+            setDefaultName(event.target.value);
+            const name = event.target.value.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName;
+            if (name !== savedDefaultName) {
+              saveDefaultName(name);
+            }
+          }}
+          placeholder={DEFAULT_DAEMON_SETTINGS.terminal.defaultName}
+          spellCheck={false}
+          value={defaultName}
         />
       </Row>
 

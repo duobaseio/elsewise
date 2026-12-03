@@ -39,6 +39,7 @@
     "./components/toast": "./src/components/toast.tsx",
     "./components/toggle": "./src/components/toggle.tsx",
     "./components/tooltip": "./src/components/tooltip.tsx",
+    "./lib/draft": "./src/lib/draft.ts",
     "./lib/file-icons.gen": "./src/lib/file-icons.gen.ts",
     "./lib/motion": "./src/lib/motion.ts",
     "./lib/platform": "./src/lib/platform.ts",

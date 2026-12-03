@@ -5,6 +5,7 @@ describe('DaemonSettings', () => {
   test('defaults empty settings', () => {
     expect(DaemonSettings.parse({})).toEqual({
       terminal: {
+        defaultName: 'Terminal',
         shell: null,
         environment: {},
         scrollback: 10000,
@@ -94,6 +95,14 @@ describe('DaemonSettings', () => {
 
   test('falls back for shell without program', () => {
     expect(DaemonSettings.parse({ terminal: { shell: { args: ['-l'] } } }).terminal.shell).toBeNull();
+  });
+
+  test('keeps default name', () => {
+    expect(DaemonSettings.parse({ terminal: { defaultName: ' Shell ' } }).terminal.defaultName).toBe('Shell');
+  });
+
+  test.each(['', '  ', 1])('falls back for default name of %j', (defaultName) => {
+    expect(DaemonSettings.parse({ terminal: { defaultName } }).terminal.defaultName).toBe('Terminal');
   });
 
   test('keeps environment', () => {

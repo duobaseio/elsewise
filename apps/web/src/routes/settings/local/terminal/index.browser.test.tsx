@@ -205,6 +205,55 @@ describe('Terminal', () => {
     expect(document.querySelector('[aria-label="Option as Meta"]')).toBeNull();
   });
 
+  test('shows default name of local daemon', async () => {
+    await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, defaultName: 'Shell' },
+    });
+
+    await expect.element(page.getByRole('textbox', { name: 'Default name' })).toHaveValue('Shell');
+  });
+
+  test('saves trimmed default name to local daemon', async () => {
+    const { save, updateSettings } = await mount();
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Default name' }), ' Shell ');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'defaultName'], value: '"Shell"' }] });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test('saves default for emptied default name', async () => {
+    const { updateSettings } = await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, defaultName: 'Shell' },
+    });
+    const input = page.getByRole('textbox', { name: 'Default name' });
+
+    await userEvent.clear(input);
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['terminal', 'defaultName'], value: '"Terminal"' }],
+    });
+    await expect.element(input).toHaveValue('');
+  });
+
+  test('resets default name to default', async () => {
+    const { updateSettings } = await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, defaultName: 'Shell' },
+    });
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Default name' }));
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['terminal', 'defaultName'], value: '"Terminal"' }],
+    });
+  });
+
   test('shows scrollback of local daemon', async () => {
     await mount({ ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 30000 } });
 

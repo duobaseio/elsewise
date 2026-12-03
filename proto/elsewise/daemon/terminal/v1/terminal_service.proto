@@ -65,7 +65,7 @@ message CreateTerminalRequest {
 
   // The display name.
   //
-  // Defaults to "Terminal", or "Terminal (1)" if that name is taken.
+  // Defaults to the default name in the settings, "Terminal", or "Terminal (1)" if that name is taken.
   string name = 2;
 
   // The directory the shell starts in, inside the workspace.

@@ -1,6 +1,6 @@
 import { Input } from '@elsewise/components/components/input';
+import { useDraft } from '@elsewise/components/lib/draft';
 import { LineHeight } from '@elsewise/frontend-plugin';
-import { useState } from 'react';
 
 export function LineHeightInput({
   label,
@@ -11,15 +11,8 @@ export function LineHeightInput({
   value: number;
   onChange: (value: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  const [previous, setPrevious] = useState(value);
   // Keeps the text as typed, e.g. `1.50`, when the value it saved comes back.
-  if (previous !== value) {
-    setPrevious(value);
-    if (parseLineHeight(draft) !== value) {
-      setDraft(String(value));
-    }
-  }
+  const [draft, setDraft] = useDraft(value, parseLineHeight);
   const valid = parseLineHeight(draft) !== undefined;
 
   return (

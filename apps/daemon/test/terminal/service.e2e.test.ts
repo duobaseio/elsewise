@@ -72,6 +72,15 @@ describe('CreateTerminal', () => {
     expect(await create('Build')).toMatchObject({ name: 'Build' });
   });
 
+  test('names a terminal by the default name in the settings, numbered if taken', async () => {
+    await harness.close();
+    harness = await TerminalHarness.start({ defaultName: 'Shell' });
+    ({ id: workspaceId, absolutePath: workspacePath } = await harness.workspace());
+
+    expect(await create()).toMatchObject({ name: 'Shell' });
+    expect(await create()).toMatchObject({ name: 'Shell (1)' });
+  });
+
   test('returns the directory, the program, its arguments and whether the terminal is restored', async () => {
     await mkdir(path.join(workspacePath, 'scripts'));
     const { terminal } = await harness.client.createTerminal({

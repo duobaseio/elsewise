@@ -7,14 +7,13 @@ import {
 import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
-import { Page, Row } from '@elsewise/components/components/settings';
+import { IntInput, Page, Row } from '@elsewise/components/components/settings';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
-import { IntInput } from '../-int-input';
 
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 

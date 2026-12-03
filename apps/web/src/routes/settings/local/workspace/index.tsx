@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@elsewise/components/components/separator';
 import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
+import { useDraft } from '@elsewise/components/lib/draft';
 import {
   type CloseActivation,
   DEFAULT_DAEMON_SETTINGS,
@@ -10,7 +11,7 @@ import {
   type SettingsSearchTerm,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
@@ -54,22 +55,12 @@ const CLOSE_ACTIVATIONS: Record<CloseActivation, string> = {
 export function Workspace() {
   const workspace = useSettings((settings) => settings.workspace);
   const set = useUpdateSettingsSection('workspace');
-  const [defaultBranchPrefix, setDefaultBranchPrefix] = useState(workspace.defaultBranchPrefix);
-  const [savedBranchPrefix, setSavedBranchPrefix] = useState(workspace.defaultBranchPrefix);
-  if (savedBranchPrefix !== workspace.defaultBranchPrefix) {
-    setSavedBranchPrefix(workspace.defaultBranchPrefix);
-    setDefaultBranchPrefix(workspace.defaultBranchPrefix);
-  }
+  const [defaultBranchPrefix, setDefaultBranchPrefix] = useDraft(workspace.defaultBranchPrefix);
 
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const fileSystem = useSyncExternalStore(subscribe, () => local.settings.fileSystem);
-  const [excluded, setExcluded] = useState(fileSystem.excluded);
-  const [savedExcluded, setSavedExcluded] = useState(fileSystem.excluded);
-  if (savedExcluded !== fileSystem.excluded) {
-    setSavedExcluded(fileSystem.excluded);
-    setExcluded(fileSystem.excluded);
-  }
+  const [excluded, setExcluded] = useDraft(fileSystem.excluded, undefined, (patterns) => patterns);
 
   return (
     <Page title="Workspace">
