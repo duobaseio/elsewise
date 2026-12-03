@@ -1,8 +1,10 @@
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
@@ -12,9 +14,13 @@ afterEach(() => {
   window.bridge = undefined;
 });
 
-// Renders the page with `settings`. Returns the bridge's save.
-async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
+const EXCLUDED = DEFAULT_DAEMON_SETTINGS.fileSystem.excluded;
+
+// Renders the page with `settings` and the local daemon excluding `excluded`. Returns the bridge's save and the local
+// daemon's settings update.
+async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, excluded: readonly string[] = EXCLUDED) {
   const save = vi.fn(async () => {});
+  const updateSettings = vi.fn(async () => ({}));
   window.bridge = {
     settings: {
       load: async () => settings,
@@ -32,6 +38,26 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
   };
   const client = new QueryClient();
   client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(
+    daemonQuery(LOCAL_DAEMON_ID).queryKey,
+    new DaemonManager(
+      undefined as never,
+      undefined as never,
+      undefined as never,
+      {
+        watchSettings: async function* () {
+          yield {
+            settings: JSON.stringify({
+              ...DEFAULT_DAEMON_SETTINGS,
+              fileSystem: { ...DEFAULT_DAEMON_SETTINGS.fileSystem, excluded },
+            }),
+          };
+        },
+        updateSettings,
+      } as never,
+      undefined as never,
+    ),
+  );
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
@@ -42,12 +68,12 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();
-  return save;
+  return { save, updateSettings };
 }
 
 describe('Workspace', () => {
   test('saves default branch prefix', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     const field = page.getByRole('textbox', { name: 'Default branch prefix' });
     await userEvent.clear(field);
@@ -71,7 +97,7 @@ describe('Workspace', () => {
   });
 
   test('saves close activation', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('combobox', { name: 'Tab after close' }));
     await userEvent.click(page.getByRole('option', { name: 'Most recent tab' }));
@@ -84,7 +110,7 @@ describe('Workspace', () => {
   });
 
   test('saves tab tooltips', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Tab tooltips' }));
 
@@ -96,7 +122,7 @@ describe('Workspace', () => {
   });
 
   test('saves unique tab names', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Unique tab names' }));
 
@@ -108,7 +134,7 @@ describe('Workspace', () => {
   });
 
   test('saves unsaved badges', async () => {
-    const save = await mount();
+    const { save } = await mount();
 
     await userEvent.click(page.getByRole('switch', { name: 'Unsaved badges' }));
 
@@ -116,6 +142,49 @@ describe('Workspace', () => {
     expect(save).toHaveBeenCalledWith({
       ...DEFAULT_FRONTEND_SETTINGS,
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, unsavedBadges: true },
+    });
+  });
+
+  test('lists excluded patterns of local daemon', async () => {
+    await mount(DEFAULT_FRONTEND_SETTINGS, ['target/']);
+
+    await expect.element(page.getByRole('option', { name: 'target/', exact: true })).toBeVisible();
+  });
+
+  test('saves excluded pattern to local daemon', async () => {
+    const { updateSettings } = await mount();
+
+    await userEvent.click(page.getByRole('textbox', { name: 'Add pattern' }));
+    await userEvent.keyboard('dist/{Enter}');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['fileSystem', 'excluded'], value: JSON.stringify([...EXCLUDED, 'dist/']) }],
+    });
+    await expect.element(page.getByRole('option', { name: 'dist/', exact: true })).toBeVisible();
+  });
+
+  test('restores excluded patterns after failed save', async () => {
+    const { updateSettings } = await mount();
+    updateSettings.mockRejectedValueOnce(new Error('offline'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await userEvent.click(page.getByRole('textbox', { name: 'Add pattern' }));
+    await userEvent.keyboard('dist/{Enter}');
+
+    await expect.poll(() => error.mock.calls.length).toBe(1);
+    await expect.element(page.getByRole('option', { name: 'dist/', exact: true })).not.toBeInTheDocument();
+    error.mockRestore();
+  });
+
+  test('resets excluded patterns to defaults', async () => {
+    const { updateSettings } = await mount(DEFAULT_FRONTEND_SETTINGS, ['target/']);
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Excluded files' }));
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['fileSystem', 'excluded'], value: JSON.stringify(EXCLUDED) }],
     });
   });
 });

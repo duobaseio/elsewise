@@ -1,49 +1,41 @@
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { useState } from 'react';
+import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { FILE_TREE_TERMS } from '@/routes/settings/local/file-tree';
-import { settingsQuery } from '@/settings/settings';
-import { HiddenRow } from './-hidden-row';
+import { PatternRow } from './-pattern-row';
 
 const DEFAULTS = DEFAULT_FRONTEND_SETTINGS.fileTree.hidden;
 
-afterEach(() => {
-  window.bridge = undefined;
-});
-
-// Renders the row with `hidden`. Returns the bridge's save.
-async function mount(hidden: readonly string[] = DEFAULTS) {
-  const settings = withHidden(hidden);
-  const save = vi.fn(async () => {});
-  window.bridge = {
-    settings: {
-      load: async () => settings,
-      save,
-      loadPlugin: async () => ({}),
-      savePlugin: async () => {},
-      loadUserThemes: async () => [],
-      saveUserTheme: async () => {},
-      deleteUserTheme: async () => {},
-      loadUserKeymaps: async () => [],
-      saveUserKeymap: async () => {},
-      deleteUserKeymap: async () => {},
-      onChange: () => {},
-    },
-  };
-  const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
-  await render(
-    <QueryClientProvider client={client}>
-      <HiddenRow term={FILE_TREE_TERMS.hidden} />
-    </QueryClientProvider>,
-  );
-  return save;
+// Renders the row with `patterns`, which it keeps as they change. Returns the row's change listener.
+async function mount(patterns: readonly string[] = DEFAULTS) {
+  const onChange = vi.fn<(patterns: readonly string[]) => void>();
+  await render(<Stateful patterns={patterns} onChange={onChange} />);
+  return onChange;
 }
 
-function withHidden(hidden: readonly string[]): FrontendSettings {
-  return { ...DEFAULT_FRONTEND_SETTINGS, fileTree: { ...DEFAULT_FRONTEND_SETTINGS.fileTree, hidden: [...hidden] } };
+function Stateful({
+  patterns,
+  onChange,
+}: {
+  patterns: readonly string[];
+  onChange: (patterns: readonly string[]) => void;
+}) {
+  const [current, setCurrent] = useState(patterns);
+  return (
+    <PatternRow
+      id="hidden"
+      label="Hidden files"
+      description="Hide matching files and folders in the file tree."
+      status="hidden"
+      patterns={current}
+      defaults={DEFAULTS}
+      onChange={(next) => {
+        onChange(next);
+        setCurrent(next);
+      }}
+    />
+  );
 }
 
 function option(pattern: string) {
@@ -54,57 +46,57 @@ const field = () => page.getByRole('textbox', { name: 'Pattern', exact: true });
 
 const adding = () => page.getByRole('textbox', { name: 'Add pattern' });
 
-describe('HiddenRow', () => {
+describe('PatternRow', () => {
   test('adds pattern', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(adding());
     await userEvent.keyboard('dist{Enter}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden([...DEFAULTS, 'dist']));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith([...DEFAULTS, 'dist']);
     await expect.element(adding()).toHaveValue('');
     await expect.element(adding()).toHaveFocus();
   });
 
   test('adds pattern on blur', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(adding());
     await userEvent.keyboard('dist{Tab}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden([...DEFAULTS, 'dist']));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith([...DEFAULTS, 'dist']);
   });
 
   test('ignores empty new pattern', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(adding());
     await userEvent.keyboard('  {Enter}');
 
-    expect(save).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('clears new pattern on Escape', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(adding());
     await userEvent.keyboard('dist{Escape}');
 
     await expect.element(adding()).toHaveValue('');
     await expect.element(adding()).not.toHaveFocus();
-    expect(save).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('edits pattern in place', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.svn'));
     await userEvent.keyboard('tmp/{Enter}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.with(1, 'tmp/')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.with(1, 'tmp/'));
     await expect.element(option('tmp/')).toHaveFocus();
   });
 
@@ -120,56 +112,56 @@ describe('HiddenRow', () => {
   });
 
   test('saves open edit on clicking another pattern', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.svn'));
     await userEvent.keyboard('tmp');
     await userEvent.click(option('.hg'));
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.with(1, 'tmp')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.with(1, 'tmp'));
     await expect.element(field()).toHaveValue('.hg');
   });
 
   test('removes emptied pattern', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.svn'));
     await userEvent.keyboard('{Backspace}{Enter}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.filter((pattern) => pattern !== '.svn')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.filter((pattern) => pattern !== '.svn'));
   });
 
   test('saves on blur', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.svn'));
     await userEvent.keyboard('tmp{Tab}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.with(1, 'tmp')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.with(1, 'tmp'));
   });
 
   test('cancels on Escape', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.svn'));
     await userEvent.keyboard('tmp{Escape}');
 
     await expect.element(option('.svn')).toHaveFocus();
-    expect(save).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('rejects duplicate', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(adding());
     await userEvent.keyboard('.git{Enter}');
 
     await expect.element(adding()).toHaveAttribute('aria-invalid', 'true');
     await expect.element(adding()).toHaveAccessibleDescription('“.git” is already hidden.');
-    expect(save).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
 
     await userEvent.keyboard('{Backspace}');
 
@@ -177,23 +169,23 @@ describe('HiddenRow', () => {
   });
 
   test('removes pattern by button', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(page.getByRole('button', { name: 'Remove .hg' }));
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.filter((pattern) => pattern !== '.hg')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.filter((pattern) => pattern !== '.hg'));
   });
 
   test('removes selected pattern by Mod-Backspace', async () => {
-    const save = await mount();
+    const onChange = await mount();
 
     await userEvent.click(option('.hg'));
     await userEvent.keyboard('{Escape}');
     await userEvent.keyboard('{Meta>}{Backspace}{/Meta}');
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS.filter((pattern) => pattern !== '.hg')));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS.filter((pattern) => pattern !== '.hg'));
     await expect.element(option('.DS_Store')).toHaveFocus();
   });
 
@@ -213,12 +205,12 @@ describe('HiddenRow', () => {
   });
 
   test('resets to defaults', async () => {
-    const save = await mount(['dist']);
+    const onChange = await mount(['dist']);
 
     await userEvent.click(page.getByRole('button', { name: 'Reset Hidden files' }));
 
-    await expect.poll(() => save.mock.calls.length).toBe(1);
-    expect(save).toHaveBeenCalledWith(withHidden(DEFAULTS));
+    await expect.poll(() => onChange.mock.calls.length).toBe(1);
+    expect(onChange).toHaveBeenCalledWith(DEFAULTS);
   });
 
   test('offers Reset only when changed', async () => {

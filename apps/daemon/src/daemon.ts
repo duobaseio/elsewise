@@ -65,15 +65,20 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const { database, close } = openDatabase(data.database, MIGRATIONS);
 
   const settings = new SettingsServiceImpl(config);
+
   const watcher = new DirectoryWatcher({
-    ignore: () => [...settings.current.fileSystem.watcherIgnore, TEMPORARY_FILE_PATTERN],
+    excluded: settings.current.fileSystem.excluded,
+    ignore: () => [TEMPORARY_FILE_PATTERN],
   });
+  settings.observe((current) => watcher.exclude(current.fileSystem.excluded));
 
   const info = new InfoServiceImpl();
   const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
   const git = new GitServiceImpl(watcher, () => settings.current.git);
+
   const terminal = new TerminalServiceImpl(new TerminalStore(database), () => settings.current.terminal);
   settings.observe((current) => terminal.setScrollback(current.terminal.scrollback));
+
   const project = new ProjectServiceImpl(
     new ProjectStore(database),
     terminal,

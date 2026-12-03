@@ -3,10 +3,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@elsewise/components/components/separator';
 import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
-import type { CloseActivation, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type CloseActivation,
+  DEFAULT_DAEMON_SETTINGS,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+} from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { PatternRow } from '../-pattern-row';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from './-help';
 
 export const Route = createFileRoute('/settings/local/workspace/')({ component: Workspace });
@@ -15,6 +22,10 @@ export const WORKSPACE_TERMS = {
   defaultBranchPrefix: {
     label: 'Default branch prefix',
     keywords: ['branch', 'prefix', 'git', 'worktree', 'new', 'name'],
+  },
+  excluded: {
+    label: 'Excluded files',
+    keywords: ['exclude', 'ignore', 'index', 'watch', 'changes', 'globs', 'patterns', 'folders', 'node_modules'],
   },
   closeActivation: {
     label: 'Tab after close',
@@ -32,7 +43,7 @@ export const WORKSPACE_TERMS = {
     label: 'Unsaved badges',
     keywords: ['unsaved', 'dirty', 'dot', 'tab', 'changes', 'indicator'],
   },
-} as const satisfies Record<keyof FrontendSettings['workspace'], SettingsSearchTerm>;
+} as const satisfies Record<keyof FrontendSettings['workspace'] | 'excluded', SettingsSearchTerm>;
 
 const CLOSE_ACTIVATIONS: Record<CloseActivation, string> = {
   left: 'Tab on the left',
@@ -48,6 +59,16 @@ export function Workspace() {
   if (savedBranchPrefix !== workspace.defaultBranchPrefix) {
     setSavedBranchPrefix(workspace.defaultBranchPrefix);
     setDefaultBranchPrefix(workspace.defaultBranchPrefix);
+  }
+
+  const local = useDaemon(LOCAL_DAEMON_ID);
+  const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
+  const fileSystem = useSyncExternalStore(subscribe, () => local.settings.fileSystem);
+  const [excluded, setExcluded] = useState(fileSystem.excluded);
+  const [savedExcluded, setSavedExcluded] = useState(fileSystem.excluded);
+  if (savedExcluded !== fileSystem.excluded) {
+    setSavedExcluded(fileSystem.excluded);
+    setExcluded(fileSystem.excluded);
   }
 
   return (
@@ -69,6 +90,22 @@ export function Workspace() {
           value={defaultBranchPrefix}
         />
       </Row>
+
+      <PatternRow
+        id="excluded"
+        label={WORKSPACE_TERMS.excluded.label}
+        description="Exclude matching files and folders from being indexed."
+        status="excluded"
+        patterns={excluded}
+        defaults={DEFAULT_DAEMON_SETTINGS.fileSystem.excluded}
+        onChange={(patterns) => {
+          setExcluded(patterns);
+          void local.updateSettings([{ path: ['fileSystem', 'excluded'], value: patterns }]).catch((error: unknown) => {
+            console.error('settings: save failed on daemon local', error);
+            setExcluded(local.settings.fileSystem.excluded);
+          });
+        }}
+      />
 
       <Separator />
 

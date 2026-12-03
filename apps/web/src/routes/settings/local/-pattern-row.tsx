@@ -4,20 +4,33 @@ import { Input } from '@elsewise/components/components/input';
 import { Row } from '@elsewise/components/components/settings';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
-import { DEFAULT_FRONTEND_SETTINGS, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { type ComponentProps, type KeyboardEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
-import { HiddenHelp } from './-help';
 
 /**
- * The row listing the globs the file tree hides. A pattern is edited in place, and an empty one is removed. The field
- * under the patterns adds one.
+ * A row listing gitignore-style patterns. A pattern is edited in place, and an empty one is removed. The field under
+ * the patterns adds one.
  */
-export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
-  const hidden = useSettings((settings) => settings.fileTree.hidden);
-  const set = useUpdateSettingsSection('fileTree');
-
+export function PatternRow({
+  id,
+  label,
+  description,
+  status,
+  patterns,
+  defaults,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  /**
+   * What a listed pattern already is, such as `hidden`.
+   */
+  status: string;
+  patterns: readonly string[];
+  defaults: readonly string[];
+  onChange: (patterns: readonly string[]) => void;
+}) {
   const field = useRef<HTMLInputElement>(null);
   const focusing = useRef<number>(undefined);
   const [selection, setSelection] = useState<number>();
@@ -35,7 +48,7 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
 
   const commit = (index: number, value: string): boolean => {
     const pattern = value.trim();
-    const others = hidden.filter((_, other) => other !== index);
+    const others = patterns.filter((_, other) => other !== index);
     if (pattern !== '' && others.includes(pattern)) {
       setDuplicate({ index, pattern });
       return false;
@@ -43,11 +56,11 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
     setEditing(undefined);
 
     if (pattern === '') {
-      if (index < hidden.length) {
-        set({ hidden: others });
+      if (index < patterns.length) {
+        onChange(others);
       }
-    } else if (pattern !== hidden[index]) {
-      set({ hidden: index < hidden.length ? hidden.with(index, pattern) : [...hidden, pattern] });
+    } else if (pattern !== patterns[index]) {
+      onChange(index < patterns.length ? patterns.with(index, pattern) : [...patterns, pattern]);
     }
     return true;
   };
@@ -57,45 +70,44 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
       return;
     }
     const moves: Record<string, number> = {
-      ArrowDown: Math.min(selection + 1, hidden.length - 1),
+      ArrowDown: Math.min(selection + 1, patterns.length - 1),
       ArrowUp: Math.max(selection - 1, 0),
       Home: 0,
-      End: hidden.length - 1,
+      End: patterns.length - 1,
     };
     if (event.key in moves) {
       event.preventDefault();
-      document.getElementById(`hidden-${moves[event.key]}`)?.focus();
+      document.getElementById(`${id}-${moves[event.key]}`)?.focus();
     } else if (event.key === 'Enter') {
       event.preventDefault();
       edit(selection);
     } else if (PLATFORM === 'mac' ? event.key === 'Backspace' && event.metaKey : event.key === 'Delete') {
       event.preventDefault();
-      focusing.current = Math.min(selection, hidden.length - 2);
+      focusing.current = Math.min(selection, patterns.length - 2);
       remove(selection);
     }
   };
 
-  const remove = (index: number) => set({ hidden: hidden.filter((_, other) => other !== index) });
+  const remove = (index: number) => onChange(patterns.filter((_, other) => other !== index));
 
   const modified =
-    hidden.length !== DEFAULT_FRONTEND_SETTINGS.fileTree.hidden.length ||
-    hidden.some((pattern, index) => pattern !== DEFAULT_FRONTEND_SETTINGS.fileTree.hidden[index]);
+    patterns.length !== defaults.length || patterns.some((pattern, index) => pattern !== defaults[index]);
 
   return (
     <div className="flex flex-col gap-3">
       <Row
-        id="hidden"
-        label={term.label}
-        description="Hide matching files and folders in the file tree."
-        help={<HiddenHelp />}
-        onReset={modified ? () => set({ hidden: DEFAULT_FRONTEND_SETTINGS.fileTree.hidden }) : undefined}
+        id={id}
+        label={label}
+        description={description}
+        help={<PatternHelp />}
+        onReset={modified ? () => onChange(defaults) : undefined}
       />
 
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-col rounded-lg border p-1">
-          {hidden.length > 0 && (
+          {patterns.length > 0 && (
             <div
-              aria-label={term.label}
+              aria-label={label}
               className="flex flex-col"
               onKeyDown={onKeyDown}
               onFocus={(event) => {
@@ -113,18 +125,18 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
               }}
               role="listbox"
             >
-              {hidden.map((pattern, index) =>
+              {patterns.map((pattern, index) =>
                 editing === index ? (
                   <PatternField
                     key={pattern}
-                    duplicate={duplicate?.index === index}
+                    describedBy={duplicate?.index === index ? `${id}-duplicate` : undefined}
                     aria-label="Pattern"
                     defaultValue={pattern}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') {
                         event.preventDefault();
                         const empty = event.currentTarget.value.trim() === '';
-                        focusing.current = empty ? Math.min(index, hidden.length - 2) : index;
+                        focusing.current = empty ? Math.min(index, patterns.length - 2) : index;
                         if (!commit(index, event.currentTarget.value)) {
                           focusing.current = undefined;
                         }
@@ -147,9 +159,9 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
                   // biome-ignore lint/a11y/useKeyWithClickEvents: The listbox edits on Enter.
                   <div
                     key={pattern}
-                    id={`hidden-${index}`}
+                    id={`${id}-${index}`}
                     data-index={index}
-                    tabIndex={index === Math.min(selection ?? 0, hidden.length - 1) ? 0 : -1}
+                    tabIndex={index === Math.min(selection ?? 0, patterns.length - 1) ? 0 : -1}
                     role="option"
                     aria-label={pattern}
                     aria-selected={selection === index}
@@ -184,14 +196,14 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
             </div>
           )}
           <PatternField
-            duplicate={duplicate?.index === hidden.length}
+            describedBy={duplicate?.index === patterns.length ? `${id}-duplicate` : undefined}
             variant="add"
             aria-label="Add pattern"
             placeholder="e.g. *.log or dist/"
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                if (commit(hidden.length, event.currentTarget.value)) {
+                if (commit(patterns.length, event.currentTarget.value)) {
                   event.currentTarget.value = '';
                 }
               } else if (event.key === 'Escape') {
@@ -202,7 +214,7 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
               }
             }}
             onBlur={(event) => {
-              if (commit(hidden.length, event.currentTarget.value)) {
+              if (commit(patterns.length, event.currentTarget.value)) {
                 event.currentTarget.value = '';
               }
             }}
@@ -210,8 +222,9 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
           />
         </div>
         {duplicate !== undefined && (
-          <p className="text-error text-sm" id="hidden-duplicate" role="alert">
-            “{duplicate.pattern}” is already hidden.
+          <p className="text-error text-sm" id={`${id}-duplicate`} role="alert">
+            “{duplicate.pattern}
+            {`” is already ${status}.`}
           </p>
         )}
       </div>
@@ -220,11 +233,11 @@ export function HiddenRow({ term }: { term: SettingsSearchTerm }) {
 }
 
 function PatternField({
-  duplicate,
+  describedBy,
   variant,
   className,
   ...props
-}: ComponentProps<typeof Input> & { duplicate: boolean; variant?: 'add' }) {
+}: ComponentProps<typeof Input> & { describedBy: string | undefined; variant?: 'add' }) {
   return (
     <div className="relative flex flex-col">
       <Input
@@ -234,8 +247,8 @@ function PatternField({
             'not-focus-visible:not-aria-invalid:border-transparent not-focus:placeholder:text-transparent dark:bg-transparent',
           className,
         )}
-        aria-describedby={duplicate ? 'hidden-duplicate' : undefined}
-        aria-invalid={duplicate || undefined}
+        aria-describedby={describedBy}
+        aria-invalid={describedBy !== undefined || undefined}
         {...props}
       />
       {variant === 'add' && (
@@ -248,5 +261,23 @@ function PatternField({
         </span>
       )}
     </div>
+  );
+}
+
+export function PatternHelp() {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-3 py-2">
+      {[
+        ['*.log', 'Every .log file and folder'],
+        ['out/', 'Every folder named “out”'],
+        ['/build', 'Only the top-level “build”'],
+        ['src/gen', 'Only the top-level “src/gen”'],
+      ].map(([pattern, matches]) => (
+        <div key={pattern} className="contents">
+          <dt>{pattern}</dt>
+          <dd className="text-text-2">{matches}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

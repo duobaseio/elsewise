@@ -19,6 +19,11 @@ export const DaemonSettings = z.lazy(() =>
          */
         debounce: z.int().min(0).catch(50),
         /**
+         * The gitignore-style patterns of the files and folders excluded from indexing. Defaults to git's objects and
+         * `node_modules`.
+         */
+        excluded: z.array(z.string().min(1)).catch(['**/.git/objects/', 'node_modules/']),
+        /**
          * The most entries a directory listing can hold. Defaults to 10000.
          */
         listingLimit: z.int().min(1).catch(10000),
@@ -33,10 +38,6 @@ export const DaemonSettings = z.lazy(() =>
           .int()
           .min(1)
           .catch(10 * 1024 * 1024),
-        /**
-         * The paths ignored by the file system watcher. Defaults to git's objects and `node_modules`.
-         */
-        watcherIgnore: z.array(z.string().min(1)).catch(['**/.git/objects/**', '**/node_modules/**']),
       }),
     ),
     git: z.preprocess(

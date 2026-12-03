@@ -31,21 +31,3 @@ export function IndentGuidesHelp({ enabled }: { enabled: boolean }) {
     </HelpIllustration>
   );
 }
-
-export function HiddenHelp() {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-3 py-2">
-      {[
-        ['*.log', 'Every .log file and folder'],
-        ['out/', 'Every folder named “out”'],
-        ['/build', 'Only the top-level “build”'],
-        ['src/gen', 'Only the top-level “src/gen”'],
-      ].map(([pattern, hides]) => (
-        <div key={pattern} className="contents">
-          <dt>{pattern}</dt>
-          <dd className="text-text-2">{hides}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
