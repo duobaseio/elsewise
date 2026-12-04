@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { FileTree } from '@/routes/settings/local/file-tree';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -34,7 +34,7 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>

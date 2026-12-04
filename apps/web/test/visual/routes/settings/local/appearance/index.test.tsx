@@ -8,14 +8,14 @@ import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 import { THEMES } from '../../../../../sheet';
 
 // Renders the appearance page on a sheet in `theme`.
 async function mount(theme: (typeof THEMES)[number]) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (

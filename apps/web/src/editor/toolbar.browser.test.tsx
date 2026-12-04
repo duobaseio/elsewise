@@ -20,7 +20,7 @@ import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { METRICS } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication, commandsExtension } from '../../test/commands';
 
 // An icon.
@@ -59,7 +59,7 @@ function mount(
     resolve = r;
   });
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>

@@ -2,7 +2,7 @@ import { Toaster } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { useActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
@@ -20,7 +20,8 @@ import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
-import { useBrightness, useSettings } from '@/settings/settings';
+import { ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import { useBrightness, useFrontendSettings } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 
@@ -51,14 +52,15 @@ function RootComponent() {
   const brightness = useBrightness();
   const theme = useActiveTheme();
   const { keymap } = useSelectedKeymap();
-  const frontend = useSettings();
+  const frontend = useFrontendSettings(undefined);
   const router = useRouter();
   const client = useQueryClient();
   const workspaceStates = useWorkspaceStateStore();
+  const projectSettings = useContext(ProjectSettingsStoreContext) ?? undefined;
 
   const [{ application, languageServers }] = useState(() => {
     const daemons = new DaemonsManager(client);
-    const projects = new ProjectManager(client, daemons, router, workspaceStates);
+    const projects = new ProjectManager(client, daemons, router, workspaceStates, projectSettings);
     const terminals = new TerminalManager(client, daemons);
     const diffs = new DiffManager();
     const application = new ApplicationManager(
@@ -120,7 +122,7 @@ function RootComponent() {
  * Applies the brightness and the interface's theme.
  */
 function useCurrentTheme(appearance: AppearanceManager) {
-  const brightnessSetting = useSettings((settings) => settings.appearance.brightness);
+  const brightnessSetting = useFrontendSettings(undefined, (settings) => settings.appearance.brightness);
   const brightness = useBrightness();
   const theme = useActiveTheme();
 
@@ -145,9 +147,9 @@ function useCurrentTheme(appearance: AppearanceManager) {
  * Applies the interface's and editor's fonts.
  */
 function useCurrentFonts() {
-  const appearance = useSettings((settings) => settings.appearance.font);
-  const display = useSettings((settings) => settings.appearance.displayFont);
-  const editor = useSettings((settings) => settings.editor.font);
+  const appearance = useFrontendSettings(undefined, (settings) => settings.appearance.font);
+  const display = useFrontendSettings(undefined, (settings) => settings.appearance.displayFont);
+  const editor = useFrontendSettings(undefined, (settings) => settings.editor.font);
 
   useLayoutEffect(() => {
     const style = document.documentElement.style;

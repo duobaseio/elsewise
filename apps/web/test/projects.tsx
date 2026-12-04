@@ -51,7 +51,7 @@ import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_serv
 import { projectLayoutQuery } from '@/projects/layout';
 import { ProjectManager } from '@/projects/project-manager';
 import { Projects } from '@/routes/_shell/-projects/projects';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from './commands';
 
 // A daemon with two projects, which generates the workspace name otter, or heron once a workspace is created, adds a
@@ -300,7 +300,7 @@ export async function mount(
   const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, fakeDaemon(created, deleted, deletion, unavailable));
   client.setQueryData(projectLayoutQuery.queryKey, layout);
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const root = createRootRoute({
     component: () => (
       <>

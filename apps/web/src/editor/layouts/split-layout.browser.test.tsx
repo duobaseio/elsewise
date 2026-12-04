@@ -12,7 +12,7 @@ import { EditorManager } from '@/editor/editor-manager';
 import { SplitLayout, type SplitLayoutProps } from '@/editor/layouts/split-layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../test/commands';
 
 const BASE = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].join('\n');
@@ -23,7 +23,7 @@ const CODE = ['alpha', 'BETA', 'gamma', 'epsilon'].join('\n');
 // again.
 async function mount(props: Partial<SplitLayoutProps>, editor = new EditorManager(new DiffManager()), height = 200) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const application = builtInApplication({ editor });
   const commands = application.commands;
   const servers = new LanguageServers(editor);
@@ -36,6 +36,7 @@ async function mount(props: Partial<SplitLayoutProps>, editor = new EditorManage
           <LanguageServersContext value={servers}>
             <div style={{ height }}>
               <SplitLayout
+                workspace={undefined}
                 relativePath="main.txt"
                 base={{ source: { type: 'blob' }, code: BASE }}
                 target={{ source: { type: 'workingTree' }, code: CODE }}

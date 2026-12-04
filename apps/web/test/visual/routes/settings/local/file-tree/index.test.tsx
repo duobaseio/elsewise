@@ -6,13 +6,13 @@ import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { FileTree } from '@/routes/settings/local/file-tree';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 import { THEMES } from '../../../../../sheet';
 
 test.each(THEMES)('file tree (%s)', async (theme) => {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>

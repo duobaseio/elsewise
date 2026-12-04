@@ -35,7 +35,7 @@ import {
 } from '@/editor/layouts/layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../test/commands';
 import { StubTransport } from '../../../test/stub-transport';
 
@@ -59,7 +59,13 @@ function Layout({ initialSource, relativePath, layout, initialCode, onSource, on
   const [code, setCode] = useState(initialCode);
   onSource(setSource);
   onCode(setCode);
-  const { core, plugins, portal, lineSeparator } = useEditorExtensions(view, { source, relativePath, code, layout });
+  const { core, plugins, portal, lineSeparator } = useEditorExtensions(view, {
+    workspace: undefined,
+    source,
+    relativePath,
+    code,
+    layout,
+  });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `core` and `plugins` are only read on build.
   useEffect(() => {
@@ -108,7 +114,7 @@ async function mount(
   }: MountOptions = {},
 ) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const application = builtInApplication({ editor });
   const commands = application.commands;
   let setSource: (source: EditorSource) => void = () => {};
@@ -148,7 +154,7 @@ async function mount(
   return {
     view,
     commands,
-    settings: (settings: FrontendSettings) => client.setQueryData(settingsQuery.queryKey, settings),
+    settings: (settings: FrontendSettings) => client.setQueryData(frontendSettingsQuery.queryKey, settings),
     source: (source: EditorSource) => setSource(source),
     code: (code: string) => setCode(code),
   };

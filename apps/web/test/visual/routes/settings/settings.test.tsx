@@ -8,7 +8,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../plugins';
 import { THEMES } from '../../../sheet';
 
@@ -55,7 +55,7 @@ async function mount(theme: 'light' | 'dark', languages = DEFAULT_FRONTEND_SETTI
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, {
+  client.setQueryData(frontendSettingsQuery.queryKey, {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },

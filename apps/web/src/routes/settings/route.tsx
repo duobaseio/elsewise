@@ -44,7 +44,7 @@ import { Header } from '@/components/header';
 import { useEditorManager } from '@/editor/editor-manager';
 import { DEFAULT_PANELS, linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
-import { useSettings, useUpdateSettings } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 import { useSettingsPanels } from '@/settings/settings-panel-manager';
 import { PAGE } from './index';
 import { Search } from './local/-search';
@@ -63,7 +63,7 @@ function Settings() {
   const navigate = Route.useNavigate();
   const { remote } = useParams({ strict: false });
   const panels = useSettingsPanels((settings) => (remote === undefined ? settings.localPanels : settings.remotePanels));
-  const languages = useSettings((settings) => Object.keys(settings.editor.languages));
+  const languages = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
   const { highlight } = Route.useSearch();
   const pathname = useLocation({ select: (location) => location.pathname });
 
@@ -239,7 +239,7 @@ function Item({
 }
 
 function AddLanguage({ languages }: { languages: readonly string[] }) {
-  const update = useUpdateSettings();
+  const update = useUpdateFrontendSettings();
   const navigate = useNavigate();
   const known = useEditorManager((editor) => editor.languages.languages);
   // Some languages, e.g. JS & JSX, share the same settings page.

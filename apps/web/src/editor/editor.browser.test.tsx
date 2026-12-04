@@ -26,7 +26,7 @@ import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 import { StubTransport } from '../../test/stub-transport';
 
@@ -59,7 +59,7 @@ const SETTINGS: FrontendSettings = {
 
 function shell(children: ReactNode) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

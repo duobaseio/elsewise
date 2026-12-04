@@ -9,7 +9,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../../../test/plugins';
 
 const FIND = '@elsewise/editor/search/find';
@@ -98,7 +98,7 @@ async function mount(
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/keymap'] }),

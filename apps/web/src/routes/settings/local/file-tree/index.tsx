@@ -2,7 +2,7 @@ import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
 import { GitStatusBadgesHelp, IndentGuidesHelp } from './-help';
 
@@ -21,8 +21,8 @@ export const FILE_TREE_TERMS = {
 } as const satisfies Record<keyof FrontendSettings['fileTree'], SettingsSearchTerm>;
 
 export function FileTree() {
-  const fileTree = useSettings((settings) => settings.fileTree);
-  const set = useUpdateSettingsSection('fileTree');
+  const fileTree = useFrontendSettings(undefined, (settings) => settings.fileTree);
+  const set = useUpdateFrontendSettingsSection('fileTree');
 
   return (
     <Page title="File tree">

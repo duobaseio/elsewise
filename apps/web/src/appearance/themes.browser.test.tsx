@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-react';
 import dracula from '@/appearance/bundled/dracula.json';
 import { resolveActiveTheme, useActiveTheme, userThemesQuery } from '@/appearance/themes';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 const DRACULA: ThemeId = { source: 'elsewise', id: 'dracula' };
 
@@ -15,7 +15,7 @@ describe('useActiveTheme', () => {
   test('follows interface theme for missing editor and terminal themes', async () => {
     const client = new QueryClient();
     client.setQueryData(userThemesQuery.queryKey, []);
-    client.setQueryData(settingsQuery.queryKey, {
+    client.setQueryData(frontendSettingsQuery.queryKey, {
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'dark', theme: DRACULA },
       editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, theme: MISSING },

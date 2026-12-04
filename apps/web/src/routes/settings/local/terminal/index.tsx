@@ -18,7 +18,7 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
 import { EnvironmentRow } from '../-environment-row';
 import { FontRows } from '../-font-rows';
@@ -84,8 +84,8 @@ const TRANSCRIPT = [
 ].join('\r\n');
 
 export function Terminal() {
-  const terminal = useSettings((settings) => settings.terminal);
-  const set = useUpdateSettingsSection('terminal');
+  const terminal = useFrontendSettings(undefined, (settings) => settings.terminal);
+  const set = useUpdateFrontendSettingsSection('terminal');
 
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribeLocal = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);

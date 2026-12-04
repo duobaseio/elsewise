@@ -15,7 +15,7 @@ import { unifiedDiff } from '@/editor/layouts/unified-layout';
 import { scrollbarMarkerSources, scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { useThemeExtension } from '@/editor/theme';
 import { visualGuides } from '@/editor/visual-guides';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 const { EDITOR } = vi.hoisted(() => ({
   EDITOR: {
@@ -71,7 +71,7 @@ function mount(doc: string, extensions: Extension[]): Promise<EditorView> {
     resolve = r;
   });
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   render(
     <QueryClientProvider client={client}>
       <Probe doc={doc} extensions={extensions} resolve={resolve} />

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import type { FileHandle } from '@/fs/file-handle';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 /**
  * What the editor keeps in its file's panel, which is saved with the dock's layout.
@@ -44,7 +44,7 @@ export function EditorFileView({
   params: EditorFileViewParams | undefined;
   onParamsChange: (params: EditorFileViewParams) => void;
 }) {
-  const defaultLayout = useSettings((settings) => settings.editor.diffLayout);
+  const defaultLayout = useFrontendSettings(workspace, (settings) => settings.editor.diffLayout);
   const [diff] = useState(() => new DiffState(params?.diff ?? null, params?.layout ?? defaultLayout));
   const [initial] = useState(() => (file.state.type === 'text' ? file.state.content : ''));
   const rootUrl = useMemo(() => {

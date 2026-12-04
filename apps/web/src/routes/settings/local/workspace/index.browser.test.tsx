@@ -8,7 +8,7 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -43,7 +43,7 @@ async function mount(
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(

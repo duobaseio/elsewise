@@ -15,14 +15,14 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { type SettingsSearchHit, search } from '@/settings/search';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 import { useSettingsPanels } from '@/settings/settings-panel-manager';
 
 export function Search() {
   const navigate = useNavigate();
   const { remote } = useParams({ strict: false });
   const panels = useSettingsPanels((settings) => (remote === undefined ? settings.localPanels : settings.remotePanels));
-  const languages = useSettings((settings) => Object.keys(settings.editor.languages));
+  const languages = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);

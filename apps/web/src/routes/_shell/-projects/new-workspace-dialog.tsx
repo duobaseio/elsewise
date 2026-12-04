@@ -34,7 +34,7 @@ import { daemonQuery } from '@/daemon/daemons-manager';
 import { refsQuery } from '@/git/refs';
 import { projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 interface Section<T> {
   readonly value: string;
@@ -127,13 +127,16 @@ function NewWorkspaceForm({
   const [name, setName] = useState(initialName);
   const [branch, setBranch] = useState('');
   const [base, setBase] = useState('');
-  const defaultBranchPrefix = useSettings((settings) => settings.workspace.defaultBranchPrefix);
-
   const project = useQuery({
     ...projectsQuery(id.daemon),
     select: (projects) => projects.find((other) => other.id === id.project),
   }).data;
   const workspaces = useQuery(workspacesQuery(id.daemon, id.project)).data ?? [];
+  const main = workspaces.find((workspace) => workspace.main);
+  const defaultBranchPrefix = useFrontendSettings(
+    main === undefined ? undefined : { ...id, workspace: main.id },
+    (settings) => settings.workspace.defaultBranchPrefix,
+  );
   const absolutePath = project?.absolutePath ?? '';
   const refs = useQuery(refsQuery(id.daemon, absolutePath)).data;
   const generated =

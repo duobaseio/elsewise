@@ -21,6 +21,7 @@ import {
 } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager, projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
+import { ProjectSettingsStore } from '@/settings/project-settings-store';
 
 const ELSEWISE = { daemon: 'local', project: 'elsewise' };
 const DHAKA: WorkspaceId = { ...ELSEWISE, workspace: 'dhaka' };
@@ -67,13 +68,17 @@ function setup() {
     routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/$daemon/$project/$workspace' })]),
     history: createMemoryHistory(),
   });
-  const projects = new ProjectManager(client, daemons, router);
+  const deleteUserProject = vi.fn(async () => {});
+  const settings = new ProjectSettingsStore({ loadUserProject: async () => ({}), deleteUserProject }, (id) =>
+    daemons.get(id),
+  );
+  const projects = new ProjectManager(client, daemons, router, undefined, settings);
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();
     await vi.waitFor(() => expect(projects.workspaces.active?.id).toEqual(workspace));
   };
-  return { projects, client, router, daemon, show };
+  return { projects, client, router, daemon, show, deleteUserProject };
 }
 
 describe('list', () => {
@@ -226,6 +231,14 @@ describe('delete', () => {
 
     expect(router.state.location.pathname).toBe('/local/dotfiles/tokyo');
     expect(projects.workspaces.status(TOKYO)).toBe('running');
+  });
+
+  test("deletes user's settings for project", async () => {
+    const { projects, deleteUserProject } = setup();
+
+    await projects.delete(ELSEWISE);
+
+    expect(deleteUserProject).toHaveBeenCalledExactlyOnceWith(ELSEWISE);
   });
 
   test('drops workspaces', async () => {

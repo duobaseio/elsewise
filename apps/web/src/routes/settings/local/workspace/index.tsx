@@ -13,7 +13,7 @@ import {
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from './-help';
 
@@ -53,8 +53,8 @@ const CLOSE_ACTIVATIONS: Record<CloseActivation, string> = {
 };
 
 export function Workspace() {
-  const workspace = useSettings((settings) => settings.workspace);
-  const set = useUpdateSettingsSection('workspace');
+  const workspace = useFrontendSettings(undefined, (settings) => settings.workspace);
+  const set = useUpdateFrontendSettingsSection('workspace');
   const [defaultBranchPrefix, setDefaultBranchPrefix] = useDraft(workspace.defaultBranchPrefix);
 
   const local = useDaemon(LOCAL_DAEMON_ID);

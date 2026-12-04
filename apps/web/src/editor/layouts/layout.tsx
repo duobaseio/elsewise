@@ -24,6 +24,7 @@ import {
   type EditorDocument,
   type EditorDocumentLayout,
   type LineSeparator,
+  type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useCommandManager } from '@/command/command-manager';
@@ -46,7 +47,7 @@ import { useSettingsExtension } from '@/editor/settings';
 import { useThemeExtension } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
 import type { FileHandle } from '@/fs/file-handle';
-import { useEditorSettings, useSettings } from '@/settings/settings';
+import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 
 export const PLUGINS = new Compartment();
 export const DOCUMENT = new Compartment();
@@ -105,6 +106,10 @@ export type EditorSource =
   | { readonly type: 'blob' };
 
 export interface EditorExtensionsOptions {
+  /**
+   * The workspace that the file is in, if any.
+   */
+  readonly workspace: WorkspaceId | undefined;
   readonly source: EditorSource;
   /**
    * The file's path, relative to the worktree's root, e.g. `src/main.ts`.
@@ -129,7 +134,7 @@ export interface EditorExtensions {
  */
 export function useEditorExtensions(
   view: RefObject<EditorView | null>,
-  { source, relativePath, code, layout }: EditorExtensionsOptions,
+  { workspace, source, relativePath, code, layout }: EditorExtensionsOptions,
 ): EditorExtensions {
   // Calls the same hooks whatever the source, so that a change of source keeps their order.
   const editorManager = useEditorManager();
@@ -145,13 +150,13 @@ export function useEditorExtensions(
     relativePath,
   );
   const folding = useMemo<Extension>(() => (layout.type === 'split' ? [] : foldMarkers()), [layout.type]);
-  const settings = useSettingsExtension(name, layout);
+  const settings = useSettingsExtension(workspace, name, layout);
   const { search, portal: searchPortal } = useSearchExtension();
   const { toolbar, portal: toolbarPortal } = useToolbarExtension();
 
   // Defaults to the line separator the content already uses, or the platform's if it has none.
   const lineSeparator: LineSeparator =
-    useEditorSettings(name, 'lineSeparator') ??
+    useEditorSettings(workspace, name, 'lineSeparator') ??
     (code.includes('\r\n') || (!code.includes('\n') && PLATFORM === 'windows') ? '\r\n' : '\n');
 
   const document = useMemo<EditorDocument | null>(
@@ -404,7 +409,7 @@ export function useCompartment(view: RefObject<EditorView | null>, compartment: 
 // Rebuilds `view` when the editor's font changes. CodeMirror caches measurements such as the character width, and
 // does not notice a font that changes through a CSS variable.
 function useFontRebuild(view: RefObject<EditorView | null>): void {
-  const font = useSettings((settings) => settings.editor.font);
+  const font = useFrontendSettings(undefined, (settings) => settings.editor.font);
   const previous = useRef(font);
 
   useEffect(() => {

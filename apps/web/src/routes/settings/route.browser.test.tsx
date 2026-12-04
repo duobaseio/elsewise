@@ -11,7 +11,7 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../test/plugins';
 
 // A plugin that adds local panels, one of them throwing, and a remote panel.
@@ -85,7 +85,7 @@ function chevron(name: string) {
 // Renders the app at the last of `entries`, with the others behind it in the history, and `plugins` installed.
 async function mount(entries: string[], plugins: InstalledFrontendPlugin[] = [], settings = DEFAULT_FRONTEND_SETTINGS) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
     onSettingsChange: () => () => {},

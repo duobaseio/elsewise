@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import dracula from '@/appearance/bundled/dracula.json';
 import { resolveActiveTheme } from '@/appearance/themes';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { mount, rightClick, SETTINGS, session } from '../../test/terminal';
 
 // Drags the mouse across `text`, the first thing on the first row.
@@ -90,7 +90,7 @@ describe('Terminal', () => {
 
     test('keeps bar', async () => {
       const { client, xterm } = await mount(session());
-      client.setQueryData(settingsQuery.queryKey, {
+      client.setQueryData(frontendSettingsQuery.queryKey, {
         ...SETTINGS,
         terminal: { ...SETTINGS.terminal, cursorStyle: 'bar' },
       } satisfies FrontendSettings);
@@ -264,7 +264,7 @@ describe('Terminal', () => {
     expect(xterm.options.macOptionIsMeta).toBe(false);
     expect(xterm.options.theme?.background).toBe(elsewise.background);
 
-    client.setQueryData(settingsQuery.queryKey, {
+    client.setQueryData(frontendSettingsQuery.queryKey, {
       ...SETTINGS,
       terminal: {
         theme: { source: 'elsewise', id: 'dracula' },

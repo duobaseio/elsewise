@@ -3,7 +3,7 @@ import { SplitPage } from '@elsewise/components/components/settings';
 import { DEFAULT_ROUTES, type EditorLanguageSettings } from '@elsewise/frontend-plugin';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { LANGUAGES } from '@/settings/languages';
-import { useSettings, useUpdateSettings } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 import { useSettingsPanels } from '@/settings/settings-panel-manager';
 import { LanguageRows } from './-language-rows';
 import { Preview } from './-preview';
@@ -26,8 +26,8 @@ function LanguageRoute() {
 }
 
 export function Language({ language }: { language: string }) {
-  const editor = useSettings((settings) => settings.editor);
-  const update = useUpdateSettings();
+  const editor = useFrontendSettings(undefined, (settings) => settings.editor);
+  const update = useUpdateFrontendSettings();
   const navigate = useNavigate();
 
   const overrides = editor.languages[language] ?? {};

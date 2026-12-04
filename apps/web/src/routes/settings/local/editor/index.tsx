@@ -6,7 +6,7 @@ import type { DiffLayout, FrontendSettings, SettingsSearchTerm } from '@elsewise
 import { createFileRoute } from '@tanstack/react-router';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { LANGUAGES } from '@/settings/languages';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { FontRows } from '../-font-rows';
 import { ThemeSelect } from '../-theme';
 import { CompletionDocumentationHelp, HighlightUsagesHelp, ScrollbarMarkersHelp } from './-help';
@@ -36,8 +36,8 @@ export const EDITOR_TERMS = {
 const DIFF_LAYOUTS: Record<DiffLayout, string> = { split: 'Split', unified: 'Unified' };
 
 export function Editor() {
-  const editor = useSettings((settings) => settings.editor);
-  const set = useUpdateSettingsSection('editor');
+  const editor = useFrontendSettings(undefined, (settings) => settings.editor);
+  const set = useUpdateFrontendSettingsSection('editor');
 
   return (
     <SplitPage preview={<Preview language={LANGUAGES.Rust} />} title="Editor">

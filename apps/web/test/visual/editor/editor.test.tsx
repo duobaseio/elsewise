@@ -36,7 +36,7 @@ import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { toggleReplaceRow } from '@/editor/search/search-bar-query';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../commands';
 
 import { THEMES } from '../../sheet';
@@ -318,7 +318,7 @@ async function mount(
   diff?: DiffLayout,
 ): Promise<EditorView> {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, {
+  client.setQueryData(frontendSettingsQuery.queryKey, {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
   });

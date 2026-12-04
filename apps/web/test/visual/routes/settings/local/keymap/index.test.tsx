@@ -9,7 +9,7 @@ import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Keymap } from '@/routes/settings/local/keymap';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
@@ -32,7 +32,7 @@ async function mount(theme: (typeof THEMES)[number], settings = DEFAULT_FRONTEND
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
   const application = builtInApplication();
   if (settings.keymap.source === 'user') {

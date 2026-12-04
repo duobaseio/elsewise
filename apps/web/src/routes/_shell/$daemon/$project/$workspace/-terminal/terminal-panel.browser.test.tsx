@@ -24,7 +24,7 @@ import {
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { stubComponents } from '../../../../../../../test/dock-stubs';
@@ -62,7 +62,7 @@ function setUp(program = '') {
       fake.client,
     ),
   );
-  client.setQueryData(settingsQuery.queryKey, SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
 }
 

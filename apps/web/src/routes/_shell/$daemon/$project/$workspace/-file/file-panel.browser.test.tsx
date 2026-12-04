@@ -22,7 +22,7 @@ import { EDITOR_UNIFIED_DIFF } from '@/editor/diff/commands';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { GetWorkspacesResponseSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { fakeFileSystem } from '../../../../../../../test/fake-file-system';
 import { StubTransport } from '../../../../../../../test/stub-transport';
@@ -53,7 +53,7 @@ async function mount(content: string | Uint8Array) {
         }),
     },
   } as unknown as DaemonManager);
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
 
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });

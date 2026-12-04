@@ -33,6 +33,7 @@ import { DEFAULT_SOURCE_MENU, DEFAULT_SOURCES } from '@/projects/default-sources
 import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
+import { ProjectSettingsStore } from '@/settings/project-settings-store';
 
 /**
  * Returns the query for every project on the daemon with `daemonId`.
@@ -69,6 +70,7 @@ export class ProjectManager implements Projects {
     private readonly daemons: DaemonsManager,
     router: AnyRouter,
     private readonly states = new WorkspaceStateStore(undefined),
+    private readonly settings = new ProjectSettingsStore(undefined, (id) => daemons.get(id)),
   ) {
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.addedSources.add(DEFAULT_SOURCES);
@@ -144,6 +146,7 @@ export class ProjectManager implements Projects {
 
     await this.workspaces.close(project, DEFAULT_ROUTES.home);
     await this.states.delete(project);
+    await this.settings.delete(project);
 
     updateProjectLayout(this.client, project.daemon).removeProject(project.project);
 

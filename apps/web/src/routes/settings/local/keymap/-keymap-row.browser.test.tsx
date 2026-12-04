@@ -12,7 +12,7 @@ import { render } from 'vitest-browser-react';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { KeymapActions, KeymapSelect } from '@/routes/settings/local/keymap/-keymap-row';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../../../test/plugins';
 
 afterEach(() => {
@@ -192,7 +192,7 @@ describe('KeymapActions', () => {
       },
     };
     const client = new QueryClient();
-    client.setQueryData(settingsQuery.queryKey, settings);
+    client.setQueryData(frontendSettingsQuery.queryKey, settings);
     client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
     await render(
       <QueryClientProvider client={client}>

@@ -20,6 +20,7 @@ export function PreviewLayout({ relativePath, code }: PreviewLayoutProps) {
   const view = useRef<EditorView>(null);
 
   const { core } = useEditorExtensions(view, {
+    workspace: undefined,
     source: BLOB,
     relativePath,
     code,

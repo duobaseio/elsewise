@@ -4,11 +4,13 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 import { userThemesQuery } from '@/appearance/themes';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
+import { daemonQuery } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { projectLayoutQuery } from '@/projects/layout';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { type FileRouteTypes, routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 // A route's params become `${string}`, so a path function's return type matches its route.
 type Pattern<T extends string> = T extends `${infer Head}$${string}/${infer Tail}`
@@ -24,6 +26,7 @@ void (DEFAULT_ROUTES satisfies Routes);
 const queryClient = new QueryClient();
 const plugins = new PluginStore();
 const workspaces = new WorkspaceStateStore(window.bridge?.workspaces);
+const projectSettings = new ProjectSettingsStore(window.bridge?.settings, (id) => queryClient.query(daemonQuery(id)));
 
 // TODO: Disable the plugins and save the workspaces on reloads from the menu or DevTools
 import.meta.hot?.on('vite:beforeFullReload', () => Promise.all([plugins.disableAll(), workspaces.flush()]));
@@ -43,7 +46,7 @@ window.bridge?.settings?.onChange((changed) => {
 // them and never shows a fallback.
 await Promise.all([
   plugins.loadAll(),
-  queryClient.query(settingsQuery),
+  queryClient.query(frontendSettingsQuery),
   queryClient.query(userThemesQuery),
   queryClient.query(userKeymapsQuery),
   queryClient.query(projectLayoutQuery),
@@ -63,7 +66,9 @@ if (root && !root.innerHTML) {
     <QueryClientProvider client={queryClient}>
       <PluginStoreContext value={plugins}>
         <WorkspaceStateStoreContext value={workspaces}>
-          <RouterProvider router={router} />
+          <ProjectSettingsStoreContext value={projectSettings}>
+            <RouterProvider router={router} />
+          </ProjectSettingsStoreContext>
         </WorkspaceStateStoreContext>
       </PluginStoreContext>
     </QueryClientProvider>,
