@@ -107,6 +107,7 @@ describe('updateSettings', () => {
       [[['terminal', 'shell'], '/bin/zsh -c "tmux new']],
       [[['terminal', 'environment', 'FOO'], 1]],
       [[['terminal', 'environment', 'A=B'], 'bar']],
+      [[['terminal', 'environment', ''], 'bar']],
       [[['terminal', 'environment'], { 'A=B': 'bar' }]],
       [
         [['git', 'logLimit'], 100],

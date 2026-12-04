@@ -138,6 +138,19 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   }
 
   /**
+   * Calls `observer` with the settings whenever they change until the returned object is closed.
+   */
+  observe(observer: (settings: DaemonSettings) => void): { close(): void } {
+    const registered = (settings: DaemonSettings) => observer(settings);
+    this.#observers.add(registered);
+    return {
+      close: () => {
+        this.#observers.delete(registered);
+      },
+    };
+  }
+
+  /**
    * Returns the schema of the setting at `path` without its fallback, or undefined if `path` is not a setting.
    *
    * A setting is a field with a fallback. One key past a record setting is a value of the record.
@@ -181,18 +194,5 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     for (const observer of this.#observers) {
       observer(settings);
     }
-  }
-
-  /**
-   * Calls `observer` with the settings whenever they change until the returned object is closed.
-   */
-  observe(observer: (settings: DaemonSettings) => void): { close(): void } {
-    const registered = (settings: DaemonSettings) => observer(settings);
-    this.#observers.add(registered);
-    return {
-      close: () => {
-        this.#observers.delete(registered);
-      },
-    };
   }
 }
