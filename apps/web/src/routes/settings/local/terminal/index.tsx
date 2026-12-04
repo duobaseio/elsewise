@@ -20,6 +20,7 @@ import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manage
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
+import { EnvironmentRow } from '../-environment-row';
 import { FontRows } from '../-font-rows';
 import { ThemeSelect } from '../-theme';
 
@@ -34,6 +35,7 @@ export const TERMINAL_TERMS = {
   cursorBlink: { label: 'Cursor blinking', keywords: ['caret', 'blink', 'flash'] },
   defaultName: { label: 'Default name', keywords: ['title', 'tab', 'label', 'new', 'rename'] },
   shell: { label: 'Shell', keywords: ['command', 'arguments', 'bash', 'zsh', 'fish', 'powershell', 'login'] },
+  environment: { label: 'Environment', keywords: ['variables', 'env', 'path', 'export'] },
   closeConfirmation: { label: 'Close confirmation', keywords: ['ask', 'prompt', 'warn', 'exit', 'kill', 'tab'] },
   copyOnSelect: { label: 'Copy on select', keywords: ['clipboard', 'selection', 'auto copy'] },
   ...(PLATFORM === 'mac' && {
@@ -46,7 +48,13 @@ export const TERMINAL_TERMS = {
   scrollback: { label: 'Scrollback', keywords: ['history', 'lines', 'buffer', 'scroll'] },
 } as const satisfies Partial<
   Record<
-    keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures' | 'defaultName' | 'shell' | 'scrollback',
+    | keyof FrontendSettings['terminal']
+    | 'lineHeight'
+    | 'ligatures'
+    | 'defaultName'
+    | 'shell'
+    | 'environment'
+    | 'scrollback',
     SettingsSearchTerm
   >
 >;
@@ -98,6 +106,9 @@ export function Terminal() {
       .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
 
   const shell = useShell(LOCAL_DAEMON_ID);
+
+  const savedEnvironment = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.environment);
+  const [environment, setEnvironment] = useDraft(savedEnvironment, { initial: (environment) => environment });
 
   const [preview, setPreview] = useState<XTerm | null>(null);
 
@@ -227,6 +238,22 @@ export function Terminal() {
           value={shell.command}
         />
       </Row>
+
+      <EnvironmentRow
+        id="environment"
+        label={TERMINAL_TERMS.environment.label}
+        description="A new terminal's environment variables."
+        environment={environment}
+        onChange={(environment) => {
+          setEnvironment(environment);
+          void local
+            .updateSettings([{ path: ['terminal', 'environment'], value: environment }])
+            .catch((error: unknown) => {
+              console.error('settings: save failed on daemon local', error);
+              setEnvironment(local.settings.terminal.environment);
+            });
+        }}
+      />
 
       <Separator />
 

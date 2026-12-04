@@ -118,7 +118,7 @@ export const DaemonSettings = z.lazy(() =>
         /**
          * The terminal's environment variables.
          */
-        environment: z.record(z.string(), z.string()).catch({}),
+        environment: z.record(z.string().regex(/^[^=]+$/), z.string()).catch({}),
         /**
          * The maximum number of queued output bytes for slow clients. Defaults to 1 MiB.
          *

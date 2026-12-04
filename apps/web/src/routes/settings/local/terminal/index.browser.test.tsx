@@ -367,6 +367,40 @@ describe('Terminal', () => {
     expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
   });
 
+  test('shows environment of local daemon', async () => {
+    await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, environment: { EDITOR: 'vim' } },
+    });
+
+    await expect.element(page.getByRole('option', { name: 'EDITOR=vim' })).toBeVisible();
+  });
+
+  test('saves environment to local daemon', async () => {
+    const { updateSettings } = await mount();
+
+    await userEvent.click(page.getByRole('button', { name: 'Add variable' }));
+    await userEvent.keyboard('EDITOR{Tab}vim{Enter}');
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({
+      edits: [{ path: ['terminal', 'environment'], value: '{"EDITOR":"vim"}' }],
+    });
+    await expect.element(page.getByRole('option', { name: 'EDITOR=vim' })).toBeVisible();
+  });
+
+  test('resets environment to empty', async () => {
+    const { updateSettings } = await mount({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, environment: { EDITOR: 'vim' } },
+    });
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Environment' }));
+
+    await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
+    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'environment'], value: '{}' }] });
+  });
+
   test('shows scrollback of local daemon', async () => {
     await mount({ ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 30000 } });
 

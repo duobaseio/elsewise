@@ -119,6 +119,10 @@ describe('DaemonSettings', () => {
     });
   });
 
+  test.each(['', 'A=B'])('falls back for environment with name of %j', (name) => {
+    expect(DaemonSettings.parse({ terminal: { environment: { [name]: 'vim' } } }).terminal.environment).toEqual({});
+  });
+
   test('falls back for environment with non-string value', () => {
     expect(DaemonSettings.parse({ terminal: { environment: { DEBUG: 1 } } }).terminal.environment).toEqual({});
   });
