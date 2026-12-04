@@ -32,6 +32,9 @@ async function mount(settings = SETTINGS) {
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],

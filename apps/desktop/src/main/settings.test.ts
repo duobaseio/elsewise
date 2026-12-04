@@ -491,6 +491,63 @@ describe.each([
   });
 });
 
+describe('user project settings', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+  const PROJECT_FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p.json');
+
+  test('returns none without file', () => {
+    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({});
+  });
+
+  test('saves under config folder by daemon and project, then loads', () => {
+    handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 }, terminal: { shell: '/bin/zsh' } });
+
+    expect(JSON.parse(fs.readFileSync(PROJECT_FILE, 'utf8'))).toEqual({
+      editor: { tabSize: 2 },
+      terminal: { shell: '/bin/zsh' },
+    });
+    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({
+      editor: { tabSize: 2 },
+      terminal: { shell: '/bin/zsh' },
+    });
+  });
+
+  test('drops invalid and unknown values on load', () => {
+    fs.mkdirSync(path.dirname(PROJECT_FILE), { recursive: true });
+    fs.writeFileSync(PROJECT_FILE, JSON.stringify({ editor: { tabSize: 0, indentUnit: '\t' }, junk: 1 }));
+
+    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({ editor: {} });
+  });
+
+  test('refuses settings that are not object, writing nothing', () => {
+    expect(() => handler('settings:save-user-project')({}, PROJECT, 'dark')).toThrow();
+    expect(fs.existsSync(PROJECT_FILE)).toBe(false);
+  });
+
+  test.each([
+    [{ daemon: '..', project: 'p' }],
+    [{ daemon: 'local', project: '../p' }],
+    [{ daemon: 'local' }],
+    ['local'],
+  ])('refuses id %j', (id) => {
+    expect(() => handler('settings:load-user-project')({}, id)).toThrow();
+    expect(() => handler('settings:save-user-project')({}, id, {})).toThrow();
+    expect(() => handler('settings:delete-user-project')({}, id)).toThrow();
+  });
+
+  test('deletes file', () => {
+    handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+
+    handler('settings:delete-user-project')({}, PROJECT);
+
+    expect(fs.existsSync(PROJECT_FILE)).toBe(false);
+  });
+
+  test('ignores deleting missing file', () => {
+    expect(() => handler('settings:delete-user-project')({}, PROJECT)).not.toThrow();
+  });
+});
+
 describe('watchUserThemesAndKeymaps', () => {
   const send = vi.fn();
   let stop: (() => void) | undefined;

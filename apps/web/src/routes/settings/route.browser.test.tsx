@@ -320,6 +320,9 @@ describe('AddLanguage', () => {
       settings: {
         load: async () => LANGUAGES,
         save,
+        loadUserProject: async () => ({}),
+        saveUserProject: async () => {},
+        deleteUserProject: async () => {},
         loadPlugin: async () => ({}),
         savePlugin: async () => {},
         loadUserThemes: async () => [],

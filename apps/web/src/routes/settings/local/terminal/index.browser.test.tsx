@@ -30,6 +30,9 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     settings: {
       load: async () => DEFAULT_FRONTEND_SETTINGS,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],

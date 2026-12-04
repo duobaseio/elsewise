@@ -62,6 +62,9 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
