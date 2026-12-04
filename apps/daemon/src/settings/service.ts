@@ -158,7 +158,9 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
           return setting;
         }
 
-        return rest === 1 && setting instanceof z.ZodRecord ? setting.valueType : undefined;
+        return rest === 1 && setting instanceof z.ZodRecord && z.safeParse(setting.keyType, path[index + 1]).success
+          ? setting.valueType
+          : undefined;
       }
       if (field === undefined) {
         return undefined;
