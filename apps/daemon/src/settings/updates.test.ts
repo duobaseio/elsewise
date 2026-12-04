@@ -2,16 +2,41 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { create } from '@bufbuild/protobuf';
-import { DaemonSettings, ProjectSettings } from '@elsewise/daemon-plugin';
+import { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import * as z from 'zod';
 import { SettingUpdateSchema } from '../gen/elsewise/daemon/settings/v1/settings_pb';
 import { validateSettingUpdates, writeSettingUpdates } from './updates';
+
+const Settings = z.object({
+  editor: z
+    .object({
+      tabSize: z.int().min(1).optional().catch(undefined),
+      indentUnit: z.string().optional().catch(undefined),
+      languages: z
+        .record(z.string(), z.object({ tabSize: z.int().min(1).optional().catch(undefined) }).catch({}))
+        .optional()
+        .catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+  fileTree: z
+    .object({
+      hidden: z
+        .array(z.string().min(1))
+        .transform((globs) => [...new Set(globs)])
+        .optional()
+        .catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+});
 
 describe('validateSettingUpdates', () => {
   test('returns value as setting reads it', () => {
     expect(
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, {
           path: ['fileTree', 'hidden'],
           value: { case: 'json', value: '["dist/", "dist/"]' },
@@ -22,7 +47,7 @@ describe('validateSettingUpdates', () => {
 
   test('keeps removal', () => {
     expect(
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, { path: ['editor', 'tabSize'], value: { case: 'unset', value: {} } }),
       ]),
     ).toEqual([{ path: ['editor', 'tabSize'], value: undefined }]);
@@ -30,7 +55,7 @@ describe('validateSettingUpdates', () => {
 
   test('accepts setting under record key', () => {
     expect(
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, {
           path: ['editor', 'languages', 'Go', 'tabSize'],
           value: { case: 'json', value: '8' },
@@ -47,11 +72,11 @@ describe('validateSettingUpdates', () => {
   });
 
   test.each([
-    [ProjectSettings, []],
-    [ProjectSettings, ['editor']],
-    [ProjectSettings, ['editor', 'lineNumbers']],
-    [ProjectSettings, ['editor', 'tabSize', 'value']],
-    [ProjectSettings, ['appearance', 'brightness']],
+    [Settings, []],
+    [Settings, ['editor']],
+    [Settings, ['editor', 'lineNumbers']],
+    [Settings, ['editor', 'tabSize', 'value']],
+    [Settings, ['appearance', 'brightness']],
     [DaemonSettings, ['terminal']],
     [DaemonSettings, ['terminal', 'environment', 'A=B']],
     [DaemonSettings, ['terminal', 'environment', 'EDITOR', 'value']],
@@ -63,7 +88,7 @@ describe('validateSettingUpdates', () => {
 
   test('refuses value setting refuses without fallback', () => {
     expect(() =>
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, { path: ['editor', 'tabSize'], value: { case: 'json', value: '0' } }),
       ]),
     ).toThrow(expect.objectContaining({ code: Code.INVALID_ARGUMENT }));
@@ -75,13 +100,13 @@ describe('validateSettingUpdates', () => {
     [['editor', 'languages', 'Go'], '{"lineNumbers": false}'],
   ])('refuses value of %j with %s nested', (path, value) => {
     expect(() =>
-      validateSettingUpdates(ProjectSettings, [create(SettingUpdateSchema, { path, value: { case: 'json', value } })]),
+      validateSettingUpdates(Settings, [create(SettingUpdateSchema, { path, value: { case: 'json', value } })]),
     ).toThrow(expect.objectContaining({ code: Code.INVALID_ARGUMENT }));
   });
 
   test('refuses update without value', () => {
     expect(() =>
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, { path: ['editor', 'tabSize'], value: { case: undefined } }),
       ]),
     ).toThrow(expect.objectContaining({ code: Code.INVALID_ARGUMENT }));
@@ -89,7 +114,7 @@ describe('validateSettingUpdates', () => {
 
   test('refuses value that is not JSON', () => {
     expect(() =>
-      validateSettingUpdates(ProjectSettings, [
+      validateSettingUpdates(Settings, [
         create(SettingUpdateSchema, { path: ['editor', 'tabSize'], value: { case: 'json', value: 'two' } }),
       ]),
     ).toThrow(expect.objectContaining({ code: Code.INVALID_ARGUMENT }));

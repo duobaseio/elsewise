@@ -4,13 +4,6 @@ import { ProjectSettings } from './project-settings';
 describe('ProjectSettings', () => {
   test('keeps valid settings', () => {
     const settings = {
-      editor: {
-        tabSize: 2,
-        indentUnit: '\t',
-        lineSeparator: '\n',
-        visualGuides: [80, 120],
-        languages: { Go: { tabSize: 8, indentUnit: '\t', lineSeparator: null, visualGuides: [] } },
-      },
       fileTree: { hidden: ['dist/'] },
       workspace: { defaultBranchPrefix: 'feature/' },
       fileSystem: { exclusions: ['target/'] },
@@ -24,40 +17,28 @@ describe('ProjectSettings', () => {
   });
 
   test('omits missing values', () => {
-    expect(ProjectSettings.parse({ editor: { languages: { Go: {} } }, fileTree: {} })).toStrictEqual({
-      editor: { languages: { Go: {} } },
-      fileTree: {},
-    });
+    expect(ProjectSettings.parse({ fileTree: {}, workspace: {} })).toStrictEqual({ fileTree: {}, workspace: {} });
   });
 
   test('drops invalid value', () => {
-    expect(ProjectSettings.parse({ editor: { tabSize: 0, indentUnit: '  ' } })).toStrictEqual({
-      editor: { indentUnit: '  ' },
-    });
-  });
-
-  test('drops invalid language value', () => {
     expect(
-      ProjectSettings.parse({ editor: { languages: { Go: { tabSize: 'wide', visualGuides: [100] } } } }),
-    ).toStrictEqual({ editor: { languages: { Go: { visualGuides: [100] } } } });
+      ProjectSettings.parse({ fileTree: { hidden: [''] }, workspace: { defaultBranchPrefix: 'feature/' } }),
+    ).toStrictEqual({ fileTree: {}, workspace: { defaultBranchPrefix: 'feature/' } });
   });
 
   test.each([null, 'none', []])('drops section of %j', (section) => {
-    expect(ProjectSettings.parse({ editor: section, workspace: { defaultBranchPrefix: '' } })).toStrictEqual({
+    expect(ProjectSettings.parse({ fileTree: section, workspace: { defaultBranchPrefix: '' } })).toStrictEqual({
       workspace: { defaultBranchPrefix: '' },
     });
   });
 
   test('drops unknown keys', () => {
     expect(
-      ProjectSettings.parse({ appearance: { brightness: 'dark' }, editor: { lineNumbers: false, tabSize: 2 } }),
-    ).toStrictEqual({ editor: { tabSize: 2 } });
-  });
-
-  test('keeps null line separator', () => {
-    expect(ProjectSettings.parse({ editor: { lineSeparator: null } })).toStrictEqual({
-      editor: { lineSeparator: null },
-    });
+      ProjectSettings.parse({
+        editor: { tabSize: 2 },
+        workspace: { closeActivation: 'left', defaultBranchPrefix: '' },
+      }),
+    ).toStrictEqual({ workspace: { defaultBranchPrefix: '' } });
   });
 
   test('keeps empty list', () => {

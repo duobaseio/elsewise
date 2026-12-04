@@ -335,19 +335,21 @@ describe('WatchProjectSettings', () => {
   test('yields file, then each change to it', async () => {
     const { project, root } = await addRepo();
     const [main] = await getWorkspaces(project.id);
-    await writeProjectSettings(root, { editor: { tabSize: 2, lineNumbers: false } });
+    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/', closeActivation: 'left' } });
     const abort = new AbortController();
     const { seen, ended } = collect(
       harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }, { signal: abort.signal }),
     );
     const settings = () => seen.map(({ settings }) => JSON.parse(settings));
-    await expect.poll(settings).toEqual([{ editor: { tabSize: 2 } }]);
+    const first = { workspace: { defaultBranchPrefix: 'feature/' } };
+    await expect.poll(settings).toEqual([first]);
 
-    await writeProjectSettings(root, { editor: { tabSize: 8 } });
-    await expect.poll(settings).toEqual([{ editor: { tabSize: 2 } }, { editor: { tabSize: 8 } }]);
+    const second = { workspace: { defaultBranchPrefix: 'fix/' } };
+    await writeProjectSettings(root, second);
+    await expect.poll(settings).toEqual([first, second]);
 
     await fs.rm(path.join(root, '.elsewise'), { recursive: true });
-    await expect.poll(settings).toEqual([{ editor: { tabSize: 2 } }, { editor: { tabSize: 8 } }, {}]);
+    await expect.poll(settings).toEqual([first, second, {}]);
 
     abort.abort();
     await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
@@ -355,7 +357,7 @@ describe('WatchProjectSettings', () => {
 
   test("yields workspace's own file", async () => {
     const { project, root } = await addRepo();
-    await writeProjectSettings(root, { editor: { tabSize: 2 } });
+    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/' } });
     const { workspace } = await harness.client.createWorkspace({
       projectId: project.id,
       source: { case: 'new', value: { name: 'Feature' } },
@@ -396,14 +398,15 @@ describe('UpdateProjectSettings', () => {
       projectId: project.id,
       workspaceId: main.id,
       updates: [
-        { path: ['editor', 'tabSize'], value: { case: 'json', value: '2' } },
-        { path: ['editor', 'languages', 'Go', 'tabSize'], value: { case: 'json', value: '8' } },
+        { path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } },
+        { path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } },
         { path: ['fileSystem', 'exclusions'], value: { case: 'json', value: '["target/"]' } },
       ],
     });
 
     expect(await readProjectSettings(root)).toEqual({
-      editor: { tabSize: 2, languages: { Go: { tabSize: 8 } } },
+      workspace: { defaultBranchPrefix: 'feature/' },
+      fileTree: { hidden: ['dist/'] },
       fileSystem: { exclusions: ['target/'] },
     });
   });
@@ -411,15 +414,15 @@ describe('UpdateProjectSettings', () => {
   test('removes unset setting, keeping unknown keys', async () => {
     const { project, root } = await addRepo();
     const [main] = await getWorkspaces(project.id);
-    await writeProjectSettings(root, { junk: 1, editor: { tabSize: 2, indentUnit: '\t' } });
+    await writeProjectSettings(root, { junk: 1, fileTree: { hidden: ['dist/'], expanded: true } });
 
     await harness.client.updateProjectSettings({
       projectId: project.id,
       workspaceId: main.id,
-      updates: [{ path: ['editor', 'tabSize'], value: { case: 'unset', value: {} } }],
+      updates: [{ path: ['fileTree', 'hidden'], value: { case: 'unset', value: {} } }],
     });
 
-    expect(await readProjectSettings(root)).toEqual({ junk: 1, editor: { indentUnit: '\t' } });
+    expect(await readProjectSettings(root)).toEqual({ junk: 1, fileTree: { expanded: true } });
   });
 
   test('yields update to watching client', async () => {
@@ -439,10 +442,10 @@ describe('UpdateProjectSettings', () => {
   });
 
   const refused: [string, MessageInitShape<typeof SettingUpdateSchema>][] = [
-    ['section', { path: ['editor'], value: { case: 'json', value: '{}' } }],
-    ['unknown setting', { path: ['editor', 'lineNumbers'], value: { case: 'json', value: 'false' } }],
-    ['invalid value', { path: ['editor', 'tabSize'], value: { case: 'json', value: '0' } }],
-    ['update without value', { path: ['editor', 'tabSize'] }],
+    ['section', { path: ['fileTree'], value: { case: 'json', value: '{}' } }],
+    ['unknown setting', { path: ['editor', 'tabSize'], value: { case: 'json', value: '2' } }],
+    ['invalid value', { path: ['fileTree', 'hidden'], value: { case: 'json', value: '[""]' } }],
+    ['update without value', { path: ['fileTree', 'hidden'] }],
   ];
 
   test.each(refused)('rejects %s, writing nothing', async (_name, update) => {
@@ -453,7 +456,7 @@ describe('UpdateProjectSettings', () => {
       harness.client.updateProjectSettings({
         projectId: project.id,
         workspaceId: main.id,
-        updates: [{ path: ['editor', 'indentUnit'], value: { case: 'json', value: '"\\t"' } }, update],
+        updates: [{ path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } }, update],
       }),
     ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
     expect(await exists(path.join(root, '.elsewise'))).toBe(false);
@@ -468,7 +471,7 @@ describe('UpdateProjectSettings', () => {
       harness.client.updateProjectSettings({
         projectId: project.id,
         workspaceId: main.id,
-        updates: [{ path: ['editor', 'tabSize'], value: { case: 'json', value: '2' } }],
+        updates: [{ path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } }],
       }),
     ).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
   });

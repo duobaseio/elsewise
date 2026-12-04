@@ -1,4 +1,4 @@
-import { type DeepReadonly, defined, EditorLanguageSettings, PluginId } from '@elsewise/plugin';
+import { type DeepReadonly, defined, PluginId } from '@elsewise/plugin';
 import * as z from 'zod';
 
 export type FrontendSettings = DeepReadonly<z.infer<typeof FrontendSettings>>;
@@ -8,6 +8,8 @@ export type BundledTheme = z.infer<typeof BundledTheme>;
 export type Font = DeepReadonly<z.infer<typeof Font>>;
 export type FontSize = z.infer<typeof FontSize>;
 export type LineHeight = z.infer<typeof LineHeight>;
+export type EditorLanguageSettings = DeepReadonly<z.infer<typeof EditorLanguageSettings>>;
+export type LineSeparator = z.infer<typeof LineSeparator>;
 export type CloseActivation = z.infer<typeof CloseActivation>;
 export type DiffLayout = z.infer<typeof DiffLayout>;
 export type CursorStyle = z.infer<typeof CursorStyle>;
@@ -259,6 +261,24 @@ function font(size: FontSize, lineHeight: LineHeight) {
   });
   return font.catch(() => font.parse({}));
 }
+
+export const LineSeparator = z.enum(['\n', '\r\n']);
+
+export const EditorLanguageSettings = z.object({
+  tabSize: z.int().min(1),
+  /**
+   * The whitespace inserted per indent level, e.g. two spaces or `\t`.
+   */
+  indentUnit: z.string().regex(/^(?: +|\t)$/),
+  /**
+   * The line separator for saved files, or `null` to keep each file's own.
+   */
+  lineSeparator: LineSeparator.nullable(),
+  /**
+   * The columns to draw a vertical guide at, e.g. `[80, 120]`.
+   */
+  visualGuides: z.array(z.int().min(1).max(500)),
+});
 
 /**
  * The tab shown after closing the current tab:

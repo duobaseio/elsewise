@@ -1,5 +1,6 @@
-import { type DeepReadonly, defined, EditorLanguageSettings, Shell } from '@elsewise/plugin';
+import { type DeepReadonly, defined, Shell } from '@elsewise/plugin';
 import * as z from 'zod';
+import { EditorLanguageSettings } from './frontend-settings';
 
 export type UserProjectSettings = DeepReadonly<z.infer<typeof UserProjectSettings>>;
 
