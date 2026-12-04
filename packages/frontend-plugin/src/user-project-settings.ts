@@ -1,4 +1,4 @@
-import { type DeepReadonly, defined, Shell } from '@elsewise/plugin';
+import { type DeepReadonly, defined } from '@elsewise/plugin';
 import * as z from 'zod';
 import { EditorLanguageSettings } from './frontend-settings';
 
@@ -68,10 +68,6 @@ export const UserProjectSettings = z
           .record(z.string().regex(/^[^=]+$/), z.string())
           .optional()
           .catch(undefined),
-        /**
-         * The command line of the shell a terminal runs, or `null` for the default shell.
-         */
-        shell: Shell.nullable().optional().catch(undefined),
       })
       .transform(defined)
       .optional()

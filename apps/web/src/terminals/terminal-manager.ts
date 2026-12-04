@@ -8,6 +8,7 @@ import type {
   TerminalSessionId,
   Terminals,
   TerminalView,
+  UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
@@ -17,6 +18,7 @@ import { GroupSet } from '@/collections/group-set';
 import { KeyedMap } from '@/collections/keyed-map';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
+import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
 import { SessionStore } from '@/terminals/session-store';
 import { TerminalAttachment } from '@/terminals/terminal-attachment';
@@ -56,7 +58,7 @@ export class TerminalManager implements Terminals {
   private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
 
   constructor(
-    client: QueryClient,
+    private readonly client: QueryClient,
     private readonly daemons: DaemonsManager,
   ) {
     this.store = new SessionStore(client, daemons);
@@ -183,6 +185,13 @@ export class TerminalManager implements Terminals {
       return;
     }
 
+    let settings: UserProjectSettings = {};
+    try {
+      settings = await this.client.query(userProjectSettingsQuery(entry.id));
+    } catch (error) {
+      console.error("Loading the user's project settings failed", error);
+    }
+
     if (this.entries.get(entry.id) !== entry) {
       return;
     }
@@ -191,6 +200,7 @@ export class TerminalManager implements Terminals {
       new TerminalAttachment(
         daemon.terminals,
         entry.id.session,
+        settings.terminal,
         () => this.onStart(entry),
         (exit) => void this.onExit(entry, exit),
       ),

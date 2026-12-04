@@ -44,7 +44,7 @@ afterEach(async () => {
 });
 
 function start() {
-  return shells.start(terminalId, process.cwd(), SIZE);
+  return shells.start(terminalId, process.cwd(), { size: SIZE });
 }
 
 describe('kill', () => {

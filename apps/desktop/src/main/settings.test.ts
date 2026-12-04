@@ -500,15 +500,18 @@ describe('user project settings', () => {
   });
 
   test('saves under config folder by daemon and project, then loads', () => {
-    handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 }, terminal: { shell: '/bin/zsh' } });
+    handler('settings:save-user-project')({}, PROJECT, {
+      editor: { tabSize: 2 },
+      terminal: { environment: { EDITOR: 'vim' } },
+    });
 
     expect(JSON.parse(fs.readFileSync(PROJECT_FILE, 'utf8'))).toEqual({
       editor: { tabSize: 2 },
-      terminal: { shell: '/bin/zsh' },
+      terminal: { environment: { EDITOR: 'vim' } },
     });
     expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({
       editor: { tabSize: 2 },
-      terminal: { shell: '/bin/zsh' },
+      terminal: { environment: { EDITOR: 'vim' } },
     });
   });
 

@@ -7,7 +7,7 @@ describe('UserProjectSettings', () => {
       editor: { tabSize: 2, visualGuides: [100], languages: { Go: { tabSize: 8, visualGuides: [] } } },
       fileTree: { hidden: ['notes/'] },
       workspace: { defaultBranchPrefix: 'matthias/' },
-      terminal: { environment: { API_URL: 'http://localhost:8080' }, shell: '/bin/zsh -l' },
+      terminal: { environment: { API_URL: 'http://localhost:8080' } },
     };
 
     expect(UserProjectSettings.parse(settings)).toStrictEqual(settings);
@@ -36,14 +36,6 @@ describe('UserProjectSettings', () => {
     expect(UserProjectSettings.parse({ terminal: section, fileTree: { hidden: [] } })).toStrictEqual({
       fileTree: { hidden: [] },
     });
-  });
-
-  test('keeps null shell', () => {
-    expect(UserProjectSettings.parse({ terminal: { shell: null } })).toStrictEqual({ terminal: { shell: null } });
-  });
-
-  test('drops invalid shell', () => {
-    expect(UserProjectSettings.parse({ terminal: { shell: "it's" } })).toStrictEqual({ terminal: {} });
   });
 
   test('drops environment with invalid name', () => {

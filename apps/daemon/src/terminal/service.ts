@@ -22,7 +22,7 @@ import {
 } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { exec } from './exec';
 import type { Shell, ShellEvent, Size } from './shell';
-import { loginShell, type Outcome, Shells } from './shells';
+import { loginShell, type Outcome, Shells, type StartOptions } from './shells';
 import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
@@ -190,10 +190,14 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     if (first.done || first.value.event.case !== 'open') {
       throw new TransportError(Code.INVALID_ARGUMENT, 'the first request must open the stream');
     }
+
     const open = first.value.event.value;
     const requestedSize = open.size ? guardSize(open.size) : undefined;
-    const terminal = await attempt(() => this.#refuseMissingTerminal(open.terminalId));
+    if (Object.keys(open.env).some((name) => name === '' || name.includes('=') || name.includes('\0'))) {
+      throw new TransportError(Code.INVALID_ARGUMENT, 'a variable has an invalid name');
+    }
 
+    const terminal = await attempt(() => this.#refuseMissingTerminal(open.terminalId));
     // Do not restart terminals which disabled restoration.
     if (terminal.restore === 0 && !this.#shells.get(terminal.id)) {
       const saved = (await this.#shells.saved(terminal.id)) ?? terminal;
@@ -209,7 +213,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
         return;
       }
     }
-    const shell = await attempt(() => this.#openShell(open.terminalId, requestedSize));
+    const shell = await attempt(() => this.#openShell(open.terminalId, { size: requestedSize, env: open.env }));
 
     let queue: ShellEvent[] = [];
     let queued = 0; // The bytes of output in the queue.
@@ -297,12 +301,12 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   /**
    * Returns the terminal's shell and starts the shell if stopped.
    */
-  async #openShell(terminalId: string, size: Size | undefined): Promise<Shell> {
+  async #openShell(terminalId: string, options: StartOptions): Promise<Shell> {
     const terminal = await this.#refuseMissingTerminal(terminalId);
     const running = this.#shells.get(terminal.id);
     if (running) {
-      if (size) {
-        running.resize(size);
+      if (options.size) {
+        running.resize(options.size);
       }
       return running;
     }
@@ -324,7 +328,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
 
     await refuseMissingDirectory(cwd);
     try {
-      return await this.#shells.start(terminal.id, cwd, size);
+      return await this.#shells.start(terminal.id, cwd, options);
     } catch (error) {
       if (error instanceof TransportError) {
         throw error;

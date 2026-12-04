@@ -1,5 +1,5 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
-import type { TerminalExit } from '@elsewise/frontend-plugin';
+import type { TerminalExit, UserProjectSettings } from '@elsewise/frontend-plugin';
 import type { BidiCall, Client } from '@elsewise/transport';
 import type { IDisposable, ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import type {
@@ -22,6 +22,7 @@ export class TerminalAttachment implements ITerminalAddon {
   constructor(
     private readonly terminals: Client<typeof TerminalService>,
     private readonly terminalId: string,
+    private readonly settings: UserProjectSettings['terminal'],
     private onStart: (() => void) | undefined,
     private readonly onExit: (exit: TerminalExit) => void,
   ) {}
@@ -41,7 +42,11 @@ export class TerminalAttachment implements ITerminalAddon {
     this.send({
       event: {
         case: 'open',
-        value: { terminalId: this.terminalId, size: { columns: terminal.cols, rows: terminal.rows } },
+        value: {
+          terminalId: this.terminalId,
+          size: { columns: terminal.cols, rows: terminal.rows },
+          env: this.settings?.environment,
+        },
       },
     });
     void this.receive(this.call);
