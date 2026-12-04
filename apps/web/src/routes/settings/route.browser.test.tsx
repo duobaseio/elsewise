@@ -14,7 +14,7 @@ import { routeTree } from '@/routeTree.gen';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../test/plugins';
 
-// A plugin that adds local panels, one of them throwing, and a remote panel.
+// A plugin that adds local panels, one of them throwing, a remote panel and a project panel.
 const PANELS: InstalledFrontendPlugin = {
   manifest: {
     id: '@example/plugin',
@@ -55,6 +55,13 @@ const PANELS: InstalledFrontendPlugin = {
               terms: { program: { label: 'Program', keywords: ['shell'] } },
               component: ({ id }) => 'Shell on ' + id,
             },
+            {
+              scope: 'project',
+              id: '@example/owners',
+              label: 'Owners',
+              terms: { reviewers: { label: 'Reviewers', keywords: ['owners'] } },
+              component: ({ id }) => 'Owners of ' + id.project + ' on ' + id.daemon,
+            },
           ]);
         },
       };
@@ -67,6 +74,12 @@ const LANGUAGES: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
   editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages: { Markdown: {}, JavaScript: {}, Elm: {} } },
 };
+
+// The projects on the local daemon.
+const PROJECTS = [
+  { id: 'elsewise', name: 'Elsewise', absolutePath: '/code/elsewise' },
+  { id: 'forui', name: 'Forui', absolutePath: '/code/forui' },
+];
 
 afterEach(() => {
   window.bridge = undefined;
@@ -89,6 +102,7 @@ async function mount(entries: string[], plugins: InstalledFrontendPlugin[] = [],
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
     onSettingsChange: () => () => {},
+    projects: { getProjects: async () => ({ projects: PROJECTS }) },
   } as unknown as DaemonManager);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: entries }) });
   const store = await pluginStore(plugins);
@@ -131,6 +145,15 @@ describe('/settings/', () => {
     expect(router.state.location.pathname).toBe('/settings/local/terminal');
   });
 
+  test('reopens last project page', async () => {
+    const router = await mount(['/settings/project/local/forui'], [PANELS]);
+    await expect.poll(() => page.getByRole('main').element().textContent).toContain('Owners of forui on local');
+
+    await router.navigate({ to: '/settings' });
+
+    expect(router.state.location.pathname).toBe('/settings/project/local/forui/%40example%2Fowners');
+  });
+
   test('redirects last page gone to appearance', async () => {
     localStorage.setItem('elsewise.settings.page', '/settings/local/%40example%2Fmissing');
     const router = await mount(['/settings']);
@@ -145,6 +168,81 @@ describe('/settings/', () => {
 
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings/local/appearance');
+  });
+});
+
+describe('ScopeSelect', () => {
+  const LOCAL = { mac: 'This Mac', windows: 'This PC', linux: 'This machine' }[PLATFORM];
+
+  function select() {
+    return page.getByRole('combobox', { name: 'Settings for' });
+  }
+
+  test('names local scope', async () => {
+    await mount(['/settings/local/terminal']);
+
+    await expect.poll(() => select().element().textContent).toContain(LOCAL);
+  });
+
+  test('lists local, then projects', async () => {
+    await mount(['/settings/local/terminal']);
+
+    await select().click();
+
+    await expect
+      .poll(() =>
+        page
+          .getByRole('option')
+          .elements()
+          .map((option) => option.textContent),
+      )
+      .toEqual([LOCAL, 'Elsewise', 'Forui']);
+  });
+
+  test('opens project, naming it and listing its panels', async () => {
+    const router = await mount(['/settings/local/terminal'], [PANELS]);
+    await select().click();
+
+    await page.getByRole('option', { name: 'Forui' }).click();
+
+    await expect.poll(() => page.getByRole('main').element().textContent).toContain('Owners of forui on local');
+    expect(router.state.location.pathname).toBe('/settings/project/local/forui/%40example%2Fowners');
+    await expect.poll(() => select().element().textContent).toContain('Forui');
+    await expect.element(sidebar().getByRole('treeitem', { name: 'Owners' })).toHaveAttribute('data-active');
+    await expect.element(sidebar().getByRole('treeitem', { name: 'Appearance' })).not.toBeInTheDocument();
+  });
+
+  test('returns to local', async () => {
+    const router = await mount(['/settings/project/local/forui'], [PANELS]);
+    await expect.element(sidebar().getByRole('treeitem', { name: 'Owners' })).toBeVisible();
+    await select().click();
+
+    await page.getByRole('option').first().click();
+
+    await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/settings/local/appearance');
+  });
+
+  test('finds project by name', async () => {
+    await mount(['/settings/local/terminal']);
+    await select().click();
+
+    await page.getByRole('dialog').getByPlaceholder('Search').fill('for');
+
+    await expect
+      .poll(() =>
+        page
+          .getByRole('option')
+          .elements()
+          .map((option) => option.textContent),
+      )
+      .toEqual(['Forui']);
+  });
+
+  test('shows message for project without panels', async () => {
+    await mount(['/settings/project/local/forui']);
+
+    await expect.element(page.getByText('This project has no settings yet.')).toBeVisible();
   });
 });
 
@@ -411,8 +509,8 @@ describe('Search', () => {
     await expect.element(page.getByText('No settings found')).toBeVisible();
 
     await router.navigate({
-      to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: '@example/shell' },
+      to: '/settings/remote/$daemon/$id',
+      params: { daemon: 'dev-box', id: '@example/shell' },
     });
     await userEvent.fill(page.getByRole('combobox', { name: 'Search' }), 'dictionary');
     await expect.element(page.getByText('No settings found')).toBeVisible();
@@ -505,8 +603,8 @@ describe('RemotePanel', () => {
     const router = await mount(['/settings'], [PANELS]);
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toBeVisible();
     await router.navigate({
-      to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: '@example/shell' },
+      to: '/settings/remote/$daemon/$id',
+      params: { daemon: 'dev-box', id: '@example/shell' },
     });
     await expect.poll(() => page.getByRole('main').element().textContent).toContain('Shell on dev-box');
     await expect.element(sidebar().getByRole('treeitem', { name: 'Shell' })).toHaveAttribute('data-active');
@@ -518,11 +616,20 @@ describe('RemotePanel', () => {
     const router = await mount(['/settings/local/terminal'], [PANELS]);
     await expect.element(sidebar().getByRole('treeitem', { name: 'Words' })).toBeVisible();
     await router.navigate({
-      to: '/settings/remote/$remote/$id',
-      params: { remote: 'dev-box', id: '@example/words' },
+      to: '/settings/remote/$daemon/$id',
+      params: { daemon: 'dev-box', id: '@example/words' },
     });
     await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings/local/appearance');
+  });
+});
+
+describe('ProjectPanel', () => {
+  test('redirects unknown panel to first of project', async () => {
+    const router = await mount(['/settings/project/local/forui/%40example%2Fwords'], [PANELS]);
+
+    await expect.poll(() => page.getByRole('main').element().textContent).toContain('Owners of forui on local');
+    expect(router.state.location.pathname).toBe('/settings/project/local/forui/%40example%2Fowners');
   });
 });
 

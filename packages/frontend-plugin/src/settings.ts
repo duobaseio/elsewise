@@ -1,6 +1,7 @@
 import type { Scope } from '@elsewise/plugin';
 import type { ComponentType } from 'react';
 import type { FrontendSettings } from './frontend-settings';
+import type { ProjectId } from './projects/projects';
 
 /**
  * The settings.
@@ -28,7 +29,7 @@ export interface Settings {
    *
    * Disposing `scope` removes the `panels`.
    */
-  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): void;
+  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]): void;
 
   /**
    * Adds `previews` of languages to their editor settings, a later addition replacing an earlier one for the same
@@ -71,8 +72,9 @@ export interface SettingsPanel {
    * The settings scope the panel is shown under:
    * * `local`: the local application's and daemon's settings.
    * * `remote`: a remote daemon's settings.
+   * * `project`: a project's settings.
    */
-  readonly scope: 'local' | 'remote';
+  readonly scope: 'local' | 'remote' | 'project';
 
   /**
    * The panel's id, namespaced by the plugin's, e.g. `@example/plugin/words`. Omitted if the id already exists.
@@ -113,7 +115,7 @@ export interface LocalSettingsPanel extends SettingsPanel {
 }
 
 /**
- * A remote settings panel, at `/settings/remote/<remote id>/<id>`.
+ * A remote settings panel, at `/settings/remote/<daemon id>/<id>`.
  *
  * Typically contains only daemon settings.
  */
@@ -126,6 +128,20 @@ export interface RemoteSettingsPanel extends SettingsPanel {
    * It may be lazy, e.g. `lazy(() => import('./panel'))`.
    */
   readonly component: ComponentType<{ readonly id: string }>;
+}
+
+/**
+ * A project settings panel, at `/settings/project/<daemon id>/<project id>/<id>`.
+ */
+export interface ProjectSettingsPanel extends SettingsPanel {
+  readonly scope: 'project';
+
+  /**
+   * The panel, rendered inside Elsewise's React tree with the given project's id.
+   *
+   * It may be lazy, e.g. `lazy(() => import('./panel'))`.
+   */
+  readonly component: ComponentType<{ readonly id: ProjectId }>;
 }
 
 /**

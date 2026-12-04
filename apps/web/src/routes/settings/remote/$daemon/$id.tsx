@@ -4,13 +4,13 @@ import { Suspense } from 'react';
 import { useSettingsPanels } from '@/settings/settings-panel-manager';
 import { PanelError } from '../../-panel-error';
 
-export const Route = createFileRoute('/settings/remote/$remote/$id')({
+export const Route = createFileRoute('/settings/remote/$daemon/$id')({
   component: RemotePanel,
   errorComponent: PanelError,
 });
 
 function RemotePanel() {
-  const { remote, id } = Route.useParams();
+  const { daemon, id } = Route.useParams();
   const panel = useSettingsPanels((settings) => settings.remotePanels.find((panel) => panel.id === id));
   if (panel === undefined) {
     return <Navigate replace to={DEFAULT_ROUTES.settings.appearance} />;
@@ -18,7 +18,7 @@ function RemotePanel() {
 
   return (
     <Suspense>
-      <panel.component id={remote} />
+      <panel.component id={daemon} />
     </Suspense>
   );
 }

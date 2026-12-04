@@ -1,4 +1,4 @@
-import type { LocalSettingsPanel, SettingsPanel } from '@elsewise/frontend-plugin';
+import type { LocalSettingsPanel, ProjectId, SettingsPanel } from '@elsewise/frontend-plugin';
 import { ADVANCED_TERMS, Advanced } from '@/routes/settings/local/advanced';
 import { APPEARANCE_TERMS, Appearance } from '@/routes/settings/local/appearance';
 import { EDITOR_TERMS, Editor } from '@/routes/settings/local/editor';
@@ -68,21 +68,26 @@ export const DEFAULT_PANELS = {
 } as const satisfies Record<string, LocalSettingsPanel & { route: FileRouteTypes['to'] }>;
 
 /**
- * Returns the link to `panel` on `remote` if it is a remote panel, or to `language`'s page under the editor.
+ * Returns the link to `panel` on `daemon` if it is a remote panel, for `project` if it is a project panel, or to
+ * `language`'s page under the editor.
  */
 export function linkTo(
   panel: SettingsPanel,
-  { language, remote }: { language?: string; remote?: string } = {},
+  { language, daemon, project }: { language?: string; daemon?: string; project?: ProjectId } = {},
 ):
   | { to: FileRouteTypes['to']; params?: undefined }
   | { to: '/settings/local/$id'; params: { id: string } }
-  | { to: '/settings/remote/$remote/$id'; params: { remote: string; id: string } }
+  | { to: '/settings/remote/$daemon/$id'; params: { daemon: string; id: string } }
+  | { to: '/settings/project/$daemon/$project/$id'; params: { daemon: string; project: string; id: string } }
   | { to: '/settings/local/editor/$language'; params: { language: string } } {
   if (language !== undefined) {
     return { to: '/settings/local/editor/$language', params: { language } };
   }
-  if (panel.scope === 'remote' && remote !== undefined) {
-    return { to: '/settings/remote/$remote/$id', params: { remote, id: panel.id } };
+  if (panel.scope === 'remote' && daemon !== undefined) {
+    return { to: '/settings/remote/$daemon/$id', params: { daemon, id: panel.id } };
+  }
+  if (panel.scope === 'project' && project !== undefined) {
+    return { to: '/settings/project/$daemon/$project/$id', params: { ...project, id: panel.id } };
   }
 
   const route = Object.values(DEFAULT_PANELS).find((other) => other.id === panel.id)?.route;

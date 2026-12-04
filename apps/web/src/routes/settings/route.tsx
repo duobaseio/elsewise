@@ -36,7 +36,6 @@ import {
   useLocation,
   useMatchRoute,
   useNavigate,
-  useParams,
   useRouter,
 } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -45,7 +44,7 @@ import { useEditorManager } from '@/editor/editor-manager';
 import { DEFAULT_PANELS, linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
-import { useSettingsPanels } from '@/settings/settings-panel-manager';
+import { ScopeSelect, useSettingsScope } from './-scope-select';
 import { PAGE } from './index';
 import { Search } from './local/-search';
 
@@ -61,8 +60,7 @@ const MODIFIERS = ['Shift', 'Meta', 'Control', 'Alt'];
 function Settings() {
   const router = useRouter();
   const navigate = Route.useNavigate();
-  const { remote } = useParams({ strict: false });
-  const panels = useSettingsPanels((settings) => (remote === undefined ? settings.localPanels : settings.remotePanels));
+  const { daemon, project, panels } = useSettingsScope();
   const languages = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
   const { highlight } = Route.useSearch();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -112,6 +110,7 @@ function Settings() {
             Back
           </Button>
         </Header>
+        <ScopeSelect />
         <Search />
 
         <SidebarContent selectionFollowsFocus>
@@ -133,16 +132,20 @@ function Settings() {
                         key={panel.id}
                         label={panel.label}
                         action={<AddLanguage languages={languages} />}
-                        link={linkTo(panel, { remote })}
+                        link={linkTo(panel, { daemon })}
                       />
                     ) : (
                       <Item
                         entries={panels
                           .filter((other) => other.in === panel.id)
-                          .map((other) => ({ key: other.id, label: other.label, link: linkTo(other, { remote }) }))}
+                          .map((other) => ({
+                            key: other.id,
+                            label: other.label,
+                            link: linkTo(other, { daemon, project }),
+                          }))}
                         key={panel.id}
                         label={panel.label}
-                        link={linkTo(panel, { remote })}
+                        link={linkTo(panel, { daemon, project })}
                       />
                     ),
                   )}

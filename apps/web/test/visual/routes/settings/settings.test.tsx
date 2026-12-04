@@ -5,6 +5,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -60,6 +62,16 @@ async function mount(theme: 'light' | 'dark', languages = DEFAULT_FRONTEND_SETTI
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
   });
+  client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
+    projects: {
+      getProjects: async () => ({
+        projects: [
+          { id: 'elsewise', name: 'Elsewise', absolutePath: '/code/elsewise' },
+          { id: 'forui', name: 'Forui', absolutePath: '/code/forui' },
+        ],
+      }),
+    },
+  } as unknown as DaemonManager);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/settings'] }) });
   const store = await pluginStore([WORDS]);
   await render(
@@ -133,4 +145,12 @@ test.each(THEMES)('settings search without results (%s)', async (theme) => {
   await expect.element(page.getByText('No settings found')).toBeVisible();
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`search-empty-${theme}`);
+});
+
+test.each(THEMES)('settings scope select (%s)', async (theme) => {
+  await mount(theme);
+  await userEvent.click(page.getByRole('combobox', { name: 'Settings for' }));
+  await expect.poll(() => page.getByRole('option').elements().length).toBe(3);
+
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`scope-select-${theme}`);
 });

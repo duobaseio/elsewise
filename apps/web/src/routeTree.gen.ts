@@ -23,7 +23,9 @@ import { Route as SettingsLocalFileTreeIndexRouteImport } from './routes/setting
 import { Route as SettingsLocalKeymapIndexRouteImport } from './routes/settings/local/keymap/index'
 import { Route as SettingsLocalTerminalIndexRouteImport } from './routes/settings/local/terminal/index'
 import { Route as SettingsLocalWorkspaceIndexRouteImport } from './routes/settings/local/workspace/index'
-import { Route as SettingsRemoteRemoteIdRouteImport } from './routes/settings/remote/$remote/$id'
+import { Route as SettingsRemoteDaemonIdRouteImport } from './routes/settings/remote/$daemon/$id'
+import { Route as SettingsProjectDaemonProjectIndexRouteImport } from './routes/settings/project/$daemon/$project/index'
+import { Route as SettingsProjectDaemonProjectIdRouteImport } from './routes/settings/project/$daemon/$project/$id'
 
 const ShellRouteRoute = ShellRouteRouteImport.update({
   id: '/_shell',
@@ -103,11 +105,23 @@ const SettingsLocalWorkspaceIndexRoute =
     path: '/local/workspace/',
     getParentRoute: () => SettingsRouteRoute,
   } as any)
-const SettingsRemoteRemoteIdRoute = SettingsRemoteRemoteIdRouteImport.update({
-  id: '/remote/$remote/$id',
-  path: '/remote/$remote/$id',
+const SettingsRemoteDaemonIdRoute = SettingsRemoteDaemonIdRouteImport.update({
+  id: '/remote/$daemon/$id',
+  path: '/remote/$daemon/$id',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsProjectDaemonProjectIndexRoute =
+  SettingsProjectDaemonProjectIndexRouteImport.update({
+    id: '/project/$daemon/$project/',
+    path: '/project/$daemon/$project/',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
+const SettingsProjectDaemonProjectIdRoute =
+  SettingsProjectDaemonProjectIdRouteImport.update({
+    id: '/project/$daemon/$project/$id',
+    path: '/project/$daemon/$project/$id',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -116,7 +130,7 @@ export interface FileRoutesByFullPath {
   '/settings/local/$id': typeof SettingsLocalIdRoute
   '/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
-  '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/remote/$daemon/$id': typeof SettingsRemoteDaemonIdRoute
   '/settings/local/advanced/': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance/': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor/': typeof SettingsLocalEditorIndexRoute
@@ -124,6 +138,8 @@ export interface FileRoutesByFullPath {
   '/settings/local/keymap/': typeof SettingsLocalKeymapIndexRoute
   '/settings/local/terminal/': typeof SettingsLocalTerminalIndexRoute
   '/settings/local/workspace/': typeof SettingsLocalWorkspaceIndexRoute
+  '/settings/project/$daemon/$project/$id': typeof SettingsProjectDaemonProjectIdRoute
+  '/settings/project/$daemon/$project/': typeof SettingsProjectDaemonProjectIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof ShellIndexRoute
@@ -131,7 +147,7 @@ export interface FileRoutesByTo {
   '/settings/local/$id': typeof SettingsLocalIdRoute
   '/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
-  '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/remote/$daemon/$id': typeof SettingsRemoteDaemonIdRoute
   '/settings/local/advanced': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor': typeof SettingsLocalEditorIndexRoute
@@ -139,6 +155,8 @@ export interface FileRoutesByTo {
   '/settings/local/keymap': typeof SettingsLocalKeymapIndexRoute
   '/settings/local/terminal': typeof SettingsLocalTerminalIndexRoute
   '/settings/local/workspace': typeof SettingsLocalWorkspaceIndexRoute
+  '/settings/project/$daemon/$project/$id': typeof SettingsProjectDaemonProjectIdRoute
+  '/settings/project/$daemon/$project': typeof SettingsProjectDaemonProjectIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,7 +167,7 @@ export interface FileRoutesById {
   '/settings/local/$id': typeof SettingsLocalIdRoute
   '/_shell/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
-  '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/remote/$daemon/$id': typeof SettingsRemoteDaemonIdRoute
   '/settings/local/advanced/': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance/': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor/': typeof SettingsLocalEditorIndexRoute
@@ -157,6 +175,8 @@ export interface FileRoutesById {
   '/settings/local/keymap/': typeof SettingsLocalKeymapIndexRoute
   '/settings/local/terminal/': typeof SettingsLocalTerminalIndexRoute
   '/settings/local/workspace/': typeof SettingsLocalWorkspaceIndexRoute
+  '/settings/project/$daemon/$project/$id': typeof SettingsProjectDaemonProjectIdRoute
+  '/settings/project/$daemon/$project/': typeof SettingsProjectDaemonProjectIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -167,7 +187,7 @@ export interface FileRouteTypes {
     | '/settings/local/$id'
     | '/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
-    | '/settings/remote/$remote/$id'
+    | '/settings/remote/$daemon/$id'
     | '/settings/local/advanced/'
     | '/settings/local/appearance/'
     | '/settings/local/editor/'
@@ -175,6 +195,8 @@ export interface FileRouteTypes {
     | '/settings/local/keymap/'
     | '/settings/local/terminal/'
     | '/settings/local/workspace/'
+    | '/settings/project/$daemon/$project/$id'
+    | '/settings/project/$daemon/$project/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -182,7 +204,7 @@ export interface FileRouteTypes {
     | '/settings/local/$id'
     | '/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
-    | '/settings/remote/$remote/$id'
+    | '/settings/remote/$daemon/$id'
     | '/settings/local/advanced'
     | '/settings/local/appearance'
     | '/settings/local/editor'
@@ -190,6 +212,8 @@ export interface FileRouteTypes {
     | '/settings/local/keymap'
     | '/settings/local/terminal'
     | '/settings/local/workspace'
+    | '/settings/project/$daemon/$project/$id'
+    | '/settings/project/$daemon/$project'
   id:
     | '__root__'
     | '/_shell'
@@ -199,7 +223,7 @@ export interface FileRouteTypes {
     | '/settings/local/$id'
     | '/_shell/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
-    | '/settings/remote/$remote/$id'
+    | '/settings/remote/$daemon/$id'
     | '/settings/local/advanced/'
     | '/settings/local/appearance/'
     | '/settings/local/editor/'
@@ -207,6 +231,8 @@ export interface FileRouteTypes {
     | '/settings/local/keymap/'
     | '/settings/local/terminal/'
     | '/settings/local/workspace/'
+    | '/settings/project/$daemon/$project/$id'
+    | '/settings/project/$daemon/$project/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -314,11 +340,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLocalWorkspaceIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/settings/remote/$remote/$id': {
-      id: '/settings/remote/$remote/$id'
-      path: '/remote/$remote/$id'
-      fullPath: '/settings/remote/$remote/$id'
-      preLoaderRoute: typeof SettingsRemoteRemoteIdRouteImport
+    '/settings/remote/$daemon/$id': {
+      id: '/settings/remote/$daemon/$id'
+      path: '/remote/$daemon/$id'
+      fullPath: '/settings/remote/$daemon/$id'
+      preLoaderRoute: typeof SettingsRemoteDaemonIdRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/project/$daemon/$project/': {
+      id: '/settings/project/$daemon/$project/'
+      path: '/project/$daemon/$project'
+      fullPath: '/settings/project/$daemon/$project/'
+      preLoaderRoute: typeof SettingsProjectDaemonProjectIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/project/$daemon/$project/$id': {
+      id: '/settings/project/$daemon/$project/$id'
+      path: '/project/$daemon/$project/$id'
+      fullPath: '/settings/project/$daemon/$project/$id'
+      preLoaderRoute: typeof SettingsProjectDaemonProjectIdRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
   }
@@ -342,7 +382,7 @@ interface SettingsRouteRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute
   SettingsLocalIdRoute: typeof SettingsLocalIdRoute
   SettingsLocalEditorLanguageRoute: typeof SettingsLocalEditorLanguageRoute
-  SettingsRemoteRemoteIdRoute: typeof SettingsRemoteRemoteIdRoute
+  SettingsRemoteDaemonIdRoute: typeof SettingsRemoteDaemonIdRoute
   SettingsLocalAdvancedIndexRoute: typeof SettingsLocalAdvancedIndexRoute
   SettingsLocalAppearanceIndexRoute: typeof SettingsLocalAppearanceIndexRoute
   SettingsLocalEditorIndexRoute: typeof SettingsLocalEditorIndexRoute
@@ -350,13 +390,15 @@ interface SettingsRouteRouteChildren {
   SettingsLocalKeymapIndexRoute: typeof SettingsLocalKeymapIndexRoute
   SettingsLocalTerminalIndexRoute: typeof SettingsLocalTerminalIndexRoute
   SettingsLocalWorkspaceIndexRoute: typeof SettingsLocalWorkspaceIndexRoute
+  SettingsProjectDaemonProjectIdRoute: typeof SettingsProjectDaemonProjectIdRoute
+  SettingsProjectDaemonProjectIndexRoute: typeof SettingsProjectDaemonProjectIndexRoute
 }
 
 const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SettingsLocalIdRoute: SettingsLocalIdRoute,
   SettingsLocalEditorLanguageRoute: SettingsLocalEditorLanguageRoute,
-  SettingsRemoteRemoteIdRoute: SettingsRemoteRemoteIdRoute,
+  SettingsRemoteDaemonIdRoute: SettingsRemoteDaemonIdRoute,
   SettingsLocalAdvancedIndexRoute: SettingsLocalAdvancedIndexRoute,
   SettingsLocalAppearanceIndexRoute: SettingsLocalAppearanceIndexRoute,
   SettingsLocalEditorIndexRoute: SettingsLocalEditorIndexRoute,
@@ -364,6 +406,9 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsLocalKeymapIndexRoute: SettingsLocalKeymapIndexRoute,
   SettingsLocalTerminalIndexRoute: SettingsLocalTerminalIndexRoute,
   SettingsLocalWorkspaceIndexRoute: SettingsLocalWorkspaceIndexRoute,
+  SettingsProjectDaemonProjectIdRoute: SettingsProjectDaemonProjectIdRoute,
+  SettingsProjectDaemonProjectIndexRoute:
+    SettingsProjectDaemonProjectIndexRoute,
 }
 
 const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(

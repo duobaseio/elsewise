@@ -166,6 +166,7 @@ export type {
 } from './projects/workspaces';
 export type {
   LocalSettingsPanel,
+  ProjectSettingsPanel,
   RemoteSettingsPanel,
   Settings,
   SettingsLanguagePreview,
