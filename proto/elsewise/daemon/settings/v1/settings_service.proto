@@ -45,4 +45,3 @@ message UpdateSettingsRequest {
 }
 
 message UpdateSettingsResponse {}
-
