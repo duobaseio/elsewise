@@ -87,18 +87,31 @@ own close kills leaves no exit on the row, so after a restart the terminal is `s
 
 `SettingsService` keeps the settings in `settings.json` in the config directory, as `DaemonSettings` from
 `@elsewise/plugin` reads them: a missing or invalid value takes its default. `UpdateSettings` edits the file itself and
-keeps the keys the schema does not know. It refuses the whole call if a path is neither a setting nor one key into a
-record setting, or if a value is one the setting refuses without its fallback. The file is read at start-up, so a hand
-edit takes effect when the daemon restarts.
+keeps the keys the schema does not know. An update gives a setting a value or unsets it, which removes it from the file
+so that it takes its default. It refuses the whole call if a path is neither a setting nor under a key of a record
+setting, if an update has no value, or if a value is one the setting refuses without its fallback. The file is read at
+start-up, so a hand edit takes effect when the daemon restarts.
 
 Each service takes a getter for its section of the settings. A method calls it once, at its start, and uses that copy
 throughout, so a change never reaches an operation halfway. A limit applies from the next call, and a poll interval, a
 debounce or a terminal stream's max queued bytes from the next watch or attach. A new terminal takes the default name,
 and a new shell the shell, the variables, the scrollback and the save delay, and `createDaemon` hands running shells a
-changed scrollback. It also hands the directory watcher changed excluded patterns, and the watcher watches every root
-again with them. The plugin host takes the crash limits and its close timeout when it starts, and the supervisor kills
-it on that same timeout. The login shell's environment timeout applies from the daemon's next start. Tests set the
-settings by writing `settings.json` before the daemon starts.
+changed scrollback. It also has the directory watcher read its excluded patterns again, and the watcher watches again
+the roots whose patterns differ. The plugin host takes the crash limits and its close timeout when it starts, and the
+supervisor kills it on that same timeout. The login shell's environment timeout applies from the daemon's next start.
+Tests set the settings by writing `settings.json` before the daemon starts.
+
+### Project settings
+
+A workspace's project settings are the `ProjectSettings` in its own `.elsewise/settings.json`, the copy its branch has
+checked out. No other workspace's file is read in its place, so a workspace without the file has none.
+`ProjectService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
+or by git, and every `fileSystem.pollInterval`, which is what reaches a root the watcher cannot watch.
+`UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
+`src/settings/updates.ts` holds what the two share.
+
+The directory watcher asks for a root's excluded patterns when it starts watching it: the project settings'
+`fileSystem.exclusions` of the root if it sets one, otherwise the daemon's. It asks again when the root's file changes.
 
 ## Imports
 

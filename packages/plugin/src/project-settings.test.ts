@@ -13,7 +13,7 @@ describe('ProjectSettings', () => {
       },
       fileTree: { hidden: ['dist/'] },
       workspace: { defaultBranchPrefix: 'feature/' },
-      fileSystem: { excluded: ['target/'] },
+      fileSystem: { exclusions: ['target/'] },
     };
 
     expect(ProjectSettings.parse(settings)).toStrictEqual(settings);
@@ -61,9 +61,9 @@ describe('ProjectSettings', () => {
   });
 
   test('keeps empty list', () => {
-    expect(ProjectSettings.parse({ fileTree: { hidden: [] }, fileSystem: { excluded: [] } })).toStrictEqual({
+    expect(ProjectSettings.parse({ fileTree: { hidden: [] }, fileSystem: { exclusions: [] } })).toStrictEqual({
       fileTree: { hidden: [] },
-      fileSystem: { excluded: [] },
+      fileSystem: { exclusions: [] },
     });
   });
 

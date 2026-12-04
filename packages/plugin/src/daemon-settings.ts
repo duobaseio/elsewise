@@ -22,7 +22,7 @@ export const DaemonSettings = z.lazy(() =>
          * The gitignore-style patterns of the files and folders excluded from indexing. Defaults to git's objects and
          * `node_modules`.
          */
-        excluded: z.array(z.string().min(1)).catch(['**/.git/objects/', 'node_modules/']),
+        exclusions: z.array(z.string().min(1)).catch(['**/.git/objects/', 'node_modules/']),
         /**
          * The most entries a directory listing can hold. Defaults to 10000.
          */

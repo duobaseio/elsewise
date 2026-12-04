@@ -46,9 +46,9 @@ export class DaemonManager implements Daemon {
   /**
    * Sets each setting at `path` to `value`, all or none of them.
    */
-  async updateSettings(edits: readonly { path: string[]; value: unknown }[]): Promise<void> {
+  async updateSettings(updates: readonly { path: string[]; value: unknown }[]): Promise<void> {
     await this.settingsService.updateSettings({
-      edits: edits.map(({ path, value }) => ({ path, value: JSON.stringify(value) })),
+      updates: updates.map(({ path, value }) => ({ path, value: { case: 'json', value: JSON.stringify(value) } })),
     });
   }
 

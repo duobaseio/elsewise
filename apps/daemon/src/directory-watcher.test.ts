@@ -10,6 +10,7 @@ vi.mock('@parcel/watcher', () => ({ default: { subscribe: vi.fn() } }));
 const subscribe = vi.mocked(watcher.subscribe);
 
 let root: string;
+let exclude: Record<string, string[]>;
 let callback: watcher.SubscribeCallback | undefined;
 let unsubscribe: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let directoryWatcher: DirectoryWatcher;
@@ -23,7 +24,12 @@ beforeEach(async () => {
     return { unsubscribe };
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  directoryWatcher = new DirectoryWatcher({ excluded: ['node_modules'], ignore: () => [] });
+  exclude = {};
+  directoryWatcher = new DirectoryWatcher({
+    refreshes: (relativeProtocolPath) => relativeProtocolPath === '.settings',
+    exclude: (root) => exclude[root] ?? ['node_modules'],
+    ignore: () => [],
+  });
 });
 
 afterEach(async () => {
@@ -60,7 +66,7 @@ test.each([
   ['**/.git/objects/', '**/.git/objects/**/*'],
 ])('excludes %j as %j ahead of the ignored', async (pattern, glob) => {
   const ignored = /\.tmp$/;
-  directoryWatcher = new DirectoryWatcher({ excluded: [pattern], ignore: () => [ignored] });
+  directoryWatcher = new DirectoryWatcher({ exclude: () => [pattern], ignore: () => [ignored] });
   directoryWatcher.watch(root, () => {});
   await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
 
@@ -72,7 +78,8 @@ test('watches every root again once the excluded patterns change', async () => {
   directoryWatcher.watch(root, listener);
   await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
 
-  directoryWatcher.exclude(['dist/']);
+  exclude[root] = ['dist/'];
+  directoryWatcher.refresh();
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
 
   expect(subscribe).toHaveBeenCalledTimes(2);
@@ -86,7 +93,7 @@ test('keeps the subscription when the excluded patterns are unchanged', async ()
   directoryWatcher.watch(root, () => {});
   await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
 
-  directoryWatcher.exclude(['node_modules']);
+  directoryWatcher.refresh();
   await directoryWatcher.watch(root, () => {}).ready;
 
   expect(subscribe).toHaveBeenCalledTimes(1);
@@ -98,8 +105,43 @@ test('leaves a closed root alone when the excluded patterns change', async () =>
   await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
   watch.close();
 
-  directoryWatcher.exclude(['dist/']);
+  exclude[root] = ['dist/'];
+  directoryWatcher.refresh();
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+
+  expect(subscribe).toHaveBeenCalledTimes(1);
+});
+
+test('excludes patterns of each root', async () => {
+  const other = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-watcher-')));
+  exclude[other] = ['target/'];
+  directoryWatcher.watch(root, () => {});
+  directoryWatcher.watch(other, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(2));
+
+  expect(subscribe).toHaveBeenCalledWith(root, expect.any(Function), { ignore: ['**/node_modules/**'] });
+  expect(subscribe).toHaveBeenCalledWith(other, expect.any(Function), { ignore: ['**/target/**/*'] });
+  await fs.rm(other, { recursive: true, force: true });
+});
+
+test('watches root again once deciding entry changes', async () => {
+  directoryWatcher.watch(root, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+
+  exclude[root] = ['dist/'];
+  callback?.(null, [{ type: 'update', path: path.join(root, '.settings') }]);
+  await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+
+  expect(subscribe).toHaveBeenLastCalledWith(root, expect.any(Function), { ignore: ['**/dist/**/*'] });
+});
+
+test('keeps subscription when other entry changes', async () => {
+  directoryWatcher.watch(root, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+
+  exclude[root] = ['dist/'];
+  callback?.(null, [{ type: 'update', path: path.join(root, 'a.ts') }]);
+  await directoryWatcher.watch(root, () => {}).ready;
 
   expect(subscribe).toHaveBeenCalledTimes(1);
 });

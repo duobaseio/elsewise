@@ -21,7 +21,7 @@ describe('UserProjectSettings', () => {
     expect(
       UserProjectSettings.parse({
         editor: { indentUnit: '\t', lineSeparator: '\n', tabSize: 2, languages: { Go: { indentUnit: '\t' } } },
-        fileSystem: { excluded: ['target/'] },
+        fileSystem: { exclusions: ['target/'] },
       }),
     ).toStrictEqual({ editor: { tabSize: 2, languages: { Go: {} } } });
   });

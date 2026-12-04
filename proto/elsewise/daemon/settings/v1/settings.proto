@@ -1,0 +1,21 @@
+edition = "2024";
+
+package elsewise.daemon.settings.v1;
+
+// A setting's path and its new value.
+message SettingUpdate {
+  // The setting's path, e.g. ["terminal", "scrollback"].
+  repeated string path = 1;
+
+  // The setting's new value.
+  oneof value {
+    // The value as JSON.
+    string json = 2;
+
+    // No value: the setting is removed from the file, so that it takes its default or is inherited.
+    Unset unset = 3;
+  }
+
+  // Unsets a setting.
+  message Unset {}
+}

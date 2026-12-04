@@ -70,7 +70,7 @@ export const ProjectSettings = z.lazy(() =>
           /**
            * The gitignore-style patterns of the files and folders excluded from indexing.
            */
-          excluded: z.array(z.string().min(1)).optional().catch(undefined),
+          exclusions: z.array(z.string().min(1)).optional().catch(undefined),
         })
         .transform(defined)
         .optional()

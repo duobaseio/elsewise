@@ -1,17 +1,13 @@
-import fs from 'node:fs';
-import { loadSettings, writeJsonSync } from '@elsewise/core/node';
+import { loadSettings } from '@elsewise/core/node';
 import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
-import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
-import * as z from 'zod';
+import type { HandlerContext, ServiceImpl } from '@elsewise/transport';
 import type { ConfigDirectory } from '../directories';
-import { errnoOf, fsToTransportError } from '../fs/error';
 import type {
   SettingsService,
   UpdateSettingsRequest,
   WatchSettingsRequest,
 } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
-
-const JSON_OBJECT = z.record(z.string(), z.unknown());
+import { validateSettingUpdates, writeSettingUpdates } from './updates';
 
 /**
  * The `SettingsService`.
@@ -71,68 +67,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   }
 
   updateSettings(request: UpdateSettingsRequest) {
-    const edits = request.edits.map((edit) => {
-      const name = edit.path.join('.');
-      const setting = this.#setting(edit.path);
-      if (setting === undefined) {
-        throw new TransportError(Code.INVALID_ARGUMENT, `"${name}" is not a setting`);
-      }
-
-      let value: unknown;
-      try {
-        value = JSON.parse(edit.value);
-      } catch {
-        throw new TransportError(Code.INVALID_ARGUMENT, `the value of "${name}" is not JSON`);
-      }
-
-      const result = z.safeParse(setting, value);
-      if (!result.success) {
-        throw new TransportError(
-          Code.INVALID_ARGUMENT,
-          `the value of "${name}" is invalid: ${z.prettifyError(result.error)}`,
-        );
-      }
-
-      return { path: edit.path, value: result.data };
-    });
-
-    let text = '{}';
-    try {
-      text = fs.readFileSync(this.#directory.settings, 'utf8');
-    } catch (error) {
-      if (errnoOf(error) !== 'ENOENT') {
-        throw fsToTransportError(error);
-      }
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not JSON');
-    }
-
-    const raw = JSON_OBJECT.safeParse(parsed).data;
-    if (raw === undefined) {
-      throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not a JSON object');
-    }
-
-    for (const edit of edits) {
-      let target = raw;
-      for (const key of edit.path.slice(0, -1)) {
-        const child = JSON_OBJECT.safeParse(target[key]).data ?? {};
-        target[key] = child;
-        target = child;
-      }
-      target[edit.path[edit.path.length - 1]] = edit.value;
-    }
-
-    try {
-      writeJsonSync(this.#directory.settings, raw);
-    } catch (error) {
-      throw fsToTransportError(error);
-    }
-
+    const raw = writeSettingUpdates(this.#directory.settings, validateSettingUpdates(DaemonSettings, request.updates));
     this.#update(DaemonSettings.safeParse(raw).data ?? DEFAULT_DAEMON_SETTINGS);
     return {};
   }
@@ -148,41 +83,6 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
         this.#observers.delete(registered);
       },
     };
-  }
-
-  /**
-   * Returns the schema of the setting at `path` without its fallback, or undefined if `path` is not a setting.
-   *
-   * A setting is a field with a fallback. One key past a record setting is a value of the record.
-   */
-  #setting(path: readonly string[]): z.core.$ZodType | undefined {
-    let schema: z.core.$ZodType = DaemonSettings;
-    for (const [index, key] of path.entries()) {
-      while (schema instanceof z.ZodLazy || schema instanceof z.ZodPipe) {
-        schema = schema instanceof z.ZodLazy ? schema.unwrap() : schema.out;
-      }
-
-      const field: z.core.$ZodType | undefined =
-        schema instanceof z.ZodObject && Object.hasOwn(schema.shape, key) ? schema.shape[key] : undefined;
-      if (field instanceof z.ZodCatch) {
-        const setting = field.unwrap();
-        const rest = path.length - index - 1;
-        if (rest === 0) {
-          return setting;
-        }
-
-        return rest === 1 && setting instanceof z.ZodRecord && z.safeParse(setting.keyType, path[index + 1]).success
-          ? setting.valueType
-          : undefined;
-      }
-      if (field === undefined) {
-        return undefined;
-      }
-
-      schema = field;
-    }
-
-    return undefined;
   }
 
   #update(settings: DaemonSettings): void {

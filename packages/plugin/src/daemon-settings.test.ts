@@ -13,7 +13,7 @@ describe('DaemonSettings', () => {
         maxQueuedBytes: 1024 * 1024,
       },
       fileSystem: {
-        excluded: ['**/.git/objects/', 'node_modules/'],
+        exclusions: ['**/.git/objects/', 'node_modules/'],
         readLimitBytes: 10 * 1024 * 1024,
         listingLimit: 10000,
         pollInterval: 5000,

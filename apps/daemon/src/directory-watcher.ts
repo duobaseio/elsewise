@@ -4,18 +4,17 @@ import { relativeTo } from './fs/path';
 
 export interface DirectoryWatcherOptions {
   /**
-   * The gitignore-style patterns of the files and folders whose changes are not notified, until `exclude` replaces
-   * them.
-   *
-   * A pattern without a suffixing `/` matches an entry at all depths.
+   * Returns whether a change to the path refreshes its root.
    */
-  excluded: readonly string[];
+  refreshes?: (relativeProtocolPath: string) => boolean;
 
   /**
-   * Returns the globs over the paths relative to a root, or patterns matched against the native paths, whose changes
-   * are not notified. A root reads them when it starts being watched.
-   *
-   * For example: `node_modules/**`.
+   * Returns the gitignore-style patterns that a root does not watch.
+   */
+  exclude: (root: string) => readonly string[];
+
+  /**
+   * Returns the globs and regular expressions that a root does not watch.
    */
   ignore: () => (string | RegExp)[];
 }
@@ -51,13 +50,15 @@ export interface RootState {
  * Repeated subscriptions to the same directory will share the same OS notifiers.
  */
 export class DirectoryWatcher {
-  #excluded: readonly string[];
+  readonly #refreshes: (relativeProtocolPath: string) => boolean;
+  readonly #exclude: (root: string) => readonly string[];
   readonly #ignore: () => (string | RegExp)[];
   readonly #roots = new Map<string, Root>();
   readonly #observers = new Set<() => void>();
 
   constructor(options: DirectoryWatcherOptions) {
-    this.#excluded = this.#globs(options.excluded);
+    this.#refreshes = options.refreshes ?? (() => false);
+    this.#exclude = options.exclude;
     this.#ignore = options.ignore;
   }
 
@@ -83,17 +84,11 @@ export class DirectoryWatcher {
   }
 
   /**
-   * Replaces the excluded patterns, watching every root again if they differ.
+   * Reads the excluded patterns of every root again, watching again the roots whose patterns differ.
    */
-  exclude(patterns: readonly string[]): void {
-    const excluded = this.#globs(patterns);
-    if (excluded.length === this.#excluded.length && excluded.every((glob, i) => glob === this.#excluded[i])) {
-      return;
-    }
-
-    this.#excluded = excluded;
+  refresh(): void {
     for (const entry of this.#roots.values()) {
-      entry.rewatch([...excluded, ...this.#ignore()]);
+      this.#refresh(entry);
     }
   }
 
@@ -117,9 +112,26 @@ export class DirectoryWatcher {
   }
 
   #open(root: string): Root {
-    const entry = new Root(root, [...this.#excluded, ...this.#ignore()], () => this.#announce());
+    const entry: Root = new Root(
+      root,
+      this.#globs(this.#exclude(root)),
+      this.#ignore(),
+      (relativeProtocolPaths) => {
+        if (relativeProtocolPaths.some(this.#refreshes)) {
+          this.#refresh(entry);
+        }
+      },
+      () => this.#announce(),
+    );
     this.#roots.set(root, entry);
     return entry;
+  }
+
+  #refresh(entry: Root): void {
+    const exclude = this.#globs(this.#exclude(entry.root));
+    if (exclude.length !== entry.exclude.length || exclude.some((glob, i) => glob !== entry.exclude[i])) {
+      entry.rewatch(exclude, this.#ignore());
+    }
   }
 
   #globs(patterns: readonly string[]): string[] {
@@ -141,8 +153,10 @@ export class DirectoryWatcher {
  * A watched root.
  */
 class Root {
-  readonly #root: string;
+  readonly root: string;
+  #exclude: string[];
   #ignore: (string | RegExp)[];
+  readonly #onNotified: ChangeListener;
   readonly #onStateChange: () => void;
   readonly #listeners = new Set<ChangeListener>();
   #ready: Promise<void>; // Settles once the root's mode is known.
@@ -151,13 +165,28 @@ class Root {
   #closed = false;
 
   /**
-   * Starts watching the root, calling `onChange` whenever `state` changes before `close()`.
+   * Starts watching the root`.
    */
-  constructor(root: string, ignore: (string | RegExp)[], onStateChange: () => void) {
-    this.#root = root;
+  constructor(
+    root: string,
+    exclude: string[],
+    ignore: (string | RegExp)[],
+    onNotified: ChangeListener,
+    onStateChange: () => void,
+  ) {
+    this.root = root;
+    this.#exclude = exclude;
     this.#ignore = ignore;
+    this.#onNotified = onNotified;
     this.#onStateChange = onStateChange;
     this.#ready = this.#subscribe();
+  }
+
+  /**
+   * The globs of the files and folders the root does not watch.
+   */
+  get exclude(): readonly string[] {
+    return this.#exclude;
   }
 
   /**
@@ -191,28 +220,30 @@ class Root {
     this.#closed = true;
     this.#ready
       .then(() => this.#subscription?.unsubscribe())
-      .catch((error) => console.error(`Cannot stop watching ${this.#root}.`, error));
+      .catch((error) => console.error(`Cannot stop watching ${this.root}.`, error));
   }
 
   /**
-   * Watches the root again with `ignore`, dropping the previous subscription once the next is in place.
+   * Watches the root again with `exclude` and `ignore`, dropping the previous subscription once the next is in place.
    */
-  rewatch(ignore: (string | RegExp)[]): void {
+  rewatch(exclude: string[], ignore: (string | RegExp)[]): void {
+    this.#exclude = exclude;
     this.#ignore = ignore;
     this.#ready = this.#ready.then(async () => {
       if (this.#closed) {
         return;
       }
+      
       const previous = this.#subscription;
       this.#subscription = undefined;
       await this.#subscribe();
-      await previous?.unsubscribe().catch((error) => console.error(`Cannot stop watching ${this.#root}.`, error));
+      await previous?.unsubscribe().catch((error) => console.error(`Cannot stop watching ${this.root}.`, error));
     });
   }
 
   async #subscribe(): Promise<void> {
     try {
-      const resolved = await fs.realpath(this.#root); // Resolve symbolic links.
+      const resolved = await fs.realpath(this.root); // Resolve symbolic links.
       const subscription = await watcher.subscribe(
         resolved,
         (error, events) => {
@@ -227,14 +258,15 @@ class Root {
             return;
           }
           const relativeProtocolPaths = events.flatMap((event) => relativeTo(resolved, event.path));
+          this.#onNotified(relativeProtocolPaths);
           for (const listener of this.#listeners) {
             listener(relativeProtocolPaths);
           }
         },
-        { ignore: this.#ignore },
+        { ignore: [...this.#exclude, ...this.#ignore] },
       );
       this.#subscription = subscription;
-      this.#update({ root: this.#root, mode: 'notify' });
+      this.#update({ root: this.root, mode: 'notify' });
     } catch (error) {
       this.#degrade(error);
     }
@@ -249,9 +281,9 @@ class Root {
     }
     const subscription = this.#subscription;
     this.#subscription = undefined;
-    console.error(`Cannot watch ${this.#root} for changes, so it is polled.`, error);
-    subscription?.unsubscribe().catch((error) => console.error(`Cannot stop watching ${this.#root}.`, error));
-    this.#update({ root: this.#root, mode: 'poll', reason: isWatchLimit(error) ? 'watch-limit' : 'other' });
+    console.error(`Cannot watch ${this.root} for changes, so it is polled.`, error);
+    subscription?.unsubscribe().catch((error) => console.error(`Cannot stop watching ${this.root}.`, error));
+    this.#update({ root: this.root, mode: 'poll', reason: isWatchLimit(error) ? 'watch-limit' : 'other' });
   }
 
   #update(state: RootState): void {

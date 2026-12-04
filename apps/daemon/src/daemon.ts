@@ -16,6 +16,7 @@ import { GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
 import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
 import { ProjectServiceImpl } from './project/service';
+import { isProjectSettingsPath, ProjectSettingsStore, readProjectSettings } from './project/settings';
 import { ProjectStore } from './project/store';
 import { SettingsServiceImpl } from './settings/service';
 import { TerminalServiceImpl } from './terminal/service';
@@ -67,10 +68,11 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const settings = new SettingsServiceImpl(config);
 
   const watcher = new DirectoryWatcher({
-    excluded: settings.current.fileSystem.excluded,
+    refreshes: isProjectSettingsPath,
+    exclude: (root) => readProjectSettings(root).fileSystem?.exclusions ?? settings.current.fileSystem.exclusions,
     ignore: () => [TEMPORARY_FILE_PATTERN],
   });
-  settings.observe((current) => watcher.exclude(current.fileSystem.excluded));
+  settings.observe(() => watcher.refresh());
 
   const info = new InfoServiceImpl();
   const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
@@ -81,6 +83,7 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
 
   const project = new ProjectServiceImpl(
     new ProjectStore(database),
+    new ProjectSettingsStore(watcher, () => settings.current.fileSystem.pollInterval),
     terminal,
     codeDirectory(options.codeDirectory),
     () => settings.current.project,

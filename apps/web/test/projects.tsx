@@ -148,6 +148,8 @@ function fakeDaemon(
       projects[index] = project;
       return create(UpdateProjectResponseSchema, { project });
     },
+    watchProjectSettings: unused,
+    updateProjectSettings: unused,
     deleteProjects: async ({ projectIds }) => {
       for (const projectId of projectIds ?? []) {
         const index = projects.findIndex((project) => project.id === projectId);
