@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { DirectoryWatcher } from '../directory-watcher';
 import { isCaseInsensitive, isRespelling, refuseExisting, refuseMove } from '../fs/directory';
@@ -112,28 +113,6 @@ type FetchEvent = MessageInitShape<typeof FetchResponseSchema>;
 type PullEvent = MessageInitShape<typeof PullResponseSchema>;
 type PushEvent = MessageInitShape<typeof PushResponseSchema>;
 
-export interface GitOptions {
-  /**
-   * The size in bytes past which the output of a git command fails the call.
-   */
-  readLimitBytes: number;
-
-  /**
-   * The most commits a page of the log holds.
-   */
-  logLimit: number;
-
-  /**
-   * How often a watched status is read again regardless of notified changes in milliseconds.
-   */
-  pollIntervalMs: number;
-
-  /**
-   * How long notified changes are debounced in milliseconds.
-   */
-  debounceMs: number;
-}
-
 const RESET_MODES: Partial<Record<ResetRequest_Mode, string>> = {
   [ResetRequest_Mode.SOFT]: '--soft',
   [ResetRequest_Mode.MIXED]: '--mixed',
@@ -151,11 +130,11 @@ const FAST_FORWARDS: Record<FastForward, string> = {
  */
 export class GitServiceImpl implements ServiceImpl<typeof GitService> {
   readonly #watcher: DirectoryWatcher;
-  readonly #options: GitOptions;
+  readonly #settings: () => DaemonSettings['git'];
 
-  constructor(watcher: DirectoryWatcher, options: GitOptions) {
+  constructor(watcher: DirectoryWatcher, settings: () => DaemonSettings['git']) {
     this.#watcher = watcher;
-    this.#options = options;
+    this.#settings = settings;
   }
 
   getStatus(request: GetStatusRequest) {
@@ -166,12 +145,13 @@ export class GitServiceImpl implements ServiceImpl<typeof GitService> {
   }
 
   async *watchStatus(request: WatchStatusRequest, { signal }: HandlerContext) {
+    const { pollInterval, debounce } = this.#settings();
     try {
       const git = await this.#open(request.absolutePath);
       const statuses = watchStatus(git, signal, {
         watcher: this.#watcher,
-        pollIntervalMs: this.#options.pollIntervalMs,
-        debounceMs: this.#options.debounceMs,
+        pollInterval,
+        debounce,
         read: () => readStatus(git, request.includeIgnored),
       });
       for await (const status of statuses) {
@@ -400,9 +380,10 @@ export class GitServiceImpl implements ServiceImpl<typeof GitService> {
   }
 
   getLog(request: GetLogRequest) {
+    const { logLimit } = this.#settings();
     return attempt(async () => {
       const git = await this.#open(request.absolutePath);
-      const limit = request.limit === 0 ? this.#options.logLimit : Math.min(request.limit, this.#options.logLimit);
+      const limit = request.limit === 0 ? logLimit : Math.min(request.limit, logLimit);
       const revisions = request.revisions.map((revision) => guardOperand(revision, 'revision'));
       const pathSpecs = pathspecs(request.relativePaths);
       if (revisions.length === 0 && !(await hasHead(git))) {
@@ -990,12 +971,13 @@ export class GitServiceImpl implements ServiceImpl<typeof GitService> {
   }
 
   async #open(absolutePath: string): Promise<Git> {
+    const { readLimitBytes } = this.#settings();
     const absoluteNativePath = toNativeAbsolutePath(absolutePath);
     const stats = await fs.stat(absoluteNativePath);
     if (!stats.isDirectory()) {
       throw new TransportError(Code.FAILED_PRECONDITION, 'the path is not a directory');
     }
-    return new Git(absoluteNativePath, this.#options.readLimitBytes);
+    return new Git(absoluteNativePath, readLimitBytes);
   }
 }
 

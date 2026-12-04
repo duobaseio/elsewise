@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
-import { LOCAL_DAEMON_ID } from '@/daemon';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { ProjectSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { projectLayoutQuery, useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
 import { projectsQuery } from '@/projects/project-manager';

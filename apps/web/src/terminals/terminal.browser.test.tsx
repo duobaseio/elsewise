@@ -1,5 +1,5 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_COMMANDS, type FrontendSettings, Theme } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, DEFAULT_DAEMON_SETTINGS, type FrontendSettings, Theme } from '@elsewise/frontend-plugin';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -255,7 +255,7 @@ describe('Terminal', () => {
 
   test('follows settings', async () => {
     const fake = session();
-    const { client, xterm } = await mount(fake);
+    const { client, sendDaemonSettings, xterm } = await mount(fake);
     const elsewise = resolveActiveTheme(undefined, 'light').terminal;
     await expect.poll(() => xterm.options.fontSize).toBe(12);
     expect(xterm.options.lineHeight).toBe(1.0625);
@@ -275,9 +275,12 @@ describe('Terminal', () => {
         copyOnSelect: false,
         macOptionClickForcesSelection: true,
         macOptionIsMeta: true,
-        scrollback: 2000,
       },
     } satisfies FrontendSettings);
+    sendDaemonSettings({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 2000 },
+    });
 
     const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...colors } = resolveActiveTheme(
       Theme.parse(dracula),

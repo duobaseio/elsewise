@@ -2,7 +2,8 @@ import { create } from '@bufbuild/protobuf';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
-import { type Daemon, daemonQuery } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
   CreateTerminalResponseSchema,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
@@ -33,10 +34,11 @@ function setUp() {
     responses: (async function* () {})(),
   });
   const client = new QueryClient();
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery('local').queryKey, {
     terminals: { createTerminal, getTerminals, updateTerminal, deleteTerminals, attachTerminal },
-  } as unknown as Daemon);
-  return { store: new SessionStore(client), createTerminal, getTerminals, updateTerminal, deleteTerminals };
+  } as unknown as DaemonManager);
+  return { store: new SessionStore(client, daemons), createTerminal, getTerminals, updateTerminal, deleteTerminals };
 }
 
 describe('add', () => {

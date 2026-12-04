@@ -6,7 +6,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
-import { type Daemon, daemonQuery } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
@@ -30,15 +31,16 @@ function setUp() {
   const settings = new SettingsPanelManager();
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery('local').queryKey, {
     terminals: {
       createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
       getTerminals: async () => create(GetTerminalsResponseSchema, { terminals: [terminal] }),
       deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
     },
-  } as unknown as Daemon);
-  const terminals = new TerminalManager(client);
-  const application = builtInApplication({ appearance, settings, editor, terminals });
+  } as unknown as DaemonManager);
+  const terminals = new TerminalManager(client, daemons);
+  const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
   async function enable(id: string, url: string | undefined) {

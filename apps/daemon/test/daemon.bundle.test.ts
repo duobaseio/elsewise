@@ -33,6 +33,7 @@ let channel: Channel;
 beforeAll(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-bundle-')));
   await isolateGit(root);
+  const config = path.join(root, 'config');
   const data = path.join(root, 'data');
   const code = path.join(root, 'code');
   await fs.mkdir(data);
@@ -40,7 +41,13 @@ beforeAll(async () => {
   await installPlugin(data);
 
   const child = spawn(process.execPath, [BUNDLE], {
-    env: { ...process.env, ELSEWISE_DAEMON_TOKEN: TOKEN, ELSEWISE_DAEMON_DATA: data, ELSEWISE_DAEMON_CODE: code },
+    env: {
+      ...process.env,
+      ELSEWISE_DAEMON_TOKEN: TOKEN,
+      ELSEWISE_DAEMON_CONFIG: config,
+      ELSEWISE_DAEMON_DATA: data,
+      ELSEWISE_DAEMON_CODE: code,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   daemon = child;

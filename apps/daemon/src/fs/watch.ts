@@ -51,12 +51,12 @@ export interface WatchOptions<S> {
   /**
    * How often every watched path is polled in milliseconds.
    */
-  pollIntervalMs: number;
+  pollInterval: number;
 
   /**
    * How long notified changes are debounced in milliseconds.
    */
-  debounceMs: number;
+  debounce: number;
 
   /**
    * Whether the state covers the entry's direct children.
@@ -227,7 +227,7 @@ class Session<S> {
       this.#watch = this.#options.watcher.watch(root, (relativeProtocolPaths) =>
         this.#onNotified(relativeProtocolPaths),
       );
-      this.#pollTimer = setInterval(() => this.#pollAll(), this.#options.pollIntervalMs);
+      this.#pollTimer = setInterval(() => this.#pollAll(), this.#options.pollInterval);
     } else if (request.root !== '' && toNativeAbsolutePath(request.root) !== nativeRoot) {
       throw new TransportError(Code.INVALID_ARGUMENT, 'a stream cannot change its root');
     }
@@ -267,7 +267,7 @@ class Session<S> {
       }
     }
     if (this.#debounceBuffer.size > 0) {
-      this.#debounce ??= setTimeout(() => this.#flushDebounceBuffer(), this.#options.debounceMs);
+      this.#debounce ??= setTimeout(() => this.#flushDebounceBuffer(), this.#options.debounce);
     }
   }
 

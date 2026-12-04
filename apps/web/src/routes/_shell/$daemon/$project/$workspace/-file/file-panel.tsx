@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon';
+import { useDaemon } from '@/daemon/daemons-manager';
 import type { FileHandle, FileHandleState } from '@/fs/file-handle';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { usePanelFocus } from '../-dock/panel';
@@ -32,7 +31,7 @@ interface FilePanelParams {
 export function FilePanel(props: IDockviewPanelProps<FilePanelParams>) {
   const { daemon, project, workspace } = route.useParams();
   const id = useMemo(() => ({ daemon, project, workspace }), [daemon, project, workspace]);
-  const client = useQuery(daemonQuery(daemon)).data;
+  const client = useDaemon(daemon);
   const root = useWorkspace({ daemon, project, workspace })?.absolutePath;
   const { files } = useApplicationManager();
   const [file, setFile] = useState<FileHandle | null>(null);
@@ -40,7 +39,7 @@ export function FilePanel(props: IDockviewPanelProps<FilePanelParams>) {
   const path = useEffectEvent(() => props.params.path);
 
   useEffect(() => {
-    if (client === undefined || root === undefined) {
+    if (root === undefined) {
       return undefined;
     }
 

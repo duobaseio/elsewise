@@ -27,8 +27,8 @@ const NEVER_POLL = 60_000; // A poll interval no test outlasts.
 let harness: FileSystemHarness;
 let root: string;
 
-async function start(pollIntervalMs: number): Promise<void> {
-  harness = await FileSystemHarness.start({ readLimitBytes: 1024, listingLimit: 3, pollIntervalMs });
+async function start(pollInterval: number): Promise<void> {
+  harness = await FileSystemHarness.start({ readLimitBytes: 1024, listingLimit: 3, pollInterval });
   root = harness.protocolRoot;
 }
 

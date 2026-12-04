@@ -28,13 +28,14 @@ export function Preview({ language }: { language: Language | undefined }) {
       }
 
       const gutters = scroller.querySelector<HTMLElement>('.cm-gutters')?.offsetWidth ?? 0;
-      // The visual guides widen the content past its lines.
-      const text = Math.max(right - left, Number.parseFloat(getComputedStyle(content).minWidth) || 0) + gutters;
-      if (Math.abs(text - fitted) < 1) {
+      const lines = right - left + gutters;
+      if (Math.abs(lines - fitted) < 1) {
         return;
       }
-      fitted = text;
+      fitted = lines;
 
+      // The visual guides widen the content past its lines.
+      const text = Math.max(right - left, Number.parseFloat(getComputedStyle(content).minWidth) || 0) + gutters;
       const padding = Number.parseFloat(getComputedStyle(line).paddingRight);
       const chrome = el.offsetWidth - scroller.clientWidth;
       setSize(Math.ceil(chrome + text + padding));

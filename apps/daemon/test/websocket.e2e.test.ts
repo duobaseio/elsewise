@@ -11,6 +11,7 @@ import { PROTOCOL, startWebSocketServer, TOKEN_PREFIX, type WebSocketServerHandl
 const TOKEN = 'test-token';
 const BEARER = TOKEN_PREFIX + TOKEN;
 
+let configDirectory: string;
 let dataDirectory: string;
 let codeDirectory: string;
 let daemon: Daemon;
@@ -18,9 +19,10 @@ let server: WebSocketServerHandle;
 let url: string;
 
 beforeEach(async () => {
+  configDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-config-'));
   dataDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-'));
   codeDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-daemon-code-'));
-  daemon = await createDaemon({ dataDirectory, codeDirectory });
+  daemon = await createDaemon({ configDirectory, dataDirectory, codeDirectory });
   server = await startWebSocketServer(daemon, { port: 0, token: TOKEN });
   url = `ws://127.0.0.1:${server.port}`;
 });
@@ -28,6 +30,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await server.close();
   await daemon.close();
+  await fs.rm(configDirectory, { recursive: true, force: true, maxRetries: 10 });
   await fs.rm(dataDirectory, { recursive: true, force: true, maxRetries: 10 });
   await fs.rm(codeDirectory, { recursive: true, force: true, maxRetries: 10 });
 });

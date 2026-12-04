@@ -6,8 +6,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
-import type { QueryClient } from '@tanstack/react-query';
-import { daemonQuery } from '@/daemon';
+import type { DaemonsManager } from '@/daemon/daemons-manager';
 import type { ReadFileAtRevisionResponse } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 
 /**
@@ -15,7 +14,7 @@ import type { ReadFileAtRevisionResponse } from '@/gen/elsewise/daemon/git/v1/gi
  * from its workspace's daemon.
  */
 // TODO: Declare as a constant once the application exposes the daemon.
-export function gitDiffSources(client: QueryClient): DiffSource[] {
+export function gitDiffSources(daemons: DaemonsManager): DiffSource[] {
   // Returns the file at `revision`, as staged if empty, with null content if it does not exist there.
   const read = async (
     application: Application,
@@ -29,7 +28,7 @@ export function gitDiffSources(client: QueryClient): DiffSource[] {
       throw new Error('The workspace no longer exists.');
     }
 
-    const { git } = await client.query(daemonQuery(workspace.daemon));
+    const { git } = await daemons.get(workspace.daemon);
     let file: ReadFileAtRevisionResponse;
     try {
       file = await git.readFileAtRevision({ absolutePath: found.absolutePath, relativePath, revision });
@@ -68,7 +67,7 @@ export function gitDiffSources(client: QueryClient): DiffSource[] {
           throw new Error('The workspace no longer exists.');
         }
 
-        const { git } = await client.query(daemonQuery(workspace.daemon));
+        const { git } = await daemons.get(workspace.daemon);
         // TODO: Use the workspace's compare branch once it has one.
         const { hash } = await git.getMergeBase({ absolutePath: found.absolutePath, revision: 'origin/HEAD' });
         if (hash === '') {

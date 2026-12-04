@@ -1,18 +1,28 @@
+import { Input } from '@elsewise/components/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Separator } from '@elsewise/components/components/separator';
-import { Row, SplitPage } from '@elsewise/components/components/settings';
+import { IntInput, Row, SplitPage } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
+import { useDraft } from '@elsewise/components/lib/draft';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import type { CursorStyle, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type CursorStyle,
+  DEFAULT_DAEMON_SETTINGS,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+  Shell,
+} from '@elsewise/frontend-plugin';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';
+import { EnvironmentRow } from '../-environment-row';
 import { FontRows } from '../-font-rows';
 import { ThemeSelect } from '../-theme';
-import { ScrollbackInput } from './-scrollback-input';
 
 export const Route = createFileRoute('/settings/local/terminal/')({ component: Terminal });
 
@@ -23,6 +33,9 @@ export const TERMINAL_TERMS = {
   ligatures: { label: 'Ligatures', keywords: ['font', 'glyphs', 'monospace', 'terminal font'] },
   cursorStyle: { label: 'Cursor style', keywords: ['caret', 'block', 'underline', 'bar', 'beam'] },
   cursorBlink: { label: 'Cursor blinking', keywords: ['caret', 'blink', 'flash'] },
+  defaultName: { label: 'Default name', keywords: ['title', 'tab', 'label', 'new', 'rename'] },
+  shell: { label: 'Shell', keywords: ['command', 'arguments', 'bash', 'zsh', 'fish', 'powershell', 'login'] },
+  environment: { label: 'Environment', keywords: ['variables', 'env', 'path', 'export'] },
   closeConfirmation: { label: 'Close confirmation', keywords: ['ask', 'prompt', 'warn', 'exit', 'kill', 'tab'] },
   copyOnSelect: { label: 'Copy on select', keywords: ['clipboard', 'selection', 'auto copy'] },
   ...(PLATFORM === 'mac' && {
@@ -34,7 +47,16 @@ export const TERMINAL_TERMS = {
   }),
   scrollback: { label: 'Scrollback', keywords: ['history', 'lines', 'buffer', 'scroll'] },
 } as const satisfies Partial<
-  Record<keyof FrontendSettings['terminal'] | 'lineHeight' | 'ligatures', SettingsSearchTerm>
+  Record<
+    | keyof FrontendSettings['terminal']
+    | 'lineHeight'
+    | 'ligatures'
+    | 'defaultName'
+    | 'shell'
+    | 'environment'
+    | 'scrollback',
+    SettingsSearchTerm
+  >
 >;
 
 const CURSOR_STYLES: Record<CursorStyle, string> = { block: 'Block', underline: 'Underline', bar: 'Bar' };
@@ -64,6 +86,30 @@ const TRANSCRIPT = [
 export function Terminal() {
   const terminal = useSettings((settings) => settings.terminal);
   const set = useUpdateSettingsSection('terminal');
+
+  const local = useDaemon(LOCAL_DAEMON_ID);
+  const subscribeLocal = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
+
+  const scrollback = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.scrollback);
+  const saveScrollback = (value: number) =>
+    void local
+      .updateSettings([{ path: ['terminal', 'scrollback'], value }])
+      .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+
+  const savedDefaultName = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.defaultName);
+  const [defaultName, setDefaultName] = useDraft(savedDefaultName, {
+    parse: (draft) => draft.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName,
+  });
+  const saveDefaultName = (value: string) =>
+    void local
+      .updateSettings([{ path: ['terminal', 'defaultName'], value }])
+      .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+
+  const shell = useShell(LOCAL_DAEMON_ID);
+
+  const savedEnvironment = useSyncExternalStore(subscribeLocal, () => local.settings.terminal.environment);
+  const [environment, setEnvironment] = useDraft(savedEnvironment, { initial: (environment) => environment });
+
   const [preview, setPreview] = useState<XTerm | null>(null);
 
   useEffect(() => {
@@ -142,6 +188,76 @@ export function Terminal() {
       <Separator />
 
       <Row
+        id="defaultName"
+        label={TERMINAL_TERMS.defaultName.label}
+        description="The default name for new terminals."
+        onReset={
+          savedDefaultName === DEFAULT_DAEMON_SETTINGS.terminal.defaultName
+            ? undefined
+            : () => saveDefaultName(DEFAULT_DAEMON_SETTINGS.terminal.defaultName)
+        }
+      >
+        <Input
+          aria-label={TERMINAL_TERMS.defaultName.label}
+          className="h-7 w-40 rounded-[min(var(--radius-md),12px)] text-sm"
+          onBlur={() => setDefaultName(savedDefaultName)}
+          onChange={(event) => {
+            setDefaultName(event.target.value);
+            const name = event.target.value.trim() || DEFAULT_DAEMON_SETTINGS.terminal.defaultName;
+            if (name !== savedDefaultName) {
+              saveDefaultName(name);
+            }
+          }}
+          placeholder={DEFAULT_DAEMON_SETTINGS.terminal.defaultName}
+          spellCheck={false}
+          value={defaultName}
+        />
+      </Row>
+
+      <Row
+        id="shell"
+        label={TERMINAL_TERMS.shell.label}
+        description="The command run by new terminals. Defaults to the system's shell."
+        onReset={shell.reset}
+      >
+        <Input
+          aria-invalid={shell.invalid}
+          aria-label={TERMINAL_TERMS.shell.label}
+          className="h-7 w-64 rounded-[min(var(--radius-md),12px)] text-sm"
+          onBlur={shell.commit}
+          onChange={(event) => shell.setCommand(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              shell.commit();
+            } else if (event.key === 'Escape') {
+              shell.restore();
+            }
+          }}
+          placeholder={shell.defaultCommand}
+          spellCheck={false}
+          value={shell.command}
+        />
+      </Row>
+
+      <EnvironmentRow
+        id="environment"
+        label={TERMINAL_TERMS.environment.label}
+        description="A new terminal's environment variables."
+        environment={environment}
+        onChange={(environment) => {
+          setEnvironment(environment);
+          void local
+            .updateSettings([{ path: ['terminal', 'environment'], value: environment }])
+            .catch((error: unknown) => {
+              console.error('settings: save failed on daemon local', error);
+              setEnvironment(local.settings.terminal.environment);
+            });
+        }}
+      />
+
+      <Separator />
+
+      <Row
         id="closeConfirmation"
         label={TERMINAL_TERMS.closeConfirmation.label}
         description="Display a confirmation dialog before closing a terminal."
@@ -198,13 +314,59 @@ export function Terminal() {
         id="scrollback"
         label={TERMINAL_TERMS.scrollback.label}
         description="The maximum number of lines the terminal keeps in its buffer, between 1,000 and 100,000."
+        onReset={
+          scrollback === DEFAULT_DAEMON_SETTINGS.terminal.scrollback
+            ? undefined
+            : () => saveScrollback(DEFAULT_DAEMON_SETTINGS.terminal.scrollback)
+        }
       >
-        <ScrollbackInput
+        <IntInput
           label={TERMINAL_TERMS.scrollback.label}
-          onChange={(scrollback) => set({ scrollback })}
-          value={terminal.scrollback}
+          max={100000}
+          min={1000}
+          onChange={saveScrollback}
+          value={scrollback}
         />
       </Row>
     </SplitPage>
   );
+}
+
+function useShell(id: string) {
+  const daemon = useDaemon(id);
+  const subscribe = useCallback((listener: () => void) => daemon.onSettingsChange(listener), [daemon]);
+  const saved = useSyncExternalStore(subscribe, () => daemon.settings.terminal.shell);
+  const { data: defaultCommand = '' } = useQuery({
+    queryKey: ['daemons', id, 'default-shell'],
+    queryFn: async ({ client }) => (await (await client.query(daemonQuery(id))).terminals.getDefaultShell({})).command,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+  const savedCommand = saved ?? defaultCommand;
+  const [command, setCommand] = useDraft(savedCommand);
+  const trimmed = command.trim();
+  const shell = trimmed === '' || trimmed === defaultCommand ? null : Shell.safeParse(trimmed).data;
+  const save = (value: string | null) =>
+    void daemon
+      .updateSettings([{ path: ['terminal', 'shell'], value }])
+      .catch((error: unknown) => console.error(`settings: save failed on daemon ${id}`, error));
+
+  return {
+    command,
+    setCommand,
+    defaultCommand,
+    invalid: shell === undefined,
+    commit: () => {
+      if (shell === undefined) {
+        return;
+      }
+      if (shell === saved) {
+        setCommand(savedCommand);
+      } else {
+        save(shell);
+      }
+    },
+    restore: () => setCommand(savedCommand),
+    reset: saved === null ? undefined : () => save(null),
+  };
 }

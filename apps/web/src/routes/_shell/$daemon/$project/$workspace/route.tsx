@@ -2,7 +2,6 @@ import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { cn } from '@elsewise/components/lib/utils';
-import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import {
   type DockviewApi,
@@ -14,7 +13,7 @@ import {
 import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import { runPanelKeys } from '@/command/keymap/keymap';
-import { daemonQuery } from '@/daemon';
+import { useDaemon } from '@/daemon/daemons-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceState, useWorkspaceStateStore } from '@/projects/workspace-state-store';
@@ -46,10 +45,10 @@ function WorkspaceRoute() {
   );
 
   const { docks, git } = useApplicationManager();
-  const client = useQuery(daemonQuery(daemon)).data;
+  const client = useDaemon(daemon);
   const root = useWorkspace({ daemon, project, workspace })?.absolutePath;
   useEffect(() => {
-    if (client === undefined || root === undefined) {
+    if (root === undefined) {
       return undefined;
     }
 

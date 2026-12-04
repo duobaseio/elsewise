@@ -11,6 +11,7 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { useTerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
@@ -55,7 +56,10 @@ function RenamedHeader() {
 // An application whose dock shows the workspace, with the file beside the file tree, and a field outside the dock.
 async function mount() {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({ router, projects: new ProjectManager(client, router) });
+  const application = builtInApplication({
+    router,
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
+  });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
 

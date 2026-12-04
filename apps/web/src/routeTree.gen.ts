@@ -15,6 +15,7 @@ import { Route as ShellIndexRouteImport } from './routes/_shell/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsLocalIdRouteImport } from './routes/settings/local/$id'
 import { Route as ShellDaemonProjectWorkspaceRouteRouteImport } from './routes/_shell/$daemon/$project/$workspace/route'
+import { Route as SettingsLocalAdvancedIndexRouteImport } from './routes/settings/local/advanced/index'
 import { Route as SettingsLocalAppearanceIndexRouteImport } from './routes/settings/local/appearance/index'
 import { Route as SettingsLocalEditorIndexRouteImport } from './routes/settings/local/editor/index'
 import { Route as SettingsLocalEditorLanguageRouteImport } from './routes/settings/local/editor/$language'
@@ -53,6 +54,12 @@ const ShellDaemonProjectWorkspaceRouteRoute =
     id: '/$daemon/$project/$workspace',
     path: '/$daemon/$project/$workspace',
     getParentRoute: () => ShellRouteRoute,
+  } as any)
+const SettingsLocalAdvancedIndexRoute =
+  SettingsLocalAdvancedIndexRouteImport.update({
+    id: '/local/advanced/',
+    path: '/local/advanced/',
+    getParentRoute: () => SettingsRouteRoute,
   } as any)
 const SettingsLocalAppearanceIndexRoute =
   SettingsLocalAppearanceIndexRouteImport.update({
@@ -110,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
   '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/local/advanced/': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance/': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor/': typeof SettingsLocalEditorIndexRoute
   '/settings/local/file-tree/': typeof SettingsLocalFileTreeIndexRoute
@@ -124,6 +132,7 @@ export interface FileRoutesByTo {
   '/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
   '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/local/advanced': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor': typeof SettingsLocalEditorIndexRoute
   '/settings/local/file-tree': typeof SettingsLocalFileTreeIndexRoute
@@ -141,6 +150,7 @@ export interface FileRoutesById {
   '/_shell/$daemon/$project/$workspace': typeof ShellDaemonProjectWorkspaceRouteRoute
   '/settings/local/editor/$language': typeof SettingsLocalEditorLanguageRoute
   '/settings/remote/$remote/$id': typeof SettingsRemoteRemoteIdRoute
+  '/settings/local/advanced/': typeof SettingsLocalAdvancedIndexRoute
   '/settings/local/appearance/': typeof SettingsLocalAppearanceIndexRoute
   '/settings/local/editor/': typeof SettingsLocalEditorIndexRoute
   '/settings/local/file-tree/': typeof SettingsLocalFileTreeIndexRoute
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
     | '/settings/remote/$remote/$id'
+    | '/settings/local/advanced/'
     | '/settings/local/appearance/'
     | '/settings/local/editor/'
     | '/settings/local/file-tree/'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
     | '/settings/remote/$remote/$id'
+    | '/settings/local/advanced'
     | '/settings/local/appearance'
     | '/settings/local/editor'
     | '/settings/local/file-tree'
@@ -188,6 +200,7 @@ export interface FileRouteTypes {
     | '/_shell/$daemon/$project/$workspace'
     | '/settings/local/editor/$language'
     | '/settings/remote/$remote/$id'
+    | '/settings/local/advanced/'
     | '/settings/local/appearance/'
     | '/settings/local/editor/'
     | '/settings/local/file-tree/'
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$daemon/$project/$workspace'
       preLoaderRoute: typeof ShellDaemonProjectWorkspaceRouteRouteImport
       parentRoute: typeof ShellRouteRoute
+    }
+    '/settings/local/advanced/': {
+      id: '/settings/local/advanced/'
+      path: '/local/advanced'
+      fullPath: '/settings/local/advanced/'
+      preLoaderRoute: typeof SettingsLocalAdvancedIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/settings/local/appearance/': {
       id: '/settings/local/appearance/'
@@ -323,6 +343,7 @@ interface SettingsRouteRouteChildren {
   SettingsLocalIdRoute: typeof SettingsLocalIdRoute
   SettingsLocalEditorLanguageRoute: typeof SettingsLocalEditorLanguageRoute
   SettingsRemoteRemoteIdRoute: typeof SettingsRemoteRemoteIdRoute
+  SettingsLocalAdvancedIndexRoute: typeof SettingsLocalAdvancedIndexRoute
   SettingsLocalAppearanceIndexRoute: typeof SettingsLocalAppearanceIndexRoute
   SettingsLocalEditorIndexRoute: typeof SettingsLocalEditorIndexRoute
   SettingsLocalFileTreeIndexRoute: typeof SettingsLocalFileTreeIndexRoute
@@ -336,6 +357,7 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsLocalIdRoute: SettingsLocalIdRoute,
   SettingsLocalEditorLanguageRoute: SettingsLocalEditorLanguageRoute,
   SettingsRemoteRemoteIdRoute: SettingsRemoteRemoteIdRoute,
+  SettingsLocalAdvancedIndexRoute: SettingsLocalAdvancedIndexRoute,
   SettingsLocalAppearanceIndexRoute: SettingsLocalAppearanceIndexRoute,
   SettingsLocalEditorIndexRoute: SettingsLocalEditorIndexRoute,
   SettingsLocalFileTreeIndexRoute: SettingsLocalFileTreeIndexRoute,

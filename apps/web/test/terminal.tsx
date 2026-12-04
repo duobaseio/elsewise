@@ -1,12 +1,14 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import { type DaemonSettings, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { expect, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { type Daemon, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon';
+import { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { WatchSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import {
   type AttachTerminalRequestSchema,
   type AttachTerminalResponse,
@@ -52,11 +54,28 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
     cancel() {},
     responses: (async function* () {})(),
   });
-  client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
-    terminals: { createTerminal, attachTerminal },
-  } as unknown as Daemon);
-  const terminals = new TerminalManager(client);
-  const application = builtInApplication({ terminals });
+  // The local daemon's settings arrive as `sendDaemonSettings` sends them.
+  let sendDaemonSettings: ((settings: DaemonSettings) => void) | undefined;
+  const watchSettings = async function* () {
+    while (true) {
+      const { promise, resolve } = Promise.withResolvers<DaemonSettings>();
+      sendDaemonSettings = resolve;
+      yield create(WatchSettingsResponseSchema, { settings: JSON.stringify(await promise) });
+    }
+  };
+  const daemons = new DaemonsManager(client);
+  client.setQueryData(
+    daemonQuery(LOCAL_DAEMON_ID).queryKey,
+    new DaemonManager(
+      undefined as never,
+      undefined as never,
+      undefined as never,
+      { watchSettings } as never,
+      { createTerminal, attachTerminal } as never,
+    ),
+  );
+  const terminals = new TerminalManager(client, daemons);
+  const application = builtInApplication({ daemons, terminals });
   const commands = application.commands;
   const { id } = await terminals.store.add({ daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' });
   const view = await terminals.open(id);
@@ -77,7 +96,15 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
     </QueryClientProvider>,
   );
   await expect.poll(() => xterm.element).toBeDefined();
-  return { client, commands, screen, terminals, view, xterm };
+  return {
+    client,
+    commands,
+    screen,
+    sendDaemonSettings: (settings: DaemonSettings) => sendDaemonSettings?.(settings),
+    terminals,
+    view,
+    xterm,
+  };
 }
 
 // Right-clicks the terminal, holding `key` if given. Leaves the selection to the test unless `selectsWord`, when the
@@ -103,7 +130,7 @@ export async function rightClick(
 
 // A daemon's terminals, whose attach records what the client sends and responds with what `respond` is given, or fails
 // with what `fail` is given.
-export function terminals(overrides: Partial<Daemon['terminals']> = {}) {
+export function terminals(overrides: Partial<DaemonManager['terminals']> = {}) {
   const sent: MessageInitShape<typeof AttachTerminalRequestSchema>[] = [];
   const pending: AttachTerminalResponse[] = [];
   let failure: Error | undefined;
@@ -143,7 +170,7 @@ export function terminals(overrides: Partial<Daemon['terminals']> = {}) {
     ),
     attachTerminal,
     ...overrides,
-  } as unknown as Daemon['terminals'];
+  } as unknown as DaemonManager['terminals'];
   return {
     client,
     sent,

@@ -14,7 +14,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/daemon <script>`.
 | `src/daemon.ts`              | The composition root: `createDaemon` builds what the services share and registers them. |
 | `src/websocket.ts`           | The WebSocket server: one `Channel` per connection, token checked before the upgrade.   |
 | `src/directory-watcher.ts`   | The directory watcher the services share: one recursive subscription per watched root.  |
-| `src/directories.ts`         | The data directory, `elsewise.db`, and the code directory, `workspaces/<project>/`.     |
+| `src/directories.ts`         | The config, data and code directories: `settings.json`, `elsewise.db`, `workspaces/`.   |
 | `src/environment.ts`         | The login shell's environment, taken on at start-up, and how environments are merged.   |
 | `src/plugins/`               | The plugin host's entry point and store, and the supervisor the daemon runs it with.    |
 | `src/database/`              | The SQLite database: a Kysely dialect over `node:sqlite`, migrations, `openDatabase`.   |
@@ -38,12 +38,13 @@ under `src/`, and one `serve` line in `daemon.ts`.
 `main.ts` prints one JSON line to stdout, `{"port":…,"token":…}`, and nothing else ever goes there: whoever spawned
 the daemon reads it to learn where to connect. Logs go to stderr.
 
-| Variable                | What it sets                                                                 |
-|-------------------------|------------------------------------------------------------------------------|
-| `ELSEWISE_DAEMON_PORT`  | The loopback port. Unset or `0` picks a free one.                            |
-| `ELSEWISE_DAEMON_TOKEN` | The token a client must offer. Unset generates a random one per start.       |
-| `ELSEWISE_DAEMON_DATA`  | The data directory. Unset uses `daemonDataDir()` from `@elsewise/core/node`. |
-| `ELSEWISE_DAEMON_CODE`  | Where new projects and workspaces go. Unset uses `projectDir()` from core.   |
+| Variable                 | What it sets                                                                 |
+|--------------------------|------------------------------------------------------------------------------|
+| `ELSEWISE_DAEMON_PORT`   | The loopback port. Unset or `0` picks a free one.                            |
+| `ELSEWISE_DAEMON_TOKEN`  | The token a client must offer. Unset generates a random one per start.       |
+| `ELSEWISE_DAEMON_CONFIG` | The config directory. Unset uses `daemonConfigDir()` from core.              |
+| `ELSEWISE_DAEMON_DATA`   | The data directory. Unset uses `daemonDataDir()` from `@elsewise/core/node`. |
+| `ELSEWISE_DAEMON_CODE`   | Where new projects and workspaces go. Unset uses `projectDir()` from core.   |
 
 A client offers two WebSocket subprotocols, the one header a browser's `WebSocket` can set: `elsewise.daemon.v1`,
 and `elsewise.daemon.token.<token>` with the token as printed. The daemon refuses the upgrade without both and
@@ -72,14 +73,32 @@ kills it.
 ## Terminals
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first
-`AttachTerminal` and never by `CreateTerminal`. `src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`)
-with a headless xterm (`@xterm/headless`) that keeps the buffer, so an attaching client gets the shell's size, the
-number of clients, one serialized snapshot (`@xterm/addon-serialize`) and then the live output. Every client is told of
-a resize and of a client attaching or detaching. `src/terminal/shells.ts` is the registry the service builds over them:
-it saves a running shell's buffer to the row shortly after each output and on exit. The service's `killWorkspace` is
-what the project service calls before deleting a workspace, and its `close` is what the daemon's close awaits before the
-database. A shell that the daemon's own close kills leaves no exit on the row, so after a restart the terminal is
-`stopped` and the next attach writes a `daemon restarted` marker between the old buffer and the new shell.
+`AttachTerminal` and never by `CreateTerminal`. `GetDefaultShell` returns the shell it is when the settings name none.
+`src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`) with a headless xterm (`@xterm/headless`) that
+keeps the buffer, so an attaching client gets the shell's size, the number of clients, one serialized snapshot
+(`@xterm/addon-serialize`) and then the live output. Every client is told of a resize and of a client attaching or
+detaching. `src/terminal/shells.ts` is the registry the service builds over them: it saves a running shell's buffer to
+the row shortly after each output and on exit. The service's `killWorkspace` is what the project service calls before
+deleting a workspace, and its `close` is what the daemon's close awaits before the database. A shell that the daemon's
+own close kills leaves no exit on the row, so after a restart the terminal is `stopped` and the next attach writes a
+`daemon restarted` marker between the old buffer and the new shell.
+
+## Settings
+
+`SettingsService` keeps the settings in `settings.json` in the config directory, as `DaemonSettings` from
+`@elsewise/plugin` reads them: a missing or invalid value takes its default. `UpdateSettings` edits the file itself and
+keeps the keys the schema does not know. It refuses the whole call if a path is neither a setting nor one key into a
+record setting, or if a value is one the setting refuses without its fallback. The file is read at start-up, so a hand
+edit takes effect when the daemon restarts.
+
+Each service takes a getter for its section of the settings. A method calls it once, at its start, and uses that copy
+throughout, so a change never reaches an operation halfway. A limit applies from the next call, and a poll interval, a
+debounce or a terminal stream's max queued bytes from the next watch or attach. A new terminal takes the default name,
+and a new shell the shell, the variables, the scrollback and the save delay, and `createDaemon` hands running shells a
+changed scrollback. It also hands the directory watcher changed excluded patterns, and the watcher watches every root
+again with them. The plugin host takes the crash limits and its close timeout when it starts, and the supervisor kills
+it on that same timeout. The login shell's environment timeout applies from the daemon's next start. Tests set the
+settings by writing `settings.json` before the daemon starts.
 
 ## Imports
 

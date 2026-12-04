@@ -8,6 +8,7 @@ import {
 import { Input } from '@elsewise/components/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Row } from '@elsewise/components/components/settings';
+import { useDraft } from '@elsewise/components/lib/draft';
 import type { EditorLanguageSettings, LineSeparator, SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { type ReactNode, useState } from 'react';
 
@@ -135,15 +136,7 @@ export function LanguageRows({
 }
 
 function WidthInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  const [draft, setDraft] = useState(String(value));
-  const [previous, setPrevious] = useState(value);
-
-  if (previous !== value) {
-    setPrevious(value);
-    if (parseWidth(draft) !== value) {
-      setDraft(String(value));
-    }
-  }
+  const [draft, setDraft] = useDraft(value, { parse: parseWidth });
 
   const valid = parseWidth(draft) !== undefined;
 

@@ -1,4 +1,5 @@
 import type { LocalSettingsPanel, SettingsPanel } from '@elsewise/frontend-plugin';
+import { ADVANCED_TERMS, Advanced } from '@/routes/settings/local/advanced';
 import { APPEARANCE_TERMS, Appearance } from '@/routes/settings/local/appearance';
 import { EDITOR_TERMS, Editor } from '@/routes/settings/local/editor';
 import { FILE_TREE_TERMS, FileTree } from '@/routes/settings/local/file-tree';
@@ -55,6 +56,14 @@ export const DEFAULT_PANELS = {
     route: '/settings/local/terminal',
     terms: TERMINAL_TERMS,
     component: Terminal,
+  },
+  advanced: {
+    scope: 'local',
+    id: '@elsewise/settings/advanced',
+    label: 'Advanced',
+    route: '/settings/local/advanced',
+    terms: ADVANCED_TERMS,
+    component: Advanced,
   },
 } as const satisfies Record<string, LocalSettingsPanel & { route: FileRouteTypes['to'] }>;
 

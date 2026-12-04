@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
-import { LOCAL_DAEMON_ID } from '@/daemon';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import { builtInApplication } from '../../commands';
 

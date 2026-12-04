@@ -1,10 +1,10 @@
 import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
-import type { FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { PatternRow } from '../-pattern-row';
 import { GitStatusBadgesHelp, IndentGuidesHelp } from './-help';
-import { HiddenRow } from './-hidden-row';
 
 export const Route = createFileRoute('/settings/local/file-tree/')({ component: FileTree });
 
@@ -52,7 +52,15 @@ export function FileTree() {
         />
       </Row>
 
-      <HiddenRow term={FILE_TREE_TERMS.hidden} />
+      <PatternRow
+        id="hidden"
+        label={FILE_TREE_TERMS.hidden.label}
+        description="Hide matching files and folders in the file tree."
+        status="hidden"
+        patterns={fileTree.hidden}
+        defaults={DEFAULT_FRONTEND_SETTINGS.fileTree.hidden}
+        onChange={(hidden) => set({ hidden: [...hidden] })}
+      />
     </Page>
   );
 }

@@ -9,7 +9,8 @@ import {
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { type Daemon, daemonQuery } from '@/daemon';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import {
   CloneProjectResponseSchema,
@@ -52,7 +53,8 @@ function setup() {
     getWorkspaces: vi.fn(() => new Promise<never>(() => {})),
   };
   const client = new QueryClient();
-  client.setQueryData(daemonQuery('local').queryKey, { projects: daemon } as unknown as Daemon);
+  const daemons = new DaemonsManager(client);
+  client.setQueryData(daemonQuery('local').queryKey, { projects: daemon } as unknown as DaemonManager);
   client.setQueryData(workspacesQuery('local', 'elsewise').queryKey, [
     create(WorkspaceSchema, { projectId: 'elsewise', id: 'singapore', name: 'Singapore', main: true }),
     create(WorkspaceSchema, { projectId: 'elsewise', id: 'dhaka', name: 'Dhaka' }),
@@ -65,7 +67,7 @@ function setup() {
     routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/$daemon/$project/$workspace' })]),
     history: createMemoryHistory(),
   });
-  const projects = new ProjectManager(client, router);
+  const projects = new ProjectManager(client, daemons, router);
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();

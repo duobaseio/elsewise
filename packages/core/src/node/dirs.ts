@@ -19,6 +19,20 @@ export function configLocalDir(): string {
 }
 
 /**
+ * Returns the directory where the frontend's settings and configuration live.
+ */
+export function frontendConfigDir(): string {
+  return path.join(configLocalDir(), 'frontend');
+}
+
+/**
+ * Returns the directory where the daemon's settings and configuration live.
+ */
+export function daemonConfigDir(): string {
+  return path.join(configLocalDir(), 'daemon');
+}
+
+/**
  * Returns the directory where the application's state lives.
  */
 export function dataLocalDir(): string {

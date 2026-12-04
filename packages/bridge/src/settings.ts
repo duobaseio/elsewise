@@ -32,8 +32,8 @@ export interface SettingsBridge {
   savePlugin<T>(plugin: string, value: T & Json<T>): Promise<void>;
 
   /**
-   * Returns the user's themes in `<config folder>/themes`, each identified by its file name without `.json`, or with why
-   * it could not be read.
+   * Returns the user's themes in `<frontend config folder>/themes`, each identified by its file name without `.json`,
+   * or with why it could not be read.
    */
   loadUserThemes(): Promise<({ id: string; theme: Theme } | { id: string; error: string })[]>;
 
@@ -52,8 +52,8 @@ export interface SettingsBridge {
   deleteUserTheme(id: string): Promise<void>;
 
   /**
-   * Returns the user's keymaps in `<config folder>/keymaps`, each identified by its file name without `.json`, or with
-   * why it could not be read.
+   * Returns the user's keymaps in `<frontend config folder>/keymaps`, each identified by its file name without
+   * `.json`, or with why it could not be read.
    */
   loadUserKeymaps(): Promise<({ id: string; keymap: Keymap } | { id: string; error: string })[]>;
 

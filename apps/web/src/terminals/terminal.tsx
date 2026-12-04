@@ -6,10 +6,11 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon, ITheme, Terminal as XTerm } from '@xterm/xterm';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useActiveTheme } from '@/appearance/themes';
 import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { monoFontStack } from '@/settings/fonts';
 import { useSettings } from '@/settings/settings';
 import { TerminalContextMenu } from '@/terminals/context-menu/context-menu';
@@ -47,7 +48,10 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
   const copyOnSelect = useSettings((settings) => settings.terminal.copyOnSelect);
   const macOptionClickForcesSelection = useSettings((settings) => settings.terminal.macOptionClickForcesSelection);
   const macOptionIsMeta = useSettings((settings) => settings.terminal.macOptionIsMeta);
-  const scrollback = useSettings((settings) => settings.terminal.scrollback);
+
+  const daemon = useDaemon(session?.daemon ?? LOCAL_DAEMON_ID);
+  const subscribeDaemon = useCallback((listener: () => void) => daemon.onSettingsChange(listener), [daemon]);
+  const scrollback = useSyncExternalStore(subscribeDaemon, () => daemon.settings.terminal.scrollback);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the seeded values are deliberately not dependencies.
   useEffect(() => {

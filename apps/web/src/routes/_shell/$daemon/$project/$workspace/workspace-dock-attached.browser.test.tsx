@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { builtInApplication } from '../../../../../../test/commands';
@@ -18,7 +19,7 @@ async function mount(settings?: SettingsPanelManager) {
   const application = builtInApplication({
     router,
     settings,
-    projects: new ProjectManager(client, router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());

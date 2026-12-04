@@ -1,7 +1,7 @@
 import path from 'node:path';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { GitService } from '../../src/gen/elsewise/daemon/git/v1/git_service_pb';
 import { Git } from '../../src/git/git';
-import type { GitOptions } from '../../src/git/service';
 import { Harness } from '../harness';
 import { isolateGit, Repo } from './repo';
 
@@ -10,10 +10,10 @@ import { isolateGit, Repo } from './repo';
  */
 export class GitHarness extends Harness<typeof GitService> {
   /**
-   * Starts a daemon with the options and returns the harness.
+   * Starts a daemon with the git settings and returns the harness.
    */
-  static async start(options?: Partial<GitOptions>): Promise<GitHarness> {
-    const harness = await GitHarness.connect(GitService, { git: options });
+  static async start(settings?: Partial<DaemonSettings['git']>): Promise<GitHarness> {
+    const harness = await GitHarness.connect(GitService, { settings: { git: settings } });
     await isolateGit(harness.nativeRoot);
     return harness;
   }

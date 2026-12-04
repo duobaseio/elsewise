@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { daemonQuery } from '@/daemon';
+import { daemonQuery } from '@/daemon/daemons-manager';
 
 /**
  * Returns the query for the branches, tags and worktrees of the repository at `absolutePath` on the daemon with

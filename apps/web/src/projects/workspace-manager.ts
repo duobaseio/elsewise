@@ -20,7 +20,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
-import { daemonQuery } from '@/daemon';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';
 import { updateProjectLayout } from '@/projects/layout';
@@ -64,6 +64,7 @@ export class WorkspaceManager implements Workspaces {
 
   constructor(
     private readonly client: QueryClient,
+    private readonly daemons: DaemonsManager,
     private readonly router: AnyRouter,
     private readonly states = new WorkspaceStateStore(undefined),
   ) {
@@ -130,7 +131,7 @@ export class WorkspaceManager implements Workspaces {
   }
 
   async add(project: ProjectId, workspace: NewWorkspace | ExistingWorkspace): Promise<Workspace> {
-    const daemon = await this.client.query(daemonQuery(project.daemon));
+    const daemon = await this.daemons.get(project.daemon);
     const { workspace: added } = await daemon.projects.createWorkspace({
       projectId: project.project,
       source:
@@ -151,7 +152,7 @@ export class WorkspaceManager implements Workspaces {
     );
 
     try {
-      const daemon = await this.client.query(daemonQuery(workspace.daemon));
+      const daemon = await this.daemons.get(workspace.daemon);
       const updated = await daemon.projects.updateWorkspace({
         projectId: workspace.project,
         workspaceId: workspace.workspace,
@@ -180,7 +181,7 @@ export class WorkspaceManager implements Workspaces {
       throw new Error('Deleting the branch requires deleting the files.');
     }
 
-    const daemon = await this.client.query(daemonQuery(workspace.daemon));
+    const daemon = await this.daemons.get(workspace.daemon);
     const { failures } = await daemon.projects.deleteWorkspaces({
       projectId: workspace.project,
       workspaceIds: [workspace.workspace],

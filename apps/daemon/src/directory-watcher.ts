@@ -4,12 +4,20 @@ import { relativeTo } from './fs/path';
 
 export interface DirectoryWatcherOptions {
   /**
-   * Globs over the paths relative to a root, or patterns matched against the native paths, whose changes are not
-   * notified.
+   * The gitignore-style patterns of the files and folders whose changes are not notified, until `exclude` replaces
+   * them.
+   *
+   * A pattern without a suffixing `/` matches an entry at all depths.
+   */
+  excluded: readonly string[];
+
+  /**
+   * Returns the globs over the paths relative to a root, or patterns matched against the native paths, whose changes
+   * are not notified. A root reads them when it starts being watched.
    *
    * For example: `node_modules/**`.
    */
-  ignore: (string | RegExp)[];
+  ignore: () => (string | RegExp)[];
 }
 
 /**
@@ -43,11 +51,13 @@ export interface RootState {
  * Repeated subscriptions to the same directory will share the same OS notifiers.
  */
 export class DirectoryWatcher {
-  readonly #ignore: (string | RegExp)[];
+  #excluded: readonly string[];
+  readonly #ignore: () => (string | RegExp)[];
   readonly #roots = new Map<string, Root>();
   readonly #observers = new Set<() => void>();
 
   constructor(options: DirectoryWatcherOptions) {
+    this.#excluded = this.#globs(options.excluded);
     this.#ignore = options.ignore;
   }
 
@@ -73,6 +83,21 @@ export class DirectoryWatcher {
   }
 
   /**
+   * Replaces the excluded patterns, watching every root again if they differ.
+   */
+  exclude(patterns: readonly string[]): void {
+    const excluded = this.#globs(patterns);
+    if (excluded.length === this.#excluded.length && excluded.every((glob, i) => glob === this.#excluded[i])) {
+      return;
+    }
+
+    this.#excluded = excluded;
+    for (const entry of this.#roots.values()) {
+      entry.rewatch([...excluded, ...this.#ignore()]);
+    }
+  }
+
+  /**
    * Returns every root being watched.
    */
   roots(): RootState[] {
@@ -92,9 +117,17 @@ export class DirectoryWatcher {
   }
 
   #open(root: string): Root {
-    const entry = new Root(root, this.#ignore, () => this.#announce());
+    const entry = new Root(root, [...this.#excluded, ...this.#ignore()], () => this.#announce());
     this.#roots.set(root, entry);
     return entry;
+  }
+
+  #globs(patterns: readonly string[]): string[] {
+    return patterns.map((pattern) => {
+      const glob = pattern.replace(/\/$/, '');
+      const anchored = glob.includes('/') ? glob.replace(/^\//, '') : `**/${glob}`;
+      return pattern.endsWith('/') ? `${anchored}/**/*` : `${anchored}/**`;
+    });
   }
 
   #announce(): void {
@@ -109,10 +142,10 @@ export class DirectoryWatcher {
  */
 class Root {
   readonly #root: string;
-  readonly #ignore: (string | RegExp)[];
+  #ignore: (string | RegExp)[];
   readonly #onStateChange: () => void;
   readonly #listeners = new Set<ChangeListener>();
-  readonly #ready: Promise<void>; // Settles once the root's mode is known.
+  #ready: Promise<void>; // Settles once the root's mode is known.
   #state?: RootState;
   #subscription?: watcher.AsyncSubscription;
   #closed = false;
@@ -161,15 +194,36 @@ class Root {
       .catch((error) => console.error(`Cannot stop watching ${this.#root}.`, error));
   }
 
+  /**
+   * Watches the root again with `ignore`, dropping the previous subscription once the next is in place.
+   */
+  rewatch(ignore: (string | RegExp)[]): void {
+    this.#ignore = ignore;
+    this.#ready = this.#ready.then(async () => {
+      if (this.#closed) {
+        return;
+      }
+      const previous = this.#subscription;
+      this.#subscription = undefined;
+      await this.#subscribe();
+      await previous?.unsubscribe().catch((error) => console.error(`Cannot stop watching ${this.#root}.`, error));
+    });
+  }
+
   async #subscribe(): Promise<void> {
     try {
       const resolved = await fs.realpath(this.#root); // Resolve symbolic links.
-      this.#subscription = await watcher.subscribe(
+      const subscription = await watcher.subscribe(
         resolved,
         (error, events) => {
           if (error) {
-            // Deferred until subscribing has settled, so the subscription is in place for `#degrade` to drop.
-            this.#ready.then(() => this.#degrade(error));
+            // Deferred until subscribing has settled, so the subscription is in place for `#degrade` to drop. An error
+            // from a subscription that has since been replaced is dropped.
+            this.#ready.then(() => {
+              if (this.#subscription === subscription) {
+                this.#degrade(error);
+              }
+            });
             return;
           }
           const relativeProtocolPaths = events.flatMap((event) => relativeTo(resolved, event.path));
@@ -179,6 +233,7 @@ class Root {
         },
         { ignore: this.#ignore },
       );
+      this.#subscription = subscription;
       this.#update({ root: this.#root, mode: 'notify' });
     } catch (error) {
       this.#degrade(error);

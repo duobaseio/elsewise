@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
-import { type PluginHostOptions, PluginSupervisor } from './plugin-supervisor';
+import { PluginSupervisor } from './plugin-supervisor';
 
 let data: DataDirectory;
 let supervisor: PluginSupervisor | undefined;
@@ -21,7 +22,7 @@ afterEach(async () => {
 });
 
 // Starts a host that appends its pid to `starts` in the data directory, then runs the body.
-async function start(body: string, options: Omit<PluginHostOptions, 'module'> = {}): Promise<PluginSupervisor> {
+async function start(body: string, settings: Partial<DaemonSettings['plugins']> = {}): Promise<PluginSupervisor> {
   const host = path.join(data.root, 'host.mjs');
   await fs.writeFile(
     host,
@@ -34,7 +35,11 @@ const starts = fs.readFileSync(path.join(root, 'starts'), 'utf8').trim().split('
 ${body}
 `,
   );
-  supervisor = new PluginSupervisor(data, { module: host, restartDelayMs: 10, ...options });
+  supervisor = new PluginSupervisor(data, { module: host }, () => ({
+    ...DEFAULT_DAEMON_SETTINGS.plugins,
+    restartDelay: 10,
+    ...settings,
+  }));
   supervisor.start();
   return supervisor;
 }
@@ -98,7 +103,7 @@ if (starts <= 4) {
 }
 process.once('disconnect', () => process.exit());
 `,
-      { crashWindowMs: 1 },
+      { crashWindow: 1 },
     );
 
     await expect.poll(pids).toHaveLength(5);
@@ -106,7 +111,7 @@ process.once('disconnect', () => process.exit());
 
   test('kills host that ignores disconnect', async () => {
     const supervisor = await start("process.on('disconnect', () => {});\nsetInterval(() => {}, 1_000);", {
-      closeTimeoutMs: 100,
+      closeTimeout: 100,
     });
     await expect.poll(pids).toHaveLength(1);
 
@@ -116,7 +121,7 @@ process.once('disconnect', () => process.exit());
   });
 
   test('cancels restart on close', async () => {
-    const supervisor = await start('process.exit(1);', { restartDelayMs: 60_000 });
+    const supervisor = await start('process.exit(1);', { restartDelay: 60_000 });
     await expect.poll(() => console.error).toHaveBeenCalledWith('Plugin host exited with 1, restarting');
 
     await supervisor.close();

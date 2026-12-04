@@ -23,7 +23,7 @@ beforeEach(async () => {
     return { unsubscribe };
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  directoryWatcher = new DirectoryWatcher({ ignore: ['**/node_modules/**'] });
+  directoryWatcher = new DirectoryWatcher({ excluded: ['node_modules'], ignore: () => [] });
 });
 
 afterEach(async () => {
@@ -48,6 +48,60 @@ test('shares a single subscription between the watches of a root', async () => {
   expect(directoryWatcher.roots()).toEqual([]);
   expect(observer).toHaveBeenCalledTimes(2);
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+});
+
+test.each([
+  ['*.log', '**/*.log/**'],
+  ['node_modules', '**/node_modules/**'],
+  ['out/', '**/out/**/*'],
+  ['/build', 'build/**'],
+  ['src/gen', 'src/gen/**'],
+  ['/src/gen/', 'src/gen/**/*'],
+  ['**/.git/objects/', '**/.git/objects/**/*'],
+])('excludes %j as %j ahead of the ignored', async (pattern, glob) => {
+  const ignored = /\.tmp$/;
+  directoryWatcher = new DirectoryWatcher({ excluded: [pattern], ignore: () => [ignored] });
+  directoryWatcher.watch(root, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+
+  expect(subscribe).toHaveBeenCalledExactlyOnceWith(root, expect.any(Function), { ignore: [glob, ignored] });
+});
+
+test('watches every root again once the excluded patterns change', async () => {
+  const listener = vi.fn();
+  directoryWatcher.watch(root, listener);
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+
+  directoryWatcher.exclude(['dist/']);
+  await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+
+  expect(subscribe).toHaveBeenCalledTimes(2);
+  expect(subscribe).toHaveBeenLastCalledWith(root, expect.any(Function), { ignore: ['**/dist/**/*'] });
+  expect(unsubscribe.mock.invocationCallOrder[0]).toBeGreaterThan(subscribe.mock.invocationCallOrder[1] ?? 0);
+  callback?.(null, [{ type: 'update', path: path.join(root, 'a.ts') }]);
+  expect(listener).toHaveBeenCalledExactlyOnceWith(['a.ts']);
+});
+
+test('keeps the subscription when the excluded patterns are unchanged', async () => {
+  directoryWatcher.watch(root, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+
+  directoryWatcher.exclude(['node_modules']);
+  await directoryWatcher.watch(root, () => {}).ready;
+
+  expect(subscribe).toHaveBeenCalledTimes(1);
+  expect(unsubscribe).not.toHaveBeenCalled();
+});
+
+test('leaves a closed root alone when the excluded patterns change', async () => {
+  const watch = directoryWatcher.watch(root, () => {});
+  await vi.waitFor(() => expect(directoryWatcher.roots()).toHaveLength(1));
+  watch.close();
+
+  directoryWatcher.exclude(['dist/']);
+  await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+
+  expect(subscribe).toHaveBeenCalledTimes(1);
 });
 
 test('notifies every watch of the same root when changes occurs', async () => {

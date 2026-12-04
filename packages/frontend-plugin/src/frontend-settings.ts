@@ -1,4 +1,4 @@
-import { PluginId } from '@elsewise/plugin';
+import { type DeepReadonly, PluginId } from '@elsewise/plugin';
 import * as z from 'zod';
 
 export type FrontendSettings = DeepReadonly<z.infer<typeof FrontendSettings>>;
@@ -15,8 +15,6 @@ export type DiffLayout = z.infer<typeof DiffLayout>;
 export type CursorStyle = z.infer<typeof CursorStyle>;
 export type KeymapId = DeepReadonly<z.infer<typeof KeymapId>>;
 export type BundledKeymap = z.infer<typeof BundledKeymap>;
-
-type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 
 /**
  * The allowed font sizes.
@@ -209,10 +207,6 @@ export const FrontendSettings = z.lazy(() =>
          * Whether Option represents Meta on macOS instead of typing special characters.
          */
         macOptionIsMeta: z.boolean().catch(false),
-        /**
-         * The number of lines kept above the screen.
-         */
-        scrollback: z.int().min(1000).max(100000).catch(10000),
       }),
     ),
   }),

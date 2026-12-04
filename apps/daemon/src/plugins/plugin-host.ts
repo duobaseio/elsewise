@@ -1,9 +1,9 @@
-import type { Daemon } from '@elsewise/daemon-plugin';
+import { type Daemon, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { dataDirectory } from '../directories';
 import { PluginStore } from './plugin-store';
 
-const [root, closeTimeoutMs] = process.argv.slice(2);
-if (root === undefined || closeTimeoutMs === undefined) {
+const [root, closeTimeout] = process.argv.slice(2);
+if (root === undefined || closeTimeout === undefined) {
   throw new Error('plugin host: no data directory or close timeout');
 }
 
@@ -14,15 +14,15 @@ process.on('SIGTERM', () => {});
 
 const plugins = new PluginStore(dataDirectory(root));
 process.once('disconnect', () => {
-  setTimeout(() => process.exit(1), Number(closeTimeoutMs)).unref();
+  setTimeout(() => process.exit(1), Number(closeTimeout)).unref();
   void plugins.disableAll().finally(() => process.exit());
 });
 if (!process.connected) {
   process.exit();
 }
 
-// TODO: Hand plugins what the daemon provides.
-const api: Daemon = {};
+// TODO: Pass the daemon's settings once the plugin host receives them from the daemon.
+const api: Daemon = { settings: DEFAULT_DAEMON_SETTINGS };
 try {
   await plugins.loadAll();
 } catch (error) {

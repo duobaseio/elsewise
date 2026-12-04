@@ -1,22 +1,24 @@
 import fs from 'node:fs';
 import { type Channel, serve } from '@elsewise/transport';
 import { openDatabase } from './database/database';
-import { codeDirectory, dataDirectory } from './directories';
+import { codeDirectory, configDirectory, dataDirectory } from './directories';
 import { DirectoryWatcher } from './directory-watcher';
 import { TEMPORARY_FILE_PATTERN } from './fs/file';
-import { type FileSystemOptions, FileSystemServiceImpl } from './fs/service';
+import { FileSystemServiceImpl } from './fs/service';
 import { FileSystemService } from './gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { GitService } from './gen/elsewise/daemon/git/v1/git_service_pb';
 import { InfoService } from './gen/elsewise/daemon/info/v1/info_service_pb';
 import { ProjectService } from './gen/elsewise/daemon/project/v1/project_service_pb';
+import { SettingsService } from './gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TerminalService } from './gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { MIGRATIONS } from './gen/migrations';
-import { type GitOptions, GitServiceImpl } from './git/service';
+import { GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
 import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
-import { type ProjectOptions, ProjectServiceImpl } from './project/service';
+import { ProjectServiceImpl } from './project/service';
 import { ProjectStore } from './project/store';
-import { type TerminalOptions, TerminalServiceImpl } from './terminal/service';
+import { SettingsServiceImpl } from './settings/service';
+import { TerminalServiceImpl } from './terminal/service';
 import { TerminalStore } from './terminal/store';
 
 export interface Daemon {
@@ -33,6 +35,11 @@ export interface Daemon {
 
 export interface DaemonOptions {
   /**
+   * The native path of the config directory.
+   */
+  configDirectory: string;
+
+  /**
    * The native path of the data directory.
    */
   dataDirectory: string;
@@ -43,70 +50,46 @@ export interface DaemonOptions {
   codeDirectory: string;
 
   /**
-   * Overrides for the file system service's defaults.
-   */
-  fileSystem?: Partial<FileSystemOptions>;
-
-  /**
-   * Overrides for the git service's defaults.
-   */
-  git?: Partial<GitOptions>;
-
-  /**
    * The plugin host. If undefined, no plugins run.
    */
   pluginHost?: PluginHostOptions;
-
-  /**
-   * Overrides for the project service's defaults.
-   */
-  project?: Partial<ProjectOptions>;
-
-  /**
-   * Overrides for the terminal service's defaults.
-   */
-  terminal?: Partial<TerminalOptions>;
 }
 
 /**
  * Bootstraps the daemon and starts the plugin host.
  */
 export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
+  const config = configDirectory(options.configDirectory);
   const data = dataDirectory(options.dataDirectory);
   fs.mkdirSync(data.root, { recursive: true });
   const { database, close } = openDatabase(data.database, MIGRATIONS);
 
+  const settings = new SettingsServiceImpl(config);
+
   const watcher = new DirectoryWatcher({
-    ignore: ['**/.git/objects/**', '**/node_modules/**', TEMPORARY_FILE_PATTERN],
+    excluded: settings.current.fileSystem.excluded,
+    ignore: () => [TEMPORARY_FILE_PATTERN],
   });
+  settings.observe((current) => watcher.exclude(current.fileSystem.excluded));
 
   const info = new InfoServiceImpl();
-  const fileSystem = new FileSystemServiceImpl(watcher, {
-    readLimitBytes: 10 * 1024 * 1024,
-    listingLimit: 10_000,
-    pollIntervalMs: 5_000,
-    debounceMs: 50,
-    ...options.fileSystem,
-  });
-  const git = new GitServiceImpl(watcher, {
-    readLimitBytes: 10 * 1024 * 1024,
-    logLimit: 500,
-    pollIntervalMs: 5_000,
-    debounceMs: 100,
-    ...options.git,
-  });
-  const terminal = new TerminalServiceImpl(new TerminalStore(database), {
-    scrollback: 5_000,
-    saveDelayMs: 2_000,
-    maxQueuedBytes: 1024 * 1024,
-    ...options.terminal,
-  });
-  const project = new ProjectServiceImpl(new ProjectStore(database), terminal, codeDirectory(options.codeDirectory), {
-    readLimitBytes: 10 * 1024 * 1024,
-    ...options.project,
-  });
+  const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
+  const git = new GitServiceImpl(watcher, () => settings.current.git);
 
-  const plugins = options.pluginHost === undefined ? undefined : new PluginSupervisor(data, options.pluginHost);
+  const terminal = new TerminalServiceImpl(new TerminalStore(database), () => settings.current.terminal);
+  settings.observe((current) => terminal.setScrollback(current.terminal.scrollback));
+
+  const project = new ProjectServiceImpl(
+    new ProjectStore(database),
+    terminal,
+    codeDirectory(options.codeDirectory),
+    () => settings.current.project,
+  );
+
+  const plugins =
+    options.pluginHost === undefined
+      ? undefined
+      : new PluginSupervisor(data, options.pluginHost, () => settings.current.plugins);
   plugins?.start();
 
   return {
@@ -115,6 +98,7 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
       serve(channel, FileSystemService, fileSystem);
       serve(channel, GitService, git);
       serve(channel, ProjectService, project);
+      serve(channel, SettingsService, settings);
       serve(channel, TerminalService, terminal);
     },
     async close() {

@@ -9,7 +9,7 @@ import {
   type WorkspaceCommand,
 } from '@elsewise/frontend-plugin';
 import type { ApplicationManager } from '@/application-manager';
-import { LOCAL_DAEMON_ID } from '@/daemon';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 
 export const FILE_MANAGER = PLATFORM === 'mac' ? 'Finder' : PLATFORM === 'windows' ? 'File Explorer' : 'File Manager';
 

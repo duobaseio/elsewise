@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { DirectoryWatcher } from '../directory-watcher';
 import {
@@ -34,55 +35,35 @@ import { type Snapshot, watchPaths } from './watch';
 type DirectoryState = Exclude<MessageInitShape<typeof WatchDirectoriesResponseSchema>['state'], undefined>;
 type FileState = Exclude<MessageInitShape<typeof WatchFilesResponseSchema>['state'], undefined>;
 
-export interface FileSystemOptions {
-  /**
-   * The size in bytes of the largest file `ReadFile` returns.
-   */
-  readLimitBytes: number;
-
-  /**
-   * The most entries a directory listing holds.
-   */
-  listingLimit: number;
-
-  /**
-   * How often every watched path is polled for changes, in milliseconds.
-   */
-  pollIntervalMs: number;
-
-  /**
-   * How long notified changes are debounced, in milliseconds.
-   */
-  debounceMs: number;
-}
-
 /**
  * The `FileSystemService`.
  */
 export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemService> {
   readonly #watcher: DirectoryWatcher;
-  readonly #options: FileSystemOptions;
+  readonly #settings: () => DaemonSettings['fileSystem'];
 
-  constructor(watcher: DirectoryWatcher, options: FileSystemOptions) {
+  constructor(watcher: DirectoryWatcher, settings: () => DaemonSettings['fileSystem']) {
     this.#watcher = watcher;
-    this.#options = options;
+    this.#settings = settings;
   }
 
   watchDirectories(requests: AsyncIterable<WatchDirectoriesRequest>, { signal }: HandlerContext) {
+    const { pollInterval, debounce } = this.#settings();
     return watchPaths(requests, signal, {
       watcher: this.#watcher,
-      pollIntervalMs: this.#options.pollIntervalMs,
-      debounceMs: this.#options.debounceMs,
+      pollInterval,
+      debounce,
       includesChildren: true,
       snapshot: (absoluteNativePath) => this.#readDirectoryState(absoluteNativePath),
     });
   }
 
   watchFiles(requests: AsyncIterable<WatchFilesRequest>, { signal }: HandlerContext) {
+    const { pollInterval, debounce } = this.#settings();
     return watchPaths(requests, signal, {
       watcher: this.#watcher,
-      pollIntervalMs: this.#options.pollIntervalMs,
-      debounceMs: this.#options.debounceMs,
+      pollInterval,
+      debounce,
       includesChildren: false,
       snapshot: (absoluteNativePath) => this.#readFileState(absoluteNativePath),
     });
@@ -115,9 +96,10 @@ export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemServi
   }
 
   getDirectory(request: GetDirectoryRequest) {
+    const { listingLimit } = this.#settings();
     return attempt(async () => {
       const absoluteNativePath = toNativePathOrRoot(request.root, request.relativePath);
-      return { listing: await listDirectory(absoluteNativePath, this.#options.listingLimit) };
+      return { listing: await listDirectory(absoluteNativePath, listingLimit) };
     });
   }
 
@@ -253,14 +235,16 @@ export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemServi
   }
 
   #checkReadLimit(size: number): void {
-    if (size > this.#options.readLimitBytes) {
+    const { readLimitBytes } = this.#settings();
+    if (size > readLimitBytes) {
       throw new TransportError(Code.RESOURCE_EXHAUSTED, 'the file is over the read limit');
     }
   }
 
   async #readDirectoryState(absoluteNativePath: string): Promise<Snapshot<DirectoryState>> {
+    const { listingLimit } = this.#settings();
     try {
-      const listing = await listDirectory(absoluteNativePath, this.#options.listingLimit);
+      const listing = await listDirectory(absoluteNativePath, listingLimit);
       const digest = createHash('sha256').update(JSON.stringify(listing)).digest('base64');
       return { key: `listing:${digest}`, state: { case: 'listing', value: listing } };
     } catch (error) {

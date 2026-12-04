@@ -33,6 +33,7 @@ process.once('disconnect', () => {
     );
 
     const daemon = await createDaemon({
+      configDirectory: path.join(root, 'config'),
       dataDirectory: data,
       codeDirectory: path.join(root, 'code'),
       pluginHost: { module: host },
@@ -46,7 +47,11 @@ process.once('disconnect', () => {
   test('runs without plugin host', async () => {
     const data = path.join(root, 'data');
 
-    const daemon = await createDaemon({ dataDirectory: data, codeDirectory: path.join(root, 'code') });
+    const daemon = await createDaemon({
+      configDirectory: path.join(root, 'config'),
+      dataDirectory: data,
+      codeDirectory: path.join(root, 'code'),
+    });
     await daemon.close();
 
     expect(await fs.readdir(data)).toContain('elsewise.db');

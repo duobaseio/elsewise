@@ -51,3 +51,8 @@ export interface CustomScope extends Scope {
    */
   dispose(): Promise<void>;
 }
+
+/**
+ * A type whose properties are readonly at every depth.
+ */
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
