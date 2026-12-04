@@ -6,10 +6,13 @@ export {
   DaemonTarget,
   DEFAULT_DAEMON_SETTINGS,
   type Disposable,
+  EditorLanguageSettings,
   FrontendManifestPart,
+  LineSeparator,
   Manifest,
   PluginId,
   type PluginInfo,
+  ProjectSettings,
   type Scope,
   Shell,
 } from '@elsewise/plugin';
@@ -120,14 +123,12 @@ export {
   DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_LANGUAGES,
   DiffLayout,
-  EditorLanguageSettings,
   FONT_SIZES,
   Font,
   FontSize,
   FrontendSettings,
   KeymapId,
   LineHeight,
-  LineSeparator,
   ThemeId,
 } from './frontend-settings';
 export type { FileContent } from './fs';
@@ -180,3 +181,4 @@ export type {
   TerminalView,
 } from './terminal';
 export { Color, TextStyle, Theme, ThemeVariant } from './theme';
+export { UserProjectSettings } from './user-project-settings';
