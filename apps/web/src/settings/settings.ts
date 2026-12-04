@@ -11,10 +11,10 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { LANGUAGES } from '@/settings/languages';
-import { ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 export const OPEN_SETTINGS: ApplicationCommand = {
   scope: 'application',
@@ -63,31 +63,30 @@ export function useFrontendSettings<T>(
     [store, daemon, project, id],
   );
   const subscribe = useCallback((listener: () => void) => store?.onChange(listener) ?? (() => {}), [store]);
-  const getShared = () => (workspace === undefined ? undefined : store?.shared(workspace));
-  const getUser = () => (workspace === undefined ? undefined : store?.user(workspace));
-  const shared = useSyncExternalStore(subscribe, getShared, getShared);
-  const user = useSyncExternalStore(subscribe, getUser, getUser);
+  const getProjectSettings = () => (workspace === undefined ? undefined : store?.get(workspace));
+  const projectSettings = useSyncExternalStore(subscribe, getProjectSettings, getProjectSettings);
+  const userSettings = useQuery(userProjectSettingsQuery(workspace)).data;
 
   return useSuspenseQuery({
     ...frontendSettingsQuery,
     select: (frontend) => {
-      const settings = resolveFrontendSettings(frontend, shared, user);
+      const settings = resolveFrontendSettings(frontend, projectSettings, userSettings);
       return select === undefined ? settings : select(settings);
     },
   }).data;
 }
 
 /**
- * Returns `frontend` with each setting that `shared` or `user` has in its place, `user` first.
+ * Returns `frontend` with each setting that `project` or `user` has in its place, `user` first.
  *
  * A list replaces the one below it, and a language's values are merged into the language's own.
  */
 export function resolveFrontendSettings(
   frontend: FrontendSettings,
-  shared: ProjectSettings | undefined,
+  project: ProjectSettings | undefined,
   user: UserProjectSettings | undefined,
 ): FrontendSettings {
-  if (shared === undefined && user === undefined) {
+  if (project === undefined && user === undefined) {
     return frontend;
   }
 
@@ -106,13 +105,13 @@ export function resolveFrontendSettings(
     },
     fileTree: {
       ...frontend.fileTree,
-      hidden: user?.fileTree?.hidden ?? shared?.fileTree?.hidden ?? frontend.fileTree.hidden,
+      hidden: user?.fileTree?.hidden ?? project?.fileTree?.hidden ?? frontend.fileTree.hidden,
     },
     workspace: {
       ...frontend.workspace,
       defaultBranchPrefix:
         user?.workspace?.defaultBranchPrefix ??
-        shared?.workspace?.defaultBranchPrefix ??
+        project?.workspace?.defaultBranchPrefix ??
         frontend.workspace.defaultBranchPrefix,
     },
   };

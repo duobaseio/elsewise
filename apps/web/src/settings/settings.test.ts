@@ -27,7 +27,7 @@ describe('resolveFrontendSettings', () => {
     expect(resolveFrontendSettings(frontend, undefined, undefined)).toBe(frontend);
   });
 
-  test('takes shared value over frontend', () => {
+  test('takes project value over frontend', () => {
     const resolved = resolveFrontendSettings(
       frontend,
       { fileTree: { hidden: ['dist/'] }, workspace: { defaultBranchPrefix: 'feature/' } },
@@ -38,7 +38,7 @@ describe('resolveFrontendSettings', () => {
     expect(resolved.workspace.defaultBranchPrefix).toBe('feature/');
   });
 
-  test('takes user value over shared', () => {
+  test('takes user value over project', () => {
     const resolved = resolveFrontendSettings(
       frontend,
       { fileTree: { hidden: ['dist/'] }, workspace: { defaultBranchPrefix: 'feature/' } },

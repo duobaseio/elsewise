@@ -1,25 +1,36 @@
-import type { SettingsBridge } from '@elsewise/bridge';
-import { type ProjectId, ProjectSettings, UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
+import { type ProjectId, ProjectSettings, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 import { createContext } from 'react';
 import { KeyedMap } from '@/collections/keyed-map';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 
 /**
- * The project settings of each watched workspace: the shared ones its daemon reads from the workspace, and the user's
- * own for its project.
+ * Returns the query for the user's settings for `project`.
+ */
+export function userProjectSettingsQuery(project: ProjectId | undefined) {
+  return queryOptions({
+    queryKey: ['user-project-settings', project?.daemon, project?.project],
+    queryFn:
+      project === undefined
+        ? skipToken
+        : async (): Promise<UserProjectSettings> =>
+            (await window.bridge?.settings?.loadUserProject({ daemon: project.daemon, project: project.project })) ??
+            {},
+    staleTime: 'static',
+    gcTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/**
+ * The project settings of each watched workspace.
  */
 export class ProjectSettingsStore {
-  private readonly sharedSettings = new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [
+  private readonly settings = new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [
     daemon,
     project,
     workspace,
   ]);
-  private readonly userSettings = new KeyedMap<ProjectId, UserProjectSettings>(({ daemon, project }) => [
-    daemon,
-    project,
-  ]);
-  private readonly userLoads = new KeyedMap<ProjectId, Promise<void>>(({ daemon, project }) => [daemon, project]);
   private readonly watches = new KeyedMap<WorkspaceId, { count: number; abort: AbortController }>(
     ({ daemon, project, workspace }) => [daemon, project, workspace],
   );
@@ -29,16 +40,15 @@ export class ProjectSettingsStore {
    * `daemon` returns the daemon with an id once it has connected.
    */
   constructor(
-    private readonly bridge: Pick<SettingsBridge, 'loadUserProject' | 'deleteUserProject'> | undefined,
     private readonly daemon: (
       id: string,
     ) => Promise<{ readonly projects: Pick<Client<typeof ProjectService>, 'watchProjectSettings'> }>,
   ) {}
 
   /**
-   * Watches the shared settings of `workspace` and loads the user's settings for its project, keeping both up to date.
+   * Watches the project settings of `workspace` and keeps them up to date.
    *
-   * Returns a function that stops. The shared settings are forgotten once every watch of `workspace` has stopped.
+   * Returns a function that stops. The project settings are forgotten once every watch of `workspace` has stopped.
    */
   watch(workspace: WorkspaceId): () => void {
     const existing = this.watches.get(workspace);
@@ -46,8 +56,7 @@ export class ProjectSettingsStore {
     watch.count++;
     if (existing === undefined) {
       this.watches.set(workspace, watch);
-      void this.loadUser({ daemon: workspace.daemon, project: workspace.project });
-      void this.watchShared(workspace, watch.abort.signal);
+      void this.watchSettings(workspace, watch.abort.signal);
     }
 
     let stopped = false;
@@ -61,69 +70,14 @@ export class ProjectSettingsStore {
       if (watch.count === 0) {
         watch.abort.abort();
         this.watches.delete(workspace);
-        if (this.sharedSettings.delete(workspace)) {
+        if (this.settings.delete(workspace)) {
           this.notify();
         }
       }
     };
   }
 
-  /**
-   * Returns the shared settings of `workspace`, or `undefined` if it is not watched or has none yet.
-   */
-  shared(workspace: WorkspaceId): ProjectSettings | undefined {
-    return this.sharedSettings.get(workspace);
-  }
-
-  /**
-   * Returns the user's settings for `project`, or `undefined` if they have not been loaded.
-   */
-  user(project: ProjectId): UserProjectSettings | undefined {
-    return this.userSettings.get(project);
-  }
-
-  /**
-   * Forgets and deletes the user's settings for `project`.
-   */
-  async delete(project: ProjectId): Promise<void> {
-    this.userLoads.delete(project);
-    if (this.userSettings.delete(project)) {
-      this.notify();
-    }
-    await this.bridge?.deleteUserProject(project);
-  }
-
-  /**
-   * Calls `listener` whenever any settings change.
-   *
-   * To stop, call the returned function.
-   */
-  onChange(listener: () => void): () => void {
-    this.changeListeners.add(listener);
-    return () => this.changeListeners.delete(listener);
-  }
-
-  private loadUser(project: ProjectId): Promise<void> {
-    let load = this.userLoads.get(project);
-    if (load === undefined) {
-      load = (this.bridge?.loadUserProject(project) ?? Promise.resolve({})).then(
-        (settings) => {
-          if (this.userLoads.get(project) === load) {
-            this.userSettings.set(project, UserProjectSettings.parse(settings));
-            this.notify();
-          }
-        },
-        (error: unknown) => {
-          console.error(`Loading the user's settings for project ${project.project} failed`, error);
-        },
-      );
-      this.userLoads.set(project, load);
-    }
-
-    return load;
-  }
-
-  private async watchShared(workspace: WorkspaceId, signal: AbortSignal): Promise<void> {
+  private async watchSettings(workspace: WorkspaceId, signal: AbortSignal): Promise<void> {
     try {
       const { projects } = await this.daemon(workspace.daemon);
       for await (const { settings } of projects.watchProjectSettings(
@@ -134,7 +88,7 @@ export class ProjectSettingsStore {
           break;
         }
 
-        this.sharedSettings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
+        this.settings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
         this.notify();
       }
     } catch (error) {
@@ -142,6 +96,23 @@ export class ProjectSettingsStore {
         console.error(`Watching the project settings of workspace ${workspace.workspace} failed`, error);
       }
     }
+  }
+
+  /**
+   * Returns the project settings of `workspace`, or `undefined` if it is not watched or has none yet.
+   */
+  get(workspace: WorkspaceId): ProjectSettings | undefined {
+    return this.settings.get(workspace);
+  }
+
+  /**
+   * Calls `listener` whenever the settings of a workspace change.
+   *
+   * To stop, call the returned function.
+   */
+  onChange(listener: () => void): () => void {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
   }
 
   private notify(): void {

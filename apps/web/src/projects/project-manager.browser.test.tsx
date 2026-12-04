@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
+  DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_PROJECT_SOURCE_MENU,
   DEFAULT_PROJECT_SOURCES,
   type ProjectSource,
@@ -21,7 +22,7 @@ import {
 } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager, projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
-import { ProjectSettingsStore } from '@/settings/project-settings-store';
+import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 const ELSEWISE = { daemon: 'local', project: 'elsewise' };
 const DHAKA: WorkspaceId = { ...ELSEWISE, workspace: 'dhaka' };
@@ -68,18 +69,18 @@ function setup() {
     routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/$daemon/$project/$workspace' })]),
     history: createMemoryHistory(),
   });
-  const deleteUserProject = vi.fn(async () => {});
-  const settings = new ProjectSettingsStore({ loadUserProject: async () => ({}), deleteUserProject }, (id) =>
-    daemons.get(id),
-  );
-  const projects = new ProjectManager(client, daemons, router, undefined, settings);
+  const projects = new ProjectManager(client, daemons, router);
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();
     await vi.waitFor(() => expect(projects.workspaces.active?.id).toEqual(workspace));
   };
-  return { projects, client, router, daemon, show, deleteUserProject };
+  return { projects, client, router, daemon, show };
 }
+
+afterEach(() => {
+  window.bridge = undefined;
+});
 
 describe('list', () => {
   test('converts states, unset as broken', async () => {
@@ -234,11 +235,32 @@ describe('delete', () => {
   });
 
   test("deletes user's settings for project", async () => {
-    const { projects, deleteUserProject } = setup();
+    const { projects, client } = setup();
+    const deleteUserProject = vi.fn(async () => {});
+    window.bridge = {
+      settings: {
+        load: async () => DEFAULT_FRONTEND_SETTINGS,
+        save: async () => {},
+        loadUserProject: async () => ({}),
+        saveUserProject: async () => {},
+        deleteUserProject,
+        loadPlugin: async () => ({}),
+        savePlugin: async () => {},
+        loadUserThemes: async () => [],
+        saveUserTheme: async () => {},
+        deleteUserTheme: async () => {},
+        loadUserKeymaps: async () => [],
+        saveUserKeymap: async () => {},
+        deleteUserKeymap: async () => {},
+        onChange: () => {},
+      },
+    };
+    client.setQueryData(userProjectSettingsQuery(ELSEWISE).queryKey, { editor: { tabSize: 2 } });
 
     await projects.delete(ELSEWISE);
 
     expect(deleteUserProject).toHaveBeenCalledExactlyOnceWith(ELSEWISE);
+    expect(client.getQueryData(userProjectSettingsQuery(ELSEWISE).queryKey)).toBeUndefined();
   });
 
   test('drops workspaces', async () => {

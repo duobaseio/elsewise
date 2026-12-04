@@ -2,7 +2,7 @@ import { Toaster } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
-import { useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { useActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
@@ -20,7 +20,6 @@ import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
-import { ProjectSettingsStoreContext } from '@/settings/project-settings-store';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
@@ -56,11 +55,10 @@ function RootComponent() {
   const router = useRouter();
   const client = useQueryClient();
   const workspaceStates = useWorkspaceStateStore();
-  const projectSettings = useContext(ProjectSettingsStoreContext) ?? undefined;
 
   const [{ application, languageServers }] = useState(() => {
     const daemons = new DaemonsManager(client);
-    const projects = new ProjectManager(client, daemons, router, workspaceStates, projectSettings);
+    const projects = new ProjectManager(client, daemons, router, workspaceStates);
     const terminals = new TerminalManager(client, daemons);
     const diffs = new DiffManager();
     const application = new ApplicationManager(

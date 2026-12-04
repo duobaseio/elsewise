@@ -33,7 +33,7 @@ import { DEFAULT_SOURCE_MENU, DEFAULT_SOURCES } from '@/projects/default-sources
 import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
-import { ProjectSettingsStore } from '@/settings/project-settings-store';
+import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 /**
  * Returns the query for every project on the daemon with `daemonId`.
@@ -70,7 +70,6 @@ export class ProjectManager implements Projects {
     private readonly daemons: DaemonsManager,
     router: AnyRouter,
     private readonly states = new WorkspaceStateStore(undefined),
-    private readonly settings = new ProjectSettingsStore(undefined, (id) => daemons.get(id)),
   ) {
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.addedSources.add(DEFAULT_SOURCES);
@@ -146,10 +145,15 @@ export class ProjectManager implements Projects {
 
     await this.workspaces.close(project, DEFAULT_ROUTES.home);
     await this.states.delete(project);
-    await this.settings.delete(project);
+    try {
+      await window.bridge?.settings?.deleteUserProject(project);
+    } catch (error) {
+      console.error("Deleting the user's project settings failed", error);
+    }
 
     updateProjectLayout(this.client, project.daemon).removeProject(project.project);
 
+    this.client.removeQueries({ queryKey: userProjectSettingsQuery(project).queryKey });
     this.client.removeQueries({ queryKey: workspacesQuery(project.daemon, project.project).queryKey });
     await this.client.invalidateQueries({
       queryKey: projectsQuery(project.daemon).queryKey,

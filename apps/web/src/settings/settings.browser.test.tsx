@@ -1,44 +1,45 @@
 import { create } from '@bufbuild/protobuf';
-import { DEFAULT_FRONTEND_SETTINGS, type WorkspaceId } from '@elsewise/frontend-plugin';
+import { DEFAULT_FRONTEND_SETTINGS, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
 import { describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
-import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import {
+  ProjectSettingsStore,
+  ProjectSettingsStoreContext,
+  userProjectSettingsQuery,
+} from '@/settings/project-settings-store';
 import { frontendSettingsQuery, OPEN_SETTINGS, useEditorSettings, useFrontendSettings } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
 
-// Returns a store whose daemon sends each of `shared` to a watch as `send` is called, and whose bridge has `user`.
-function projectSettings(user: object = {}) {
+// Returns a store whose daemon sends the settings given to `send` to a watch.
+function projectSettings() {
   const queue: object[] = [];
   let wake: (() => void) | undefined;
-  const store = new ProjectSettingsStore(
-    { loadUserProject: async () => user, deleteUserProject: async () => {} },
-    async () => ({
-      projects: {
-        watchProjectSettings: (_request, options) =>
-          (async function* () {
-            while (options?.signal?.aborted !== true) {
-              for (let settings = queue.shift(); settings !== undefined; settings = queue.shift()) {
-                yield create(WatchProjectSettingsResponseSchema, { settings: JSON.stringify(settings) });
-              }
-              await new Promise<void>((resolve) => {
-                wake = resolve;
-                options?.signal?.addEventListener('abort', () => resolve());
-              });
+  const store = new ProjectSettingsStore(async () => ({
+    projects: {
+      watchProjectSettings: (_request, options) =>
+        (async function* () {
+          while (options?.signal?.aborted !== true) {
+            for (let settings = queue.shift(); settings !== undefined; settings = queue.shift()) {
+              yield create(WatchProjectSettingsResponseSchema, { settings: JSON.stringify(settings) });
             }
-          })(),
-      },
-    }),
-  );
+            await new Promise<void>((resolve) => {
+              wake = resolve;
+              options?.signal?.addEventListener('abort', () => resolve());
+            });
+          }
+        })(),
+    },
+  }));
   return {
     store,
-    send: (shared: object) => {
-      queue.push(shared);
+    send: (settings: object) => {
+      queue.push(settings);
       wake?.();
     },
   };
@@ -46,8 +47,13 @@ function projectSettings(user: object = {}) {
 
 describe('useFrontendSettings', () => {
   // Renders the hidden globs and default branch prefix of `workspace` into the page.
-  async function mount(workspace: WorkspaceId | undefined, store: ProjectSettingsStore) {
+  async function mount(
+    workspace: WorkspaceId | undefined,
+    store: ProjectSettingsStore,
+    user: UserProjectSettings = {},
+  ) {
     const client = new QueryClient();
+    client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, user);
     client.setQueryData(frontendSettingsQuery.queryKey, {
       ...DEFAULT_FRONTEND_SETTINGS,
       fileTree: { ...DEFAULT_FRONTEND_SETTINGS.fileTree, hidden: ['.git/'] },
@@ -64,27 +70,31 @@ describe('useFrontendSettings', () => {
   }
 
   test('returns frontend settings without workspace', async () => {
-    const { store, send } = projectSettings({ workspace: { defaultBranchPrefix: 'mine/' } });
+    const { store, send } = projectSettings();
     send({ fileTree: { hidden: ['dist/'] } });
 
-    await expect.element(await mount(undefined, store)).toHaveTextContent('.git/ me/');
+    await expect
+      .element(await mount(undefined, store, { workspace: { defaultBranchPrefix: 'mine/' } }))
+      .toHaveTextContent('.git/ me/');
   });
 
-  test('takes shared settings of workspace', async () => {
+  test('takes project settings of workspace', async () => {
     const { store, send } = projectSettings();
     send({ fileTree: { hidden: ['dist/'] } });
 
     await expect.element(await mount(SINGAPORE, store)).toHaveTextContent('dist/ me/');
   });
 
-  test('takes user settings over shared', async () => {
-    const { store, send } = projectSettings({ workspace: { defaultBranchPrefix: 'mine/' } });
+  test('takes user settings over project', async () => {
+    const { store, send } = projectSettings();
     send({ fileTree: { hidden: ['dist/'] }, workspace: { defaultBranchPrefix: 'feature/' } });
 
-    await expect.element(await mount(SINGAPORE, store)).toHaveTextContent('dist/ mine/');
+    await expect
+      .element(await mount(SINGAPORE, store, { workspace: { defaultBranchPrefix: 'mine/' } }))
+      .toHaveTextContent('dist/ mine/');
   });
 
-  test('follows shared settings as they change', async () => {
+  test('follows project settings as they change', async () => {
     const { store, send } = projectSettings();
     send({ fileTree: { hidden: ['dist/'] } });
     const status = await mount(SINGAPORE, store);
