@@ -1,4 +1,5 @@
-import { opened, PING, type Socket, SocketWire, type SocketWireOptions } from './socket';
+import { PING } from './heartbeat';
+import { opened, type Socket, SocketWire, type SocketWireOptions } from './socket';
 
 export const DEFAULT_HEARTBEAT_MS = 15_000;
 
