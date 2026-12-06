@@ -1,5 +1,5 @@
 /**
- * The byte pipe a Channel multiplexes over: a WebSocket or WebRTC data channel.
+ * The byte pipe a Channel multiplexes over: WebSocket, WebRTC data channel or IPC channel.
  */
 export interface Wire {
   /**
