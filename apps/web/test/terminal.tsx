@@ -17,7 +17,7 @@ import {
   TerminalService,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { Terminal } from '@/terminals/terminal';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from './commands';
@@ -44,7 +44,7 @@ export function session() {
 
 export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview = false) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const createTerminal = async () =>
     create(CreateTerminalResponseSchema, { terminal: { id: 'tokyo-1', name: 'Terminal' } });
   // Terminals attach when first shown, to a shell that sends nothing.

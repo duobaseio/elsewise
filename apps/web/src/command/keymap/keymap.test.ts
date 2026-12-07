@@ -30,7 +30,7 @@ import {
   useUpdateKeymap,
 } from '@/command/keymap/keymap';
 import { PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication, builtInCommands } from '../../../test/commands';
 import { pluginStore } from '../../../test/plugins';
 
@@ -95,7 +95,7 @@ async function probe<T>(
   vi.stubGlobal('window', { bridge: { settings: bridge } });
   const store = await pluginStore(plugins);
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, { ...DEFAULT_FRONTEND_SETTINGS, keymap: selected });
+  client.setQueryData(frontendSettingsQuery.queryKey, { ...DEFAULT_FRONTEND_SETTINGS, keymap: selected });
   client.setQueryData(userKeymapsQuery.queryKey, user);
   const result: { current?: T } = {};
   renderToString(
@@ -440,7 +440,7 @@ describe('useUpdateKeymap', () => {
     const keymap = { name: 'Eclipse', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'mine', keymap }, unreadable]);
     await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', keymap));
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'mine' });
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'mine' });
     expect(bridge.save).not.toHaveBeenCalled();
   });
 
@@ -456,7 +456,7 @@ describe('useUpdateKeymap', () => {
 
     const keymap = { name: 'Eclipse copy', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
     await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
@@ -536,7 +536,7 @@ describe('useUpdateKeymap', () => {
       ],
     );
     update((keys) => ({ ...keys, ...KEYS }));
-    client.setQueryData(settingsQuery.queryKey, {
+    client.setQueryData(frontendSettingsQuery.queryKey, {
       ...DEFAULT_FRONTEND_SETTINGS,
       keymap: { source: 'user', id: 'other' },
     });
@@ -574,7 +574,10 @@ describe('useCopyKeymap', () => {
     expect(copy(ELSEWISE.keymap)).toBe('elsewise-copy');
     const keymap = { name: 'Elsewise copy', keys: ELSEWISE.keymap.keys };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'elsewise-copy', keymap }]);
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'elsewise-copy' });
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({
+      source: 'user',
+      id: 'elsewise-copy',
+    });
     await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy', keymap));
     await vi.waitFor(() =>
       expect(bridge.save).toHaveBeenCalledExactlyOnceWith({
@@ -596,7 +599,7 @@ describe('useCopyKeymap', () => {
     expect(copy(ECLIPSE.keymap)).toBe('eclipse-copy');
     const keymap = { name: 'Eclipse copy', keys: {} };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
     await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
@@ -607,7 +610,10 @@ describe('useCopyKeymap', () => {
     expect(copy(ELSEWISE.keymap)).toBe('elsewise-copy-1');
     const keymap = { name: 'Elsewise copy (1)', keys: ELSEWISE.keymap.keys };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([taken, { id: 'elsewise-copy-1', keymap }]);
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'elsewise-copy-1' });
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({
+      source: 'user',
+      id: 'elsewise-copy-1',
+    });
     await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy-1', keymap));
   });
 
@@ -664,7 +670,7 @@ describe('useDeleteKeymap', () => {
     remove('mine');
 
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([other]);
-    expect(client.getQueryData(settingsQuery.queryKey)?.keymap).toEqual(DEFAULT_FRONTEND_SETTINGS.keymap);
+    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual(DEFAULT_FRONTEND_SETTINGS.keymap);
     await vi.waitFor(() => expect(bridge.deleteUserKeymap).toHaveBeenCalledExactlyOnceWith('mine'));
     await vi.waitFor(() => expect(bridge.save).toHaveBeenCalledExactlyOnceWith(DEFAULT_FRONTEND_SETTINGS));
   });

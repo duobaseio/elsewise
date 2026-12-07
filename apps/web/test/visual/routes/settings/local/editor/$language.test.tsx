@@ -13,7 +13,7 @@ import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-s
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Language } from '@/routes/settings/local/editor/$language';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { builtInApplication } from '../../../../../commands';
 
@@ -30,7 +30,7 @@ async function mount(
   await page.viewport(width, 640);
   // The preview takes the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, {
+  client.setQueryData(frontendSettingsQuery.queryKey, {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },

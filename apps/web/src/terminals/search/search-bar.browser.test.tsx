@@ -9,7 +9,7 @@ import { render } from 'vitest-browser-react';
 import type { CommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalSearch } from '@/terminals/search/search-bar';
 
 import '@xterm/xterm/css/xterm.css';
@@ -25,7 +25,7 @@ const SETTINGS: FrontendSettings = {
 async function mount() {
   const application = builtInApplication();
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   let resolve!: (xterm: XTerm) => void;
   const ready = new Promise<XTerm>((r) => {
     resolve = r;
@@ -180,7 +180,7 @@ describe('TerminalSearch', () => {
         .find((color) => color !== '');
     await expect.poll(current).toBe('rgb(143, 106, 36)');
 
-    client.setQueryData(settingsQuery.queryKey, {
+    client.setQueryData(frontendSettingsQuery.queryKey, {
       ...SETTINGS,
       appearance: { ...SETTINGS.appearance, brightness: 'dark' },
     } satisfies FrontendSettings);

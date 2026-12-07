@@ -18,9 +18,9 @@ import { gitDiffSources } from '@/git/diff-sources';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
-import { DEFAULT_PANELS } from '@/settings/default-panels';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
-import { useBrightness, useSettings } from '@/settings/settings';
+import { useBrightness, useFrontendSettings } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 
@@ -51,7 +51,7 @@ function RootComponent() {
   const brightness = useBrightness();
   const theme = useActiveTheme();
   const { keymap } = useSelectedKeymap();
-  const frontend = useSettings();
+  const frontend = useFrontendSettings(undefined);
   const router = useRouter();
   const client = useQueryClient();
   const workspaceStates = useWorkspaceStateStore();
@@ -64,7 +64,7 @@ function RootComponent() {
     const application = new ApplicationManager(
       new AppearanceManager(brightness, theme),
       router,
-      new SettingsPanelManager(Object.values(DEFAULT_PANELS), frontend),
+      new SettingsPanelManager([...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)], frontend),
       daemons,
       projects,
       diffs,
@@ -120,7 +120,7 @@ function RootComponent() {
  * Applies the brightness and the interface's theme.
  */
 function useCurrentTheme(appearance: AppearanceManager) {
-  const brightnessSetting = useSettings((settings) => settings.appearance.brightness);
+  const brightnessSetting = useFrontendSettings(undefined, (settings) => settings.appearance.brightness);
   const brightness = useBrightness();
   const theme = useActiveTheme();
 
@@ -145,9 +145,9 @@ function useCurrentTheme(appearance: AppearanceManager) {
  * Applies the interface's and editor's fonts.
  */
 function useCurrentFonts() {
-  const appearance = useSettings((settings) => settings.appearance.font);
-  const display = useSettings((settings) => settings.appearance.displayFont);
-  const editor = useSettings((settings) => settings.editor.font);
+  const appearance = useFrontendSettings(undefined, (settings) => settings.appearance.font);
+  const display = useFrontendSettings(undefined, (settings) => settings.appearance.displayFont);
+  const editor = useFrontendSettings(undefined, (settings) => settings.editor.font);
 
   useLayoutEffect(() => {
     const style = document.documentElement.style;

@@ -10,19 +10,26 @@ import {
 import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
+import { useUserProjectSettings } from '@/settings/project-settings';
 import { type SettingsSearchHit, search } from '@/settings/search';
-import { useSettings } from '@/settings/settings';
-import { useSettingsPanels } from '@/settings/settings-panel-manager';
+import { useFrontendSettings } from '@/settings/settings';
+import { useSettingsScope } from './scope-select';
 
 export function Search() {
   const navigate = useNavigate();
-  const { remote } = useParams({ strict: false });
-  const panels = useSettingsPanels((settings) => (remote === undefined ? settings.localPanels : settings.remotePanels));
-  const languages = useSettings((settings) => Object.keys(settings.editor.languages));
+  const { daemon, project, panels } = useSettingsScope();
+
+  const local = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
+  const user = useUserProjectSettings(project);
+  const languages = useMemo(
+    () => (project === undefined ? local : Object.keys(user?.editor?.languages ?? {})),
+    [project, local, user],
+  );
+
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -65,7 +72,7 @@ export function Search() {
         setQuery('');
         setOpen(false);
         void navigate({
-          ...linkTo(hit.panel, { language: hit.language, remote }),
+          ...linkTo(hit.panel, { language: hit.language, daemon, project }),
           replace: true,
           search: { highlight: hit.id },
         });

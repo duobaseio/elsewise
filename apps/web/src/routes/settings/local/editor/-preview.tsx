@@ -1,9 +1,16 @@
 import { usePreviewSize } from '@elsewise/components/components/settings';
+import type { FrontendSettings } from '@elsewise/frontend-plugin';
 import { useEffect, useRef } from 'react';
 import { PreviewLayout } from '@/editor/layouts/preview-layout';
 import type { Language } from '@/settings/languages';
 
-export function Preview({ language }: { language: Language | undefined }) {
+export function Preview({
+  language,
+  settings,
+}: {
+  language: Language | undefined;
+  settings: FrontendSettings['editor'];
+}) {
   const root = useRef<HTMLDivElement>(null);
   const setSize = usePreviewSize();
 
@@ -67,7 +74,7 @@ export function Preview({ language }: { language: Language | undefined }) {
 
   return (
     <div className="h-full" ref={root}>
-      <PreviewLayout code={language.preview} key={language.path} relativePath={language.path} />
+      <PreviewLayout code={language.preview} key={language.path} relativePath={language.path} settings={settings} />
     </div>
   );
 }

@@ -24,7 +24,8 @@ import {
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { stubComponents } from '../../../../../../../test/dock-stubs';
@@ -62,7 +63,7 @@ function setUp(program = '') {
       fake.client,
     ),
   );
-  client.setQueryData(settingsQuery.queryKey, SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
 }
 
@@ -152,6 +153,20 @@ test('attaches shown terminal', async () => {
 
   expect(api.getPanel('terminal:tokyo-1')?.title).toBe('Terminal');
   expect(setup.sent[0]).toMatchObject({ event: { case: 'open', value: { terminalId: 'tokyo-1' } } });
+});
+
+test("attaches with user's terminal settings for project", async () => {
+  const setup = setUp();
+  setup.client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, {
+    terminal: { environment: { EDITOR: 'vim' } },
+  });
+  const { api } = await mount(setup);
+
+  await show(setup, api);
+
+  expect(setup.sent[0]).toMatchObject({
+    event: { case: 'open', value: { env: { EDITOR: 'vim' } } },
+  });
 });
 
 test('titles tab with renamed session', async () => {

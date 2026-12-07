@@ -7,7 +7,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useCommandManager } from '@/command/command-manager';
 import { diagnostics } from '@/editor/diagnostics';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 type Counts = Record<(typeof COUNTED)[number], number>;
 
@@ -27,7 +27,7 @@ const PRESENCE = {
  * previous and next diagnostic commands. The `scrollbarMarkers` setting turns it off along with the scrollbar markers.
  */
 export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
-  const shown = useSettings((settings) => settings.editor.scrollbarMarkers) && !view.state.readOnly;
+  const shown = useFrontendSettings(undefined, (settings) => settings.editor.scrollbarMarkers) && !view.state.readOnly;
   const found = useSyncExternalStore(onChange, () => view.state.field(diagnostics));
   const counts = useMemo(() => {
     const counts: Counts = { error: 0, warning: 0, info: 0 };

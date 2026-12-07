@@ -2,7 +2,7 @@ import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
 import { GitStatusBadgesHelp, IndentGuidesHelp } from './-help';
 
@@ -21,8 +21,9 @@ export const FILE_TREE_TERMS = {
 } as const satisfies Record<keyof FrontendSettings['fileTree'], SettingsSearchTerm>;
 
 export function FileTree() {
-  const fileTree = useSettings((settings) => settings.fileTree);
-  const set = useUpdateSettingsSection('fileTree');
+  const fileTree = useFrontendSettings(undefined, (settings) => settings.fileTree);
+  const set = useUpdateFrontendSettingsSection('fileTree');
+  const defaults = DEFAULT_FRONTEND_SETTINGS.fileTree.hidden;
 
   return (
     <Page title="File tree">
@@ -56,10 +57,15 @@ export function FileTree() {
         id="hidden"
         label={FILE_TREE_TERMS.hidden.label}
         description="Hide matching files and folders in the file tree."
-        status="hidden"
+        duplicate={(pattern) => `“${pattern}” is already hidden.`}
         patterns={fileTree.hidden}
-        defaults={DEFAULT_FRONTEND_SETTINGS.fileTree.hidden}
         onChange={(hidden) => set({ hidden: [...hidden] })}
+        onReset={
+          fileTree.hidden.length !== defaults.length ||
+          fileTree.hidden.some((pattern, index) => pattern !== defaults[index])
+            ? () => set({ hidden: [...defaults] })
+            : undefined
+        }
       />
     </Page>
   );

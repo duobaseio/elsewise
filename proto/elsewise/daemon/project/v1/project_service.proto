@@ -3,6 +3,7 @@ edition = "2024";
 package elsewise.daemon.project.v1;
 
 import "elsewise/daemon/git/v1/git.proto";
+import "elsewise/daemon/settings/v1/settings.proto";
 
 // A project represents a git repository on the daemon's machine. A workspace represents a git worktree for a project.
 //
@@ -28,6 +29,15 @@ service ProjectService {
   //
   // Each project that fails is reported in the response, and the others are still deleted.
   rpc DeleteProjects(DeleteProjectsRequest) returns (DeleteProjectsResponse);
+
+  // Watches a workspace's optional project settings.
+  rpc WatchProjectSettings(WatchProjectSettingsRequest) returns (stream WatchProjectSettingsResponse);
+
+  // Updates a workspace's optional project settings.
+  //
+  // Fails with INVALID_ARGUMENT if a path is not a project setting, a value is not JSON, or a value is invalid for its
+  // setting.
+  rpc UpdateProjectSettings(UpdateProjectSettingsRequest) returns (UpdateProjectSettingsResponse);
 
   // Returns an unused name for a new workspace.
   rpc GetNewWorkspaceName(GetNewWorkspaceNameRequest) returns (GetNewWorkspaceNameResponse);
@@ -183,6 +193,32 @@ message Project {
   // The folder is on disk but is no longer a git repository.
   message Broken {}
 }
+
+message WatchProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace.
+  string workspace_id = 2;
+}
+
+message WatchProjectSettingsResponse {
+  // The project settings as a JSON object, without the omitted fields.
+  string settings = 1;
+}
+
+message UpdateProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace whose project settings to update.
+  string workspace_id = 2;
+
+  // The updates, applied in order.
+  repeated elsewise.daemon.settings.v1.SettingUpdate updates = 3;
+}
+
+message UpdateProjectSettingsResponse {}
 
 message GetNewWorkspaceNameRequest {
   // The project the workspace would belong to.

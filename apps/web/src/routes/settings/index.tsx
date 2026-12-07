@@ -14,7 +14,9 @@ export const Route = createFileRoute('/settings/')({
       // Unable to retrieve stored page, that's fine.
     }
 
-    throw page?.startsWith('/settings/local/') || page?.startsWith('/settings/remote/')
+    throw page?.startsWith('/settings/local/') ||
+      page?.startsWith('/settings/remote/') ||
+      page?.startsWith('/settings/project/')
       ? redirect({ href: page, replace: true })
       : redirect({ to: '/settings/local/appearance', replace: true });
   },

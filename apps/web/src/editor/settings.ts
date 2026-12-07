@@ -1,29 +1,29 @@
 import { indentUnit } from '@codemirror/language';
 import { EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
-import type { EditorDocumentLayout } from '@elsewise/frontend-plugin';
+import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { useMemo } from 'react';
 import { completionDocumentation } from '@/editor/completion';
 import { highlightUsages } from '@/editor/lsp/highlights';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { visualGuides } from '@/editor/visual-guides';
-import { useEditorSettings, useSettings } from '@/settings/settings';
+import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 
 /**
- * Returns the CodeMirror extension that applies the editor's settings, with `language`'s overrides, to a view in
- * `layout`.
+ * Returns the CodeMirror extension that applies the editor's settings as `workspace` has them, with `language`'s
+ * overrides.
  *
- * `language` is CodeMirror's name for the language, e.g. `TypeScript`. A preview has no scrollbar markers.
+ * `language` is CodeMirror's name for the language, e.g. `TypeScript`.
  */
-export function useSettingsExtension(language: string | undefined, layout: EditorDocumentLayout): Extension {
-  const tabSize = useEditorSettings(language, 'tabSize');
-  const indent = useEditorSettings(language, 'indentUnit');
-  const showLineNumbers = useSettings((settings) => settings.editor.lineNumbers);
-  const lineWrapping = useSettings((settings) => settings.editor.lineWrapping);
-  const guides = useEditorSettings(language, 'visualGuides');
-  const documentation = useSettings((settings) => settings.editor.completionDocumentation);
-  const usages = useSettings((settings) => settings.editor.highlightUsages);
-  const showScrollbarMarkers = useSettings((settings) => settings.editor.scrollbarMarkers) && layout.type !== 'preview';
+export function useSettingsExtension(workspace: WorkspaceId | undefined, language: string | undefined): Extension {
+  const tabSize = useEditorSettings(workspace, language, 'tabSize');
+  const indent = useEditorSettings(workspace, language, 'indentUnit');
+  const showLineNumbers = useFrontendSettings(workspace, (settings) => settings.editor.lineNumbers);
+  const lineWrapping = useFrontendSettings(workspace, (settings) => settings.editor.lineWrapping);
+  const guides = useEditorSettings(workspace, language, 'visualGuides');
+  const documentation = useFrontendSettings(workspace, (settings) => settings.editor.completionDocumentation);
+  const usages = useFrontendSettings(workspace, (settings) => settings.editor.highlightUsages);
+  const showScrollbarMarkers = useFrontendSettings(workspace, (settings) => settings.editor.scrollbarMarkers);
 
   return useMemo(
     () => [

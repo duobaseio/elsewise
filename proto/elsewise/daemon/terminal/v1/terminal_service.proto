@@ -180,6 +180,11 @@ message AttachTerminalRequest {
     //
     // Unset leaves the shell at its current size, the saved size or 80 columns by 24 rows.
     Size size = 2;
+
+    // The variables added to the shell's environment.
+    //
+    // Ignored if the shell is already running.
+    map<string, string> env = 3;
   }
 }
 

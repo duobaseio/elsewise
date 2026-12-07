@@ -2,7 +2,7 @@ import { getChunks, getOriginalDoc, unifiedMergeView, updateOriginalDoc } from '
 import { ChangeSet, EditorState, type Extension, Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { iconUrl, useIcons } from '@elsewise/components/components/icon';
-import type { EditorDocumentLayout } from '@elsewise/frontend-plugin';
+import type { EditorDocumentLayout, WorkspaceId } from '@elsewise/frontend-plugin';
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { EditorContextMenu } from '@/editor/context-menu/context-menu';
 import { drawDiffs, revertGutter } from '@/editor/diff/diff';
@@ -23,6 +23,10 @@ const UNIFIED: EditorDocumentLayout = { type: 'unified' };
 
 export interface UnifiedLayoutProps {
   readonly header?: (view: RefObject<EditorView | null>) => ReactNode;
+  /**
+   * The workspace that the file is in, if any.
+   */
+  readonly workspace: WorkspaceId | undefined;
   readonly source: EditorSource;
   /**
    * The file's path, relative to the worktree's root, e.g. `src/main.ts`.
@@ -43,13 +47,23 @@ export interface UnifiedLayoutProps {
   readonly session: RefObject<EditorSession | null>;
 }
 
-export function UnifiedLayout({ source, relativePath, code, base, extensions, session, header }: UnifiedLayoutProps) {
+export function UnifiedLayout({
+  header,
+  workspace,
+  source,
+  relativePath,
+  code,
+  base,
+  extensions,
+  session,
+}: UnifiedLayoutProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const editorManager = useEditorManager();
   const icons = useIcons();
 
   const { document, core, plugins, portal, lineSeparator } = useEditorExtensions(view, {
+    workspace,
     source,
     relativePath,
     code,

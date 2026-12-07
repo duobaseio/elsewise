@@ -9,7 +9,7 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -20,7 +20,7 @@ afterEach(() => {
 async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   const updateSettings = vi.fn(async () => ({}));
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -67,7 +67,9 @@ describe('Advanced', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'Git poll interval (ms)' }), '8000');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['git', 'pollInterval'], value: '8000' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['git', 'pollInterval'], value: { case: 'json', value: '8000' } }],
+    });
   });
 
   test('resets value to default', async () => {
@@ -79,7 +81,9 @@ describe('Advanced', () => {
     await userEvent.click(page.getByRole('button', { name: 'Reset Poll interval (ms)' }));
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['git', 'pollInterval'], value: '5000' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['git', 'pollInterval'], value: { case: 'json', value: '5000' } }],
+    });
   });
 
   test('refuses value out of range', async () => {

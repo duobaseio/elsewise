@@ -13,7 +13,7 @@ import { EditorManager } from '@/editor/editor-manager';
 import { UnifiedLayout, type UnifiedLayoutProps } from '@/editor/layouts/unified-layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../test/commands';
 
 const BASE = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].join('\n');
@@ -28,7 +28,7 @@ const LAYOUT_ATTRIBUTE = EditorView.contentAttributes.compute([EDITOR_DOCUMENT],
 // Renders a `UnifiedLayout` with `props` in the app's contexts, and returns its view and a way to render it again.
 async function mount(props: Partial<UnifiedLayoutProps>, editor = new EditorManager(new DiffManager())) {
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const application = builtInApplication({ editor });
   const commands = application.commands;
   const servers = new LanguageServers(editor);
@@ -40,6 +40,7 @@ async function mount(props: Partial<UnifiedLayoutProps>, editor = new EditorMana
           <LanguageServersContext value={servers}>
             <div style={{ height: 300 }}>
               <UnifiedLayout
+                workspace={undefined}
                 source={{ type: 'workingTree' }}
                 relativePath="main.txt"
                 code={CODE}

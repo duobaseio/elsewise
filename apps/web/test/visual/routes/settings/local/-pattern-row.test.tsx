@@ -18,10 +18,10 @@ async function mount(theme: (typeof THEMES)[number], patterns: readonly string[]
         id="hidden"
         label="Hidden files"
         description="Hide matching files and folders in the file tree."
-        status="hidden"
+        duplicate={(pattern) => `“${pattern}” is already hidden.`}
         patterns={patterns}
-        defaults={DEFAULT_FRONTEND_SETTINGS.fileTree.hidden}
         onChange={() => {}}
+        onReset={patterns === DEFAULT_FRONTEND_SETTINGS.fileTree.hidden ? undefined : () => {}}
       />
     </div>,
   );

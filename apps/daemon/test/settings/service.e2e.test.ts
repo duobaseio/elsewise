@@ -24,9 +24,9 @@ async function file(): Promise<unknown> {
   return JSON.parse(await fs.readFile(harness.config.settings, 'utf8'));
 }
 
-function update(...edits: [string[], unknown][]) {
+function update(...updates: [string[], unknown][]) {
   return harness.client.updateSettings({
-    edits: edits.map(([path, value]) => ({ path, value: JSON.stringify(value) })),
+    updates: updates.map(([path, value]) => ({ path, value: { case: 'json', value: JSON.stringify(value) } })),
   });
 }
 
@@ -47,7 +47,7 @@ describe('getSettings', () => {
 });
 
 describe('updateSettings', () => {
-  test('writes edits nested in file', async () => {
+  test('writes settings nested in file', async () => {
     await update([['terminal', 'scrollback'], 2000], [['git', 'logLimit'], 100]);
 
     expect(await settings()).toEqual({
@@ -58,7 +58,7 @@ describe('updateSettings', () => {
     expect(await file()).toEqual({ terminal: { scrollback: 2000 }, git: { logLimit: 100 } });
   });
 
-  test('applies edits in order', async () => {
+  test('applies updates in order', async () => {
     await update([['terminal', 'scrollback'], 2000], [['terminal', 'scrollback'], 3000]);
 
     expect(await file()).toEqual({ terminal: { scrollback: 3000 } });
@@ -97,11 +97,25 @@ describe('updateSettings', () => {
     expect(await file()).toEqual({ terminal: { scrollback: 2000 } });
   });
 
+  test('removes unset setting, which takes its default', async () => {
+    await update([['terminal', 'scrollback'], 2000], [['terminal', 'saveDelay'], 500]);
+
+    await harness.client.updateSettings({
+      updates: [{ path: ['terminal', 'scrollback'], value: { case: 'unset', value: {} } }],
+    });
+
+    expect(await file()).toEqual({ terminal: { saveDelay: 500 } });
+    expect(await settings()).toEqual({
+      ...DEFAULT_DAEMON_SETTINGS,
+      terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, saveDelay: 500 },
+    });
+  });
+
   test('rejects invalid value, writing nothing', async () => {
     await update([['terminal', 'scrollback'], 2000]);
     const before = await fs.readFile(harness.config.settings, 'utf8');
 
-    for (const edits of [
+    for (const updates of [
       [[['terminal', 'scrollback'], 5]],
       [[['terminal', 'scrollback'], '5000']],
       [[['terminal', 'shell'], '/bin/zsh -c "tmux new']],
@@ -114,7 +128,7 @@ describe('updateSettings', () => {
         [['terminal', 'scrollback'], 5],
       ],
     ] satisfies [string[], unknown][][]) {
-      await expect(update(...edits)).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+      await expect(update(...updates)).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
     }
 
     expect(await fs.readFile(harness.config.settings, 'utf8')).toBe(before);
@@ -122,7 +136,9 @@ describe('updateSettings', () => {
   });
 
   test('rejects value that is not JSON', async () => {
-    const call = harness.client.updateSettings({ edits: [{ path: ['terminal', 'scrollback'], value: '{' }] });
+    const call = harness.client.updateSettings({
+      updates: [{ path: ['terminal', 'scrollback'], value: { case: 'json', value: '{' } }],
+    });
 
     await expect(call).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
     await expect(fs.access(harness.config.settings)).rejects.toThrow();
@@ -139,7 +155,7 @@ describe('updateSettings', () => {
       ['__proto__', 'scrollback'],
       ['terminal', 'toString'],
     ]) {
-      const call = harness.client.updateSettings({ edits: [{ path, value: '1' }] });
+      const call = harness.client.updateSettings({ updates: [{ path, value: { case: 'json', value: '1' } }] });
       await expect(call).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
     }
 

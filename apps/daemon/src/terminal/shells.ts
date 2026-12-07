@@ -45,6 +45,21 @@ interface Entry {
 }
 
 /**
+ * How a shell is started.
+ */
+export interface StartOptions {
+  /**
+   * The size to start at. Defaults to the terminal's saved size.
+   */
+  size?: Size;
+
+  /**
+   * The variables added to the shell's environment.
+   */
+  env?: Record<string, string>;
+}
+
+/**
  * The shells the daemon runs, one per terminal at most, saving their state to the store.
  */
 export class Shells {
@@ -115,11 +130,11 @@ export class Shells {
   /**
    * Starts the terminal's program, or its login shell, in the given directory.
    */
-  start(terminalId: string, cwd: string, size: Size | undefined): Promise<Shell> {
+  start(terminalId: string, cwd: string, options: StartOptions = {}): Promise<Shell> {
     // Ensures concurrent starts can't race each other.
     let starting = this.#starting.get(terminalId);
     if (!starting) {
-      starting = this.#start(terminalId, cwd, size).finally(() => this.#starting.delete(terminalId));
+      starting = this.#start(terminalId, cwd, options).finally(() => this.#starting.delete(terminalId));
       this.#starting.set(terminalId, starting);
     }
     return starting;
@@ -170,7 +185,7 @@ export class Shells {
   /**
    * Starts the shell or returns a shell if it already exists.
    */
-  async #start(terminalId: string, cwd: string, requestedSize: Size | undefined): Promise<Shell> {
+  async #start(terminalId: string, cwd: string, options: StartOptions): Promise<Shell> {
     const settings = this.#settings();
     const running = this.get(terminalId);
     if (running) {
@@ -185,7 +200,7 @@ export class Shells {
     if (this.#deleting.has(terminal.id) || this.#deleting.has(terminal.workspace_id)) {
       throw new TransportError(Code.FAILED_PRECONDITION, 'the terminal is being deleted');
     }
-    const size = requestedSize ?? { columns: terminal.columns, rows: terminal.rows };
+    const size = options.size ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
     const [program = '', ...args] = parseArgsStringToArgv(settings.shell ?? '');
     const command =
@@ -198,7 +213,7 @@ export class Shells {
       program: command.program,
       args: command.args,
       cwd,
-      env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, settings.environment, env]),
+      env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, settings.environment, options.env ?? {}, env]),
       size,
       scrollback: settings.scrollback,
       restore: terminal.buffer

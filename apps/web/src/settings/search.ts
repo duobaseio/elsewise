@@ -1,5 +1,5 @@
 import type { EditorLanguageSettings, SettingsPanel, SettingsSearchTerm } from '@elsewise/frontend-plugin';
-import { DEFAULT_PANELS } from '@/settings/default-panels';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 
 export interface SettingsSearchHit {
@@ -35,7 +35,9 @@ export function search(
   const candidates: SettingsSearchHit[] = panels.flatMap((panel) =>
     Object.entries(panel.terms).map(([id, term]) => ({ id, panel, term })),
   );
-  const editor = panels.find((panel) => panel.id === DEFAULT_PANELS.editor.id);
+  const editor = panels.find(
+    (panel) => panel.id === DEFAULT_PANELS.editor.id || panel.id === DEFAULT_PROJECT_PANELS.editor.id,
+  );
   if (editor !== undefined) {
     for (const language of languages) {
       const label = split(LANGUAGES[language]?.label ?? language);

@@ -35,29 +35,33 @@ const GUIDE_LIMIT = 500;
 export function LanguageRows({
   values,
   overrides,
+  shown = ['tabSize', 'indentUnit', 'lineSeparator', 'visualGuides'],
   terms,
   onChange,
   onReset,
 }: {
   values: EditorLanguageSettings;
   overrides?: Partial<EditorLanguageSettings>;
+  shown?: readonly Key[];
   terms: Record<Key, SettingsSearchTerm>;
   onChange: (patch: Partial<EditorLanguageSettings>) => void;
   onReset?: (key: Key) => void;
 }) {
   const spaces = values.indentUnit !== '\t';
 
-  const row = (key: Key, control: ReactNode) => (
-    <Row
-      id={key}
-      label={terms[key].label}
-      description={DESCRIPTIONS[key]}
-      inherited={overrides !== undefined && !(key in overrides)}
-      onReset={overrides !== undefined && key in overrides ? () => onReset?.(key) : undefined}
-    >
-      {control}
-    </Row>
-  );
+  const row = (key: Key, control: ReactNode, hint?: string) =>
+    shown.includes(key) && (
+      <Row
+        id={key}
+        label={terms[key].label}
+        description={DESCRIPTIONS[key]}
+        hint={hint}
+        inherited={overrides !== undefined && !(key in overrides)}
+        onReset={overrides !== undefined && key in overrides ? () => onReset?.(key) : undefined}
+      >
+        {control}
+      </Row>
+    );
 
   return (
     <>
@@ -130,6 +134,7 @@ export function LanguageRows({
       {row(
         'visualGuides',
         <VisualGuides guides={values.visualGuides} onChange={(visualGuides) => onChange({ visualGuides })} />,
+        'Type a column and press Enter.',
       )}
     </>
   );
@@ -173,7 +178,7 @@ function VisualGuides({ guides, onChange }: { guides: readonly number[]; onChang
   const [draft, setDraft] = useState('');
 
   return (
-    <div className="flex w-60 flex-col gap-1">
+    <div className="w-60">
       <Combobox
         inputValue={draft}
         items={guides}
@@ -210,7 +215,6 @@ function VisualGuides({ guides, onChange }: { guides: readonly number[]; onChang
           />
         </ComboboxChips>
       </Combobox>
-      <p className="text-xs text-text-2">Type a column and press Enter.</p>
     </div>
   );
 }

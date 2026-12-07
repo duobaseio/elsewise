@@ -14,7 +14,7 @@ import { EditorManager } from '@/editor/editor-manager';
 import { hover } from '@/editor/hover';
 import { METRICS } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication, commandsExtension } from '../../../test/commands';
 
 const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
@@ -31,7 +31,7 @@ function mount(
   });
   const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({ editor });
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>
@@ -209,7 +209,7 @@ describe('DiagnosticsSummary', () => {
     await vi.waitFor(() => expect(document.querySelector('[data-slot=toolbar]')).not.toBeNull());
 
     view.dispatch(setDiagnostics(view.state, [at(1), at(2, 'warning')]));
-    client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+    client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
 
     await expect.element(status()).toHaveAccessibleName('1 error, 1 warning');
   });

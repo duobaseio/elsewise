@@ -2,7 +2,7 @@ import { MergeView } from '@codemirror/merge';
 import { type Extension, Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { iconUrl, useIcons } from '@elsewise/components/components/icon';
-import type { EditorDocumentLayout } from '@elsewise/frontend-plugin';
+import type { EditorDocumentLayout, WorkspaceId } from '@elsewise/frontend-plugin';
 import {
   type CSSProperties,
   type ReactNode,
@@ -32,6 +32,10 @@ const TARGET: EditorDocumentLayout = { type: 'split', side: 'target' };
 export interface SplitLayoutProps {
   readonly header?: (view: RefObject<EditorView | null>) => ReactNode;
   /**
+   * The workspace that the file is in, if any.
+   */
+  readonly workspace: WorkspaceId | undefined;
+  /**
    * The file's path, relative to the worktree's root, e.g. `src/main.ts`.
    */
   readonly relativePath: string;
@@ -59,7 +63,16 @@ export interface SplitLayoutProps {
 
 const SIDE_MIN_WIDTH = 240;
 
-export function SplitLayout({ relativePath, base, target, extensions, session, header, ratio }: SplitLayoutProps) {
+export function SplitLayout({
+  header,
+  workspace,
+  relativePath,
+  base,
+  target,
+  extensions,
+  session,
+  ratio,
+}: SplitLayoutProps) {
   const host = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -85,12 +98,14 @@ export function SplitLayout({ relativePath, base, target, extensions, session, h
   const revert = useRevertButtons('revert-chunk');
 
   const baseExtensions = useEditorExtensions(baseView, {
+    workspace,
     source: base.source,
     relativePath,
     code: base.code,
     layout: BASE,
   });
   const targetExtensions = useEditorExtensions(targetView, {
+    workspace,
     source: target.source,
     relativePath,
     code: target.code,

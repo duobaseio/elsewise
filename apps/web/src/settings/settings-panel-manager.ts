@@ -3,6 +3,7 @@ import {
   type Disposable,
   type FrontendSettings,
   type LocalSettingsPanel,
+  type ProjectSettingsPanel,
   type RemoteSettingsPanel,
   type Scope,
   type Settings,
@@ -20,14 +21,15 @@ export class SettingsPanelManager implements Settings {
   private readonly frontendListeners = new Set<(settings: FrontendSettings) => void>();
   private sourceFrontend: FrontendSettings;
   private currentFrontend: FrontendSettings;
-  private addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel)[])[] = [];
+  private addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
   private currentLocalPanels: readonly LocalSettingsPanel[] = [];
   private currentRemotePanels: readonly RemoteSettingsPanel[] = [];
+  private currentProjectPanels: readonly ProjectSettingsPanel[] = [];
   private addedPreviews: readonly (readonly SettingsLanguagePreview[])[] = [];
   private currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
 
   constructor(
-    defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel)[] = [],
+    defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[] = [],
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
     this.addedPanels = [defaults];
@@ -91,9 +93,16 @@ export class SettingsPanelManager implements Settings {
   }
 
   /**
+   * The built-in project panels, then those plugins added in order of addition.
+   */
+  get projectPanels(): readonly ProjectSettingsPanel[] {
+    return this.currentProjectPanels;
+  }
+
+  /**
    * {@inheritDoc}
    */
-  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel)[]): void {
+  add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]): void {
     if (scope.disposed) {
       return;
     }
@@ -141,6 +150,7 @@ export class SettingsPanelManager implements Settings {
     const panels = this.addedPanels.flat();
     this.currentLocalPanels = panels.filter((panel) => panel.scope === 'local');
     this.currentRemotePanels = panels.filter((panel) => panel.scope === 'remote');
+    this.currentProjectPanels = panels.filter((panel) => panel.scope === 'project');
     this.notify();
   }
 

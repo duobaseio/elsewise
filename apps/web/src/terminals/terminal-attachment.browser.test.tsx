@@ -1,3 +1,4 @@
+import type { UserProjectSettings } from '@elsewise/frontend-plugin';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { describe, expect, test, vi } from 'vitest';
 import { TerminalAttachment } from '@/terminals/terminal-attachment';
@@ -7,11 +8,11 @@ function line(xterm: XTerm, row: number): string {
   return xterm.buffer.active.getLine(row)?.translateToString(true) ?? '';
 }
 
-async function attach() {
+async function attach(settings?: UserProjectSettings['terminal']) {
   const fake = terminals();
   const onStart = vi.fn();
   const onExit = vi.fn();
-  const attachment = new TerminalAttachment(fake.client, 'tokyo-1', onStart, onExit);
+  const attachment = new TerminalAttachment(fake.client, 'tokyo-1', settings, onStart, onExit);
   const { screen, xterm } = await mount(attachment);
   return { ...fake, attachment, onExit, onStart, screen, xterm };
 }
@@ -23,6 +24,12 @@ describe('activate', () => {
     expect(sent[0]).toEqual({
       event: { case: 'open', value: { terminalId: 'tokyo-1', size: { columns: 80, rows: 24 } } },
     });
+  });
+
+  test('opens with environment of settings', async () => {
+    const { sent } = await attach({ environment: { EDITOR: 'vim' } });
+
+    expect(sent[0]).toMatchObject({ event: { case: 'open', value: { env: { EDITOR: 'vim' } } } });
   });
 
   test('sends resize', async () => {

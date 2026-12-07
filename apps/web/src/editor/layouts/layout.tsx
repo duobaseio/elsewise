@@ -1,12 +1,5 @@
 import { closeBrackets } from '@codemirror/autocomplete';
-import {
-  history,
-  historyField,
-  historyKeymap,
-  indentWithTab,
-  simplifySelection,
-  standardKeymap,
-} from '@codemirror/commands';
+import { history, historyField, simplifySelection, standardKeymap } from '@codemirror/commands';
 import { bracketMatching, foldGutter, LanguageDescription } from '@codemirror/language';
 import { Compartment, type EditorSelection, EditorState, type Extension, Prec, type Text } from '@codemirror/state';
 import {
@@ -24,6 +17,7 @@ import {
   type EditorDocument,
   type EditorDocumentLayout,
   type LineSeparator,
+  type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useCommandManager } from '@/command/command-manager';
@@ -46,7 +40,7 @@ import { useSettingsExtension } from '@/editor/settings';
 import { useThemeExtension } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
 import type { FileHandle } from '@/fs/file-handle';
-import { useEditorSettings, useSettings } from '@/settings/settings';
+import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 
 export const PLUGINS = new Compartment();
 export const DOCUMENT = new Compartment();
@@ -105,6 +99,10 @@ export type EditorSource =
   | { readonly type: 'blob' };
 
 export interface EditorExtensionsOptions {
+  /**
+   * The workspace that the file is in, if any.
+   */
+  readonly workspace: WorkspaceId | undefined;
   readonly source: EditorSource;
   /**
    * The file's path, relative to the worktree's root, e.g. `src/main.ts`.
@@ -129,7 +127,7 @@ export interface EditorExtensions {
  */
 export function useEditorExtensions(
   view: RefObject<EditorView | null>,
-  { source, relativePath, code, layout }: EditorExtensionsOptions,
+  { workspace, source, relativePath, code, layout }: EditorExtensionsOptions,
 ): EditorExtensions {
   // Calls the same hooks whatever the source, so that a change of source keeps their order.
   const editorManager = useEditorManager();
@@ -145,13 +143,13 @@ export function useEditorExtensions(
     relativePath,
   );
   const folding = useMemo<Extension>(() => (layout.type === 'split' ? [] : foldMarkers()), [layout.type]);
-  const settings = useSettingsExtension(name, layout);
+  const settings = useSettingsExtension(workspace, name);
   const { search, portal: searchPortal } = useSearchExtension();
   const { toolbar, portal: toolbarPortal } = useToolbarExtension();
 
   // Defaults to the line separator the content already uses, or the platform's if it has none.
   const lineSeparator: LineSeparator =
-    useEditorSettings(name, 'lineSeparator') ??
+    useEditorSettings(workspace, name, 'lineSeparator') ??
     (code.includes('\r\n') || (!code.includes('\n') && PLATFORM === 'windows') ? '\r\n' : '\n');
 
   const document = useMemo<EditorDocument | null>(
@@ -172,130 +170,121 @@ export function useEditorExtensions(
   // Has to come before the plugins, so that their extensions are built with the document.
   useCompartment(view, DOCUMENT, documentExtension);
 
-  const plugins = usePlugins(view, document, layout);
+  const plugins = usePlugins(view, document);
 
   useFontRebuild(view);
 
   return {
     document,
     core:
-      layout.type === 'preview'
+      source.type === 'workingTree'
         ? [
+            // First to let plugins' themes and keymaps take precedence. Plugins are applied by the caller to prevent
+            // broken plugins from causing the entire editor to fail.
+            PLUGINS.of([]),
+            DOCUMENT.of(documentExtension),
+            // Has high precedence to let the commands' keys take precedence over the keymaps of plugins' extensions.
+            KEYS.of(keys),
+            COMMANDS.of(commands),
+            EditorView.updateListener.of((update) => {
+              if (update.focusChanged && update.view.hasFocus) {
+                editorManager.activate(update.view);
+              }
+            }),
             THEME.of(theme),
-            SETTINGS.of(settings),
-            LANGUAGE.of(support),
             history(),
-            keymap.of([...standardKeymap, ...historyKeymap, indentWithTab]),
+            search,
+
+            SETTINGS.of(settings),
+            toolbar,
+            // This cannot be inside SETTINGS because changing the line separator requires the entire doc to be
+            // reparsed. Has the precedence for the same reason as the settings' facets.
+            Prec.highest(EditorState.lineSeparator.of(lineSeparator)),
+
+            LANGUAGE.of(support),
+            LANGUAGE_SERVER.of(languageServer),
+            completion(),
+            diagnostics,
+            hover(),
+            actions(),
+            format,
+            source.file === undefined ? [] : editorFile(source.file),
+            closeBrackets(),
+            bracketMatching(),
+            // Has to be after lineNumbers to ensure the fold icon is to the right of it.
+            FOLDING.of(folding),
+
+            EditorState.allowMultipleSelections.of(true),
+            drawSelection(),
+            crosshairCursor(),
+            rectangularSelection(),
+
+            drawActiveLine(),
+            highlightActiveLineGutter(),
+            selectionMatches(),
+            highlightSpecialChars(),
+            RIGHT_CLICK_CONTEXT_MENU,
+            navigation(),
+            scrollbarsKeepFocus(),
+            scrollKeepsPosition(),
+
+            // Escape is not a command to keep it from taking precedence over the popups' own Escape.
+            keymap.of([...standardKeymap, { key: 'Escape', run: simplifySelection }]),
           ]
-        : source.type === 'workingTree'
-          ? [
-              // First to let plugins' themes and keymaps take precedence. Plugins are applied by the caller to prevent
-              // broken plugins from causing the entire editor to fail.
-              PLUGINS.of([]),
-              DOCUMENT.of(documentExtension),
-              // Has high precedence to let the commands' keys take precedence over the keymaps of plugins' extensions.
-              KEYS.of(keys),
-              COMMANDS.of(commands),
-              EditorView.updateListener.of((update) => {
-                if (update.focusChanged && update.view.hasFocus) {
-                  editorManager.activate(update.view);
-                }
-              }),
-              THEME.of(theme),
-              history(),
-              search,
+        : [
+            // First and at the highest precedence to prevent plugins from accidentally overriding.
+            Prec.highest(EditorState.readOnly.of(true)),
+            // First to let plugins' themes and keymaps take precedence. Plugins are applied by the caller to prevent
+            // broken plugins from causing the entire editor to fail.
+            PLUGINS.of([]),
+            DOCUMENT.of(documentExtension),
+            // Has high precedence to let the commands' keys take precedence over the keymaps of plugins' extensions.
+            KEYS.of(keys),
+            COMMANDS.of(commands),
+            EditorView.updateListener.of((update) => {
+              if (update.focusChanged && update.view.hasFocus) {
+                editorManager.activate(update.view);
+              }
+            }),
+            THEME.of(theme),
+            search,
 
-              SETTINGS.of(settings),
-              toolbar,
-              // This cannot be inside SETTINGS because changing the line separator requires the entire doc to be
-              // reparsed. Has the precedence for the same reason as the settings' facets.
-              Prec.highest(EditorState.lineSeparator.of(lineSeparator)),
+            SETTINGS.of(settings),
+            toolbar,
+            // This cannot be inside SETTINGS because changing the line separator requires the entire doc to be
+            // reparsed. Has the precedence for the same reason as the settings' facets.
+            Prec.highest(EditorState.lineSeparator.of(lineSeparator)),
 
-              LANGUAGE.of(support),
-              LANGUAGE_SERVER.of(languageServer),
-              completion(),
-              diagnostics,
-              hover(),
-              actions(),
-              format,
-              source.file === undefined ? [] : editorFile(source.file),
-              closeBrackets(),
-              bracketMatching(),
-              // Has to be after lineNumbers to ensure the fold icon is to the right of it.
-              FOLDING.of(folding),
+            LANGUAGE.of(support),
+            diagnostics,
+            hover(),
+            bracketMatching(),
+            // Has to be after lineNumbers to ensure the fold icon is to the right of it.
+            FOLDING.of(folding),
 
-              EditorState.allowMultipleSelections.of(true),
-              drawSelection(),
-              crosshairCursor(),
-              rectangularSelection(),
+            EditorState.allowMultipleSelections.of(true),
+            drawSelection(),
+            crosshairCursor(),
+            rectangularSelection(),
 
-              drawActiveLine(),
-              highlightActiveLineGutter(),
-              selectionMatches(),
-              highlightSpecialChars(),
-              RIGHT_CLICK_CONTEXT_MENU,
-              navigation(),
-              scrollbarsKeepFocus(),
-              scrollKeepsPosition(),
+            drawActiveLine(),
+            highlightActiveLineGutter(),
+            selectionMatches(),
+            highlightSpecialChars(),
+            RIGHT_CLICK_CONTEXT_MENU,
+            navigation(),
+            scrollbarsKeepFocus(),
+            scrollKeepsPosition(),
 
-              // Escape is not a command to keep it from taking precedence over the popups' own Escape.
-              keymap.of([...standardKeymap, { key: 'Escape', run: simplifySelection }]),
-            ]
-          : [
-              // First and at the highest precedence to prevent plugins from accidentally overriding.
-              Prec.highest(EditorState.readOnly.of(true)),
-              // First to let plugins' themes and keymaps take precedence. Plugins are applied by the caller to prevent
-              // broken plugins from causing the entire editor to fail.
-              PLUGINS.of([]),
-              DOCUMENT.of(documentExtension),
-              // Has high precedence to let the commands' keys take precedence over the keymaps of plugins' extensions.
-              KEYS.of(keys),
-              COMMANDS.of(commands),
-              EditorView.updateListener.of((update) => {
-                if (update.focusChanged && update.view.hasFocus) {
-                  editorManager.activate(update.view);
-                }
-              }),
-              THEME.of(theme),
-              search,
-
-              SETTINGS.of(settings),
-              toolbar,
-              // This cannot be inside SETTINGS because changing the line separator requires the entire doc to be
-              // reparsed. Has the precedence for the same reason as the settings' facets.
-              Prec.highest(EditorState.lineSeparator.of(lineSeparator)),
-
-              LANGUAGE.of(support),
-              diagnostics,
-              hover(),
-              bracketMatching(),
-              // Has to be after lineNumbers to ensure the fold icon is to the right of it.
-              FOLDING.of(folding),
-
-              EditorState.allowMultipleSelections.of(true),
-              drawSelection(),
-              crosshairCursor(),
-              rectangularSelection(),
-
-              drawActiveLine(),
-              highlightActiveLineGutter(),
-              selectionMatches(),
-              highlightSpecialChars(),
-              RIGHT_CLICK_CONTEXT_MENU,
-              navigation(),
-              scrollbarsKeepFocus(),
-              scrollKeepsPosition(),
-
-              // Escape is not a command to keep it from taking precedence over the popups' own Escape.
-              keymap.of([...standardKeymap, { key: 'Escape', run: simplifySelection }]),
-            ],
-    portal:
-      layout.type === 'preview' ? null : (
-        <>
-          {searchPortal}
-          {toolbarPortal}
-        </>
-      ),
+            // Escape is not a command to keep it from taking precedence over the popups' own Escape.
+            keymap.of([...standardKeymap, { key: 'Escape', run: simplifySelection }]),
+          ],
+    portal: (
+      <>
+        {searchPortal}
+        {toolbarPortal}
+      </>
+    ),
     lineSeparator,
     plugins,
   };
@@ -350,23 +339,13 @@ export function useLanguage(path: string): {
 }
 
 /**
- * Returns the plugins' extensions for `document` in `layout`, and applies them to `view` when they change.
+ * Returns the plugins' extensions for `document`, and applies them to `view` when they change.
  *
- * Leaves out those from functions while the document's language loads (null), so that they see its `support`. A
- * preview has none.
+ * Leaves out those from functions while the document's language loads (null), so that they see its `support`.
  */
-export function usePlugins(
-  view: RefObject<EditorView | null>,
-  document: EditorDocument | null,
-  layout: EditorDocumentLayout,
-): Extension {
+export function usePlugins(view: RefObject<EditorView | null>, document: EditorDocument | null): Extension {
   const extensions = useEditorManager((editor) => editor.extensions);
-  const preview = layout.type === 'preview';
   const plugins = useMemo(() => {
-    if (preview) {
-      return [];
-    }
-
     try {
       return extensions.flatMap((extension) =>
         typeof extension === 'function' ? (document === null ? [] : extension(document)) : extension,
@@ -375,13 +354,13 @@ export function usePlugins(
       console.error('Plugin extension failed', error);
       return [];
     }
-  }, [extensions, document, preview]);
+  }, [extensions, document]);
 
   useEffect(() => {
-    if (!preview && view.current !== null) {
+    if (view.current !== null) {
       applyPlugins(view.current, plugins);
     }
-  }, [view, plugins, preview]);
+  }, [view, plugins]);
 
   return plugins;
 }
@@ -403,8 +382,8 @@ export function useCompartment(view: RefObject<EditorView | null>, compartment: 
 
 // Rebuilds `view` when the editor's font changes. CodeMirror caches measurements such as the character width, and
 // does not notice a font that changes through a CSS variable.
-function useFontRebuild(view: RefObject<EditorView | null>): void {
-  const font = useSettings((settings) => settings.editor.font);
+export function useFontRebuild(view: RefObject<EditorView | null>): void {
+  const font = useFrontendSettings(undefined, (settings) => settings.editor.font);
   const previous = useRef(font);
 
   useEffect(() => {

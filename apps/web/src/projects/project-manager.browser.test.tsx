@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
+  DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_PROJECT_SOURCE_MENU,
   DEFAULT_PROJECT_SOURCES,
   type ProjectSource,
@@ -21,6 +22,7 @@ import {
 } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager, projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
+import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 const ELSEWISE = { daemon: 'local', project: 'elsewise' };
 const DHAKA: WorkspaceId = { ...ELSEWISE, workspace: 'dhaka' };
@@ -75,6 +77,10 @@ function setup() {
   };
   return { projects, client, router, daemon, show };
 }
+
+afterEach(() => {
+  window.bridge = undefined;
+});
 
 describe('list', () => {
   test('converts states, unset as broken', async () => {
@@ -226,6 +232,35 @@ describe('delete', () => {
 
     expect(router.state.location.pathname).toBe('/local/dotfiles/tokyo');
     expect(projects.workspaces.status(TOKYO)).toBe('running');
+  });
+
+  test("deletes user's settings for project", async () => {
+    const { projects, client } = setup();
+    const deleteUserProject = vi.fn(async () => {});
+    window.bridge = {
+      settings: {
+        load: async () => DEFAULT_FRONTEND_SETTINGS,
+        save: async () => {},
+        loadUserProject: async () => ({}),
+        saveUserProject: async () => {},
+        deleteUserProject,
+        loadPlugin: async () => ({}),
+        savePlugin: async () => {},
+        loadUserThemes: async () => [],
+        saveUserTheme: async () => {},
+        deleteUserTheme: async () => {},
+        loadUserKeymaps: async () => [],
+        saveUserKeymap: async () => {},
+        deleteUserKeymap: async () => {},
+        onChange: () => {},
+      },
+    };
+    client.setQueryData(userProjectSettingsQuery(ELSEWISE).queryKey, { editor: { tabSize: 2 } });
+
+    await projects.delete(ELSEWISE);
+
+    expect(deleteUserProject).toHaveBeenCalledExactlyOnceWith(ELSEWISE);
+    expect(client.getQueryData(userProjectSettingsQuery(ELSEWISE).queryKey)).toBeUndefined();
   });
 
   test('drops workspaces', async () => {

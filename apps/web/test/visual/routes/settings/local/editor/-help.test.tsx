@@ -10,7 +10,7 @@ import {
   HighlightUsagesHelp,
   ScrollbarMarkersHelp,
 } from '@/routes/settings/local/editor/-help';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 import { THEMES } from '../../../../../sheet';
 
@@ -35,7 +35,7 @@ test.each(
 )('%s enabled %s (%s)', async (name, enabled, theme) => {
   // The illustrations take the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, {
+  client.setQueryData(frontendSettingsQuery.queryKey, {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
   });

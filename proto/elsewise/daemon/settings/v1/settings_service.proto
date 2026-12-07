@@ -2,6 +2,8 @@ edition = "2024";
 
 package elsewise.daemon.settings.v1;
 
+import "elsewise/daemon/settings/v1/settings.proto";
+
 // The daemon's settings.
 service SettingsService {
   // Watches the settings.
@@ -10,7 +12,7 @@ service SettingsService {
   // Returns the settings.
   rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
 
-  // Applies the edits to the settings.
+  // Updates the settings.
   //
   // Fails with INVALID_ARGUMENT if a path is not a setting, a value is not JSON, or a value is invalid for its setting.
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
@@ -31,17 +33,8 @@ message GetSettingsResponse {
 }
 
 message UpdateSettingsRequest {
-  // The edits, applied in order.
-  repeated Edit edits = 1;
-
-  // An edit to one setting.
-  message Edit {
-    // The setting's path, e.g. ["terminal", "scrollback"].
-    repeated string path = 1;
-
-    // The setting's new value as JSON.
-    string value = 2;
-  }
+  // The updates, applied in order.
+  repeated SettingUpdate updates = 1;
 }
 
 message UpdateSettingsResponse {}

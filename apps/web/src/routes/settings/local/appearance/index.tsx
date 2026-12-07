@@ -9,7 +9,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { DEFAULT_DISPLAY_FONTS, DEFAULT_FONTS, displayFontStack, fontStack } from '@/settings/fonts';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { FontRows, FontSelect } from '../-font-rows';
 import { ThemeSelect } from '../-theme';
 
@@ -27,8 +27,8 @@ export const APPEARANCE_TERMS = {
 const BRIGHTNESS: Record<Brightness, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 
 export function Appearance() {
-  const appearance = useSettings((settings) => settings.appearance);
-  const set = useUpdateSettingsSection('appearance');
+  const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
+  const set = useUpdateFrontendSettingsSection('appearance');
 
   return (
     <Page title="Appearance">

@@ -65,7 +65,7 @@ export function ComboboxTrigger({
       data-slot="combobox-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] dark:bg-input/30 dark:hover:bg-input/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:overlay-hover focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] dark:bg-input/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -189,17 +189,18 @@ export function ComboboxItem({ className, children, ...props }: ComboboxPrimitiv
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-0.75 pr-8 pl-1.5 text-base outline-hidden select-none data-highlighted:bg-layer-hover data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group/combobox-item relative flex w-full cursor-default items-center gap-1.5 rounded-md py-0.75 pr-8 pl-1.5 text-base outline-hidden select-none data-highlighted:bg-layer-hover data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       <span className="flex flex-1 shrink-0 items-center gap-2 whitespace-nowrap">{children}</span>
-      <ComboboxPrimitive.ItemIndicator
-        render={<span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-2 flex size-4 items-center justify-center opacity-0 group-data-[selected]/combobox-item:opacity-100 [[data-slot=combobox-content][data-closed]_&]:transition-opacity [[data-slot=combobox-content][data-closed]_&]:delay-1000 [[data-slot=combobox-content][data-closed]_&]:duration-0"
       >
         <Icon name="check" className="pointer-events-none" />
-      </ComboboxPrimitive.ItemIndicator>
+      </span>
     </ComboboxPrimitive.Item>
   );
 }
@@ -214,7 +215,7 @@ export function ComboboxChips({
       data-slot="combobox-chips"
       data-size={size}
       className={cn(
-        'flex flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors focus-within:border-foreground has-disabled:pointer-events-none has-disabled:opacity-50 has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 [&_[data-slot=combobox-value]]:contents data-[size=default]:min-h-8 data-[size=sm]:min-h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:text-sm dark:bg-input/30',
+        'flex flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors focus-within:border-foreground has-disabled:pointer-events-none has-disabled:opacity-50 has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 [&_[data-slot=combobox-value]]:contents data-[size=default]:min-h-8 data-[size=sm]:min-h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.75 data-[size=sm]:text-sm dark:bg-input/30',
         className,
       )}
       {...props}

@@ -1,13 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { frontendConfigDir, frontendDataDir, loadSettings, writeJsonSync } from '@elsewise/core/node';
-import { DEFAULT_FRONTEND_SETTINGS, FrontendSettings, Keymap, PluginId, Theme } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_FRONTEND_SETTINGS,
+  FrontendSettings,
+  Keymap,
+  PluginId,
+  Theme,
+  UserProjectSettings,
+} from '@elsewise/frontend-plugin';
 import { BrowserWindow, ipcMain } from 'electron';
+import * as z from 'zod';
 import { JsonFileId, readJsonFolder } from '../fs/json-folder';
+
+const Segment = z.string().regex(/^[\w-]+$/);
+const ProjectId = z.object({ daemon: Segment, project: Segment });
 
 /**
  * Handles the renderer's settings channels:
  * - `settings:load` and `settings:save` read and replace `<frontend config folder>/settings.json`.
+ * - `settings:load-user-project`, `settings:save-user-project` and `settings:delete-user-project` read, replace and delete
+ *   `<frontend config folder>/projects/<daemon>/<project>.json`.
  * - `settings:load-plugin` and `settings:save-plugin` read and replace
  *   `<frontend data folder>/plugins/<id>/settings.json`.
  * - `settings:load-user-themes`, `settings:save-user-theme` and `settings:delete-user-theme` read, replace and delete
@@ -21,6 +34,15 @@ export function handleSettings(): void {
   );
   ipcMain.handle('settings:save', (_event, value: unknown) => {
     writeJsonSync(path.join(frontendConfigDir(), 'settings.json'), FrontendSettings.parse(value));
+  });
+  ipcMain.handle('settings:load-user-project', (_event, project: unknown) =>
+    loadSettings(userProjectFile(project), UserProjectSettings, {}),
+  );
+  ipcMain.handle('settings:save-user-project', (_event, project: unknown, value: unknown) => {
+    writeJsonSync(userProjectFile(project), UserProjectSettings.parse(value));
+  });
+  ipcMain.handle('settings:delete-user-project', (_event, project: unknown) => {
+    fs.rmSync(userProjectFile(project), { force: true });
   });
   ipcMain.handle('settings:load-plugin', (_event, plugin: unknown) => {
     try {
@@ -62,6 +84,15 @@ export function handleSettings(): void {
   ipcMain.handle('settings:delete-user-keymap', (_event, id: unknown) => {
     fs.rmSync(userFile('keymaps', id), { force: true });
   });
+}
+
+function userProjectFile(project: unknown): string {
+  const id = ProjectId.safeParse(project);
+  if (!id.success) {
+    throw new Error(`settings: invalid project id ${JSON.stringify(project)}`);
+  }
+
+  return path.join(frontendConfigDir(), 'projects', id.data.daemon, `${id.data.project}.json`);
 }
 
 function pluginFile(plugin: unknown): string {

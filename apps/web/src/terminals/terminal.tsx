@@ -12,7 +12,7 @@ import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { monoFontStack } from '@/settings/fonts';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 import { TerminalContextMenu } from '@/terminals/context-menu/context-menu';
 import { TerminalSearch } from '@/terminals/search/search-bar';
 import { useTerminalManager } from '@/terminals/terminal-manager';
@@ -41,13 +41,16 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
     const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...rest } = colors;
     return { ...rest, selectionBackground: selection };
   }, [colors]);
-  const font = useSettings((settings) => settings.terminal.font);
-  const cursorStyle = useSettings((settings) => settings.terminal.cursorStyle);
+  const font = useFrontendSettings(session, (settings) => settings.terminal.font);
+  const cursorStyle = useFrontendSettings(session, (settings) => settings.terminal.cursorStyle);
   const cursorInactiveStyle = cursorStyle === 'block' ? 'outline' : cursorStyle;
-  const cursorBlink = useSettings((settings) => settings.terminal.cursorBlink);
-  const copyOnSelect = useSettings((settings) => settings.terminal.copyOnSelect);
-  const macOptionClickForcesSelection = useSettings((settings) => settings.terminal.macOptionClickForcesSelection);
-  const macOptionIsMeta = useSettings((settings) => settings.terminal.macOptionIsMeta);
+  const cursorBlink = useFrontendSettings(session, (settings) => settings.terminal.cursorBlink);
+  const copyOnSelect = useFrontendSettings(session, (settings) => settings.terminal.copyOnSelect);
+  const macOptionClickForcesSelection = useFrontendSettings(
+    session,
+    (settings) => settings.terminal.macOptionClickForcesSelection,
+  );
+  const macOptionIsMeta = useFrontendSettings(session, (settings) => settings.terminal.macOptionIsMeta);
 
   const daemon = useDaemon(session?.daemon ?? LOCAL_DAEMON_ID);
   const subscribeDaemon = useCallback((listener: () => void) => daemon.onSettingsChange(listener), [daemon]);

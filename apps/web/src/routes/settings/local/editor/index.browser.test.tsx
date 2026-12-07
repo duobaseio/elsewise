@@ -7,7 +7,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 const SETTINGS: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
@@ -32,6 +32,9 @@ async function mount(settings = SETTINGS) {
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
@@ -44,7 +47,7 @@ async function mount(settings = SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/editor'] }),

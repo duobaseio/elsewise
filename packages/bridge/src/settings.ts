@@ -1,4 +1,4 @@
-import type { FrontendSettings, Keymap, Theme } from '@elsewise/frontend-plugin';
+import type { FrontendSettings, Keymap, ProjectId, Theme, UserProjectSettings } from '@elsewise/frontend-plugin';
 
 /**
  * The persisted application and plugins' settings.
@@ -18,6 +18,27 @@ export interface SettingsBridge {
    * is not an object.
    */
   save(settings: FrontendSettings): Promise<void>;
+
+  /**
+   * Returns the user project settings of `project`.
+   *
+   * Missing and invalid values are left out.
+   */
+  loadUserProject(project: ProjectId): Promise<UserProjectSettings>;
+
+  /**
+   * Saves the user project settings of `project`.
+   *
+   * Invalid values are left out. Throws an error if `project` is not a project's id or `settings` is not an object.
+   */
+  saveUserProject(project: ProjectId, settings: UserProjectSettings): Promise<void>;
+
+  /**
+   * Deletes the user project settings of `project`, if any.
+   *
+   * Throws an error if `project` is not a project's id.
+   */
+  deleteUserProject(project: ProjectId): Promise<void>;
 
   /**
    * Returns the settings for a given plugin's id, or `undefined` if the plugin does not exist or does not have any settings.

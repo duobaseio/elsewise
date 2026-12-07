@@ -126,6 +126,7 @@ export function Editor({ workspace, root, relativePath, content, diff, file }: E
   return fetched !== null && layout === 'split' ? (
     <SplitLayout
       header={header}
+      workspace={workspace}
       relativePath={relativePath}
       base={{ source: { type: 'blob' }, code: fetched.code }}
       target={{ source: { type: 'workingTree', root, file }, code: content.code }}
@@ -136,6 +137,7 @@ export function Editor({ workspace, root, relativePath, content, diff, file }: E
   ) : (
     <UnifiedLayout
       header={header}
+      workspace={workspace}
       source={{ type: 'workingTree', root, file }}
       relativePath={relativePath}
       code={content.code}

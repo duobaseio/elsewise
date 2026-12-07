@@ -15,7 +15,7 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -30,6 +30,9 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     settings: {
       load: async () => DEFAULT_FRONTEND_SETTINGS,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
@@ -42,7 +45,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -230,7 +233,9 @@ describe('Terminal', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'Default name' }), ' Shell ');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'defaultName'], value: '"Shell"' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'defaultName'], value: { case: 'json', value: '"Shell"' } }],
+    });
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -245,7 +250,7 @@ describe('Terminal', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['terminal', 'defaultName'], value: '"Terminal"' }],
+      updates: [{ path: ['terminal', 'defaultName'], value: { case: 'json', value: '"Terminal"' } }],
     });
     await expect.element(input).toHaveValue('');
   });
@@ -260,7 +265,7 @@ describe('Terminal', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['terminal', 'defaultName'], value: '"Terminal"' }],
+      updates: [{ path: ['terminal', 'defaultName'], value: { case: 'json', value: '"Terminal"' } }],
     });
   });
 
@@ -285,7 +290,9 @@ describe('Terminal', () => {
     await userEvent.keyboard('{Enter}');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: '"/bin/bash -l"' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'shell'], value: { case: 'json', value: '"/bin/bash -l"' } }],
+    });
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -297,7 +304,7 @@ describe('Terminal', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['terminal', 'shell'], value: JSON.stringify(`'fish'  -l`) }],
+      updates: [{ path: ['terminal', 'shell'], value: { case: 'json', value: JSON.stringify(`'fish'  -l`) } }],
     });
   });
 
@@ -308,7 +315,9 @@ describe('Terminal', () => {
     await userEvent.keyboard('{Enter}');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'shell'], value: { case: 'json', value: 'null' } }],
+    });
   });
 
   test('saves null for default shell', async () => {
@@ -318,7 +327,9 @@ describe('Terminal', () => {
     await userEvent.keyboard('{Enter}');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'shell'], value: { case: 'json', value: 'null' } }],
+    });
   });
 
   test('restores default shell when emptied', async () => {
@@ -364,7 +375,9 @@ describe('Terminal', () => {
     await userEvent.click(page.getByRole('button', { name: 'Reset Shell' }));
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'shell'], value: 'null' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'shell'], value: { case: 'json', value: 'null' } }],
+    });
   });
 
   test('shows environment of local daemon', async () => {
@@ -384,7 +397,7 @@ describe('Terminal', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['terminal', 'environment'], value: '{"EDITOR":"vim"}' }],
+      updates: [{ path: ['terminal', 'environment'], value: { case: 'json', value: '{"EDITOR":"vim"}' } }],
     });
     await expect.element(page.getByRole('option', { name: 'EDITOR=vim' })).toBeVisible();
   });
@@ -398,7 +411,9 @@ describe('Terminal', () => {
     await userEvent.click(page.getByRole('button', { name: 'Reset Environment' }));
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'environment'], value: '{}' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'environment'], value: { case: 'json', value: '{}' } }],
+    });
   });
 
   test('shows scrollback of local daemon', async () => {
@@ -413,7 +428,9 @@ describe('Terminal', () => {
     await userEvent.fill(page.getByRole('textbox', { name: 'Scrollback' }), '20000');
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'scrollback'], value: '20000' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'scrollback'], value: { case: 'json', value: '20000' } }],
+    });
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -426,6 +443,8 @@ describe('Terminal', () => {
     await userEvent.click(page.getByRole('button', { name: 'Reset Scrollback' }));
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
-    expect(updateSettings).toHaveBeenCalledWith({ edits: [{ path: ['terminal', 'scrollback'], value: '10000' }] });
+    expect(updateSettings).toHaveBeenCalledWith({
+      updates: [{ path: ['terminal', 'scrollback'], value: { case: 'json', value: '10000' } }],
+    });
   });
 });

@@ -10,6 +10,7 @@ export {
   Manifest,
   PluginId,
   type PluginInfo,
+  ProjectSettings,
   type Scope,
   Shell,
 } from '@elsewise/plugin';
@@ -165,6 +166,7 @@ export type {
 } from './projects/workspaces';
 export type {
   LocalSettingsPanel,
+  ProjectSettingsPanel,
   RemoteSettingsPanel,
   Settings,
   SettingsLanguagePreview,
@@ -180,3 +182,4 @@ export type {
   TerminalView,
 } from './terminal';
 export { Color, TextStyle, Theme, ThemeVariant } from './theme';
+export { UserProjectSettings } from './user-project-settings';

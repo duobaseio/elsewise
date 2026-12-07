@@ -8,23 +8,29 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
 });
 
-const EXCLUDED = DEFAULT_DAEMON_SETTINGS.fileSystem.excluded;
+const EXCLUSIONS = DEFAULT_DAEMON_SETTINGS.fileSystem.exclusions;
 
-// Renders the page with `settings` and the local daemon excluding `excluded`. Returns the bridge's save and the local
+// Renders the page with `settings` and the local daemon excluding `exclusions`. Returns the bridge's save and the local
 // daemon's settings update.
-async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, excluded: readonly string[] = EXCLUDED) {
+async function mount(
+  settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
+  exclusions: readonly string[] = EXCLUSIONS,
+) {
   const save = vi.fn(async () => {});
   const updateSettings = vi.fn(async () => ({}));
   window.bridge = {
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
@@ -37,7 +43,7 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, exc
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -49,7 +55,7 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, exc
           yield {
             settings: JSON.stringify({
               ...DEFAULT_DAEMON_SETTINGS,
-              fileSystem: { ...DEFAULT_DAEMON_SETTINGS.fileSystem, excluded },
+              fileSystem: { ...DEFAULT_DAEMON_SETTINGS.fileSystem, exclusions },
             }),
           };
         },
@@ -159,7 +165,12 @@ describe('Workspace', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['fileSystem', 'excluded'], value: JSON.stringify([...EXCLUDED, 'dist/']) }],
+      updates: [
+        {
+          path: ['fileSystem', 'exclusions'],
+          value: { case: 'json', value: JSON.stringify([...EXCLUSIONS, 'dist/']) },
+        },
+      ],
     });
     await expect.element(page.getByRole('option', { name: 'dist/', exact: true })).toBeVisible();
   });
@@ -184,7 +195,7 @@ describe('Workspace', () => {
 
     await expect.poll(() => updateSettings.mock.calls.length).toBe(1);
     expect(updateSettings).toHaveBeenCalledWith({
-      edits: [{ path: ['fileSystem', 'excluded'], value: JSON.stringify(EXCLUDED) }],
+      updates: [{ path: ['fileSystem', 'exclusions'], value: { case: 'json', value: JSON.stringify(EXCLUSIONS) } }],
     });
   });
 });

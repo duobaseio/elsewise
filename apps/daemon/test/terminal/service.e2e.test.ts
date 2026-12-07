@@ -38,10 +38,10 @@ async function getTerminals(workspace = workspaceId): Promise<Terminal[]> {
 /**
  * Attaches to the terminal and gathers what arrives.
  */
-function attach(terminalId: string, size: typeof SIZE | null = SIZE) {
+function attach(terminalId: string, size: typeof SIZE | null = SIZE, env: Record<string, string> = {}) {
   const call = harness.client.attachTerminal();
   const { seen, ended } = collect(call.responses);
-  void call.send({ event: { case: 'open', value: { terminalId, size: size ?? undefined } } });
+  void call.send({ event: { case: 'open', value: { terminalId, size: size ?? undefined, env } } });
   return {
     seen,
     ended,
@@ -326,6 +326,42 @@ describe('AttachTerminal', () => {
     const attached = attach((await create()).id);
     await expect.poll(() => attached.text()).toContain('one two');
     attached.cancel();
+  });
+
+  test.skipIf(process.platform === 'win32')('starts the shell with the given variables', async () => {
+    await harness.close();
+    harness = await TerminalHarness.start({
+      saveDelay: 50,
+      shell: '/bin/sh',
+      environment: { ELSEWISE_GREETING: 'hello', ELSEWISE_NAME: 'daemon' },
+    });
+    workspaceId = (await harness.workspace()).id;
+    const { terminal } = await harness.client.createTerminal({ workspaceId, env: { ELSEWISE_NAME: 'terminal' } });
+    const attached = attach((terminal as Terminal).id, SIZE, { ELSEWISE_GREETING: 'hi', ELSEWISE_NAME: 'user' });
+    attached.type('echo "$ELSEWISE_GREETING $ELSEWISE_NAME"\r');
+    await expect.poll(() => attached.text()).toContain('hi terminal');
+    attached.cancel();
+  });
+
+  test.skipIf(process.platform === 'win32')('keeps the variables of a running shell', async () => {
+    await harness.close();
+    harness = await TerminalHarness.start({ saveDelay: 50, shell: '/bin/sh' });
+    workspaceId = (await harness.workspace()).id;
+    const terminal = await create();
+    const first = attach(terminal.id, SIZE, { ELSEWISE_GREETING: 'first' });
+    await expect.poll(() => first.events()).toContain('buffer');
+    const second = attach(terminal.id, SIZE, { ELSEWISE_GREETING: 'second' });
+    await expect.poll(() => second.events()).toContain('buffer');
+    second.type('echo "greeting: $ELSEWISE_GREETING"\r');
+    await expect.poll(() => second.text()).toContain('greeting: first');
+    first.cancel();
+    second.cancel();
+  });
+
+  test.each([[{ '': 'x' }], [{ 'A=B': 'x' }]])('fails with INVALID_ARGUMENT for the variables %j', async (env) => {
+    const terminal = await create();
+    const { ended } = attach(terminal.id, SIZE, env);
+    await expect(ended).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
   });
 
   test('fails with INVALID_ARGUMENT for an empty size', async () => {

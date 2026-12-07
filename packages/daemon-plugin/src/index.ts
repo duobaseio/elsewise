@@ -10,6 +10,7 @@ export {
   Manifest,
   PluginId,
   type PluginInfo,
+  ProjectSettings,
   type Scope,
 } from '@elsewise/plugin';
 export type { Plugin } from './plugin';

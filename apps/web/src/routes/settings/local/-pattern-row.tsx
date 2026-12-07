@@ -15,27 +15,28 @@ export function PatternRow({
   id,
   label,
   description,
-  status,
+  duplicate,
   patterns,
-  defaults,
+  inherited = false,
+  disabled,
   onChange,
+  onReset,
 }: {
   id: string;
   label: string;
   description: string;
-  /**
-   * What a listed pattern already is, such as `hidden`.
-   */
-  status: string;
+  duplicate: (pattern: string) => string;
   patterns: readonly string[];
-  defaults: readonly string[];
+  inherited?: boolean;
+  disabled?: boolean;
   onChange: (patterns: readonly string[]) => void;
+  onReset?: () => void;
 }) {
   const field = useRef<HTMLInputElement>(null);
   const focusing = useRef<number>(undefined);
   const [selection, setSelection] = useState<number>();
   const [editing, setEditing] = useState<number>();
-  const [duplicate, setDuplicate] = useState<{ index: number; pattern: string }>();
+  const [conflict, setConflict] = useState<{ index: number; pattern: string }>();
 
   const edit = (index: number) => {
     if (editing !== undefined && field.current !== null && !commit(editing, field.current.value)) {
@@ -50,7 +51,7 @@ export function PatternRow({
     const pattern = value.trim();
     const others = patterns.filter((_, other) => other !== index);
     if (pattern !== '' && others.includes(pattern)) {
-      setDuplicate({ index, pattern });
+      setConflict({ index, pattern });
       return false;
     }
     setEditing(undefined);
@@ -90,21 +91,19 @@ export function PatternRow({
 
   const remove = (index: number) => onChange(patterns.filter((_, other) => other !== index));
 
-  const modified =
-    patterns.length !== defaults.length || patterns.some((pattern, index) => pattern !== defaults[index]);
-
   return (
     <div className="flex flex-col gap-3">
-      <Row
-        id={id}
-        label={label}
-        description={description}
-        help={<PatternHelp />}
-        onReset={modified ? () => onChange(defaults) : undefined}
-      />
+      <Row id={id} label={label} description={description} help={<PatternHelp />} onReset={onReset} />
 
       <div className="flex flex-col gap-1.5">
-        <div className="flex flex-col rounded-lg border p-1">
+        <div
+          className={cn(
+            'flex flex-col rounded-lg border p-1',
+            inherited && 'text-text-2',
+            disabled && 'text-text-2 opacity-60',
+          )}
+          inert={disabled}
+        >
           {patterns.length > 0 && (
             <div
               aria-label={label}
@@ -129,7 +128,7 @@ export function PatternRow({
                 editing === index ? (
                   <PatternField
                     key={pattern}
-                    describedBy={duplicate?.index === index ? `${id}-duplicate` : undefined}
+                    describedBy={conflict?.index === index ? `${id}-duplicate` : undefined}
                     aria-label="Pattern"
                     defaultValue={pattern}
                     onKeyDown={(event) => {
@@ -143,7 +142,7 @@ export function PatternRow({
                       } else if (event.key === 'Escape') {
                         event.preventDefault();
                         focusing.current = index;
-                        setDuplicate(undefined);
+                        setConflict(undefined);
                         setEditing(undefined);
                       }
                     }}
@@ -152,7 +151,7 @@ export function PatternRow({
                         commit(index, event.currentTarget.value);
                       }
                     }}
-                    onChange={() => setDuplicate(undefined)}
+                    onChange={() => setConflict(undefined)}
                     ref={field}
                   />
                 ) : (
@@ -196,7 +195,7 @@ export function PatternRow({
             </div>
           )}
           <PatternField
-            describedBy={duplicate?.index === patterns.length ? `${id}-duplicate` : undefined}
+            describedBy={conflict?.index === patterns.length ? `${id}-duplicate` : undefined}
             variant="add"
             aria-label="Add pattern"
             placeholder="e.g. *.log or dist/"
@@ -209,7 +208,7 @@ export function PatternRow({
               } else if (event.key === 'Escape') {
                 event.preventDefault();
                 event.currentTarget.value = '';
-                setDuplicate(undefined);
+                setConflict(undefined);
                 event.currentTarget.blur();
               }
             }}
@@ -218,13 +217,12 @@ export function PatternRow({
                 event.currentTarget.value = '';
               }
             }}
-            onChange={() => setDuplicate(undefined)}
+            onChange={() => setConflict(undefined)}
           />
         </div>
-        {duplicate !== undefined && (
+        {conflict !== undefined && (
           <p className="text-error text-sm" id={`${id}-duplicate`} role="alert">
-            “{duplicate.pattern}
-            {`” is already ${status}.`}
+            {duplicate(conflict.pattern)}
           </p>
         )}
       </div>
@@ -242,7 +240,7 @@ function PatternField({
     <div className="relative flex flex-col">
       <Input
         className={cn(
-          'peer h-6 rounded-sm px-[calc(--spacing(2)-1px)] text-sm',
+          'peer h-6 rounded-sm px-[calc(--spacing(2)-1px)] text-foreground text-sm',
           variant === 'add' &&
             'not-focus-visible:not-aria-invalid:border-transparent not-focus:placeholder:text-transparent dark:bg-transparent',
           className,

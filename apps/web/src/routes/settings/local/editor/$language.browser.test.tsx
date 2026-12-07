@@ -8,7 +8,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 import { pluginStore } from '../../../../../test/plugins';
 
 const SETTINGS: FrontendSettings = {
@@ -62,6 +62,9 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
@@ -74,7 +77,7 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [`/settings/local/editor/${language}`] }),
@@ -148,25 +151,30 @@ describe('Language', () => {
   });
 
   test('redirects to language listed as', async () => {
-    const { router } = await mount('JSX', SETTINGS, 'JavaScript/JSX');
+    const { router } = await mount('JSX', withLanguages({ JavaScript: {} }), 'JavaScript/JSX');
     expect(router.state.location.pathname).toBe('/settings/local/editor/JavaScript');
   });
 
+  test('redirects to Editor for language not added', async () => {
+    const { router } = await mount('Go', SETTINGS, 'Editor');
+    expect(router.state.location.pathname).toBe('/settings/local/editor');
+  });
+
   test('previews plugin language, and built-in language with plugin snippet', async () => {
-    await mount('Toy', SETTINGS, 'Toy', [PREVIEWS]);
+    await mount('Toy', withLanguages({ Toy: {}, Rust: {} }), 'Toy', [PREVIEWS]);
     await expect.element(page.getByText('toy sample')).toBeVisible();
 
-    await mount('Rust', SETTINGS, 'Rust', [PREVIEWS]);
+    await mount('Rust', withLanguages({ Toy: {}, Rust: {} }), 'Rust', [PREVIEWS]);
     await expect.element(page.getByText('fn plugin() {}')).toBeVisible();
   });
 
   test('previews language with plugin snippet keyed by name it is listed as', async () => {
-    await mount('JavaScript', SETTINGS, 'JavaScript/JSX', [PREVIEWS]);
+    await mount('JavaScript', withLanguages({ JavaScript: {} }), 'JavaScript/JSX', [PREVIEWS]);
     await expect.element(page.getByText('const jsx = <p />;')).toBeVisible();
   });
 
   test('disables reset without overrides', async () => {
-    await mount('Rust');
+    await mount('Elm');
     await expect.element(page.getByRole('button', { name: 'Reset', exact: true })).toBeDisabled();
   });
 

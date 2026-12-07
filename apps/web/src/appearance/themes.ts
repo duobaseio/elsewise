@@ -2,7 +2,7 @@ import { type ActiveTheme, BundledTheme, Theme, type ThemeId } from '@elsewise/f
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { usePluginStore } from '@/plugins/plugin-store';
-import { useBrightness, useSettings } from '@/settings/settings';
+import { useBrightness, useFrontendSettings } from '@/settings/settings';
 
 export interface LoadedTheme {
   readonly id: ThemeId;
@@ -65,9 +65,9 @@ export function useLoadedThemes(): readonly LoadedTheme[] {
  * The editor and terminal fallback to the interface's theme if unspecified.
  */
 export function useActiveTheme(): ActiveTheme {
-  const appearance = useSettings((settings) => settings.appearance.theme);
-  const editor = useSettings((settings) => settings.editor.theme);
-  const terminal = useSettings((settings) => settings.terminal.theme);
+  const appearance = useFrontendSettings(undefined, (settings) => settings.appearance.theme);
+  const editor = useFrontendSettings(undefined, (settings) => settings.editor.theme);
+  const terminal = useFrontendSettings(undefined, (settings) => settings.terminal.theme);
   const brightness = useBrightness();
   const themes = useLoadedThemes();
 

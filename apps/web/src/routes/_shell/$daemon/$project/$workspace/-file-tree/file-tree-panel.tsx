@@ -17,7 +17,7 @@ import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 import { sameWorkspace, useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
-import { useSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 import { usePanelFocus } from '../-dock/panel';
 
@@ -31,9 +31,10 @@ const EDGE_SCROLL_SPEED = 18;
 export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
   const { daemon, project, workspace: workspaceId } = route.useParams();
   const client = useDaemon(daemon);
-  const gitStatusBadges = useSettings((settings) => settings.fileTree.gitStatusBadges);
-  const indentGuides = useSettings((settings) => settings.fileTree.indentGuides);
-  const workspace = useWorkspace({ daemon, project, workspace: workspaceId });
+  const id = { daemon, project, workspace: workspaceId };
+  const gitStatusBadges = useFrontendSettings(id, (settings) => settings.fileTree.gitStatusBadges);
+  const indentGuides = useFrontendSettings(id, (settings) => settings.fileTree.indentGuides);
+  const workspace = useWorkspace(id);
 
   const commands = useCommandManager();
   const { fileTree } = useApplicationManager();
@@ -174,7 +175,7 @@ function useWorkspaceTree(
 ): FileTreeModel {
   const { docks, fileTree, git } = useApplicationManager();
   const store = useWorkspaceStateStore();
-  const hidden = useSettings((settings) => settings.fileTree.hidden);
+  const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
 
   const move = (model: FileTreeModel, paths: readonly string[], folder: string, moved: boolean) => {

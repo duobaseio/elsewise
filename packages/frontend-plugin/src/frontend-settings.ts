@@ -1,4 +1,4 @@
-import { type DeepReadonly, PluginId } from '@elsewise/plugin';
+import { type DeepReadonly, defined, PluginId } from '@elsewise/plugin';
 import * as z from 'zod';
 
 export type FrontendSettings = DeepReadonly<z.infer<typeof FrontendSettings>>;
@@ -147,13 +147,7 @@ export const FrontendSettings = z.lazy(() =>
                 lineSeparator: EditorLanguageSettings.shape.lineSeparator.optional().catch(undefined),
                 visualGuides: EditorLanguageSettings.shape.visualGuides.optional().catch(undefined),
               })
-              // A caught leaf is left behind as `undefined`, which would override the editor's own value when spread.
-              .transform(
-                (override) =>
-                  Object.fromEntries(
-                    Object.entries(override).filter(([, value]) => value !== undefined),
-                  ) as Partial<EditorLanguageSettings>,
-              )
+              .transform(defined)
               .catch({}),
           )
           .catch(Object.fromEntries(DEFAULT_LANGUAGES.map((language) => [language, {}]))),

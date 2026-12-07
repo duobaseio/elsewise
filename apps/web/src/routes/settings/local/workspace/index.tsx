@@ -13,7 +13,7 @@ import {
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
-import { useSettings, useUpdateSettingsSection } from '@/settings/settings';
+import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from './-help';
 
@@ -24,7 +24,7 @@ export const WORKSPACE_TERMS = {
     label: 'Default branch prefix',
     keywords: ['branch', 'prefix', 'git', 'worktree', 'new', 'name'],
   },
-  excluded: {
+  exclusions: {
     label: 'Excluded files',
     keywords: ['exclude', 'ignore', 'index', 'watch', 'changes', 'globs', 'patterns', 'folders', 'node_modules'],
   },
@@ -44,7 +44,7 @@ export const WORKSPACE_TERMS = {
     label: 'Unsaved badges',
     keywords: ['unsaved', 'dirty', 'dot', 'tab', 'changes', 'indicator'],
   },
-} as const satisfies Record<keyof FrontendSettings['workspace'] | 'excluded', SettingsSearchTerm>;
+} as const satisfies Record<keyof FrontendSettings['workspace'] | 'exclusions', SettingsSearchTerm>;
 
 const CLOSE_ACTIVATIONS: Record<CloseActivation, string> = {
   left: 'Tab on the left',
@@ -53,14 +53,22 @@ const CLOSE_ACTIVATIONS: Record<CloseActivation, string> = {
 };
 
 export function Workspace() {
-  const workspace = useSettings((settings) => settings.workspace);
-  const set = useUpdateSettingsSection('workspace');
+  const workspace = useFrontendSettings(undefined, (settings) => settings.workspace);
+  const set = useUpdateFrontendSettingsSection('workspace');
   const [defaultBranchPrefix, setDefaultBranchPrefix] = useDraft(workspace.defaultBranchPrefix);
 
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const fileSystem = useSyncExternalStore(subscribe, () => local.settings.fileSystem);
-  const [excluded, setExcluded] = useDraft(fileSystem.excluded, { initial: (patterns) => patterns });
+  const [exclusions, setExclusions] = useDraft(fileSystem.exclusions, { initial: (patterns) => patterns });
+  const saveExclusions = (patterns: readonly string[]) => {
+    setExclusions(patterns);
+    void local.updateSettings([{ path: ['fileSystem', 'exclusions'], value: patterns }]).catch((error: unknown) => {
+      console.error('settings: save failed on daemon local', error);
+      setExclusions(local.settings.fileSystem.exclusions);
+    });
+  };
+  const defaults = DEFAULT_DAEMON_SETTINGS.fileSystem.exclusions;
 
   return (
     <Page title="Workspace">
@@ -83,19 +91,17 @@ export function Workspace() {
       </Row>
 
       <PatternRow
-        id="excluded"
-        label={WORKSPACE_TERMS.excluded.label}
+        id="exclusions"
+        label={WORKSPACE_TERMS.exclusions.label}
         description="Exclude matching files and folders from being indexed."
-        status="excluded"
-        patterns={excluded}
-        defaults={DEFAULT_DAEMON_SETTINGS.fileSystem.excluded}
-        onChange={(patterns) => {
-          setExcluded(patterns);
-          void local.updateSettings([{ path: ['fileSystem', 'excluded'], value: patterns }]).catch((error: unknown) => {
-            console.error('settings: save failed on daemon local', error);
-            setExcluded(local.settings.fileSystem.excluded);
-          });
-        }}
+        duplicate={(pattern) => `“${pattern}” is already excluded.`}
+        patterns={exclusions}
+        onChange={saveExclusions}
+        onReset={
+          exclusions.length !== defaults.length || exclusions.some((pattern, index) => pattern !== defaults[index])
+            ? () => saveExclusions(defaults)
+            : undefined
+        }
       />
 
       <Separator />

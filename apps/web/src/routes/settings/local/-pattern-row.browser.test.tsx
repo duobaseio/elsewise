@@ -27,9 +27,8 @@ function Stateful({
       id="hidden"
       label="Hidden files"
       description="Hide matching files and folders in the file tree."
-      status="hidden"
+      duplicate={(pattern) => `“${pattern}” is already hidden.`}
       patterns={current}
-      defaults={DEFAULTS}
       onChange={(next) => {
         onChange(next);
         setCurrent(next);
@@ -204,19 +203,22 @@ describe('PatternRow', () => {
     await expect.element(option('.git')).toHaveFocus();
   });
 
-  test('resets to defaults', async () => {
-    const onChange = await mount(['dist']);
+  test('shows typed pattern undimmed while inherited', async () => {
+    await render(
+      <PatternRow
+        id="hidden"
+        label="Hidden files"
+        description="Hide matching files and folders in the file tree."
+        duplicate={(pattern) => `“${pattern}” is already hidden.`}
+        patterns={['.git/']}
+        inherited
+        onChange={() => {}}
+      />,
+    );
 
-    await userEvent.click(page.getByRole('button', { name: 'Reset Hidden files' }));
+    await userEvent.fill(adding(), 'dist/');
 
-    await expect.poll(() => onChange.mock.calls.length).toBe(1);
-    expect(onChange).toHaveBeenCalledWith(DEFAULTS);
-  });
-
-  test('offers Reset only when changed', async () => {
-    await mount();
-
-    await expect.element(page.getByRole('button', { name: 'Reset Hidden files' })).not.toBeInTheDocument();
+    expect(getComputedStyle(adding().element()).color).not.toBe(getComputedStyle(option('.git/').element()).color);
   });
 
   test('shows only add field when empty', async () => {

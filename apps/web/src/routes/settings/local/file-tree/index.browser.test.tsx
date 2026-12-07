@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { FileTree } from '@/routes/settings/local/file-tree';
-import { settingsQuery } from '@/settings/settings';
+import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -19,6 +19,9 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
     settings: {
       load: async () => settings,
       save,
+      loadUserProject: async () => ({}),
+      saveUserProject: async () => {},
+      deleteUserProject: async () => {},
       loadPlugin: async () => ({}),
       savePlugin: async () => {},
       loadUserThemes: async () => [],
@@ -31,7 +34,7 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(settingsQuery.queryKey, settings);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
@@ -84,5 +87,20 @@ describe('FileTree', () => {
       .not.toBeNull();
     const tree = document.querySelector('[data-slot="tooltip-content"] [data-indent-guides]');
     expect(tree?.getAttribute('data-indent-guides') !== 'false').toBe(indentGuides);
+  });
+
+  test('resets hidden files to defaults', async () => {
+    const save = await mount(withFileTree({ hidden: ['dist'] }));
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Hidden files' }));
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(DEFAULT_FRONTEND_SETTINGS);
+  });
+
+  test('offers Reset only when hidden files changed', async () => {
+    await mount();
+
+    await expect.element(page.getByRole('button', { name: 'Reset Hidden files' })).not.toBeInTheDocument();
   });
 });
