@@ -56,6 +56,70 @@ export function validateSettingUpdates(
 }
 
 /**
+ * Applies `updates` in order to the settings in `file` and returns the file's new content.
+ *
+ * The keys the updates do not name are kept as they are, and a missing file is created with its folders.
+ *
+ * Fails with FAILED_PRECONDITION if the file is not a JSON object.
+ */
+export function writeSettingUpdates(file: string, updates: readonly ValidSettingUpdate[]): Record<string, unknown> {
+  let text = '{}';
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (errnoOf(error) !== 'ENOENT') {
+      throw fsToTransportError(error);
+    }
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not JSON');
+  }
+
+  const raw = JSON_OBJECT.safeParse(parsed).data;
+  if (raw === undefined) {
+    throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not a JSON object');
+  }
+
+  for (const update of updates) {
+    const last = update.path[update.path.length - 1];
+    let target: Record<string, unknown> | undefined = raw;
+    for (const key of update.path.slice(0, -1)) {
+      const child: Record<string, unknown> | undefined =
+        JSON_OBJECT.safeParse(target[key]).data ?? (update.value === undefined ? undefined : {});
+      if (child === undefined) {
+        target = undefined;
+        break;
+      }
+
+      // The parsed section is a copy, which replaces the one it was read from.
+      target[key] = child;
+      target = child;
+    }
+
+    if (target === undefined) {
+      continue;
+    }
+    if (update.value === undefined) {
+      delete target[last];
+    } else {
+      target[last] = update.value;
+    }
+  }
+
+  try {
+    writeJsonSync(file, raw);
+  } catch (error) {
+    throw fsToTransportError(error);
+  }
+
+  return raw;
+}
+
+/**
  * Returns `value` as the setting at `path` reads it.
  *
  * Fails with INVALID_ARGUMENT if `value`, or a value nested in it, is not a setting or is invalid for its setting.
@@ -135,68 +199,4 @@ function required(schema: z.core.$ZodType): z.core.$ZodType {
   }
 
   return current;
-}
-
-/**
- * Applies `updates` in order to the settings in `file` and returns the file's new content.
- *
- * The keys the updates do not name are kept as they are, and a missing file is created with its folders.
- *
- * Fails with FAILED_PRECONDITION if the file is not a JSON object.
- */
-export function writeSettingUpdates(file: string, updates: readonly ValidSettingUpdate[]): Record<string, unknown> {
-  let text = '{}';
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch (error) {
-    if (errnoOf(error) !== 'ENOENT') {
-      throw fsToTransportError(error);
-    }
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not JSON');
-  }
-
-  const raw = JSON_OBJECT.safeParse(parsed).data;
-  if (raw === undefined) {
-    throw new TransportError(Code.FAILED_PRECONDITION, 'the settings file is not a JSON object');
-  }
-
-  for (const update of updates) {
-    const last = update.path[update.path.length - 1];
-    let target: Record<string, unknown> | undefined = raw;
-    for (const key of update.path.slice(0, -1)) {
-      const child: Record<string, unknown> | undefined =
-        JSON_OBJECT.safeParse(target[key]).data ?? (update.value === undefined ? undefined : {});
-      if (child === undefined) {
-        target = undefined;
-        break;
-      }
-
-      // The parsed section is a copy, which replaces the one it was read from.
-      target[key] = child;
-      target = child;
-    }
-
-    if (target === undefined) {
-      continue;
-    }
-    if (update.value === undefined) {
-      delete target[last];
-    } else {
-      target[last] = update.value;
-    }
-  }
-
-  try {
-    writeJsonSync(file, raw);
-  } catch (error) {
-    throw fsToTransportError(error);
-  }
-
-  return raw;
 }
