@@ -233,7 +233,7 @@ class Root {
       if (this.#closed) {
         return;
       }
-      
+
       const previous = this.#subscription;
       this.#subscription = undefined;
       await this.#subscribe();
