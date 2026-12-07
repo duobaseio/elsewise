@@ -31,6 +31,11 @@ export type RowProps = ComponentProps<'div'> & {
   help?: ReactNode;
 
   /**
+   * A hint underneath the control.
+   */
+  hint?: ReactNode;
+
+  /**
    * Whether the value is inherited from elsewhere rather than set here, which dims the control.
    */
   inherited?: boolean;
@@ -44,7 +49,18 @@ export type RowProps = ComponentProps<'div'> & {
 /**
  * A settings row.
  */
-export function Row({ id, label, description, help, inherited, onReset, children, className, ...props }: RowProps) {
+export function Row({
+  id,
+  label,
+  description,
+  help,
+  hint,
+  inherited,
+  onReset,
+  children,
+  className,
+  ...props
+}: RowProps) {
   const highlight = useHighlight<HTMLDivElement>(id);
   return (
     <div
@@ -57,9 +73,7 @@ export function Row({ id, label, description, help, inherited, onReset, children
       <div className="flex flex-col gap-1">
         <div className="-mx-1.5 flex items-center gap-2 self-start rounded-sm px-1.5 in-data-highlighted:bg-match-wash">
           <span id={`${id}-label`}>{label}</span>
-          {onReset !== undefined && (
-            <span aria-label="Modified" className="size-1.5 rounded-full bg-foreground" role="img" />
-          )}
+          {onReset !== undefined && <span aria-label="Modified" className="size-1.5 rounded-full bg-info" role="img" />}
         </div>
         {(description !== undefined || help !== undefined) && (
           <p className="text-sm text-text-2">
@@ -84,7 +98,13 @@ export function Row({ id, label, description, help, inherited, onReset, children
           </p>
         )}
       </div>
-      <div className={cn('flex items-center gap-2', inherited && 'text-text-2')}>
+      <div
+        className={cn(
+          hint === undefined ? 'flex items-center gap-2' : 'grid items-center gap-x-2 gap-y-1',
+          hint !== undefined && onReset !== undefined && 'grid-cols-[auto_auto]',
+          inherited && 'text-text-2 [&_input:focus]:text-foreground',
+        )}
+      >
         {onReset !== undefined && (
           <Button
             aria-labelledby={`${id}-reset ${id}-label`}
@@ -97,6 +117,9 @@ export function Row({ id, label, description, help, inherited, onReset, children
           </Button>
         )}
         {children}
+        {hint !== undefined && (
+          <p className={cn('text-text-2 text-xs', onReset !== undefined && 'col-start-2')}>{hint}</p>
+        )}
       </div>
     </div>
   );

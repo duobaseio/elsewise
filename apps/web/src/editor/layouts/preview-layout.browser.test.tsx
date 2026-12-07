@@ -27,7 +27,7 @@ async function mount(editor = new EditorManager(new DiffManager())) {
         <ApplicationManagerContext value={application}>
           <LanguageServersContext value={new LanguageServers(editor)}>
             <div style={{ height: 300 }}>
-              <PreviewLayout code={CODE} relativePath="main.txt" />
+              <PreviewLayout code={CODE} relativePath="main.txt" settings={DEFAULT_FRONTEND_SETTINGS.editor} />
             </div>
           </LanguageServersContext>
         </ApplicationManagerContext>

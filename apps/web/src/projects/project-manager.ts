@@ -148,7 +148,7 @@ export class ProjectManager implements Projects {
     try {
       await window.bridge?.settings?.deleteUserProject(project);
     } catch (error) {
-      console.error("Deleting the user's project settings failed", error);
+      console.error('Deleting the user project settings failed', error);
     }
 
     updateProjectLayout(this.client, project.daemon).removeProject(project.project);

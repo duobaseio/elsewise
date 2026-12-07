@@ -11,10 +11,10 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 import { LANGUAGES } from '@/settings/languages';
-import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { useProjectSettings, useUserProjectSettings } from '@/settings/project-settings';
 
 export const OPEN_SETTINGS: ApplicationCommand = {
   scope: 'application',
@@ -53,19 +53,8 @@ export function useFrontendSettings<T>(
   workspace: WorkspaceId | undefined,
   select?: (settings: FrontendSettings) => T,
 ): FrontendSettings | T {
-  const store = useContext(ProjectSettingsStoreContext);
-  const { daemon, project, workspace: id } = workspace ?? {};
-  useEffect(
-    () =>
-      store === null || daemon === undefined || project === undefined || id === undefined
-        ? undefined
-        : store.watch({ daemon, project, workspace: id }),
-    [store, daemon, project, id],
-  );
-  const subscribe = useCallback((listener: () => void) => store?.onChange(listener) ?? (() => {}), [store]);
-  const getProjectSettings = () => (workspace === undefined ? undefined : store?.get(workspace));
-  const projectSettings = useSyncExternalStore(subscribe, getProjectSettings, getProjectSettings);
-  const userSettings = useQuery(userProjectSettingsQuery(workspace)).data;
+  const projectSettings = useProjectSettings(workspace);
+  const userSettings = useUserProjectSettings(workspace);
 
   return useSuspenseQuery({
     ...frontendSettingsQuery,

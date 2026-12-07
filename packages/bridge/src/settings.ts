@@ -20,21 +20,21 @@ export interface SettingsBridge {
   save(settings: FrontendSettings): Promise<void>;
 
   /**
-   * Returns the user's settings for `project`.
+   * Returns the user project settings of `project`.
    *
    * Missing and invalid values are left out.
    */
   loadUserProject(project: ProjectId): Promise<UserProjectSettings>;
 
   /**
-   * Saves the user's settings for `project`.
+   * Saves the user project settings of `project`.
    *
    * Invalid values are left out. Throws an error if `project` is not a project's id or `settings` is not an object.
    */
   saveUserProject(project: ProjectId, settings: UserProjectSettings): Promise<void>;
 
   /**
-   * Deletes the user's settings for `project`, if any.
+   * Deletes the user project settings of `project`, if any.
    *
    * Throws an error if `project` is not a project's id.
    */

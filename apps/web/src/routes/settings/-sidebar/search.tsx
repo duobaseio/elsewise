@@ -14,14 +14,22 @@ import { useNavigate } from '@tanstack/react-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
+import { useUserProjectSettings } from '@/settings/project-settings';
 import { type SettingsSearchHit, search } from '@/settings/search';
 import { useFrontendSettings } from '@/settings/settings';
-import { useSettingsScope } from '../-scope-select';
+import { useSettingsScope } from './scope-select';
 
 export function Search() {
   const navigate = useNavigate();
   const { daemon, project, panels } = useSettingsScope();
-  const languages = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
+
+  const local = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
+  const user = useUserProjectSettings(project);
+  const languages = useMemo(
+    () => (project === undefined ? local : Object.keys(user?.editor?.languages ?? {})),
+    [project, local, user],
+  );
+
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);

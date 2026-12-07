@@ -896,7 +896,7 @@ function Plugins({
   document: EditorDocument | null;
   onPlugins: (plugins: Extension) => void;
 }) {
-  onPlugins(usePlugins(view, document, LAYOUT));
+  onPlugins(usePlugins(view, document));
   return null;
 }
 

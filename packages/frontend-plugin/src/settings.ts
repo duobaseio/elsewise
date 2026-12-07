@@ -1,7 +1,8 @@
 import type { Scope } from '@elsewise/plugin';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { FrontendSettings } from './frontend-settings';
 import type { ProjectId } from './projects/projects';
+import type { WorkspaceId } from './projects/workspaces';
 
 /**
  * The settings.
@@ -141,7 +142,19 @@ export interface ProjectSettingsPanel extends SettingsPanel {
    *
    * It may be lazy, e.g. `lazy(() => import('./panel'))`.
    */
-  readonly component: ComponentType<{ readonly id: ProjectId }>;
+  readonly component: ComponentType<{
+    readonly id: ProjectId;
+
+    /**
+     * The workspace which project settings are edited, or `undefined` for the user's.
+     */
+    readonly workspace: WorkspaceId | undefined;
+
+    /**
+     * The row selecting which project settings are edited.
+     */
+    readonly scope: ReactNode;
+  }>;
 }
 
 /**

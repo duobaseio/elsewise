@@ -189,7 +189,7 @@ export class TerminalManager implements Terminals {
     try {
       settings = await this.client.query(userProjectSettingsQuery(entry.id));
     } catch (error) {
-      console.error("Loading the user's project settings failed", error);
+      console.error('Loading the user project settings failed', error);
     }
 
     if (this.entries.get(entry.id) !== entry) {

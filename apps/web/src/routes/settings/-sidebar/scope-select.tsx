@@ -12,7 +12,13 @@ import {
 import { Icon } from '@elsewise/components/components/icon';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
-import { DEFAULT_ROUTES, type ProjectId, type SettingsPanel } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_ROUTES,
+  type LocalSettingsPanel,
+  type ProjectId,
+  type ProjectSettingsPanel,
+  type RemoteSettingsPanel,
+} from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
@@ -31,7 +37,7 @@ const LOCAL: ScopeItem = {
 };
 
 /**
- * Selects whose settings are shown: this machine's, or a project's.
+ * Selects which settings are shown, this machine, a remote daemon, or a project.
  */
 export function ScopeSelect() {
   const navigate = useNavigate();
@@ -67,7 +73,12 @@ export function ScopeSelect() {
         void navigate(
           item.project === undefined
             ? { to: DEFAULT_ROUTES.settings.appearance, replace: true }
-            : { to: '/settings/project/$daemon/$project', params: item.project, replace: true },
+            : {
+                to: '/settings/project/$daemon/$project',
+                params: item.project,
+                search: { target: 'user', workspace: undefined },
+                replace: true,
+              },
         );
       }}
       value={selected}
@@ -90,10 +101,7 @@ export function ScopeSelect() {
         <ComboboxList>
           {(group: { value: string; items: ScopeItem[] }) => (
             <ComboboxGroup
-              className={cn(
-                group.value === 'projects' &&
-                  'my-0.5 ml-3 border-layer-selected border-l pl-1.5 text-text-2 *:data-selected:text-foreground',
-              )}
+              className={cn(group.value === 'projects' && 'my-0.5 ml-3 border-layer-selected border-l pl-1.5')}
               items={group.items}
               key={group.value}
             >
@@ -115,7 +123,7 @@ export function ScopeSelect() {
 export function useSettingsScope(): {
   readonly daemon: string | undefined;
   readonly project: ProjectId | undefined;
-  readonly panels: readonly SettingsPanel[];
+  readonly panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[];
 } {
   const { daemon, project: projectId } = useParams({ strict: false });
   const project = daemon === undefined || projectId === undefined ? undefined : { daemon, project: projectId };

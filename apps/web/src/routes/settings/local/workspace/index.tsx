@@ -61,6 +61,14 @@ export function Workspace() {
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const fileSystem = useSyncExternalStore(subscribe, () => local.settings.fileSystem);
   const [exclusions, setExclusions] = useDraft(fileSystem.exclusions, { initial: (patterns) => patterns });
+  const saveExclusions = (patterns: readonly string[]) => {
+    setExclusions(patterns);
+    void local.updateSettings([{ path: ['fileSystem', 'exclusions'], value: patterns }]).catch((error: unknown) => {
+      console.error('settings: save failed on daemon local', error);
+      setExclusions(local.settings.fileSystem.exclusions);
+    });
+  };
+  const defaults = DEFAULT_DAEMON_SETTINGS.fileSystem.exclusions;
 
   return (
     <Page title="Workspace">
@@ -86,18 +94,14 @@ export function Workspace() {
         id="exclusions"
         label={WORKSPACE_TERMS.exclusions.label}
         description="Exclude matching files and folders from being indexed."
-        status="excluded"
+        duplicate={(pattern) => `“${pattern}” is already excluded.`}
         patterns={exclusions}
-        defaults={DEFAULT_DAEMON_SETTINGS.fileSystem.exclusions}
-        onChange={(patterns) => {
-          setExclusions(patterns);
-          void local
-            .updateSettings([{ path: ['fileSystem', 'exclusions'], value: patterns }])
-            .catch((error: unknown) => {
-              console.error('settings: save failed on daemon local', error);
-              setExclusions(local.settings.fileSystem.exclusions);
-            });
-        }}
+        onChange={saveExclusions}
+        onReset={
+          exclusions.length !== defaults.length || exclusions.some((pattern, index) => pattern !== defaults[index])
+            ? () => saveExclusions(defaults)
+            : undefined
+        }
       />
 
       <Separator />

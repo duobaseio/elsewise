@@ -6,7 +6,7 @@ import { KeyedMap } from '@/collections/keyed-map';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 
 /**
- * Returns the query for the user's settings for `project`.
+ * Returns the query for the user project settings of `project`.
  */
 export function userProjectSettingsQuery(project: ProjectId | undefined) {
   return queryOptions({

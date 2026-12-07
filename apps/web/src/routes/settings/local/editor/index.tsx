@@ -40,7 +40,7 @@ export function Editor() {
   const set = useUpdateFrontendSettingsSection('editor');
 
   return (
-    <SplitPage preview={<Preview language={LANGUAGES.Rust} />} title="Editor">
+    <SplitPage preview={<Preview language={LANGUAGES.Rust} settings={editor} />} title="Editor">
       <Row
         id="theme"
         label={EDITOR_TERMS.theme.label}

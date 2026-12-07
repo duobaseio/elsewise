@@ -39,6 +39,8 @@ describe('UserProjectSettings', () => {
   });
 
   test('drops environment with invalid name', () => {
-    expect(UserProjectSettings.parse({ terminal: { environment: { 'A=B': 'vim' } } })).toStrictEqual({ terminal: {} });
+    expect(UserProjectSettings.parse({ terminal: { environment: { 'A=B': 'vim' } } })).toStrictEqual({
+      terminal: {},
+    });
   });
 });

@@ -18,7 +18,7 @@ import { gitDiffSources } from '@/git/diff-sources';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { ProjectManager } from '@/projects/project-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
-import { DEFAULT_PANELS } from '@/settings/default-panels';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
@@ -64,7 +64,7 @@ function RootComponent() {
     const application = new ApplicationManager(
       new AppearanceManager(brightness, theme),
       router,
-      new SettingsPanelManager(Object.values(DEFAULT_PANELS), frontend),
+      new SettingsPanelManager([...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)], frontend),
       daemons,
       projects,
       diffs,

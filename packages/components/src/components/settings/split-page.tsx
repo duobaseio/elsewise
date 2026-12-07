@@ -2,6 +2,7 @@
 
 import { type ISplitviewPanelProps, Orientation, SplitviewReact, type SplitviewReadyEvent } from 'dockview-react';
 import { createContext, type ReactNode, useCallback, useContext, useRef } from 'react';
+import { Separator } from '../separator';
 
 import 'dockview-react/dist/styles/dockview.css';
 import './split-page.css';
@@ -11,6 +12,16 @@ export type SplitPageProps = {
    * The page's title.
    */
   title: ReactNode;
+
+  /**
+   * The row that selects whose settings the page edits, shown above its rows.
+   */
+  scope?: ReactNode;
+
+  /**
+   * Whether the page's rows, other than `scope`, can be interacted with.
+   */
+  disabled?: boolean;
 
   /**
    * The preview beside the rows.
@@ -34,7 +45,7 @@ const PANELS = { form: FormPanel, preview: PreviewPanel };
  *
  * Fills its parent, which must have a height.
  */
-export function SplitPage({ title, preview, children }: SplitPageProps) {
+export function SplitPage({ title, scope, disabled = false, preview, children }: SplitPageProps) {
   const onReady = (event: SplitviewReadyEvent) => {
     // TODO: Drop once dockview's splitview stops focusing each panel it adds, which takes the focus from the settings
     // sidebar when moving onto a page by the arrows.
@@ -42,7 +53,7 @@ export function SplitPage({ title, preview, children }: SplitPageProps) {
     event.api.addPanel({
       id: 'form',
       component: 'form' satisfies keyof typeof PANELS,
-      minimumSize: 480,
+      minimumSize: 600,
       maximumSize: 768,
     });
     event.api.addPanel({ id: 'preview', component: 'preview' satisfies keyof typeof PANELS, minimumSize: 384 });
@@ -58,7 +69,19 @@ export function SplitPage({ title, preview, children }: SplitPageProps) {
         form: (
           <>
             <h1 className="font-display text-display-sm">{title}</h1>
-            {children}
+            {scope !== undefined && (
+              <>
+                {scope}
+                <Separator />
+              </>
+            )}
+            {disabled ? (
+              <div className="flex flex-col gap-8 opacity-60" data-slot="page-rows" inert>
+                {children}
+              </div>
+            ) : (
+              children
+            )}
           </>
         ),
         preview,

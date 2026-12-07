@@ -1,7 +1,7 @@
 import { indentUnit } from '@codemirror/language';
 import { EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
-import type { EditorDocumentLayout, WorkspaceId } from '@elsewise/frontend-plugin';
+import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { useMemo } from 'react';
 import { completionDocumentation } from '@/editor/completion';
 import { highlightUsages } from '@/editor/lsp/highlights';
@@ -11,15 +11,11 @@ import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 
 /**
  * Returns the CodeMirror extension that applies the editor's settings as `workspace` has them, with `language`'s
- * overrides, to a view in `layout`.
+ * overrides.
  *
- * `language` is CodeMirror's name for the language, e.g. `TypeScript`. A preview has no scrollbar markers.
+ * `language` is CodeMirror's name for the language, e.g. `TypeScript`.
  */
-export function useSettingsExtension(
-  workspace: WorkspaceId | undefined,
-  language: string | undefined,
-  layout: EditorDocumentLayout,
-): Extension {
+export function useSettingsExtension(workspace: WorkspaceId | undefined, language: string | undefined): Extension {
   const tabSize = useEditorSettings(workspace, language, 'tabSize');
   const indent = useEditorSettings(workspace, language, 'indentUnit');
   const showLineNumbers = useFrontendSettings(workspace, (settings) => settings.editor.lineNumbers);
@@ -27,8 +23,7 @@ export function useSettingsExtension(
   const guides = useEditorSettings(workspace, language, 'visualGuides');
   const documentation = useFrontendSettings(workspace, (settings) => settings.editor.completionDocumentation);
   const usages = useFrontendSettings(workspace, (settings) => settings.editor.highlightUsages);
-  const showScrollbarMarkers =
-    useFrontendSettings(workspace, (settings) => settings.editor.scrollbarMarkers) && layout.type !== 'preview';
+  const showScrollbarMarkers = useFrontendSettings(workspace, (settings) => settings.editor.scrollbarMarkers);
 
   return useMemo(
     () => [

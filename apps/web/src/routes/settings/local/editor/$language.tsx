@@ -1,7 +1,7 @@
 import { Button } from '@elsewise/components/components/button';
 import { SplitPage } from '@elsewise/components/components/settings';
 import { DEFAULT_ROUTES, type EditorLanguageSettings } from '@elsewise/frontend-plugin';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Navigate, redirect, useNavigate } from '@tanstack/react-router';
 import { LANGUAGES } from '@/settings/languages';
 import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 import { useSettingsPanels } from '@/settings/settings-panel-manager';
@@ -22,7 +22,8 @@ export const Route = createFileRoute('/settings/local/editor/$language')({
 
 function LanguageRoute() {
   const { language } = Route.useParams();
-  return <Language language={language} />;
+  const added = useFrontendSettings(undefined, (settings) => language in settings.editor.languages);
+  return added ? <Language language={language} /> : <Navigate replace to={DEFAULT_ROUTES.settings.editor} />;
 }
 
 export function Language({ language }: { language: string }) {
@@ -60,7 +61,10 @@ export function Language({ language }: { language: string }) {
       : { name: language, label: LANGUAGES[language]?.label ?? language, path: added.path, preview: added.code };
 
   return (
-    <SplitPage preview={<Preview language={preview} />} title={preview?.label ?? language}>
+    <SplitPage
+      preview={<Preview language={preview} settings={{ ...editor, ...values }} />}
+      title={preview?.label ?? language}
+    >
       <LanguageRows
         onChange={(patch) => setOverrides({ ...overrides, ...patch })}
         onReset={(key) => {

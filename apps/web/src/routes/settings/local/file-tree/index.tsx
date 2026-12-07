@@ -23,6 +23,7 @@ export const FILE_TREE_TERMS = {
 export function FileTree() {
   const fileTree = useFrontendSettings(undefined, (settings) => settings.fileTree);
   const set = useUpdateFrontendSettingsSection('fileTree');
+  const defaults = DEFAULT_FRONTEND_SETTINGS.fileTree.hidden;
 
   return (
     <Page title="File tree">
@@ -56,10 +57,15 @@ export function FileTree() {
         id="hidden"
         label={FILE_TREE_TERMS.hidden.label}
         description="Hide matching files and folders in the file tree."
-        status="hidden"
+        duplicate={(pattern) => `“${pattern}” is already hidden.`}
         patterns={fileTree.hidden}
-        defaults={DEFAULT_FRONTEND_SETTINGS.fileTree.hidden}
         onChange={(hidden) => set({ hidden: [...hidden] })}
+        onReset={
+          fileTree.hidden.length !== defaults.length ||
+          fileTree.hidden.some((pattern, index) => pattern !== defaults[index])
+            ? () => set({ hidden: [...defaults] })
+            : undefined
+        }
       />
     </Page>
   );
