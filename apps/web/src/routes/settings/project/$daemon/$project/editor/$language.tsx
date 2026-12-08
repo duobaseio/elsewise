@@ -27,7 +27,7 @@ export const Route = createFileRoute('/settings/project/$daemon/$project/editor/
   component: ProjectLanguage,
 });
 
-function ProjectLanguage() {
+export function ProjectLanguage() {
   const { daemon, project, language } = Route.useParams();
   const navigate = useNavigate();
 
