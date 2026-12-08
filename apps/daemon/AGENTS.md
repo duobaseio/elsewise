@@ -73,9 +73,9 @@ kills it.
 The fork's IPC channel carries a `Channel` over an `IpcWire`, so it uses the `advanced` serialization and nothing else
 may send over it. The supervisor registers the channel with the daemon, which serves the host every service a WebSocket
 client gets; the daemon mints even stream ids here too. The host calls `WatchSettings` and enables its plugins once
-the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings` and calls
-the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1, which
-the supervisor counts as a crash.
+the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings.daemon` and
+calls the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1,
+which the supervisor counts as a crash.
 
 ## Terminals
 
@@ -108,6 +108,13 @@ changed scrollback. It also has the directory watcher read its excluded patterns
 the roots whose patterns differ. The plugin host takes the crash limits and its close timeout when it starts, and the
 supervisor kills it on that same timeout. The login shell's environment timeout applies from the daemon's next start.
 Tests set the settings by writing `settings.json` before the daemon starts.
+
+### Plugin settings
+
+A plugin's settings are the JSON object in `plugins/<id>/settings.json` in the config directory, whose shape is the
+plugin's own. `GetPluginSettings` returns the file and `UpdatePluginSettings` edits it as `UpdateSettings` edits the
+daemon's, without a schema to refuse a path or a value. Nothing watches it. The plugin host reaches both through
+`Settings.loadPluginSettings` and `updatePluginSettings`.
 
 ### Project settings
 

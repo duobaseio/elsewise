@@ -1,4 +1,5 @@
-import type { Daemon, DaemonSettings, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Scope } from '@elsewise/plugin';
+import type { Settings } from './settings';
 
 /**
  * A `Plugin`.
@@ -30,4 +31,14 @@ export interface Plugin {
    * Called with the daemon's new settings when they change.
    */
   onDaemonSettingsChange?(daemon: Daemon, settings: DaemonSettings): void;
+}
+
+/**
+ * The daemon.
+ */
+export interface Daemon {
+  /**
+   * The settings.
+   */
+  readonly settings: Settings;
 }

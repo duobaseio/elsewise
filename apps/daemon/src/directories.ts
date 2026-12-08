@@ -13,6 +13,11 @@ export interface ConfigDirectory {
    * The settings file.
    */
   settings: string;
+
+  /**
+   * The folder with the plugins' settings.
+   */
+  plugins: string;
 }
 
 /**
@@ -62,6 +67,7 @@ export function configDirectory(root: string): ConfigDirectory {
   return {
     root,
     settings: path.join(root, 'settings.json'),
+    plugins: path.join(root, 'plugins'),
   };
 }
 

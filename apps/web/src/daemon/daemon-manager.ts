@@ -1,4 +1,11 @@
-import { type Daemon, DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/frontend-plugin';
+import {
+  type Daemon,
+  DaemonSettings,
+  DEFAULT_DAEMON_SETTINGS,
+  type Json,
+  type PluginId,
+  type SettingUpdate,
+} from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
@@ -49,6 +56,27 @@ export class DaemonManager implements Daemon {
   async updateSettings(updates: readonly { path: string[]; value: unknown }[]): Promise<void> {
     await this.settingsService.updateSettings({
       updates: updates.map(({ path, value }) => ({ path, value: { case: 'json', value: JSON.stringify(value) } })),
+    });
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
+    const { settings } = await this.settingsService.getPluginSettings({ pluginId: plugin });
+    return settings === '' ? undefined : JSON.parse(settings);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async updatePluginSettings(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
+    await this.settingsService.updatePluginSettings({
+      pluginId: plugin,
+      updates: updates.map(({ path, value }) => ({
+        path: [...path],
+        value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },
+      })),
     });
   }
 

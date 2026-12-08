@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { frontendConfigDir, loadSettings, writeJsonSync } from '@elsewise/core/node';
+import { frontendConfigDir, loadSettings, readJsonSync, writeJsonSync } from '@elsewise/core/node';
 import {
   DEFAULT_FRONTEND_SETTINGS,
   FrontendSettings,
@@ -38,14 +38,14 @@ export function handleSettings(): void {
   });
 
   ipcMain.handle('settings:load-plugin', (_event, plugin: unknown) =>
-    readJson(pluginSettingsFile(frontendConfigDir(), plugin)),
+    readJsonSync(pluginSettingsFile(frontendConfigDir(), plugin)),
   );
   ipcMain.handle('settings:save-plugin', (_event, plugin: unknown, value: unknown) => {
     writeJsonSync(pluginSettingsFile(frontendConfigDir(), plugin), value);
   });
 
   ipcMain.handle('settings:load-plugin-user-project', (_event, plugin: unknown, project: unknown) =>
-    readJson(pluginSettingsFile(projectConfigFolder(project), plugin)),
+    readJsonSync(pluginSettingsFile(projectConfigFolder(project), plugin)),
   );
   ipcMain.handle('settings:save-plugin-user-project', (_event, plugin: unknown, project: unknown, value: unknown) => {
     writeJsonSync(pluginSettingsFile(projectConfigFolder(project), plugin), value);
@@ -74,17 +74,6 @@ export function handleSettings(): void {
   ipcMain.handle('settings:delete-user-keymap', (_event, id: unknown) => {
     fs.rmSync(userFile('keymaps', id), { force: true });
   });
-}
-
-function readJson(file: string): unknown {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return undefined;
-    }
-    throw error;
-  }
 }
 
 function projectConfigFolder(project: unknown): string {

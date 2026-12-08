@@ -1,6 +1,5 @@
 export {
   type CustomScope,
-  type Daemon,
   DaemonManifestPart,
   DaemonSettings,
   DaemonTarget,
@@ -14,6 +13,7 @@ export {
   type PluginInfo,
   ProjectSettings,
   type Scope,
+  type SettingUpdate,
   Shell,
 } from '@elsewise/plugin';
 export type {
@@ -42,7 +42,7 @@ export {
   DEFAULT_TERMINAL_CONTEXT_MENU,
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
-export type { Daemons } from './daemons';
+export type { Daemon, Daemons } from './daemons';
 export {
   DEFAULT_DIFF_SOURCES,
   type DiffContent,

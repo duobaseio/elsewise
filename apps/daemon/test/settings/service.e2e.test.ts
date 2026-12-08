@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -172,6 +173,120 @@ describe('updateSettings', () => {
       });
       expect(await fs.readFile(harness.config.settings, 'utf8')).toBe(content);
     }
+  });
+});
+
+describe('getPluginSettings', () => {
+  test('returns empty without file', async () => {
+    expect(await harness.client.getPluginSettings({ pluginId: '@acme/hello' })).toMatchObject({ settings: '' });
+  });
+
+  test('returns file under config folder by plugin', async () => {
+    const folder = path.join(harness.config.plugins, '@acme', 'hello');
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(folder, 'settings.json'), '{ "greeting": "hi" }');
+
+    const { settings } = await harness.client.getPluginSettings({ pluginId: '@acme/hello' });
+
+    expect(JSON.parse(settings)).toEqual({ greeting: 'hi' });
+  });
+
+  test.each(['', '..', '../other', 'hello', '@acme/a/b', '@Acme/hello'])('rejects id %j', async (pluginId) => {
+    await expect(harness.client.getPluginSettings({ pluginId })).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
+  });
+});
+
+describe('updatePluginSettings', () => {
+  const file = () => path.join(harness.config.plugins, '@acme', 'hello', 'settings.json');
+  const json = (value: unknown) => ({ case: 'json' as const, value: JSON.stringify(value) });
+
+  test('writes settings nested in file, which is then returned', async () => {
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [
+        { path: ['greeting'], value: json('hi') },
+        { path: ['spelling', 'dictionary'], value: json('en-GB') },
+      ],
+    });
+
+    expect(JSON.parse(await fs.readFile(file(), 'utf8'))).toEqual({
+      greeting: 'hi',
+      spelling: { dictionary: 'en-GB' },
+    });
+    const { settings } = await harness.client.getPluginSettings({ pluginId: '@acme/hello' });
+    expect(JSON.parse(settings)).toEqual({ greeting: 'hi', spelling: { dictionary: 'en-GB' } });
+  });
+
+  test('keeps settings updates do not name', async () => {
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [
+        { path: ['greeting'], value: json('hi') },
+        { path: ['times'], value: json(2) },
+      ],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: json('bye') }],
+    });
+
+    expect(JSON.parse(await fs.readFile(file(), 'utf8'))).toEqual({ greeting: 'bye', times: 2 });
+  });
+
+  test('removes unset setting', async () => {
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [
+        { path: ['greeting'], value: json('hi') },
+        { path: ['times'], value: json(2) },
+      ],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['times'], value: { case: 'unset', value: {} } }],
+    });
+
+    expect(JSON.parse(await fs.readFile(file(), 'utf8'))).toEqual({ greeting: 'hi' });
+  });
+
+  test('rejects value that is not JSON, writing nothing', async () => {
+    const call = harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: { case: 'json', value: '{' } }],
+    });
+
+    await expect(call).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    await expect(fs.access(file())).rejects.toThrow();
+  });
+
+  test('rejects empty path', async () => {
+    const call = harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: [], value: json('hi') }],
+    });
+
+    await expect(call).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  test('fails on file that is not object, leaving it', async () => {
+    await fs.mkdir(path.dirname(file()), { recursive: true });
+    await fs.writeFile(file(), '[1]');
+
+    const call = harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: json('hi') }],
+    });
+
+    await expect(call).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
+    expect(await fs.readFile(file(), 'utf8')).toBe('[1]');
+  });
+
+  test.each(['', '../other', 'hello', '@acme/a/b'])('rejects id %j', async (pluginId) => {
+    await expect(harness.client.updatePluginSettings({ pluginId, updates: [] })).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
   });
 });
 

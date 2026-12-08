@@ -48,7 +48,7 @@ export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, 
   protected onEnable(_scope: Scope, hooks: Scope, id: string, plugin: Plugin, daemon: DaemonManager): void {
     if (plugin.onDaemonSettingsChange) {
       hooks.add(
-        daemon.onSettingsChange((settings) =>
+        daemon.settings.onDaemonChange((settings) =>
           this.call(id, 'onDaemonSettingsChange', () => plugin.onDaemonSettingsChange?.(daemon, settings)),
         ),
       );

@@ -8,10 +8,10 @@ import fs from 'node:fs';
 const seen = new URL('./seen', import.meta.url);
 export default () => ({
   onEnable(scope, daemon) {
-    fs.appendFileSync(seen, \`enable \${daemon.settings.terminal.scrollback}\\n\`);
+    fs.appendFileSync(seen, \`enable \${daemon.settings.daemon.terminal.scrollback}\\n\`);
   },
   onDaemonSettingsChange(daemon, settings) {
-    fs.appendFileSync(seen, \`change \${daemon.settings.terminal.scrollback} \${settings.terminal.scrollback}\\n\`);
+    fs.appendFileSync(seen, \`change \${daemon.settings.daemon.terminal.scrollback} \${settings.terminal.scrollback}\\n\`);
   },
 });
 `;

@@ -16,6 +16,16 @@ service SettingsService {
   //
   // Fails with INVALID_ARGUMENT if a path is not a setting, a value is not JSON, or a value is invalid for its setting.
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+
+  // Returns a plugin's settings.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id.
+  rpc GetPluginSettings(GetPluginSettingsRequest) returns (GetPluginSettingsResponse);
+
+  // Updates a plugin's settings, which keep the settings the updates do not name.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id, a path is empty, or a value is not JSON.
+  rpc UpdatePluginSettings(UpdatePluginSettingsRequest) returns (UpdatePluginSettingsResponse);
 }
 
 message WatchSettingsRequest {}
@@ -38,3 +48,23 @@ message UpdateSettingsRequest {
 }
 
 message UpdateSettingsResponse {}
+
+message GetPluginSettingsRequest {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+}
+
+message GetPluginSettingsResponse {
+  // The settings as JSON. Empty if the plugin has none.
+  string settings = 1;
+}
+
+message UpdatePluginSettingsRequest {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+
+  // The updates, applied in order.
+  repeated SettingUpdate updates = 2;
+}
+
+message UpdatePluginSettingsResponse {}

@@ -1,6 +1,5 @@
 export {
   type CustomScope,
-  type Daemon,
   DaemonManifestPart,
   DaemonSettings,
   DaemonTarget,
@@ -14,5 +13,7 @@ export {
   type PluginInfo,
   ProjectSettings,
   type Scope,
+  type SettingUpdate,
 } from '@elsewise/plugin';
-export type { Plugin } from './plugin';
+export type { Daemon, Plugin } from './plugin';
+export type { Settings } from './settings';
