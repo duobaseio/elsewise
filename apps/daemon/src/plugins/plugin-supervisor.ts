@@ -1,5 +1,6 @@
 import { type ChildProcess, fork } from 'node:child_process';
 import type { DaemonSettings } from '@elsewise/daemon-plugin';
+import { Channel, IpcWire } from '@elsewise/transport';
 import type { DataDirectory } from '../directories';
 
 export interface PluginHostOptions {
@@ -16,23 +17,35 @@ export class PluginSupervisor {
   private readonly data: DataDirectory;
   private readonly options: PluginHostOptions;
   private readonly settings: () => DaemonSettings['plugins'];
-  private host: { child: ChildProcess; closeTimeout: number } | undefined;
+  private readonly register: (channel: Channel) => void;
+  private host: { child: ChildProcess; channel: Channel | undefined; closeTimeout: number } | undefined;
   private crashes: number[] = [];
   private restart: ReturnType<typeof setTimeout> | undefined;
   private closed = false;
 
-  constructor(data: DataDirectory, options: PluginHostOptions, settings: () => DaemonSettings['plugins']) {
+  constructor(
+    data: DataDirectory,
+    options: PluginHostOptions,
+    settings: () => DaemonSettings['plugins'],
+    register: (channel: Channel) => void,
+  ) {
     this.data = data;
     this.options = options;
     this.settings = settings;
+    this.register = register;
   }
 
   start(): void {
     const { closeTimeout, crashWindow, crashLimit, restartDelay } = this.settings();
     const child = fork(this.options.module, [this.data.root, String(closeTimeout)], {
       stdio: ['ignore', 2, 2, 'ipc'],
+      serialization: 'advanced',
     });
-    this.host = { child, closeTimeout };
+    const channel = child.connected ? new Channel(new IpcWire(child), { parity: 'even' }) : undefined;
+    if (channel !== undefined) {
+      this.register(channel);
+    }
+    this.host = { child, channel, closeTimeout };
 
     child.once('error', (error) => {
       console.error('Plugin host failed', error);
@@ -69,12 +82,10 @@ export class PluginSupervisor {
       return;
     }
 
-    const { child, closeTimeout } = this.host;
+    const { child, channel, closeTimeout } = this.host;
 
     const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
-    if (child.connected) {
-      child.disconnect();
-    }
+    channel?.close();
     const kill = setTimeout(() => child.kill('SIGKILL'), closeTimeout);
     await exited;
     clearTimeout(kill);

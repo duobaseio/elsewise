@@ -4,7 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import { Channel, createClient, WebSocketWire } from '@elsewise/transport';
+import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import { Channel, createClient, IpcWire, serve, WebSocketWire } from '@elsewise/transport';
 import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test } from 'vitest';
 import { toProtocolPath } from '../src/fs/path';
 import {
@@ -12,6 +13,7 @@ import {
   type WatchDirectoriesResponse,
 } from '../src/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { ProjectService } from '../src/gen/elsewise/daemon/project/v1/project_service_pb';
+import { SettingsService } from '../src/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import {
   type AttachTerminalResponse,
   TerminalService,
@@ -92,7 +94,7 @@ describe('plugin host', () => {
     const folder = path.join(data, 'plugins', '@test/a', 'daemon');
     await installPlugin(data);
 
-    const host = fork(PLUGIN_HOST, [data, '20000'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const host = forkHost(data, '20000');
     const exit = once(host, 'exit');
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
     host.disconnect();
@@ -119,7 +121,7 @@ export default () => ({
 `,
     );
 
-    const host = fork(PLUGIN_HOST, [data, '200'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const host = forkHost(data, '200');
     onTestFinished(() => void host.kill('SIGKILL'));
     const exit = once(host, 'exit');
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
@@ -133,7 +135,7 @@ export default () => ({
     const folder = path.join(data, 'plugins', '@test/a', 'daemon');
     await installPlugin(data);
 
-    const host = fork(PLUGIN_HOST, [data, '20000'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const host = forkHost(data, '20000');
     const exit = once(host, 'exit');
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
     host.kill('SIGINT');
@@ -183,6 +185,23 @@ describe('@parcel/watcher', () => {
     call.cancel();
   });
 });
+
+// Forks the plugin host and serves it the default settings.
+function forkHost(data: string, closeTimeout: string): ChildProcess {
+  const host = fork(PLUGIN_HOST, [data, closeTimeout], {
+    stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+    serialization: 'advanced',
+  });
+  serve(new Channel(new IpcWire(host), { parity: 'even' }), SettingsService, {
+    async *watchSettings(_request, { signal }) {
+      yield { settings: JSON.stringify(DEFAULT_DAEMON_SETTINGS) };
+      await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+    },
+    getSettings: () => ({ settings: JSON.stringify(DEFAULT_DAEMON_SETTINGS) }),
+    updateSettings: () => ({}),
+  });
+  return host;
+}
 
 // Installs a plugin that writes `enabled` and `disabled` beside its main module.
 async function installPlugin(data: string): Promise<void> {

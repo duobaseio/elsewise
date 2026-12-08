@@ -2,9 +2,10 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type EnabledSnapshot, type InstalledPlugin, type InvalidPlugin, PluginResolver } from '@elsewise/core';
 import { readPluginsSync } from '@elsewise/core/node';
-import type { Daemon, Plugin } from '@elsewise/daemon-plugin';
+import type { Plugin, Scope } from '@elsewise/daemon-plugin';
 import type { DataDirectory } from '../directories';
 import { TARGET, VERSION } from '../global';
+import type { DaemonManager } from './daemon-manager';
 
 /**
  * The installed plugins, loaded from the data directory, whose daemon parts run in the plugin host.
@@ -12,7 +13,7 @@ import { TARGET, VERSION } from '../global';
  * A load returns each plugin's folder in `plugins/` with its `manifest.json`, and whether `plugins.json` enables it. It
  * rejects a malformed `plugins.json` rather than repair it.
  */
-export class PluginStore extends PluginResolver<InstalledPlugin, Daemon, Plugin, EnabledSnapshot> {
+export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, Plugin, EnabledSnapshot> {
   protected readonly part = 'daemon';
   protected readonly version = VERSION;
   protected override readonly target = TARGET;
@@ -44,7 +45,15 @@ export class PluginStore extends PluginResolver<InstalledPlugin, Daemon, Plugin,
     return { ...plugin, url: pathToFileURL(path.join(this.data.plugins, id, 'daemon', daemon.main)).href };
   }
 
-  protected onEnable(): void {}
+  protected onEnable(_scope: Scope, hooks: Scope, id: string, plugin: Plugin, daemon: DaemonManager): void {
+    if (plugin.onDaemonSettingsChange) {
+      hooks.add(
+        daemon.onSettingsChange((settings) =>
+          this.call(id, 'onDaemonSettingsChange', () => plugin.onDaemonSettingsChange?.(daemon, settings)),
+        ),
+      );
+    }
+  }
 
   protected describe(_plugin: InstalledPlugin, snapshot: EnabledSnapshot): EnabledSnapshot {
     return snapshot;
