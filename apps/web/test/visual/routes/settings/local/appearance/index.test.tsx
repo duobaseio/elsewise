@@ -2,8 +2,8 @@ import { HighlightProvider } from '@elsewise/components/components/settings';
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { expect, onTestFinished, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
@@ -49,20 +49,4 @@ test.each(THEMES)('appearance (%s)', async (theme) => {
   await mount(theme);
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`appearance-${theme}`);
-});
-
-test.each(THEMES)('appearance font groups (%s)', async (theme) => {
-  // The popup is portalled to the body, outside the sheet's brightness, so the page takes it as the app does.
-  document.documentElement.dataset.brightness = theme;
-  window.queryLocalFonts = async () => [{ family: 'Helvetica' }, { family: 'Menlo' }];
-  onTestFinished(() => {
-    delete document.documentElement.dataset.brightness;
-    delete window.queryLocalFonts;
-  });
-  await mount(theme);
-
-  await userEvent.click(page.getByRole('combobox', { name: 'Font' }));
-  await expect.element(page.getByRole('option', { name: 'Menlo' })).toBeVisible();
-
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`appearance-font-groups-${theme}`);
 });

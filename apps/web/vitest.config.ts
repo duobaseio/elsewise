@@ -78,6 +78,7 @@ function browserProject(
         '@xterm/addon-webgl',
         '@xterm/xterm',
         // The languages the tests load, which `language-data` imports on demand.
+        '@codemirror/language-data > @codemirror/lang-go',
         '@codemirror/language-data > @codemirror/lang-html',
         '@codemirror/language-data > @codemirror/lang-rust',
         '@base-ui/react/combobox',
