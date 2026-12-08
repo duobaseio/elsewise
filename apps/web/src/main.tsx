@@ -29,9 +29,9 @@ const workspaces = new WorkspaceStateStore(window.bridge?.workspaces);
 const projectSettings = new ProjectSettingsStore((id) => queryClient.query(daemonQuery(id)));
 
 // TODO: Disable the plugins and save the workspaces on reloads from the menu or DevTools
-import.meta.hot?.on('vite:beforeFullReload', () => Promise.all([plugins.disableAll(), workspaces.flush()]));
+import.meta.hot?.on('vite:beforeFullReload', () => Promise.all([plugins.dispose(), workspaces.flush()]));
 window.bridge?.window?.onClose(async () => {
-  await Promise.all([plugins.disableAll(), workspaces.flush()]);
+  await Promise.all([plugins.dispose(), workspaces.flush()]);
 });
 
 window.bridge?.settings?.onChange((changed) => {

@@ -89,21 +89,23 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     () => settings.current.project,
   );
 
+  const register = (channel: Channel) => {
+    serve(channel, InfoService, info);
+    serve(channel, FileSystemService, fileSystem);
+    serve(channel, GitService, git);
+    serve(channel, ProjectService, project);
+    serve(channel, SettingsService, settings);
+    serve(channel, TerminalService, terminal);
+  };
+
   const plugins =
     options.pluginHost === undefined
       ? undefined
-      : new PluginSupervisor(data, options.pluginHost, () => settings.current.plugins);
+      : new PluginSupervisor(data, options.pluginHost, () => settings.current.plugins, register);
   plugins?.start();
 
   return {
-    register(channel) {
-      serve(channel, InfoService, info);
-      serve(channel, FileSystemService, fileSystem);
-      serve(channel, GitService, git);
-      serve(channel, ProjectService, project);
-      serve(channel, SettingsService, settings);
-      serve(channel, TerminalService, terminal);
-    },
+    register,
     async close() {
       try {
         await plugins?.close();

@@ -53,6 +53,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   private readonly entries = new Map<string, Entry<Installed, Running>>();
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly PluginSnapshot<Enabled>[] = [];
+  private disposed = false;
 
   /**
    * The plugin part the host runs.
@@ -219,6 +220,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       .then(async () => {
         const { plugin } = entry;
         if (
+          this.disposed ||
           'error' in plugin ||
           entry.state.status === 'incompatible' ||
           (entry.state.status === 'enabled' && entry.state.running !== undefined)
@@ -292,6 +294,20 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * while `scope` is being disposed.
    */
   protected abstract onEnable(scope: Scope, hooks: Scope, id: string, plugin: Plugin, host: Host): void;
+
+  /**
+   * Calls `handler`.
+   */
+  protected call(id: string, hook: string, handler: () => unknown): void {
+    try {
+      const result = handler();
+      if (result instanceof Promise) {
+        result.catch((error: unknown) => console.error(`Plugin ${id} failed to handle ${hook}`, error));
+      }
+    } catch (error) {
+      console.error(`Plugin ${id} failed to handle ${hook}`, error);
+    }
+  }
 
   private reason(manifest: Manifest, unsatisfied: Unsatisfied): string {
     if ('elsewise' in unsatisfied) {
@@ -429,6 +445,11 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         console.error('Plugins listener failed', error);
       }
     }
+  }
+
+  async dispose(): Promise<void> {
+    this.disposed = true;
+    await this.disableAll();
   }
 
   /**

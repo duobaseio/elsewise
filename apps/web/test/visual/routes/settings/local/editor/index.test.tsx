@@ -2,7 +2,7 @@ import { HighlightProvider } from '@elsewise/components/components/settings';
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
@@ -17,6 +17,7 @@ import { Editor } from '@/routes/settings/local/editor';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsPanelManager } from '@/settings/settings-panel-manager';
 import { builtInApplication } from '../../../../../commands';
+import { settlePreview } from '../../../../../preview';
 
 import { THEMES } from '../../../../../sheet';
 
@@ -67,22 +68,7 @@ test.each(THEMES)('editor (%s)', async (theme) => {
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Editor' })).toBeVisible();
-  // The language loads after the first paint, and the preview fits its sample once the fonts are in.
-  await vi.waitFor(() => {
-    if (document.querySelector('.cm-line span') === null) {
-      throw new Error('not highlighted');
-    }
-  });
-  await document.fonts.ready;
-  const width = () => document.querySelector('.cm-editor')?.closest<HTMLElement>('.dv-view')?.offsetWidth;
-  for (let last = width(); ; ) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const next = width();
-    if (next === last) {
-      break;
-    }
-    last = next;
-  }
+  await settlePreview();
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`editor-${theme}`);
 });

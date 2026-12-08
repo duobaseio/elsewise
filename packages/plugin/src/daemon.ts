@@ -5,7 +5,7 @@ import type { DaemonSettings } from './daemon-settings';
  */
 export interface Daemon {
   /**
-   * The daemon's settings.
+   * The daemon's current settings.
    */
   readonly settings: DaemonSettings;
 }

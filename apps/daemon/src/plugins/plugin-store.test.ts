@@ -6,6 +6,7 @@ import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
 import { TARGET } from '../global';
+import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
 
 // A main module that records what happens to it, with `enabled` for an enable, through a module it and the test share.
@@ -20,6 +21,8 @@ export default ({ id }) => ({
 });
 `;
 }
+
+const CHANGED = { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 7 } };
 
 let data: DataDirectory;
 let events: string[];
@@ -179,12 +182,12 @@ describe('load', () => {
   test('runs reloaded code', async () => {
     await install('@test/a', { code: tracked('one') });
     await store.loadAll();
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
     await fs.writeFile(path.join(data.plugins, '@test/a', 'daemon', 'main.js'), tracked('two'));
 
     await store.disable('@test/a');
     await store.load('@test/a');
-    await store.enable('@test/a', { settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enable('@test/a', new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(events).toEqual(['one @test/a', 'dispose @test/a', 'two @test/a']);
   });
@@ -196,7 +199,7 @@ describe('enableAll', () => {
     await install('@test/a');
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(events).toEqual(['enable @test/a', 'enable @test/b']);
   });
@@ -205,7 +208,7 @@ describe('enableAll', () => {
     await install('@test/a', { enabled: false });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(events).toEqual([]);
     expect(status('@test/a')).toBe('disabled');
@@ -215,7 +218,7 @@ describe('enableAll', () => {
     await install('@test/a', { elsewise: '^2.0.0' });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } },
@@ -227,7 +230,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET === 'win32-arm64' ? 'win32-x64' : 'win32-arm64'] });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(store.plugins).toMatchObject([{ id: '@test/a', status: 'incompatible', unsatisfied: { target: TARGET } }]);
     expect(events).toEqual([]);
@@ -237,7 +240,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET] });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual(['enable @test/a']);
@@ -247,7 +250,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(store.plugins).toMatchObject([
       { id: '@test/b', status: 'incompatible', unsatisfied: { dependency: '@test/a', cause: 'missing' } },
@@ -259,7 +262,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/b')).toBe('incompatible');
     expect(events).toEqual(['enable @test/a']);
@@ -270,7 +273,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '*' } });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { cycle: ['@test/a', '@test/b'] } },
@@ -282,7 +285,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export const x = 1;' });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -291,7 +294,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export default () => ({ onEnable() { throw new Error("no"); } });' });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -301,7 +304,7 @@ describe('enableAll', () => {
     await fs.rm(path.join(data.plugins, '@test/a', 'daemon', 'main.js'));
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -310,10 +313,79 @@ describe('enableAll', () => {
     await install('@test/a', { code: null });
     await store.loadAll();
 
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual([]);
+  });
+
+  test('calls daemon settings hook while enabled', async () => {
+    await install('@test/a', {
+      code: `
+import { events } from '../../../../recorder.mjs';
+export default () => ({
+  onDaemonSettingsChange(daemon, settings) {
+    events.push(\`scrollback \${settings.terminal.scrollback} \${daemon.settings.terminal.scrollback}\`);
+  },
+});
+`,
+    });
+    await store.loadAll();
+    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    await store.enableAll(daemon);
+
+    daemon.settings = CHANGED;
+    await store.disableAll();
+    daemon.settings = DEFAULT_DAEMON_SETTINGS;
+
+    expect(events).toEqual(['scrollback 7 7']);
+  });
+
+  test('logs throwing hook', async () => {
+    await install('@test/a', {
+      code: `
+export default () => ({
+  onDaemonSettingsChange() {
+    throw new Error('failed');
+  },
+});
+`,
+    });
+    await store.loadAll();
+    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    await store.enableAll(daemon);
+
+    daemon.settings = CHANGED;
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'Plugin @test/a failed to handle onDaemonSettingsChange',
+      expect.any(Error),
+    );
+  });
+
+  test('logs rejecting hook', async () => {
+    await install('@test/a', {
+      code: `
+export default () => ({
+  async onDaemonSettingsChange() {
+    await Promise.resolve();
+    throw new Error('failed');
+  },
+});
+`,
+    });
+    await store.loadAll();
+    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    await store.enableAll(daemon);
+
+    daemon.settings = CHANGED;
+
+    await vi.waitFor(() =>
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(
+        'Plugin @test/a failed to handle onDaemonSettingsChange',
+        expect.any(Error),
+      ),
+    );
   });
 });
 
@@ -322,7 +394,7 @@ describe('disableAll', () => {
     await install('@test/a');
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
-    await store.enableAll({ settings: DEFAULT_DAEMON_SETTINGS });
+    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
 
     await store.disableAll();
 

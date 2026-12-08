@@ -39,13 +39,16 @@ export function Preview({
       if (Math.abs(lines - fitted) < 1) {
         return;
       }
-      fitted = lines;
 
       // The visual guides widen the content past its lines.
       const text = Math.max(right - left, Number.parseFloat(getComputedStyle(content).minWidth) || 0) + gutters;
       const padding = Number.parseFloat(getComputedStyle(line).paddingRight);
       const chrome = el.offsetWidth - scroller.clientWidth;
-      setSize(Math.ceil(chrome + text + padding));
+      const size = Math.ceil(chrome + text + padding);
+      setSize(size);
+      // A split view that is still narrower than the page, as before its first layout, cuts the size short. The next
+      // resize then fits again.
+      fitted = el.offsetWidth < size - 1 ? Number.NEGATIVE_INFINITY : lines;
     };
 
     const observer = new ResizeObserver(measure);
@@ -54,6 +57,7 @@ export function Preview({
       if (cancelled || !root.current) {
         return;
       }
+      observer.observe(root.current);
       for (const target of root.current.querySelectorAll('.cm-gutters, .cm-content')) {
         observer.observe(target);
       }

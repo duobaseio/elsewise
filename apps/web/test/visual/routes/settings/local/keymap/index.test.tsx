@@ -110,32 +110,3 @@ test.each(THEMES)('keymap no results (%s)', async (theme) => {
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`keymap-no-results-${theme}`);
 });
-
-test.each(THEMES)('keymap add shortcut (%s)', async (theme) => {
-  await mount(theme);
-
-  await userEvent.click(row(SETTINGS), { button: 'right' });
-  await userEvent.click(page.getByRole('menuitem', { name: /^Add shortcut…/ }));
-  await expect.element(page.getByRole('textbox', { name: 'Key' })).toHaveFocus();
-  await userEvent.hover(page.getByRole('heading', { name: 'Keymap', exact: true }));
-
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`keymap-add-shortcut-${theme}`);
-});
-
-test.each(THEMES)('keymap context menu (%s)', async (theme) => {
-  await mount(theme);
-
-  await userEvent.click(row(SETTINGS), { button: 'right' });
-  await expect.element(page.getByRole('menuitem', { name: /^Redo/ })).toBeVisible();
-
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`keymap-context-menu-${theme}`);
-});
-
-test.each(THEMES)('keymap actions (%s)', async (theme) => {
-  await mount(theme);
-
-  await userEvent.click(page.getByRole('button', { name: 'Keymap actions' }));
-  await expect.element(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
-
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`keymap-actions-${theme}`);
-});

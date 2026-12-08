@@ -153,17 +153,6 @@ export class PluginStore extends PluginResolver<
     }
   }
 
-  private call(id: string, what: string, handler: () => unknown) {
-    try {
-      const result = handler();
-      if (result instanceof Promise) {
-        result.catch((error: unknown) => console.error(`Plugin ${id} failed to handle ${what}`, error));
-      }
-    } catch (error) {
-      console.error(`Plugin ${id} failed to handle ${what}`, error);
-    }
-  }
-
   protected describe(plugin: InstalledFrontendPlugin, snapshot: EnabledSnapshot): EnabledPlugin {
     return {
       ...snapshot,

@@ -70,6 +70,13 @@ in five minutes. The daemon's close disconnects the host, which disables its plu
 when the daemon dies. A host that takes longer than the close timeout, 20 seconds, exits by itself, and the supervisor
 kills it.
 
+The fork's IPC channel carries a `Channel` over an `IpcWire`, so it uses the `advanced` serialization and nothing else
+may send over it. The supervisor registers the channel with the daemon, which serves the host every service a WebSocket
+client gets; the daemon mints even stream ids here too. The host calls `WatchSettings` and enables its plugins once
+the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings` and calls
+the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1, which
+the supervisor counts as a crash.
+
 ## Terminals
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first

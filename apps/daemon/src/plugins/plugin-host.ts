@@ -1,5 +1,8 @@
-import { type Daemon, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import { DaemonSettings } from '@elsewise/daemon-plugin';
+import { Channel, createClient, IpcWire } from '@elsewise/transport';
 import { dataDirectory } from '../directories';
+import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
 
 const [root, closeTimeout] = process.argv.slice(2);
@@ -7,25 +10,53 @@ if (root === undefined || closeTimeout === undefined) {
   throw new Error('plugin host: no data directory or close timeout');
 }
 
+const plugins = new PluginStore(dataDirectory(root));
+let running = true;
+
 process.on('uncaughtException', (error) => console.error('Plugin host caught an uncaught error', error));
 process.on('unhandledRejection', (reason) => console.error('Plugin host caught an unhandled rejection', reason));
 process.on('SIGINT', () => {});
 process.on('SIGTERM', () => {});
-
-const plugins = new PluginStore(dataDirectory(root));
 process.once('disconnect', () => {
+  running = false;
   setTimeout(() => process.exit(1), Number(closeTimeout)).unref();
-  void plugins.disableAll().finally(() => process.exit());
+  void plugins.dispose().finally(() => process.exit());
 });
+
 if (!process.connected) {
   process.exit();
 }
 
-// TODO: Pass the daemon's settings once the plugin host receives them from the daemon.
-const api: Daemon = { settings: DEFAULT_DAEMON_SETTINGS };
+const channel = new Channel(new IpcWire(process));
+const client = createClient(channel, SettingsService);
+
+let daemon: DaemonManager | undefined;
 try {
-  await plugins.loadAll();
+  for await (const response of client.watchSettings({})) {
+    const settings = DaemonSettings.parse(JSON.parse(response.settings));
+    if (daemon === undefined) {
+      daemon = new DaemonManager(settings);
+      try {
+        await plugins.loadAll();
+      } catch (error) {
+        console.error('Plugins failed to load', error);
+      }
+
+      if (running) {
+        void plugins.enableAll(daemon);
+      }
+      continue;
+    }
+
+    daemon.settings = settings;
+  }
 } catch (error) {
-  console.error('Plugins failed to load', error);
+  if (running) {
+    console.error('Plugin host failed to watch the settings', error);
+  }
 }
-void plugins.enableAll(api);
+
+if (running) {
+  process.exitCode = 1;
+  channel.close();
+}

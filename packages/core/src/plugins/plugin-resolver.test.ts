@@ -1,9 +1,17 @@
+import type { Scope } from '@elsewise/plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 import { type EnabledSnapshot, type Lifecycle, PluginResolver } from './plugin-resolver';
 
-// A resolver over the plugins `source` returns, for a host that provides nothing.
-class TestResolver extends PluginResolver<InstalledPlugin, object, Lifecycle<object>, EnabledSnapshot> {
+interface TestPlugin extends Lifecycle<object> {
+  onPing?(): unknown;
+}
+
+// A resolver over the plugins `source` returns, for a host that provides nothing but `ping`, which calls the plugins'
+// `onPing` hook.
+class TestResolver extends PluginResolver<InstalledPlugin, object, TestPlugin, EnabledSnapshot> {
+  private readonly pings = new Set<() => void>();
+
   protected readonly part = 'frontend';
   version: string | undefined;
   source: (id?: string) => Promise<(InstalledPlugin | InvalidPlugin)[] | InstalledPlugin | InvalidPlugin | undefined> =
@@ -15,7 +23,19 @@ class TestResolver extends PluginResolver<InstalledPlugin, object, Lifecycle<obj
     return this.source(id);
   }
 
-  protected onEnable() {}
+  protected onEnable(_scope: Scope, hooks: Scope, id: string, plugin: TestPlugin) {
+    const ping = () => this.call(id, 'onPing', () => plugin.onPing?.());
+    this.pings.add(ping);
+    hooks.add(() => {
+      this.pings.delete(ping);
+    });
+  }
+
+  ping() {
+    for (const ping of this.pings) {
+      ping();
+    }
+  }
 
   protected describe(_plugin: InstalledPlugin, snapshot: EnabledSnapshot): EnabledSnapshot {
     return snapshot;
@@ -353,11 +373,32 @@ const FAILING = plugin(`
   }
 `);
 
+// Records pings.
+const PINGED = plugin(`
+  export default function () {
+    return {
+      onPing: () => events.push('ping'),
+    };
+  }
+`);
+
 // Returns the enabled plugin `id`, tracked, whose frontend part depends on `dependencies`, at `version`.
 function dependent(id: string, dependencies: Record<string, string>, version = '1.0.0'): InstalledPlugin {
   const plugin = installed(id, TRACKED);
   return { ...plugin, manifest: { ...plugin.manifest, version, frontend: { main: 'main.js', dependencies } } };
 }
+
+describe('call', () => {
+  test('calls hook of enabled plugin until disabled', async () => {
+    const { resolver, enable } = setUp();
+    await enable('a', PINGED);
+    resolver.ping();
+    await resolver.disable('a');
+    resolver.ping();
+
+    expect(events).toEqual(['ping']);
+  });
+});
 
 describe('disable', () => {
   test('disposes in reverse order', async () => {
@@ -685,6 +726,45 @@ describe('disableAll', () => {
     await disabled;
 
     expect(events).toEqual(['enable a', 'disposing b', 'dispose b', 'dispose a']);
+  });
+});
+
+describe('dispose', () => {
+  test('disables every plugin', async () => {
+    const { resolver, enable } = setUp();
+    await enable('a', RECORDING);
+    await resolver.dispose();
+
+    expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
+    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled']);
+  });
+
+  test('skips plugins enableAll has not reached', async () => {
+    const gate = Promise.withResolvers<void>();
+    vi.stubGlobal('gate', gate.promise);
+    const resolver = await loaded([installed('a', SLOW), installed('b', RECORDING)]);
+
+    const enabled = resolver.enableAll({});
+    await vi.waitFor(() => expect(events).toContain('enable started'));
+    const disposed = resolver.dispose();
+    gate.resolve();
+    await Promise.all([enabled, disposed]);
+
+    expect(events).toEqual(['enable started', 'enable finished', 'dispose']);
+    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled', 'disabled']);
+  });
+
+  test('ignores later enable', async () => {
+    const { resolver, enable } = setUp();
+    await enable('a', RECORDING);
+    await resolver.dispose();
+    events.length = 0;
+
+    await resolver.enable('a', {});
+    await resolver.enableAll({});
+
+    expect(events).toEqual([]);
+    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled']);
   });
 });
 

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PLUGIN_HOST } from '../../test/plugins/harness';
 import { type DataDirectory, dataDirectory } from '../directories';
 import { PluginSupervisor } from './plugin-supervisor';
 
@@ -35,11 +36,12 @@ const starts = fs.readFileSync(path.join(root, 'starts'), 'utf8').trim().split('
 ${body}
 `,
   );
-  supervisor = new PluginSupervisor(data, { module: host }, () => ({
-    ...DEFAULT_DAEMON_SETTINGS.plugins,
-    restartDelay: 10,
-    ...settings,
-  }));
+  supervisor = new PluginSupervisor(
+    data,
+    { module: host },
+    () => ({ ...DEFAULT_DAEMON_SETTINGS.plugins, restartDelay: 10, ...settings }),
+    () => {},
+  );
   supervisor.start();
   return supervisor;
 }
@@ -127,5 +129,17 @@ process.once('disconnect', () => process.exit());
     await supervisor.close();
 
     await expect(pids()).resolves.toHaveLength(1);
+  });
+
+  test('restarts host that cannot watch settings', async () => {
+    supervisor = new PluginSupervisor(
+      data,
+      { module: PLUGIN_HOST },
+      () => ({ ...DEFAULT_DAEMON_SETTINGS.plugins, restartDelay: 60_000 }),
+      () => {},
+    );
+    supervisor.start();
+
+    await expect.poll(() => console.error).toHaveBeenCalledWith('Plugin host exited with 1, restarting');
   });
 });
