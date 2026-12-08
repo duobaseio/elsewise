@@ -12,7 +12,7 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
 import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from './commands';
 
 // A panel with another inside it.
@@ -59,7 +59,7 @@ export async function mount(
     },
   } as unknown as DaemonManager);
   const application = builtInApplication({
-    settings: new SettingsPanelManager([...Object.values(DEFAULT_PANELS), ...WORDS]),
+    settings: new SettingsManager([...Object.values(DEFAULT_PANELS), ...WORDS]),
   });
   const router = createRouter({
     routeTree: createRootRoute({

@@ -1,4 +1,13 @@
-import type { FrontendSettings, Keymap, ProjectId, Theme, UserProjectSettings } from '@elsewise/frontend-plugin';
+import type {
+  FrontendSettings,
+  Json,
+  JsonSerializable,
+  Keymap,
+  PluginId,
+  ProjectId,
+  Theme,
+  UserProjectSettings,
+} from '@elsewise/frontend-plugin';
 
 /**
  * The persisted application and plugins' settings.
@@ -20,37 +29,53 @@ export interface SettingsBridge {
   save(settings: FrontendSettings): Promise<void>;
 
   /**
-   * Returns the user project settings of `project`.
+   * Returns `project`'s user settings.
    *
    * Missing and invalid values are left out.
    */
   loadUserProject(project: ProjectId): Promise<UserProjectSettings>;
 
   /**
-   * Saves the user project settings of `project`.
+   * Saves `project`'s user settings.
    *
    * Invalid values are left out. Throws an error if `project` is not a project's id or `settings` is not an object.
    */
   saveUserProject(project: ProjectId, settings: UserProjectSettings): Promise<void>;
 
   /**
-   * Deletes the user project settings of `project`, if any.
+   * Deletes `project`'s and its plugins' user settings, if any.
    *
    * Throws an error if `project` is not a project's id.
    */
   deleteUserProject(project: ProjectId): Promise<void>;
 
   /**
-   * Returns the settings for a given plugin's id, or `undefined` if the plugin does not exist or does not have any settings.
+   * Returns `plugin`'s frontend settings.
+   *
+   * Throws an error if `plugin` is not a plugin's id.
    */
-  loadPlugin(plugin: string): Promise<unknown>;
+  loadPluginSettings(plugin: PluginId): Promise<Json | undefined>;
 
   /**
-   * Saves the settings for a given plugin's id.
+   * Saves `plugin`'s frontend settings.
    *
-   * Throws an error if `value` is not JSON-serializable.
+   * Throws an error if `plugin` is not a plugin's id.
    */
-  savePlugin<T>(plugin: string, value: T & Json<T>): Promise<void>;
+  savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void>;
+
+  /**
+   * Returns `plugin`'s user settings for `project`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
+   */
+  loadPluginUserProjectSettings(plugin: PluginId, project: ProjectId): Promise<Json | undefined>;
+
+  /**
+   * Saves `plugin`'s user settings for `project`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
+   */
+  savePluginUserProjectSettings<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void>;
 
   /**
    * Returns the user's themes in `<frontend config folder>/themes`, each identified by its file name without `.json`,
@@ -97,16 +122,3 @@ export interface SettingsBridge {
    */
   onChange(handler: (changed: 'themes' | 'keymaps') => void): void;
 }
-
-/**
- * `T` if it survives a JSON round trip, otherwise a type `T` fails to match.
- */
-export type Json<T> = T extends string | number | boolean | null
-  ? T
-  : T extends readonly (infer U)[]
-    ? readonly Json<U>[]
-    : T extends object
-      ? T extends (...args: never[]) => unknown
-        ? never
-        : { [K in keyof T]: Json<T[K]> }
-      : never;

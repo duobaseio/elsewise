@@ -16,7 +16,7 @@ import {
   GetTerminalsResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore } from '@/plugins/plugin-store';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 
@@ -28,7 +28,7 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 function setUp() {
   const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsPanelManager();
+  const settings = new SettingsManager();
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);

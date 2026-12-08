@@ -21,7 +21,7 @@ import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 
 import '../styles.css';
@@ -64,7 +64,7 @@ function RootComponent() {
     const application = new ApplicationManager(
       new AppearanceManager(brightness, theme),
       router,
-      new SettingsPanelManager([...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)], frontend),
+      new SettingsManager([...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)], frontend),
       daemons,
       projects,
       diffs,

@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../../test/commands';
 import { addFile, FILE, FILE_TREE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../test/dock';
 import { WorkspaceDock } from './route';
@@ -14,7 +14,7 @@ import { WorkspaceDock } from './route';
 import 'dockview-react/dist/styles/dockview.css';
 
 // A dock attached to an application that shows its workspace, with `settings` if given.
-async function mount(settings?: SettingsPanelManager) {
+async function mount(settings?: SettingsManager) {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
@@ -66,7 +66,7 @@ test('shows file tree hidden through dock in tool stripe', async () => {
 
 test('adds terminal with close confirmation as set', async () => {
   const dock = await mount(
-    new SettingsPanelManager([], {
+    new SettingsManager([], {
       ...DEFAULT_FRONTEND_SETTINGS,
       terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, closeConfirmation: true },
     }),

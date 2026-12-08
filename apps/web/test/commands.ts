@@ -15,7 +15,7 @@ import type { PanelComponent } from '@/dock/panel-component';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { FileTreeManager } from '@/fs/file-tree-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { STUB_COMPONENTS } from './dock-stubs';
 
@@ -42,7 +42,7 @@ export function builtInApplication(
   const application = new ApplicationManager(
     parts.appearance ?? new AppearanceManager('light', resolveActiveTheme(undefined, 'light')),
     router,
-    parts.settings ?? new SettingsPanelManager(),
+    parts.settings ?? new SettingsManager(),
     daemons,
     projects,
     diffs,

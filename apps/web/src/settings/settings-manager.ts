@@ -2,7 +2,11 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type Disposable,
   type FrontendSettings,
+  type Json,
+  type JsonSerializable,
   type LocalSettingsPanel,
+  type PluginId,
+  type ProjectId,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
   type Scope,
@@ -16,7 +20,7 @@ import { LANGUAGES } from '@/settings/languages';
 /**
  * The settings as plugins see them.
  */
-export class SettingsPanelManager implements Settings {
+export class SettingsManager implements Settings {
   private readonly listeners = new Set<() => void>();
   private readonly frontendListeners = new Set<(settings: FrontendSettings) => void>();
   private sourceFrontend: FrontendSettings;
@@ -178,6 +182,38 @@ export class SettingsPanelManager implements Settings {
     });
   }
 
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
+    return window.bridge?.settings?.loadPluginSettings(plugin);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
+    await window.bridge?.settings?.savePluginSettings<T>(plugin, value);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginUserProjectSettings(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
+    return window.bridge?.settings?.loadPluginUserProjectSettings(plugin, project);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async savePluginUserProjectSettings<T>(
+    plugin: PluginId,
+    project: ProjectId,
+    value: T & JsonSerializable<T>,
+  ): Promise<void> {
+    await window.bridge?.settings?.savePluginUserProjectSettings<T>(plugin, project, value);
+  }
+
   private updatePreviews() {
     const previews: Record<string, SettingsLanguagePreview> = {};
     for (const preview of this.addedPreviews.flat()) {
@@ -215,9 +251,9 @@ export class SettingsPanelManager implements Settings {
 /**
  * Returns the settings as plugins see them.
  */
-export function useSettingsPanels(): SettingsPanelManager;
-export function useSettingsPanels<T>(select: (settings: SettingsPanelManager) => T): T;
-export function useSettingsPanels<T>(select?: (settings: SettingsPanelManager) => T): SettingsPanelManager | T {
+export function useSettingsManager(): SettingsManager;
+export function useSettingsManager<T>(select: (settings: SettingsManager) => T): T;
+export function useSettingsManager<T>(select?: (settings: SettingsManager) => T): SettingsManager | T {
   const settings = useApplicationManager().settings;
   const subscribe = useCallback((listener: () => void) => settings.onChange(listener), [settings]);
   return useSyncExternalStore(subscribe, () => (select === undefined ? settings : select(settings)));

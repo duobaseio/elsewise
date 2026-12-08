@@ -15,7 +15,7 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Editor } from '@/routes/settings/local/editor';
 import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../commands';
 import { settlePreview } from '../../../../../preview';
 
@@ -31,7 +31,7 @@ test.each(THEMES)('editor (%s)', async (theme) => {
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
   });
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsPanelManager();
+  const settings = new SettingsManager();
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
     editor,

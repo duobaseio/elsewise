@@ -9,7 +9,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { DaemonsManager } from '@/daemon/daemons-manager';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
@@ -38,7 +38,7 @@ async function mount(close?: PanelComponent['close'], closeActivation: CloseActi
     .spyOn(terminals.store, 'add')
     .mockResolvedValue({ id: { ...WORKSPACE, session: '2' }, name: 'Terminal', state: 'idle' } as never);
   const application = builtInApplication({
-    settings: new SettingsPanelManager([], {
+    settings: new SettingsManager([], {
       ...DEFAULT_FRONTEND_SETTINGS,
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, closeActivation },
     }),

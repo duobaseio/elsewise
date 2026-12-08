@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Json, JsonSerializable, PluginId, Scope } from '@elsewise/plugin';
 import type { ComponentType, ReactNode } from 'react';
 import type { FrontendSettings } from './frontend-settings';
 import type { ProjectId } from './projects/projects';
@@ -43,6 +43,34 @@ export interface Settings {
    * Disposing `scope` removes the `previews`.
    */
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void;
+
+  /**
+   * Returns `plugin`'s frontend settings.
+   *
+   * Throws an error if `plugin` is not a plugin's id.
+   */
+  loadPluginSettings(plugin: PluginId): Promise<Json | undefined>;
+
+  /**
+   * Saves `plugin`'s frontend settings.
+   *
+   * Throws an error if `plugin` is not a plugin's id.
+   */
+  savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void>;
+
+  /**
+   * Returns `plugin`'s user settings for `project`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
+   */
+  loadPluginUserProjectSettings(plugin: PluginId, project: ProjectId): Promise<Json | undefined>;
+
+  /**
+   * Saves `plugin`'s user settings for `project`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
+   */
+  savePluginUserProjectSettings<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void>;
 }
 
 /**

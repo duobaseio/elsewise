@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { projectsQuery } from '@/projects/project-manager';
-import { useSettingsPanels } from '@/settings/settings-panel-manager';
+import { useSettingsManager } from '@/settings/settings-manager';
 
 interface ScopeItem {
   readonly key: string;
@@ -127,7 +127,7 @@ export function useSettingsScope(): {
 } {
   const { daemon, project: projectId } = useParams({ strict: false });
   const project = daemon === undefined || projectId === undefined ? undefined : { daemon, project: projectId };
-  const panels = useSettingsPanels((settings) =>
+  const panels = useSettingsManager((settings) =>
     project !== undefined
       ? settings.projectPanels
       : daemon === undefined

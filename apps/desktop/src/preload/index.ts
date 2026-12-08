@@ -26,8 +26,12 @@ const settings: SettingsBridge = {
   loadUserProject: (project) => ipcRenderer.invoke('settings:load-user-project', project),
   saveUserProject: (project, value) => ipcRenderer.invoke('settings:save-user-project', project, value),
   deleteUserProject: (project) => ipcRenderer.invoke('settings:delete-user-project', project),
-  loadPlugin: (plugin) => ipcRenderer.invoke('settings:load-plugin', plugin),
-  savePlugin: (plugin, value) => ipcRenderer.invoke('settings:save-plugin', plugin, value),
+  loadPluginSettings: (plugin) => ipcRenderer.invoke('settings:load-plugin', plugin),
+  savePluginSettings: (plugin, value) => ipcRenderer.invoke('settings:save-plugin', plugin, value),
+  loadPluginUserProjectSettings: (plugin, project) =>
+    ipcRenderer.invoke('settings:load-plugin-user-project', plugin, project),
+  savePluginUserProjectSettings: (plugin, project, value) =>
+    ipcRenderer.invoke('settings:save-plugin-user-project', plugin, project, value),
   loadUserThemes: () => ipcRenderer.invoke('settings:load-user-themes'),
   saveUserTheme: (id, theme) => ipcRenderer.invoke('settings:save-user-theme', id, theme),
   deleteUserTheme: (id) => ipcRenderer.invoke('settings:delete-user-theme', id),

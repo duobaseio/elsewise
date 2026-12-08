@@ -13,7 +13,7 @@ import { GitStatusStore } from '@/git/git-status-store';
 import { PlatformManager } from '@/platform-manager';
 import type { ProjectManager } from '@/projects/project-manager';
 import { SidebarStore } from '@/projects/sidebar-store';
-import type { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import type { SettingsManager } from '@/settings/settings-manager';
 import type { TerminalManager } from '@/terminals/terminal-manager';
 
 /**
@@ -30,7 +30,7 @@ export class ApplicationManager implements Application {
   constructor(
     readonly appearance: AppearanceManager,
     readonly router: AnyRouter,
-    readonly settings: SettingsPanelManager,
+    readonly settings: SettingsManager,
     readonly daemons: DaemonsManager,
     readonly projects: ProjectManager,
     readonly diffs: DiffManager,

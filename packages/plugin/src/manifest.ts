@@ -2,6 +2,7 @@ import valid from 'semver/functions/valid.js';
 import validRange from 'semver/ranges/valid.js';
 import * as z from 'zod';
 
+export type PluginId = z.infer<typeof PluginId>;
 export type Manifest = z.infer<typeof Manifest>;
 export type FrontendManifestPart = z.infer<typeof FrontendManifestPart>;
 export type DaemonManifestPart = z.infer<typeof DaemonManifestPart>;

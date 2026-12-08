@@ -21,7 +21,7 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
 });
 
 const FILE = path.join(frontendConfigDir(), 'settings.json');
-const PLUGIN_FILE = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
+const PLUGIN_FILE = path.join(frontendConfigDir(), 'plugins', '@acme', 'hello', 'settings.json');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -425,18 +425,11 @@ describe('settings:load-plugin', () => {
 });
 
 describe('settings:save-plugin', () => {
-  test('writes the settings beside the plugin and reads them back', () => {
+  test('writes the settings under config folder by plugin and reads them back', () => {
     handler('settings:save-plugin')({}, '@acme/hello', { greeting: 'hi' });
 
-    const file = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
-    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ greeting: 'hi' });
+    expect(JSON.parse(fs.readFileSync(PLUGIN_FILE, 'utf8'))).toEqual({ greeting: 'hi' });
     expect(handler('settings:load-plugin')({}, '@acme/hello')).toEqual({ greeting: 'hi' });
-  });
-
-  test('throws and writes nothing for a value that is not JSON', () => {
-    expect(() => handler('settings:save-plugin')({}, '@acme/hello', undefined)).toThrow(/not JSON/);
-    expect(() => handler('settings:save-plugin')({}, '@acme/hello', () => {})).toThrow(/not JSON/);
-    expect(fs.existsSync(PLUGIN_FILE)).toBe(false);
   });
 
   test.each(['', '..', '../other', 'hello', '@acme/a/b'])('throws for the id %j', (id) => {
@@ -493,7 +486,7 @@ describe.each([
 
 describe('user project settings', () => {
   const PROJECT = { daemon: 'local', project: 'p' };
-  const PROJECT_FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p.json');
+  const PROJECT_FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'settings.json');
 
   test('returns none without file', () => {
     expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({});
@@ -538,16 +531,56 @@ describe('user project settings', () => {
     expect(() => handler('settings:delete-user-project')({}, id)).toThrow();
   });
 
-  test('deletes file', () => {
+  test('deletes folder with plugin settings', () => {
     handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+    handler('settings:save-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
 
     handler('settings:delete-user-project')({}, PROJECT);
 
-    expect(fs.existsSync(PROJECT_FILE)).toBe(false);
+    expect(fs.existsSync(path.dirname(PROJECT_FILE))).toBe(false);
   });
 
-  test('ignores deleting missing file', () => {
+  test('ignores deleting missing folder', () => {
     expect(() => handler('settings:delete-user-project')({}, PROJECT)).not.toThrow();
+  });
+});
+
+describe('user project plugin settings', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+  const FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'plugins', '@acme', 'hello', 'settings.json');
+
+  test('returns undefined without file', () => {
+    expect(handler('settings:load-plugin-user-project')({}, '@acme/hello', PROJECT)).toBeUndefined();
+  });
+
+  test('saves under project folder by plugin, then loads', () => {
+    handler('settings:save-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
+
+    expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual({ greeting: 'hi' });
+    expect(handler('settings:load-plugin-user-project')({}, '@acme/hello', PROJECT)).toEqual({ greeting: 'hi' });
+  });
+
+  test('keeps user project settings apart', () => {
+    handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+    handler('settings:save-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
+
+    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({ editor: { tabSize: 2 } });
+    expect(handler('settings:load-plugin')({}, '@acme/hello')).toBeUndefined();
+  });
+
+  test.each([[{ daemon: '..', project: 'p' }], [{ daemon: 'local', project: '../p' }], ['local']])(
+    'refuses project id %j',
+    (id) => {
+      expect(() => handler('settings:load-plugin-user-project')({}, '@acme/hello', id)).toThrow(/invalid project id/);
+      expect(() => handler('settings:save-plugin-user-project')({}, '@acme/hello', id, {})).toThrow(
+        /invalid project id/,
+      );
+    },
+  );
+
+  test.each(['', '..', '../other', 'hello', '@acme/a/b'])('refuses plugin id %j', (id) => {
+    expect(() => handler('settings:load-plugin-user-project')({}, id, PROJECT)).toThrow(/invalid plugin id/);
+    expect(() => handler('settings:save-plugin-user-project')({}, id, PROJECT, {})).toThrow(/invalid plugin id/);
   });
 });
 

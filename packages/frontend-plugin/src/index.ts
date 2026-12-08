@@ -7,6 +7,8 @@ export {
   DEFAULT_DAEMON_SETTINGS,
   type Disposable,
   FrontendManifestPart,
+  type Json,
+  type JsonSerializable,
   Manifest,
   PluginId,
   type PluginInfo,
