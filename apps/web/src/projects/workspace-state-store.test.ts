@@ -8,8 +8,8 @@ const TREE = { expanded: ['src/'], selected: ['src/main.ts'] };
 
 function bridge() {
   return {
-    load: vi.fn<WorkspacesBridge['load']>(async () => DEFAULT_WORKSPACE_STATE),
-    save: vi.fn<WorkspacesBridge['save']>(async () => {}),
+    state: vi.fn<WorkspacesBridge['state']>(async () => DEFAULT_WORKSPACE_STATE),
+    setState: vi.fn<WorkspacesBridge['setState']>(async () => {}),
     delete: vi.fn<WorkspacesBridge['delete']>(async () => {}),
   };
 }
@@ -29,7 +29,7 @@ describe('load', () => {
 
     await Promise.all([store.load(A), store.load(A), store.load(B)]);
 
-    expect(fake.load.mock.calls).toEqual([[A], [B]]);
+    expect(fake.state.mock.calls).toEqual([[A], [B]]);
   });
 
   test('defaults without bridge', async () => {
@@ -39,7 +39,7 @@ describe('load', () => {
   test('defaults on failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const fake = bridge();
-    fake.load.mockRejectedValue(new Error('unreadable'));
+    fake.state.mockRejectedValue(new Error('unreadable'));
 
     await expect(new WorkspaceStateStore(fake).load(A)).resolves.toEqual(DEFAULT_WORKSPACE_STATE);
   });
@@ -63,10 +63,10 @@ describe('update', () => {
 
     store.update(A, { dock: 1 });
     store.update(A, { dock: 2 });
-    expect(fake.save).not.toHaveBeenCalled();
+    expect(fake.setState).not.toHaveBeenCalled();
     vi.runAllTimers();
 
-    expect(fake.save.mock.calls).toEqual([[A, { ...DEFAULT_WORKSPACE_STATE, dock: 2 }]]);
+    expect(fake.setState.mock.calls).toEqual([[A, { ...DEFAULT_WORKSPACE_STATE, dock: 2 }]]);
   });
 
   test('keeps state without bridge', () => {
@@ -88,7 +88,7 @@ describe('flush', () => {
     await store.flush();
     vi.runAllTimers();
 
-    expect(fake.save.mock.calls).toEqual([
+    expect(fake.setState.mock.calls).toEqual([
       [A, { ...DEFAULT_WORKSPACE_STATE, dock: 1 }],
       [B, { ...DEFAULT_WORKSPACE_STATE, dock: 2 }],
     ]);
@@ -106,7 +106,7 @@ describe('delete', () => {
     vi.runAllTimers();
 
     expect(fake.delete.mock.calls).toEqual([[A]]);
-    expect(fake.save).not.toHaveBeenCalled();
+    expect(fake.setState).not.toHaveBeenCalled();
     expect(store.get(A)).toBeUndefined();
   });
 

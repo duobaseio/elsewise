@@ -72,7 +72,7 @@ export function useUpdateUserProjectSettingsSection<S extends keyof UserProjectS
 ): (changes: Partial<NonNullable<UserProjectSettings[S]>>) => void {
   const client = useQueryClient();
   const { mutate } = useMutation({
-    mutationFn: async (next: UserProjectSettings) => window.bridge?.settings?.saveUserProject(project, next),
+    mutationFn: async (next: UserProjectSettings) => window.bridge?.settings?.setUserProject(project, next),
     onError: (error: unknown) => {
       console.error('settings: save failed', error);
     },

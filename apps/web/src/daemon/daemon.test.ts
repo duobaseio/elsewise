@@ -38,25 +38,25 @@ function daemon(stored = '') {
   };
 }
 
-describe('loadProjectSettings', () => {
+describe('projectSettings', () => {
   test('returns settings schema reads by workspace', async () => {
     const { daemon: manager, settings } = daemon();
 
-    expect(await manager.loadProjectSettings('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(await manager.projectSettings('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
     expect(settings.getProjectSettings.mock.calls).toEqual([[{ projectId: 'elsewise', workspaceId: 'main' }]]);
   });
 });
 
-describe('loadPluginSettings', () => {
+describe('pluginSettings', () => {
   test('returns parsed settings by plugin id', async () => {
     const { daemon: manager, settings } = daemon('{"greeting":"hi"}');
 
-    expect(await manager.loadPluginSettings('@acme/hello')).toEqual({ greeting: 'hi' });
+    expect(await manager.pluginSettings('@acme/hello')).toEqual({ greeting: 'hi' });
     expect(settings.getPluginSettings.mock.calls).toEqual([[{ pluginId: '@acme/hello' }]]);
   });
 
   test('returns undefined for empty settings', async () => {
-    expect(await daemon().daemon.loadPluginSettings('@acme/hello')).toBeUndefined();
+    expect(await daemon().daemon.pluginSettings('@acme/hello')).toBeUndefined();
   });
 });
 
@@ -83,18 +83,18 @@ describe('updatePluginSettings', () => {
   });
 });
 
-describe('loadPluginProjectSettings', () => {
+describe('pluginProjectSettings', () => {
   test('returns parsed settings by workspace and plugin id', async () => {
     const { daemon: manager, settings } = daemon('{"greeting":"hi"}');
 
-    expect(await manager.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toEqual({ greeting: 'hi' });
+    expect(await manager.pluginProjectSettings('@acme/hello', 'elsewise', 'main')).toEqual({ greeting: 'hi' });
     expect(settings.getPluginProjectSettings.mock.calls).toEqual([
       [{ projectId: 'elsewise', workspaceId: 'main', pluginId: '@acme/hello' }],
     ]);
   });
 
   test('returns undefined for empty settings', async () => {
-    expect(await daemon().daemon.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toBeUndefined();
+    expect(await daemon().daemon.pluginProjectSettings('@acme/hello', 'elsewise', 'main')).toBeUndefined();
   });
 });
 

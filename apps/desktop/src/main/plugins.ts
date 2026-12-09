@@ -10,32 +10,26 @@ const PLUGINS = path.join(frontendDataDir(), 'plugins.json');
 const ROOT = path.join(frontendDataDir(), 'plugins');
 
 /**
- * Handles the renderer's `plugins:load` and `plugins:save`.
+ * Handles the renderer's `plugins:list`, `plugins:get` and `plugins:set`.
  *
- * A load returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes and
- * keymaps in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. Given an id, it returns
- * only that folder, or `undefined` if there is none.
+ * A list returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes and
+ * keymaps in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. A get returns only the
+ * folder with the id, or `undefined` if there is none.
  *
- * A save replaces `plugins.json`.
+ * A set replaces `plugins.json`.
  *
- * Both reject a malformed `plugins.json` rather than repair it, so a save never silently overwrites entries a load
+ * All reject a malformed `plugins.json` rather than repair it, so a set never silently overwrites entries a list
  * dropped.
  */
 export function handlePlugins(): void {
-  ipcMain.handle(
-    'plugins:load',
-    (
-      _event,
-      id?: unknown,
-    ): (InstalledFrontendPlugin | InvalidPlugin)[] | InstalledFrontendPlugin | InvalidPlugin | undefined => {
-      if (id !== undefined) {
-        const plugin = readPluginsSync(ROOT, PLUGINS, id);
-        return plugin === undefined ? undefined : withData(plugin);
-      }
-      return readPluginsSync(ROOT, PLUGINS).map(withData);
-    },
+  ipcMain.handle('plugins:list', (): (InstalledFrontendPlugin | InvalidPlugin)[] =>
+    readPluginsSync(ROOT, PLUGINS).map(withData),
   );
-  ipcMain.handle('plugins:save', (_event, plugins: unknown) => {
+  ipcMain.handle('plugins:get', (_event, id: unknown): InstalledFrontendPlugin | InvalidPlugin | undefined => {
+    const plugin = readPluginsSync(ROOT, PLUGINS, id);
+    return plugin === undefined ? undefined : withData(plugin);
+  });
+  ipcMain.handle('plugins:set', (_event, plugins: unknown) => {
     writeJsonSync(PLUGINS, parsePluginEntries(plugins));
   });
 }

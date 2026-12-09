@@ -6,16 +6,12 @@ import { PluginStore } from '@/plugins/plugin-store';
 export async function pluginStore(
   plugins: readonly (InstalledFrontendPlugin | InvalidPlugin)[] = [],
 ): Promise<PluginStore> {
-  function load(): Promise<(InstalledFrontendPlugin | InvalidPlugin)[]>;
-  function load(id: string): Promise<InstalledFrontendPlugin | InvalidPlugin | undefined>;
-  async function load(id?: string) {
-    return id === undefined
-      ? [...plugins]
-      : plugins.find((plugin) => ('error' in plugin ? plugin.id : plugin.manifest.id) === id);
-  }
+  const list = async () => [...plugins];
+  const get = async (id: string) =>
+    plugins.find((plugin) => ('error' in plugin ? plugin.id : plugin.manifest.id) === id);
 
   const bridge = window.bridge;
-  window.bridge = { ...bridge, plugins: { load, save: async () => {} } };
+  window.bridge = { ...bridge, plugins: { list, get, set: async () => {} } };
   try {
     const store = new PluginStore();
     await store.loadAll();

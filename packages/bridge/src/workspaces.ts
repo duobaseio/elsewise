@@ -14,14 +14,14 @@ export interface WorkspacesBridge {
    *
    * A missing or invalid value is replaced with its default.
    */
-  load(workspace: WorkspaceId): Promise<WorkspaceState>;
+  state(workspace: WorkspaceId): Promise<WorkspaceState>;
 
   /**
    * Replaces the persisted state of `workspace`.
    *
    * Throws an error if `workspace` is not a workspace's id or `state` is not an object.
    */
-  save(workspace: WorkspaceId, state: WorkspaceState): Promise<void>;
+  setState(workspace: WorkspaceId, state: WorkspaceState): Promise<void>;
 
   /**
    * Deletes the persisted state of `id`, a workspace, or of every workspace in `id`, a project.

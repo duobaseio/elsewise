@@ -16,14 +16,14 @@ export interface ProjectsBridge {
    *
    * A missing or invalid value is replaced with its default.
    */
-  load(): Promise<ProjectLayout>;
+  layout(): Promise<ProjectLayout>;
 
   /**
    * Replaces the persisted sidebar layout.
    *
    * Throws an error if `layout` is not an object.
    */
-  save(layout: ProjectLayout): Promise<void>;
+  setLayout(layout: ProjectLayout): Promise<void>;
 }
 
 /**

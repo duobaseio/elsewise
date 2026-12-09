@@ -53,7 +53,7 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async loadProjectSettings(project: string, workspace: string): Promise<ProjectSettings> {
+  async project(project: string, workspace: string): Promise<ProjectSettings> {
     const { settings } = await this.client.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
@@ -61,7 +61,7 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
+  async pluginDaemon(plugin: PluginId): Promise<Json | undefined> {
     const { settings } = await this.client.getPluginSettings({ pluginId: plugin });
     return settings === '' ? undefined : JSON.parse(settings);
   }
@@ -69,14 +69,14 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async updatePluginSettings(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
+  async updatePluginDaemon(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
     await this.client.updatePluginSettings({ pluginId: plugin, updates: this.encode(updates) });
   }
 
   /**
    * {@inheritDoc}
    */
-  async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
+  async pluginProject(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
     const { settings } = await this.client.getPluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
@@ -88,7 +88,7 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async updatePluginProjectSettings(
+  async updatePluginProject(
     plugin: PluginId,
     project: string,
     workspace: string,

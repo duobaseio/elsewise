@@ -38,7 +38,7 @@ export class PluginStore extends PluginResolver<
   protected async installed(
     id?: string,
   ): Promise<(InstalledFrontendPlugin | InvalidPlugin)[] | InstalledFrontendPlugin | InvalidPlugin | undefined> {
-    return id === undefined ? ((await window.bridge?.plugins?.load()) ?? []) : window.bridge?.plugins?.load(id);
+    return id === undefined ? ((await window.bridge?.plugins?.list()) ?? []) : window.bridge?.plugins?.get(id);
   }
 
   protected override onLoad(id: string, plugin: InstalledFrontendPlugin): void {

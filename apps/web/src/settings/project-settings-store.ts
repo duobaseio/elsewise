@@ -15,8 +15,7 @@ export function userProjectSettingsQuery(project: ProjectId | undefined) {
       project === undefined
         ? skipToken
         : async (): Promise<UserProjectSettings> =>
-            (await window.bridge?.settings?.loadUserProject({ daemon: project.daemon, project: project.project })) ??
-            {},
+            (await window.bridge?.settings?.userProject({ daemon: project.daemon, project: project.project })) ?? {},
     staleTime: 'static',
     gcTime: Number.POSITIVE_INFINITY,
   });

@@ -64,7 +64,7 @@ export class Daemon {
   /**
    * Returns the project settings of `workspace` in `project`.
    */
-  async loadProjectSettings(project: string, workspace: string): Promise<ProjectSettings> {
+  async projectSettings(project: string, workspace: string): Promise<ProjectSettings> {
     const { settings } = await this.settingsService.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
@@ -72,7 +72,7 @@ export class Daemon {
   /**
    * Returns `plugin`'s settings on the daemon.
    */
-  async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
+  async pluginSettings(plugin: PluginId): Promise<Json | undefined> {
     const { settings } = await this.settingsService.getPluginSettings({ pluginId: plugin });
     return settings === '' ? undefined : JSON.parse(settings);
   }
@@ -87,7 +87,7 @@ export class Daemon {
   /**
    * Returns `plugin`'s project settings for `workspace` in `project`.
    */
-  async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
+  async pluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
     const { settings } = await this.settingsService.getPluginProjectSettings({
       projectId: project,
       workspaceId: workspace,

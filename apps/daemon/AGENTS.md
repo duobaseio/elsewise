@@ -114,7 +114,7 @@ Tests set the settings by writing `settings.json` before the daemon starts.
 A plugin's settings are the JSON object in `plugins/<id>/settings.json` in the config directory, whose shape is the
 plugin's own. `GetPluginSettings` returns the file and `UpdatePluginSettings` edits it as `UpdateSettings` edits the
 daemon's, without a schema to refuse a path or a value. Nothing watches it. The plugin host reaches both through
-`Settings.loadPluginSettings` and `updatePluginSettings`.
+`Settings.pluginDaemon` and `updatePluginDaemon`.
 
 ### Project settings
 
@@ -122,14 +122,14 @@ A workspace's project settings are the `ProjectSettings` in its own `.elsewise/s
 checked out. No other workspace's file is read in its place, so a workspace without the file has none.
 `SettingsService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
 or by git, and every `fileSystem.pollInterval`, which is what reaches a root the watcher cannot watch.
-`GetProjectSettings` reads it once, which the plugin host reaches through `Settings.loadProjectSettings`.
+`GetProjectSettings` reads it once, which the plugin host reaches through `Settings.project`.
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.
 
 A plugin's project settings are the JSON object in the workspace's `.elsewise/plugins/<id>/settings.json`.
 `GetPluginProjectSettings` and `UpdatePluginProjectSettings` are to it what `GetPluginSettings` and
 `UpdatePluginSettings` are to the plugin's file in the config directory, and nothing watches it either. The plugin host
-reaches both through `Settings.loadPluginProjectSettings` and `updatePluginProjectSettings`.
+reaches both through `Settings.pluginProject` and `updatePluginProject`.
 
 The directory watcher asks for a root's excluded patterns when it starts watching it: the project settings'
 `fileSystem.exclusions` of the root if it sets one, otherwise the daemon's. It asks again when the root's file changes.

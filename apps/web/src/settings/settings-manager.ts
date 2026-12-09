@@ -199,58 +199,58 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async loadProjectSettings(workspace: WorkspaceId): Promise<ProjectSettings> {
+  async project(workspace: WorkspaceId): Promise<ProjectSettings> {
     const daemon = await this.daemons.get(workspace.daemon);
-    return daemon.loadProjectSettings(workspace.project, workspace.workspace);
+    return daemon.projectSettings(workspace.project, workspace.workspace);
   }
 
   /**
    * {@inheritDoc}
    */
-  async loadUserProjectSettings(project: ProjectId): Promise<UserProjectSettings> {
-    return (await window.bridge?.settings?.loadUserProject(project)) ?? {};
+  async userProject(project: ProjectId): Promise<UserProjectSettings> {
+    return (await window.bridge?.settings?.userProject(project)) ?? {};
   }
 
   /**
    * {@inheritDoc}
    */
-  async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
-    return window.bridge?.settings?.loadPluginSettings(plugin);
+  async pluginFrontend(plugin: PluginId): Promise<Json | undefined> {
+    return window.bridge?.settings?.pluginFrontend(plugin);
   }
 
   /**
    * {@inheritDoc}
    */
-  async savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
-    await window.bridge?.settings?.savePluginSettings<T>(plugin, value);
+  async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
+    await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
   }
 
   /**
    * {@inheritDoc}
    */
-  async loadPluginDaemonSettings(plugin: PluginId, daemon: string): Promise<Json | undefined> {
-    return (await this.daemons.get(daemon)).loadPluginSettings(plugin);
+  async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {
+    return (await this.daemons.get(daemon)).pluginSettings(plugin);
   }
 
   /**
    * {@inheritDoc}
    */
-  async updatePluginDaemonSettings(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
+  async updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
     await (await this.daemons.get(daemon)).updatePluginSettings(plugin, updates);
   }
 
   /**
    * {@inheritDoc}
    */
-  async loadPluginProjectSettings(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
+  async pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
     const daemon = await this.daemons.get(workspace.daemon);
-    return daemon.loadPluginProjectSettings(plugin, workspace.project, workspace.workspace);
+    return daemon.pluginProjectSettings(plugin, workspace.project, workspace.workspace);
   }
 
   /**
    * {@inheritDoc}
    */
-  async updatePluginProjectSettings(
+  async updatePluginProject(
     plugin: PluginId,
     workspace: WorkspaceId,
     updates: readonly SettingUpdate[],
@@ -262,19 +262,15 @@ export class SettingsManager implements Settings {
   /**
    * {@inheritDoc}
    */
-  async loadPluginUserProjectSettings(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
-    return window.bridge?.settings?.loadPluginUserProjectSettings(plugin, project);
+  async pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
+    return window.bridge?.settings?.pluginUserProject(plugin, project);
   }
 
   /**
    * {@inheritDoc}
    */
-  async savePluginUserProjectSettings<T>(
-    plugin: PluginId,
-    project: ProjectId,
-    value: T & JsonSerializable<T>,
-  ): Promise<void> {
-    await window.bridge?.settings?.savePluginUserProjectSettings<T>(plugin, project, value);
+  async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
+    await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
   }
 
   private updatePreviews() {

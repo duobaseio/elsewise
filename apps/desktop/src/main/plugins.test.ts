@@ -79,11 +79,11 @@ function frontend(folder: string, file: string, content: unknown) {
   );
 }
 
-describe('plugins:load', () => {
+describe('plugins:list', () => {
   test('returns no plugins when the plugins folder does not exist', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
 
-    expect(handler('plugins:load')()).toEqual([]);
+    expect(handler('plugins:list')()).toEqual([]);
   });
 
   test('returns plugin in each folder by name, enabled as the file says', () => {
@@ -91,7 +91,7 @@ describe('plugins:load', () => {
     install('@acme/hello', MANIFEST);
     install('@acme/goodbye', { ...MANIFEST, id: '@acme/goodbye' });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       {
         manifest: { ...MANIFEST, id: '@acme/goodbye' },
         ...NOTHING,
@@ -106,14 +106,14 @@ describe('plugins:load', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
     install('@acme/hello', { ...MANIFEST, extra: 'ignored', frontend: { main: 'main.js', entry: 'ignored' } });
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: true }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: true }]);
   });
 
   test("resolves url from frontend part's main", () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
     install('@acme/hello', { ...MANIFEST, frontend: { main: 'dist/index.js' } });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       {
         manifest: { ...MANIFEST, frontend: { main: 'dist/index.js' } },
         ...NOTHING,
@@ -128,7 +128,7 @@ describe('plugins:load', () => {
     install('@acme/hello', { ...MANIFEST, frontend: {} });
     frontend('@acme/hello', 'themes/dusk.json', DUSK);
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       { manifest: { ...MANIFEST, frontend: {} }, themes: [{ id: 'dusk', theme: DUSK }], keymaps: [], enabled: true },
     ]);
   });
@@ -137,7 +137,7 @@ describe('plugins:load', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
     install('@acme/hello', { ...MANIFEST, daemon: {} });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       { manifest: { ...MANIFEST, daemon: { main: 'main.js' } }, ...NOTHING, url: URL, enabled: true },
     ]);
   });
@@ -145,28 +145,28 @@ describe('plugins:load', () => {
   test('disables plugin without entry', () => {
     install('@acme/hello', MANIFEST);
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
   });
 
   test('ignores entry without folder', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY, { id: '@acme/goodbye', enabled: true }]));
     install('@acme/hello', MANIFEST);
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: true }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: true }]);
   });
 
   test('ignores files in plugins folder', () => {
     install('@acme/hello', MANIFEST);
     fs.writeFileSync(path.join(PLUGINS_FOLDER, '.DS_Store'), '');
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
   });
 
   test('fails plugin without manifest', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
     fs.mkdirSync(path.join(PLUGINS_FOLDER, '@acme/hello'), { recursive: true });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       { ...ENTRY, error: expect.stringMatching(/manifest\.json does not exist/) },
     ]);
   });
@@ -175,7 +175,7 @@ describe('plugins:load', () => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
     fs.mkdirSync(path.join(PLUGINS_FOLDER, '@acme/hello', 'manifest.json'), { recursive: true });
 
-    expect(handler('plugins:load')()).toEqual([{ ...ENTRY, error: expect.stringMatching(/failed to read .*EISDIR/) }]);
+    expect(handler('plugins:list')()).toEqual([{ ...ENTRY, error: expect.stringMatching(/failed to read .*EISDIR/) }]);
   });
 
   test.each([
@@ -192,7 +192,7 @@ describe('plugins:load', () => {
     install('@acme/hello', manifest);
     install('@acme/other', { ...MANIFEST, id: '@acme/other' });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       { ...ENTRY, error: expect.stringMatching(error) },
       {
         manifest: { ...MANIFEST, id: '@acme/other' },
@@ -209,7 +209,7 @@ describe('plugins:load', () => {
     frontend('@acme/hello', 'themes/dawn.json', { ...DUSK, name: 'Dawn' });
     frontend('@acme/hello', 'keymaps/emacs.json', EMACS);
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
         themes: [
@@ -229,7 +229,7 @@ describe('plugins:load', () => {
     frontend('@acme/hello', 'themes/old.json/dusk.json', DUSK);
     frontend('@acme/hello', 'keymaps/.DS_Store', '');
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
   });
 
   test.each([
@@ -241,7 +241,7 @@ describe('plugins:load', () => {
     frontend('@acme/hello', `themes/${id}.json`, content);
     frontend('@acme/hello', 'themes/other.json', DUSK);
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
         themes: [
@@ -259,7 +259,7 @@ describe('plugins:load', () => {
     install('@acme/hello', MANIFEST);
     frontend('@acme/hello', 'keymaps/emacs.json', { keys: {} });
 
-    expect(handler('plugins:load')()).toEqual([
+    expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
         themes: [],
@@ -275,52 +275,54 @@ describe('plugins:load', () => {
     install('@acme/hello', MANIFEST);
     frontend('@acme/hello', 'themes', '');
 
-    expect(handler('plugins:load')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
+    expect(handler('plugins:list')()).toEqual([{ manifest: MANIFEST, ...NOTHING, url: URL, enabled: false }]);
     expect(error).toHaveBeenCalledWith(expect.stringMatching(/themes: unreadable, skipping it/), expect.anything());
-  });
-
-  test('returns plugin with id only', () => {
-    fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
-    install('@acme/hello', MANIFEST);
-    install('@acme/goodbye', { ...MANIFEST, id: '@acme/goodbye' });
-
-    expect(handler('plugins:load')(undefined, '@acme/hello')).toEqual({
-      manifest: MANIFEST,
-      ...NOTHING,
-      url: URL,
-      enabled: true,
-    });
-  });
-
-  test('returns undefined for id without folder', () => {
-    install('@acme/hello', MANIFEST);
-
-    expect(handler('plugins:load')(undefined, '@acme/goodbye')).toBeUndefined();
-  });
-
-  test.each(['../hello', 'hello', '@acme/..'])('throws for id %j', (id) => {
-    install('@acme/hello', MANIFEST);
-
-    expect(() => handler('plugins:load')(undefined, id)).toThrow(/not a plugin id/);
   });
 
   test('throws when the file cannot be read', () => {
     fs.mkdirSync(ENTRIES_FILE);
 
-    expect(() => handler('plugins:load')()).toThrow(/EISDIR/);
+    expect(() => handler('plugins:list')()).toThrow(/EISDIR/);
   });
 
   test.each(MALFORMED)('throws when the list %s', (_, plugins, error) => {
     fs.writeFileSync(ENTRIES_FILE, JSON.stringify(plugins));
     install('@acme/hello', MANIFEST);
 
-    expect(() => handler('plugins:load')()).toThrow(error);
+    expect(() => handler('plugins:list')()).toThrow(error);
+  });
+
+  describe('plugins:get', () => {
+    test('returns plugin with id only', () => {
+      fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
+      install('@acme/hello', MANIFEST);
+      install('@acme/goodbye', { ...MANIFEST, id: '@acme/goodbye' });
+
+      expect(handler('plugins:get')(undefined, '@acme/hello')).toEqual({
+        manifest: MANIFEST,
+        ...NOTHING,
+        url: URL,
+        enabled: true,
+      });
+    });
+
+    test('returns undefined for id without folder', () => {
+      install('@acme/hello', MANIFEST);
+
+      expect(handler('plugins:get')(undefined, '@acme/goodbye')).toBeUndefined();
+    });
+
+    test.each(['../hello', 'hello', '@acme/..'])('throws for id %j', (id) => {
+      install('@acme/hello', MANIFEST);
+
+      expect(() => handler('plugins:get')(undefined, id)).toThrow(/not a plugin id/);
+    });
   });
 });
 
-describe('plugins:save', () => {
+describe('plugins:set', () => {
   test('writes the plugins without unknown properties', () => {
-    handler('plugins:save')({}, [{ ...ENTRY, extra: 'ignored' }]);
+    handler('plugins:set')({}, [{ ...ENTRY, extra: 'ignored' }]);
 
     expect(JSON.parse(fs.readFileSync(ENTRIES_FILE, 'utf8'))).toEqual([ENTRY]);
   });
@@ -329,7 +331,7 @@ describe('plugins:save', () => {
     const existing = JSON.stringify([ENTRY]);
     fs.writeFileSync(ENTRIES_FILE, existing);
 
-    expect(() => handler('plugins:save')({}, plugins)).toThrow(error);
+    expect(() => handler('plugins:set')({}, plugins)).toThrow(error);
     expect(fs.readFileSync(ENTRIES_FILE, 'utf8')).toBe(existing);
   });
 });

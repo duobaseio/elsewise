@@ -44,7 +44,7 @@ function setUp() {
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
   async function enable(id: string, url: string | undefined) {
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => installed(id, url) } } });
+    vi.stubGlobal('window', { bridge: { plugins: { get: async () => installed(id, url) } } });
     await store.load(id);
     await store.enable(id, application);
     return store.plugins.find((plugin) => plugin.id === id)?.status;
@@ -375,7 +375,7 @@ describe('loadAll', () => {
       },
       { ...installed('@other/plugin', ''), enabled: false, themes: [{ id: 'dawn', error: 'dawn.json is not JSON' }] },
     ];
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => plugins } } });
+    vi.stubGlobal('window', { bridge: { plugins: { list: async () => plugins } } });
     const store = new PluginStore();
     await store.loadAll();
 
@@ -397,7 +397,7 @@ describe('loadAll', () => {
       },
       { ...installed('b', ''), enabled: false, themes: [{ id: 'dusk', theme: dusk }] },
     ];
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => plugins } } });
+    vi.stubGlobal('window', { bridge: { plugins: { list: async () => plugins } } });
     const store = new PluginStore();
     await store.loadAll();
 

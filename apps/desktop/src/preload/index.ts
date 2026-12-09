@@ -16,27 +16,27 @@ const daemon: DaemonBridge = {
 };
 
 const plugins: PluginsBridge = {
-  load: (id?: string) => ipcRenderer.invoke('plugins:load', id),
-  save: (installed) => ipcRenderer.invoke('plugins:save', installed),
+  list: () => ipcRenderer.invoke('plugins:list'),
+  get: (id) => ipcRenderer.invoke('plugins:get', id),
+  set: (installed) => ipcRenderer.invoke('plugins:set', installed),
 };
 
 const settings: SettingsBridge = {
-  load: () => ipcRenderer.invoke('settings:load'),
-  save: (value) => ipcRenderer.invoke('settings:save', value),
-  loadUserProject: (project) => ipcRenderer.invoke('settings:load-user-project', project),
-  saveUserProject: (project, value) => ipcRenderer.invoke('settings:save-user-project', project, value),
+  frontend: () => ipcRenderer.invoke('settings:frontend'),
+  setFrontend: (value) => ipcRenderer.invoke('settings:set-frontend', value),
+  userProject: (project) => ipcRenderer.invoke('settings:user-project', project),
+  setUserProject: (project, value) => ipcRenderer.invoke('settings:set-user-project', project, value),
   deleteUserProject: (project) => ipcRenderer.invoke('settings:delete-user-project', project),
-  loadPluginSettings: (plugin) => ipcRenderer.invoke('settings:load-plugin', plugin),
-  savePluginSettings: (plugin, value) => ipcRenderer.invoke('settings:save-plugin', plugin, value),
-  loadPluginUserProjectSettings: (plugin, project) =>
-    ipcRenderer.invoke('settings:load-plugin-user-project', plugin, project),
-  savePluginUserProjectSettings: (plugin, project, value) =>
-    ipcRenderer.invoke('settings:save-plugin-user-project', plugin, project, value),
-  loadUserThemes: () => ipcRenderer.invoke('settings:load-user-themes'),
-  saveUserTheme: (id, theme) => ipcRenderer.invoke('settings:save-user-theme', id, theme),
+  pluginFrontend: (plugin) => ipcRenderer.invoke('settings:plugin-frontend', plugin),
+  setPluginFrontend: (plugin, value) => ipcRenderer.invoke('settings:set-plugin-frontend', plugin, value),
+  pluginUserProject: (plugin, project) => ipcRenderer.invoke('settings:plugin-user-project', plugin, project),
+  setPluginUserProject: (plugin, project, value) =>
+    ipcRenderer.invoke('settings:set-plugin-user-project', plugin, project, value),
+  userThemes: () => ipcRenderer.invoke('settings:user-themes'),
+  setUserTheme: (id, theme) => ipcRenderer.invoke('settings:set-user-theme', id, theme),
   deleteUserTheme: (id) => ipcRenderer.invoke('settings:delete-user-theme', id),
-  loadUserKeymaps: () => ipcRenderer.invoke('settings:load-user-keymaps'),
-  saveUserKeymap: (id, keymap) => ipcRenderer.invoke('settings:save-user-keymap', id, keymap),
+  userKeymaps: () => ipcRenderer.invoke('settings:user-keymaps'),
+  setUserKeymap: (id, keymap) => ipcRenderer.invoke('settings:set-user-keymap', id, keymap),
   deleteUserKeymap: (id) => ipcRenderer.invoke('settings:delete-user-keymap', id),
   onChange: (handler) => {
     ipcRenderer.on('settings:changed', (_event, changed) => handler(changed));
@@ -44,13 +44,13 @@ const settings: SettingsBridge = {
 };
 
 const projects: ProjectsBridge = {
-  load: () => ipcRenderer.invoke('projects:load'),
-  save: (layout) => ipcRenderer.invoke('projects:save', layout),
+  layout: () => ipcRenderer.invoke('projects:layout'),
+  setLayout: (layout) => ipcRenderer.invoke('projects:set-layout', layout),
 };
 
 const workspaces: WorkspacesBridge = {
-  load: (workspace) => ipcRenderer.invoke('workspaces:load', workspace),
-  save: (workspace, state) => ipcRenderer.invoke('workspaces:save', workspace, state),
+  state: (workspace) => ipcRenderer.invoke('workspaces:state', workspace),
+  setState: (workspace, state) => ipcRenderer.invoke('workspaces:set-state', workspace, state),
   delete: (id) => ipcRenderer.invoke('workspaces:delete', id),
 };
 

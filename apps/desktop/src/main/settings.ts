@@ -20,55 +20,55 @@ const ProjectId = z.object({ daemon: Segment, project: Segment });
  * Handles the renderer's settings channels.
  */
 export function handleSettings(): void {
-  ipcMain.handle('settings:load', () =>
+  ipcMain.handle('settings:frontend', () =>
     loadSettings(path.join(frontendConfigDir(), 'settings.json'), FrontendSettings, DEFAULT_FRONTEND_SETTINGS),
   );
-  ipcMain.handle('settings:save', (_event, value: unknown) => {
+  ipcMain.handle('settings:set-frontend', (_event, value: unknown) => {
     writeJsonSync(path.join(frontendConfigDir(), 'settings.json'), FrontendSettings.parse(value));
   });
 
-  ipcMain.handle('settings:load-user-project', (_event, project: unknown) =>
+  ipcMain.handle('settings:user-project', (_event, project: unknown) =>
     loadSettings(path.join(projectConfigFolder(project), 'settings.json'), UserProjectSettings, {}),
   );
-  ipcMain.handle('settings:save-user-project', (_event, project: unknown, value: unknown) => {
+  ipcMain.handle('settings:set-user-project', (_event, project: unknown, value: unknown) => {
     writeJsonSync(path.join(projectConfigFolder(project), 'settings.json'), UserProjectSettings.parse(value));
   });
   ipcMain.handle('settings:delete-user-project', (_event, project: unknown) => {
     fs.rmSync(projectConfigFolder(project), { recursive: true, force: true });
   });
 
-  ipcMain.handle('settings:load-plugin', (_event, plugin: unknown) =>
+  ipcMain.handle('settings:plugin-frontend', (_event, plugin: unknown) =>
     readJsonSync(pluginSettingsFile(frontendConfigDir(), plugin)),
   );
-  ipcMain.handle('settings:save-plugin', (_event, plugin: unknown, value: unknown) => {
+  ipcMain.handle('settings:set-plugin-frontend', (_event, plugin: unknown, value: unknown) => {
     writeJsonSync(pluginSettingsFile(frontendConfigDir(), plugin), value);
   });
 
-  ipcMain.handle('settings:load-plugin-user-project', (_event, plugin: unknown, project: unknown) =>
+  ipcMain.handle('settings:plugin-user-project', (_event, plugin: unknown, project: unknown) =>
     readJsonSync(pluginSettingsFile(projectConfigFolder(project), plugin)),
   );
-  ipcMain.handle('settings:save-plugin-user-project', (_event, plugin: unknown, project: unknown, value: unknown) => {
+  ipcMain.handle('settings:set-plugin-user-project', (_event, plugin: unknown, project: unknown, value: unknown) => {
     writeJsonSync(pluginSettingsFile(projectConfigFolder(project), plugin), value);
   });
 
-  ipcMain.handle('settings:load-user-themes', () =>
+  ipcMain.handle('settings:user-themes', () =>
     readJsonFolder(path.join(frontendConfigDir(), 'themes'), Theme).map((entry) =>
       'error' in entry ? entry : { id: entry.id, theme: entry.content },
     ),
   );
-  ipcMain.handle('settings:save-user-theme', (_event, id: unknown, theme: unknown) => {
+  ipcMain.handle('settings:set-user-theme', (_event, id: unknown, theme: unknown) => {
     writeJsonSync(userFile('themes', id), Theme.parse(theme));
   });
   ipcMain.handle('settings:delete-user-theme', (_event, id: unknown) => {
     fs.rmSync(userFile('themes', id), { force: true });
   });
-  ipcMain.handle('settings:load-user-keymaps', () =>
+  ipcMain.handle('settings:user-keymaps', () =>
     readJsonFolder(path.join(frontendConfigDir(), 'keymaps'), Keymap).map((entry) =>
       'error' in entry ? entry : { id: entry.id, keymap: entry.content },
     ),
   );
 
-  ipcMain.handle('settings:save-user-keymap', (_event, id: unknown, keymap: unknown) => {
+  ipcMain.handle('settings:set-user-keymap', (_event, id: unknown, keymap: unknown) => {
     writeJsonSync(userFile('keymaps', id), Keymap.parse(keymap));
   });
   ipcMain.handle('settings:delete-user-keymap', (_event, id: unknown) => {

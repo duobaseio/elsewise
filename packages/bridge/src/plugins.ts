@@ -11,21 +11,21 @@ export interface PluginsBridge {
   /**
    * Returns every installed plugin, enabled or not, and every folder whose manifest is missing or malformed.
    */
-  load(): Promise<(InstalledFrontendPlugin | InvalidPlugin)[]>;
+  list(): Promise<(InstalledFrontendPlugin | InvalidPlugin)[]>;
 
   /**
    * Returns the installed plugin with `id`, or `undefined` if none is installed.
    *
    * Throws an error if `id` is not a plugin id.
    */
-  load(id: string): Promise<InstalledFrontendPlugin | InvalidPlugin | undefined>;
+  get(id: string): Promise<InstalledFrontendPlugin | InvalidPlugin | undefined>;
 
   /**
    * Replaces whether each plugin is enabled with `entries`.
    *
    * Throws an error if two of `entries` share an id.
    */
-  save(entries: PluginEntry[]): Promise<void>;
+  set(entries: PluginEntry[]): Promise<void>;
 }
 
 /**

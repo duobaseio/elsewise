@@ -20,7 +20,7 @@ const WORKSPACES = ['x', 'y', 'z'].map((id) => create(WorkspaceSchema, { project
 // Renders both hooks for the local daemon, with `layout` loaded and `PROJECTS` on the daemon, and returns what is saved.
 async function mount(layout: ProjectLayout) {
   const saved: ProjectLayout[] = [];
-  window.bridge = { projects: { load: async () => layout, save: async (next) => void saved.push(next) } };
+  window.bridge = { projects: { layout: async () => layout, setLayout: async (next) => void saved.push(next) } };
   const client = new QueryClient();
   client.setQueryData(projectLayoutQuery.queryKey, layout);
   client.setQueryData(projectsQuery(LOCAL_DAEMON_ID).queryKey, PROJECTS);

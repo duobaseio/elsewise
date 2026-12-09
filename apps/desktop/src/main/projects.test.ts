@@ -43,11 +43,11 @@ function write(value: unknown) {
   fs.writeFileSync(FILE, typeof value === 'string' ? value : JSON.stringify(value));
 }
 
-describe('projects:load', () => {
+describe('projects:layout', () => {
   test('defaults without file', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(handler('projects:load')()).toEqual(DEFAULT_PROJECT_LAYOUT);
+    expect(handler('projects:layout')()).toEqual(DEFAULT_PROJECT_LAYOUT);
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -55,29 +55,29 @@ describe('projects:load', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     write('{not json');
 
-    expect(handler('projects:load')()).toEqual(DEFAULT_PROJECT_LAYOUT);
+    expect(handler('projects:layout')()).toEqual(DEFAULT_PROJECT_LAYOUT);
     expect(error).toHaveBeenCalledOnce();
   });
 
   test('fills invalid values', () => {
     write({ daemons: { local: { projects: [{ id: 'a', expanded: 'no' }] } } });
 
-    expect(handler('projects:load')()).toEqual({
+    expect(handler('projects:layout')()).toEqual({
       daemons: { local: { projects: [{ id: 'a', expanded: true, workspaces: [] }] } },
     });
   });
 });
 
-describe('projects:save', () => {
+describe('projects:set-layout', () => {
   test('writes layout', () => {
     const layout = { daemons: { local: { projects: [{ id: 'a', expanded: false, workspaces: ['b', 'c'] }] } } };
 
-    handler('projects:save')({}, layout);
+    handler('projects:set-layout')({}, layout);
 
     expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual(layout);
   });
 
   test('rejects non-object', () => {
-    expect(() => handler('projects:save')({}, 'layout')).toThrow();
+    expect(() => handler('projects:set-layout')({}, 'layout')).toThrow();
   });
 });

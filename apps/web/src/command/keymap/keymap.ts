@@ -89,7 +89,7 @@ const ELSEWISE: LoadedKeymap = { id: DEFAULT_FRONTEND_SETTINGS.keymap, keymap: K
 export const userKeymapsQuery = queryOptions({
   queryKey: ['user-keymaps'],
   queryFn: async () => {
-    const keymaps = (await window.bridge?.settings?.loadUserKeymaps()) ?? [];
+    const keymaps = (await window.bridge?.settings?.userKeymaps()) ?? [];
     for (const keymap of keymaps) {
       if ('error' in keymap) {
         console.error(`Keymap ${keymap.id} failed to load: ${keymap.error}`);
@@ -292,7 +292,7 @@ export function useDeleteKeymap(): (id: string) => void {
 function useSaveKeymap(): (id: string, keymap: Keymap) => void {
   const { mutate } = useMutation({
     mutationFn: async ({ id, keymap }: { id: string; keymap: Keymap }) =>
-      window.bridge?.settings?.saveUserKeymap(id, keymap),
+      window.bridge?.settings?.setUserKeymap(id, keymap),
     onError: (error: unknown) => {
       console.error('keymap: save failed', error);
     },

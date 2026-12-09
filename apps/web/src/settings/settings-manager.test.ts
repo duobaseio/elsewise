@@ -275,11 +275,11 @@ describe('plugin settings', () => {
 
   function bridge() {
     const settings = {
-      loadPluginSettings: vi.fn(async () => ({ greeting: 'hi' })),
-      savePluginSettings: vi.fn(async () => {}),
-      loadUserProject: vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } })),
-      loadPluginUserProjectSettings: vi.fn(async () => ({ greeting: 'hello' })),
-      savePluginUserProjectSettings: vi.fn(async () => {}),
+      pluginFrontend: vi.fn(async () => ({ greeting: 'hi' })),
+      setPluginFrontend: vi.fn(async () => {}),
+      userProject: vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } })),
+      pluginUserProject: vi.fn(async () => ({ greeting: 'hello' })),
+      setPluginUserProject: vi.fn(async () => {}),
     };
     vi.stubGlobal('window', { bridge: { settings } });
     return settings;
@@ -289,36 +289,36 @@ describe('plugin settings', () => {
     vi.unstubAllGlobals();
   });
 
-  test('loads and saves by plugin id', async () => {
+  test('returns and sets by plugin id', async () => {
     const stored = bridge();
     const settings = new SettingsManager(DAEMONS);
 
-    expect(await settings.loadPluginSettings('@acme/hello')).toEqual({ greeting: 'hi' });
-    await settings.savePluginSettings('@acme/hello', { greeting: 'bye' });
+    expect(await settings.pluginFrontend('@acme/hello')).toEqual({ greeting: 'hi' });
+    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
 
-    expect(stored.loadPluginSettings.mock.calls).toEqual([['@acme/hello']]);
-    expect(stored.savePluginSettings.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
+    expect(stored.pluginFrontend.mock.calls).toEqual([['@acme/hello']]);
+    expect(stored.setPluginFrontend.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
   });
 
-  test('loads and saves user project by plugin id and project', async () => {
+  test('returns and sets user project by plugin id and project', async () => {
     const stored = bridge();
     const settings = new SettingsManager(DAEMONS);
 
-    expect(await settings.loadPluginUserProjectSettings('@acme/hello', PROJECT)).toEqual({ greeting: 'hello' });
-    await settings.savePluginUserProjectSettings('@acme/hello', PROJECT, { greeting: 'bye' });
+    expect(await settings.pluginUserProject('@acme/hello', PROJECT)).toEqual({ greeting: 'hello' });
+    await settings.setPluginUserProject('@acme/hello', PROJECT, { greeting: 'bye' });
 
-    expect(stored.loadPluginUserProjectSettings.mock.calls).toEqual([['@acme/hello', PROJECT]]);
-    expect(stored.savePluginUserProjectSettings.mock.calls).toEqual([['@acme/hello', PROJECT, { greeting: 'bye' }]]);
+    expect(stored.pluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT]]);
+    expect(stored.setPluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT, { greeting: 'bye' }]]);
   });
 
   // Returns settings over a connected `local` daemon, and the daemon.
   function connected() {
     const daemon = {
       settings: { ...DEFAULT_DAEMON_SETTINGS },
-      loadPluginSettings: vi.fn(async () => ({ greeting: 'hey' })),
+      pluginSettings: vi.fn(async () => ({ greeting: 'hey' })),
       updatePluginSettings: vi.fn(async () => {}),
-      loadProjectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })),
-      loadPluginProjectSettings: vi.fn(async () => ({ greeting: 'yo' })),
+      projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })),
+      pluginProjectSettings: vi.fn(async () => ({ greeting: 'yo' })),
       updatePluginProjectSettings: vi.fn(async () => {}),
     };
     const client = new QueryClient();
@@ -326,21 +326,21 @@ describe('plugin settings', () => {
     return { daemon, settings: new SettingsManager(new DaemonStore(client)) };
   }
 
-  test('loads user project by project', async () => {
+  test('returns user project by project', async () => {
     const stored = bridge();
     const settings = new SettingsManager(DAEMONS);
 
-    expect(await settings.loadUserProjectSettings(PROJECT)).toEqual({ fileTree: { hidden: ['dist/'] } });
-    expect(stored.loadUserProject.mock.calls).toEqual([[PROJECT]]);
+    expect(await settings.userProject(PROJECT)).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(stored.userProject.mock.calls).toEqual([[PROJECT]]);
   });
 
-  test('loads project by workspace', async () => {
+  test('returns project by workspace', async () => {
     const { daemon, settings } = connected();
 
-    expect(await settings.loadProjectSettings({ ...PROJECT, workspace: 'w' })).toEqual({
+    expect(await settings.project({ ...PROJECT, workspace: 'w' })).toEqual({
       fileTree: { hidden: ['out/'] },
     });
-    expect(daemon.loadProjectSettings.mock.calls).toEqual([['p', 'w']]);
+    expect(daemon.projectSettings.mock.calls).toEqual([['p', 'w']]);
   });
 
   test('returns daemon settings by daemon id', async () => {
@@ -349,26 +349,26 @@ describe('plugin settings', () => {
     expect(await settings.daemon('local')).toBe(daemon.settings);
   });
 
-  test('loads and updates daemon by plugin id and daemon', async () => {
+  test('returns and updates daemon by plugin id and daemon', async () => {
     const { daemon, settings } = connected();
     const updates = [{ path: ['greeting'], value: 'bye' }];
 
-    expect(await settings.loadPluginDaemonSettings('@acme/hello', 'local')).toEqual({ greeting: 'hey' });
-    await settings.updatePluginDaemonSettings('@acme/hello', 'local', updates);
+    expect(await settings.pluginDaemon('@acme/hello', 'local')).toEqual({ greeting: 'hey' });
+    await settings.updatePluginDaemon('@acme/hello', 'local', updates);
 
-    expect(daemon.loadPluginSettings.mock.calls).toEqual([['@acme/hello']]);
+    expect(daemon.pluginSettings.mock.calls).toEqual([['@acme/hello']]);
     expect(daemon.updatePluginSettings.mock.calls).toEqual([['@acme/hello', updates]]);
   });
 
-  test('loads and updates project by plugin id and workspace', async () => {
+  test('returns and updates project by plugin id and workspace', async () => {
     const { daemon, settings } = connected();
     const workspace = { ...PROJECT, workspace: 'w' };
     const updates = [{ path: ['greeting'], value: undefined }];
 
-    expect(await settings.loadPluginProjectSettings('@acme/hello', workspace)).toEqual({ greeting: 'yo' });
-    await settings.updatePluginProjectSettings('@acme/hello', workspace, updates);
+    expect(await settings.pluginProject('@acme/hello', workspace)).toEqual({ greeting: 'yo' });
+    await settings.updatePluginProject('@acme/hello', workspace, updates);
 
-    expect(daemon.loadPluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
+    expect(daemon.pluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
     expect(daemon.updatePluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w', updates]]);
   });
 });

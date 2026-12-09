@@ -87,10 +87,10 @@ async function probe<T>(
   user: InstalledFrontendPlugin['keymaps'] = [],
 ) {
   const bridge = {
-    loadUserKeymaps: vi.fn(async () => user),
-    saveUserKeymap: vi.fn(async () => {}),
+    userKeymaps: vi.fn(async () => user),
+    setUserKeymap: vi.fn(async () => {}),
     deleteUserKeymap: vi.fn(async () => {}),
-    save: vi.fn(async () => {}),
+    setFrontend: vi.fn(async () => {}),
   };
   vi.stubGlobal('window', { bridge: { settings: bridge } });
   const store = await pluginStore(plugins);
@@ -383,7 +383,7 @@ describe('userKeymapsQuery', () => {
       { id: 'mine', keymap: ECLIPSE.keymap },
       { id: 'theirs', error: 'theirs.json is not JSON' },
     ];
-    vi.stubGlobal('window', { bridge: { settings: { loadUserKeymaps: async () => keymaps } } });
+    vi.stubGlobal('window', { bridge: { settings: { userKeymaps: async () => keymaps } } });
 
     await expect(new QueryClient().query(userKeymapsQuery)).resolves.toEqual(keymaps);
     expect(error).toHaveBeenCalledExactlyOnceWith('Keymap theirs failed to load: theirs.json is not JSON');
@@ -439,9 +439,9 @@ describe('useUpdateKeymap', () => {
 
     const keymap = { name: 'Eclipse', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'mine', keymap }, unreadable]);
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', keymap));
     expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'mine' });
-    expect(bridge.save).not.toHaveBeenCalled();
+    expect(bridge.setFrontend).not.toHaveBeenCalled();
   });
 
   test('copies then selects', async () => {
@@ -457,7 +457,7 @@ describe('useUpdateKeymap', () => {
     const keymap = { name: 'Eclipse copy', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
     expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
   test('keeps edit over refetch in flight', async () => {
@@ -468,7 +468,7 @@ describe('useUpdateKeymap', () => {
       bridge,
     } = await probe(useUpdateKeymap, { source: 'user', id: 'mine' }, [], [mine]);
     let load = () => {};
-    bridge.loadUserKeymaps.mockReturnValueOnce(new Promise((resolve) => (load = () => resolve([mine]))));
+    bridge.userKeymaps.mockReturnValueOnce(new Promise((resolve) => (load = () => resolve([mine]))));
     const refetch = client.refetchQueries(userKeymapsQuery);
 
     update((keys) => ({ ...keys, ...KEYS }));
@@ -488,8 +488,8 @@ describe('useUpdateKeymap', () => {
     update((keys) => ({ ...keys, ...KEYS }));
     undo();
 
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledTimes(2));
-    expect(bridge.saveUserKeymap).toHaveBeenNthCalledWith(2, 'mine', ECLIPSE.keymap);
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledTimes(2));
+    expect(bridge.setUserKeymap).toHaveBeenNthCalledWith(2, 'mine', ECLIPSE.keymap);
   });
 
   test('redoes undone edit', async () => {
@@ -501,8 +501,8 @@ describe('useUpdateKeymap', () => {
     undo();
     redo();
 
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledTimes(3));
-    expect(bridge.saveUserKeymap).toHaveBeenNthCalledWith(3, 'mine', { name: 'Eclipse', keys: KEYS });
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledTimes(3));
+    expect(bridge.setUserKeymap).toHaveBeenNthCalledWith(3, 'mine', { name: 'Eclipse', keys: KEYS });
   });
 
   test('drops redo after new edit', async () => {
@@ -546,7 +546,7 @@ describe('useUpdateKeymap', () => {
       { id: 'mine', keymap: { name: 'Eclipse', keys: KEYS } },
       { id: 'other', keymap: ECLIPSE.keymap },
     ]);
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledOnce());
   });
 
   test('undoes into copy after copy on change', async () => {
@@ -562,8 +562,8 @@ describe('useUpdateKeymap', () => {
 
     const keymap = { name: 'Eclipse copy', keys: {} };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledTimes(2));
-    expect(bridge.saveUserKeymap).toHaveBeenNthCalledWith(2, 'eclipse-copy', keymap);
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledTimes(2));
+    expect(bridge.setUserKeymap).toHaveBeenNthCalledWith(2, 'eclipse-copy', keymap);
   });
 });
 
@@ -578,9 +578,9 @@ describe('useCopyKeymap', () => {
       source: 'user',
       id: 'elsewise-copy',
     });
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy', keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy', keymap));
     await vi.waitFor(() =>
-      expect(bridge.save).toHaveBeenCalledExactlyOnceWith({
+      expect(bridge.setFrontend).toHaveBeenCalledExactlyOnceWith({
         ...DEFAULT_FRONTEND_SETTINGS,
         keymap: { source: 'user', id: 'elsewise-copy' },
       }),
@@ -600,7 +600,7 @@ describe('useCopyKeymap', () => {
     const keymap = { name: 'Eclipse copy', keys: {} };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
     expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
   test('numbers taken copy', async () => {
@@ -614,7 +614,7 @@ describe('useCopyKeymap', () => {
       source: 'user',
       id: 'elsewise-copy-1',
     });
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy-1', keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy-1', keymap));
   });
 
   test('starts id with letter or digit', async () => {
@@ -642,7 +642,7 @@ describe('useRenameKeymap', () => {
 
     const renamed = { id: 'mine', keymap: { name: 'Renamed', keys: ECLIPSE.keymap.keys } };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([renamed, other]);
-    await vi.waitFor(() => expect(bridge.saveUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', renamed.keymap));
+    await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', renamed.keymap));
   });
 
   test('ignores unknown keymap', async () => {
@@ -650,7 +650,7 @@ describe('useRenameKeymap', () => {
     rename('mine', 'Renamed');
 
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([]);
-    expect(bridge.saveUserKeymap).not.toHaveBeenCalled();
+    expect(bridge.setUserKeymap).not.toHaveBeenCalled();
   });
 });
 
@@ -672,6 +672,6 @@ describe('useDeleteKeymap', () => {
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([other]);
     expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual(DEFAULT_FRONTEND_SETTINGS.keymap);
     await vi.waitFor(() => expect(bridge.deleteUserKeymap).toHaveBeenCalledExactlyOnceWith('mine'));
-    await vi.waitFor(() => expect(bridge.save).toHaveBeenCalledExactlyOnceWith(DEFAULT_FRONTEND_SETTINGS));
+    await vi.waitFor(() => expect(bridge.setFrontend).toHaveBeenCalledExactlyOnceWith(DEFAULT_FRONTEND_SETTINGS));
   });
 });

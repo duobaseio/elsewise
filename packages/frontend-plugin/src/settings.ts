@@ -63,49 +63,49 @@ export interface Settings {
    *
    * Throws an error if `workspace` does not exist.
    */
-  loadProjectSettings(workspace: WorkspaceId): Promise<ProjectSettings>;
+  project(workspace: WorkspaceId): Promise<ProjectSettings>;
 
   /**
    * Returns `project`'s user settings.
    *
    * Throws an error if `project` is not a project's id.
    */
-  loadUserProjectSettings(project: ProjectId): Promise<UserProjectSettings>;
+  userProject(project: ProjectId): Promise<UserProjectSettings>;
 
   /**
    * Returns `plugin`'s frontend settings.
    *
    * Throws an error if `plugin` is not a plugin's id.
    */
-  loadPluginSettings(plugin: PluginId): Promise<Json | undefined>;
+  pluginFrontend(plugin: PluginId): Promise<Json | undefined>;
 
   /**
-   * Saves `plugin`'s frontend settings.
+   * Sets `plugin`'s frontend settings.
    *
    * Throws an error if `plugin` is not a plugin's id.
    */
-  savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void>;
+  setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void>;
 
   /**
    * Returns `plugin`'s daemon settings for `daemon`.
    *
    * Throws an error if `plugin` is not a plugin's id.
    */
-  loadPluginDaemonSettings(plugin: PluginId, daemon: string): Promise<Json | undefined>;
+  pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined>;
 
   /**
    * Applies `updates` to `plugin`'s daemon settings for `daemon`.
    *
    * Throws an error if `plugin` is not a plugin's id or its settings file does not contain a JSON object.
    */
-  updatePluginDaemonSettings(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void>;
+  updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void>;
 
   /**
    * Returns `plugin`'s project settings for `workspace`.
    *
    * Throws an error if `plugin` is not a plugin's id or `workspace` does not exist.
    */
-  loadPluginProjectSettings(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined>;
+  pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined>;
 
   /**
    * Applies `updates` to `plugin`'s project settings for `workspace`.
@@ -113,25 +113,21 @@ export interface Settings {
    * Throws an error if `plugin` is not a plugin's id, `workspace` does not exist or its settings file does not contain
    * a JSON object.
    */
-  updatePluginProjectSettings(
-    plugin: PluginId,
-    workspace: WorkspaceId,
-    updates: readonly SettingUpdate[],
-  ): Promise<void>;
+  updatePluginProject(plugin: PluginId, workspace: WorkspaceId, updates: readonly SettingUpdate[]): Promise<void>;
 
   /**
    * Returns `plugin`'s user settings for `project`.
    *
    * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
    */
-  loadPluginUserProjectSettings(plugin: PluginId, project: ProjectId): Promise<Json | undefined>;
+  pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined>;
 
   /**
-   * Saves `plugin`'s user settings for `project`.
+   * Sets `plugin`'s user settings for `project`.
    *
    * Throws an error if `plugin` is not a plugin's id or `project` is not a project's id.
    */
-  savePluginUserProjectSettings<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void>;
+  setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void>;
 }
 
 /**

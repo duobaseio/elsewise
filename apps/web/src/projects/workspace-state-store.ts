@@ -30,7 +30,7 @@ export class WorkspaceStateStore {
   load(workspace: WorkspaceId): Promise<WorkspaceState> {
     let load = this.loads.get(workspace);
     if (load === undefined) {
-      load = (this.bridge?.load(workspace) ?? Promise.resolve(DEFAULT_WORKSPACE_STATE))
+      load = (this.bridge?.state(workspace) ?? Promise.resolve(DEFAULT_WORKSPACE_STATE))
         .catch((error: unknown) => {
           console.error('Loading the workspace state failed', error);
           return DEFAULT_WORKSPACE_STATE;
@@ -79,7 +79,7 @@ export class WorkspaceStateStore {
     clearTimeout(timeout);
     this.saves.delete(workspace);
     try {
-      await this.bridge?.save(workspace, state);
+      await this.bridge?.setState(workspace, state);
     } catch (error) {
       console.error('Saving the workspace state failed', error);
     }

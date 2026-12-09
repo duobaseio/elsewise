@@ -290,7 +290,7 @@ export async function mount(
   const deletion: Deletion = { until: Promise.resolve() };
   window.bridge = {
     ...window.bridge,
-    projects: { load: async () => layout, save: async (next) => void saved.push(next) },
+    projects: { layout: async () => layout, setLayout: async (next) => void saved.push(next) },
   };
   const client = new QueryClient();
   const daemons = new DaemonStore(client);

@@ -79,38 +79,38 @@ describe('onDaemonChange', () => {
   });
 });
 
-describe('loadProjectSettings', () => {
+describe('project', () => {
   test('returns settings schema reads by workspace', async () => {
     const service = client();
     const settings = manager(service);
 
-    expect(await settings.loadProjectSettings('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(await settings.project('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
     expect(service.getProjectSettings.mock.calls).toEqual([[{ projectId: 'elsewise', workspaceId: 'main' }]]);
   });
 });
 
-describe('loadPluginSettings', () => {
+describe('pluginDaemon', () => {
   test('returns parsed settings by plugin id', async () => {
     const service = client('{"greeting":"hi"}');
     const settings = manager(service);
 
-    expect(await settings.loadPluginSettings('@acme/hello')).toEqual({ greeting: 'hi' });
+    expect(await settings.pluginDaemon('@acme/hello')).toEqual({ greeting: 'hi' });
     expect(service.getPluginSettings.mock.calls).toEqual([[{ pluginId: '@acme/hello' }]]);
   });
 
   test('returns undefined for empty settings', async () => {
     const settings = manager(client());
 
-    expect(await settings.loadPluginSettings('@acme/hello')).toBeUndefined();
+    expect(await settings.pluginDaemon('@acme/hello')).toBeUndefined();
   });
 });
 
-describe('updatePluginSettings', () => {
+describe('updatePluginDaemon', () => {
   test('sends each update by plugin id, unsetting undefined', async () => {
     const service = client();
     const settings = manager(service);
 
-    await settings.updatePluginSettings('@acme/hello', [
+    await settings.updatePluginDaemon('@acme/hello', [
       { path: ['greeting'], value: 'hi' },
       { path: ['spelling', 'dictionary'], value: undefined },
     ]);
@@ -129,12 +129,12 @@ describe('updatePluginSettings', () => {
   });
 });
 
-describe('loadPluginProjectSettings', () => {
+describe('pluginProject', () => {
   test('returns parsed settings by workspace and plugin id', async () => {
     const service = client('{"greeting":"hi"}');
     const settings = manager(service);
 
-    expect(await settings.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toEqual({ greeting: 'hi' });
+    expect(await settings.pluginProject('@acme/hello', 'elsewise', 'main')).toEqual({ greeting: 'hi' });
     expect(service.getPluginProjectSettings.mock.calls).toEqual([
       [{ projectId: 'elsewise', workspaceId: 'main', pluginId: '@acme/hello' }],
     ]);
@@ -143,16 +143,16 @@ describe('loadPluginProjectSettings', () => {
   test('returns undefined for empty settings', async () => {
     const settings = manager(client());
 
-    expect(await settings.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toBeUndefined();
+    expect(await settings.pluginProject('@acme/hello', 'elsewise', 'main')).toBeUndefined();
   });
 });
 
-describe('updatePluginProjectSettings', () => {
+describe('updatePluginProject', () => {
   test('sends each update by workspace and plugin id, unsetting undefined', async () => {
     const service = client();
     const settings = manager(service);
 
-    await settings.updatePluginProjectSettings('@acme/hello', 'elsewise', 'main', [
+    await settings.updatePluginProject('@acme/hello', 'elsewise', 'main', [
       { path: ['greeting'], value: 'hi' },
       { path: ['spelling', 'dictionary'], value: undefined },
     ]);

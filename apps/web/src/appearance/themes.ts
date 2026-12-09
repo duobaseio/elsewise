@@ -22,7 +22,7 @@ const BUNDLED_THEMES: readonly LoadedTheme[] = Object.entries(
 export const userThemesQuery = queryOptions({
   queryKey: ['user-themes'],
   queryFn: async () => {
-    const themes = (await window.bridge?.settings?.loadUserThemes()) ?? [];
+    const themes = (await window.bridge?.settings?.userThemes()) ?? [];
     for (const theme of themes) {
       if ('error' in theme) {
         console.error(`Theme ${theme.id} failed to load: ${theme.error}`);
