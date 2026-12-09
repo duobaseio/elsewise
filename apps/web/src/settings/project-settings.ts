@@ -35,7 +35,7 @@ export function useUpdateProjectSettings(
       }
 
       const daemon = await client.query(daemonQuery(workspace.daemon));
-      await daemon.projects.updateProjectSettings({
+      await daemon.settingsService.updateProjectSettings({
         projectId: workspace.project,
         workspaceId: workspace.workspace,
         updates: [

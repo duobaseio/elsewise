@@ -1,15 +1,24 @@
+import fs from 'node:fs/promises';
 import { loadSettings, readJsonSync } from '@elsewise/core/node';
 import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
-import type { HandlerContext, ServiceImpl } from '@elsewise/transport';
+import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { ConfigDirectory } from '../directories';
+import { errnoOf } from '../fs/error';
+import { toNativeAbsolutePath } from '../fs/path';
 import type {
+  GetPluginProjectSettingsRequest,
   GetPluginSettingsRequest,
   SettingsService,
+  UpdatePluginProjectSettingsRequest,
   UpdatePluginSettingsRequest,
+  UpdateProjectSettingsRequest,
   UpdateSettingsRequest,
+  WatchProjectSettingsRequest,
   WatchSettingsRequest,
 } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import type { ProjectStore } from '../project/store';
 import { pluginSettingsFile } from './plugin-settings';
+import { type ProjectSettingsStore, readPluginProjectSettings, readProjectSettings } from './project-settings';
 import { validateSettingUpdates, writeSettingUpdates } from './updates';
 
 /**
@@ -17,11 +26,15 @@ import { validateSettingUpdates, writeSettingUpdates } from './updates';
  */
 export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> {
   readonly #directory: ConfigDirectory;
+  readonly #projects: ProjectStore;
+  readonly #projectSettings: ProjectSettingsStore;
   readonly #observers = new Set<(settings: DaemonSettings) => void>();
   #current: DaemonSettings;
 
-  constructor(directory: ConfigDirectory) {
+  constructor(directory: ConfigDirectory, projects: ProjectStore, projectSettings: ProjectSettingsStore) {
     this.#directory = directory;
+    this.#projects = projects;
+    this.#projectSettings = projectSettings;
     this.#current = loadSettings(directory.settings, DaemonSettings, DEFAULT_DAEMON_SETTINGS);
   }
 
@@ -88,6 +101,67 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     return {};
   }
 
+  async *watchProjectSettings(request: WatchProjectSettingsRequest, { signal }: HandlerContext) {
+    const workspaceNativePath = await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId);
+
+    let dirty = true;
+    let wake: (() => void) | undefined;
+    const mark = () => {
+      dirty = true;
+      wake?.();
+    };
+    const observer = this.#projectSettings.observe(workspaceNativePath, mark);
+    signal.addEventListener('abort', mark, { once: true });
+
+    let last: string | undefined;
+    try {
+      await observer.ready;
+      while (!signal.aborted) {
+        if (dirty) {
+          dirty = false;
+          const settings = JSON.stringify(readProjectSettings(workspaceNativePath));
+          if (settings !== last) {
+            last = settings;
+            yield { settings };
+          }
+          continue;
+        }
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+        wake = undefined;
+      }
+    } finally {
+      signal.removeEventListener('abort', mark);
+      observer.close();
+    }
+  }
+
+  async updateProjectSettings(request: UpdateProjectSettingsRequest) {
+    this.#projectSettings.update(
+      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.updates,
+    );
+    return {};
+  }
+
+  async getPluginProjectSettings(request: GetPluginProjectSettingsRequest) {
+    const settings = readPluginProjectSettings(
+      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.pluginId,
+    );
+    return { settings: settings === undefined ? '' : JSON.stringify(settings) };
+  }
+
+  async updatePluginProjectSettings(request: UpdatePluginProjectSettingsRequest) {
+    this.#projectSettings.updatePlugin(
+      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.pluginId,
+      request.updates,
+    );
+    return {};
+  }
+
   /**
    * Calls `observer` with the settings whenever they change until the returned object is closed.
    */
@@ -99,6 +173,28 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
         this.#observers.delete(registered);
       },
     };
+  }
+
+  async #refuseMissingWorkspaceFolder(projectId: string, workspaceId: string): Promise<string> {
+    const workspace = await this.#projects.getWorkspace(projectId, workspaceId);
+    if (!workspace) {
+      throw new TransportError(Code.NOT_FOUND, 'the workspace does not exist');
+    }
+
+    const workspaceNativePath = toNativeAbsolutePath(workspace.absolute_path);
+    let directory = false;
+    try {
+      directory = (await fs.stat(workspaceNativePath)).isDirectory();
+    } catch (error) {
+      if (errnoOf(error) !== 'ENOENT' && errnoOf(error) !== 'ENOTDIR') {
+        throw error;
+      }
+    }
+    if (!directory) {
+      throw new TransportError(Code.FAILED_PRECONDITION, 'the workspace is missing');
+    }
+
+    return workspaceNativePath;
   }
 
   #update(settings: DaemonSettings): void {

@@ -20,15 +20,11 @@ import type {
   DeleteProjectsRequest,
   DeleteWorkspacesRequest,
   GetNewWorkspaceNameRequest,
-  GetPluginProjectSettingsRequest,
   GetWorkspacesRequest,
   ProjectSchema,
   ProjectService,
-  UpdatePluginProjectSettingsRequest,
   UpdateProjectRequest,
-  UpdateProjectSettingsRequest,
   UpdateWorkspaceRequest,
-  WatchProjectSettingsRequest,
   WorkspaceSchema,
 } from '../gen/elsewise/daemon/project/v1/project_service_pb';
 import { guardOperand, revisionOrHead } from '../git/args';
@@ -39,7 +35,6 @@ import { Git } from '../git/git';
 import { transfer } from '../git/transfer';
 import type { TerminalServiceImpl } from '../terminal/service';
 import { randomAnimal, repositoryName } from './name';
-import { type ProjectSettingsStore, readPluginProjectSettings, readProjectSettings } from './settings';
 import type { ProjectRow, ProjectStore, WorkspaceRow } from './store';
 
 type ProjectInit = MessageInitShape<typeof ProjectSchema>;
@@ -64,20 +59,17 @@ interface Repository {
  */
 export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   readonly #store: ProjectStore;
-  readonly #projectSettings: ProjectSettingsStore;
   readonly #terminals: TerminalServiceImpl;
   readonly #code: CodeDirectory;
   readonly #settings: () => DaemonSettings['project'];
 
   constructor(
     store: ProjectStore,
-    projectSettings: ProjectSettingsStore,
     terminals: TerminalServiceImpl,
     code: CodeDirectory,
     settings: () => DaemonSettings['project'],
   ) {
     this.#store = store;
-    this.#projectSettings = projectSettings;
     this.#terminals = terminals;
     this.#code = code;
     this.#settings = settings;
@@ -177,67 +169,6 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
       );
       return { failures: failures.map(({ item, error }) => ({ projectId: item, message: error.message })) };
     });
-  }
-
-  async *watchProjectSettings(request: WatchProjectSettingsRequest, { signal }: HandlerContext) {
-    const workspaceNativePath = await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId);
-
-    let dirty = true;
-    let wake: (() => void) | undefined;
-    const mark = () => {
-      dirty = true;
-      wake?.();
-    };
-    const observer = this.#projectSettings.observe(workspaceNativePath, mark);
-    signal.addEventListener('abort', mark, { once: true });
-
-    let last: string | undefined;
-    try {
-      await observer.ready;
-      while (!signal.aborted) {
-        if (dirty) {
-          dirty = false;
-          const settings = JSON.stringify(readProjectSettings(workspaceNativePath));
-          if (settings !== last) {
-            last = settings;
-            yield { settings };
-          }
-          continue;
-        }
-        await new Promise<void>((resolve) => {
-          wake = resolve;
-        });
-        wake = undefined;
-      }
-    } finally {
-      signal.removeEventListener('abort', mark);
-      observer.close();
-    }
-  }
-
-  async updateProjectSettings(request: UpdateProjectSettingsRequest) {
-    this.#projectSettings.update(
-      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
-      request.updates,
-    );
-    return {};
-  }
-
-  async getPluginProjectSettings(request: GetPluginProjectSettingsRequest) {
-    const settings = readPluginProjectSettings(
-      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
-      request.pluginId,
-    );
-    return { settings: settings === undefined ? '' : JSON.stringify(settings) };
-  }
-
-  async updatePluginProjectSettings(request: UpdatePluginProjectSettingsRequest) {
-    this.#projectSettings.updatePlugin(
-      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
-      request.pluginId,
-      request.updates,
-    );
-    return {};
   }
 
   getNewWorkspaceName(request: GetNewWorkspaceNameRequest) {
@@ -513,15 +444,6 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
       throw new TransportError(Code.NOT_FOUND, 'the workspace does not exist');
     }
     return row;
-  }
-
-  async #refuseMissingWorkspaceFolder(projectId: string, workspaceId: string): Promise<string> {
-    const workspace = await this.#refuseMissingWorkspace(projectId, workspaceId);
-    const workspaceNativePath = toNativeAbsolutePath(workspace.absolute_path);
-    if ((await kindOf(workspaceNativePath)) !== 'directory') {
-      throw new TransportError(Code.FAILED_PRECONDITION, 'the workspace is missing');
-    }
-    return workspaceNativePath;
   }
 
   async #refuseUnhealthyProject(project: ProjectRow): Promise<Repository> {

@@ -1,7 +1,6 @@
 import { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Channel, createClient, IpcWire } from '@elsewise/transport';
 import { dataDirectory } from '../directories';
-import { ProjectService } from '../gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
@@ -37,7 +36,7 @@ try {
   for await (const response of client.watchSettings({})) {
     const settings = DaemonSettings.parse(JSON.parse(response.settings));
     if (daemon === undefined) {
-      daemon = new DaemonManager(new SettingsManager(settings, client, createClient(channel, ProjectService)));
+      daemon = new DaemonManager(new SettingsManager(settings, client));
       try {
         await plugins.loadAll();
       } catch (error) {

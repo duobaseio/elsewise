@@ -25,7 +25,7 @@ export class Daemon {
     readonly fileSystem: Client<typeof FileSystemService>,
     readonly git: Client<typeof GitService>,
     readonly projects: Client<typeof ProjectService>,
-    private readonly settingsService: Client<typeof SettingsService>,
+    readonly settingsService: Client<typeof SettingsService>,
     readonly terminals: Client<typeof TerminalService>,
   ) {
     void this.watchSettings();
@@ -79,7 +79,7 @@ export class Daemon {
    * Returns `plugin`'s project settings for `workspace` in `project`.
    */
   async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
-    const { settings } = await this.projects.getPluginProjectSettings({
+    const { settings } = await this.settingsService.getPluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,
@@ -96,7 +96,7 @@ export class Daemon {
     workspace: string,
     updates: readonly SettingUpdate[],
   ): Promise<void> {
-    await this.projects.updatePluginProjectSettings({
+    await this.settingsService.updatePluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,

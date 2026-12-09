@@ -201,6 +201,10 @@ function forkHost(data: string, closeTimeout: string): ChildProcess {
     updateSettings: () => ({}),
     getPluginSettings: () => ({ settings: '' }),
     updatePluginSettings: () => ({}),
+    async *watchProjectSettings() {},
+    updateProjectSettings: () => ({}),
+    getPluginProjectSettings: () => ({ settings: '' }),
+    updatePluginProjectSettings: () => ({}),
   });
   return host;
 }

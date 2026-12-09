@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DirectoryWatcher } from '../directory-watcher';
-import { ProjectSettingsStore } from './settings';
+import { ProjectSettingsStore } from './project-settings';
 
 const POLL_INTERVAL = 5000;
 

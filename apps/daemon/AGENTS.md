@@ -120,7 +120,7 @@ daemon's, without a schema to refuse a path or a value. Nothing watches it. The 
 
 A workspace's project settings are the `ProjectSettings` in its own `.elsewise/settings.json`, the copy its branch has
 checked out. No other workspace's file is read in its place, so a workspace without the file has none.
-`ProjectService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
+`SettingsService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
 or by git, and every `fileSystem.pollInterval`, which is what reaches a root the watcher cannot watch.
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.

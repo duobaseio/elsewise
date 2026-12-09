@@ -16,8 +16,8 @@ import { GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
 import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
 import { ProjectServiceImpl } from './project/service';
-import { isProjectSettingsPath, ProjectSettingsStore, readProjectSettings } from './project/settings';
 import { ProjectStore } from './project/store';
+import { isProjectSettingsPath, ProjectSettingsStore, readProjectSettings } from './settings/project-settings';
 import { SettingsServiceImpl } from './settings/service';
 import { TerminalServiceImpl } from './terminal/service';
 import { TerminalStore } from './terminal/store';
@@ -65,13 +65,19 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   fs.mkdirSync(data.root, { recursive: true });
   const { database, close } = openDatabase(data.database, MIGRATIONS);
 
-  const settings = new SettingsServiceImpl(config);
+  const projects = new ProjectStore(database);
 
   const watcher = new DirectoryWatcher({
     refreshes: isProjectSettingsPath,
     exclude: (root) => readProjectSettings(root).fileSystem?.exclusions ?? settings.current.fileSystem.exclusions,
     ignore: () => [TEMPORARY_FILE_PATTERN],
   });
+
+  const settings: SettingsServiceImpl = new SettingsServiceImpl(
+    config,
+    projects,
+    new ProjectSettingsStore(watcher, () => settings.current.fileSystem.pollInterval),
+  );
   settings.observe(() => watcher.refresh());
 
   const info = new InfoServiceImpl();
@@ -82,8 +88,7 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   settings.observe((current) => terminal.setScrollback(current.terminal.scrollback));
 
   const project = new ProjectServiceImpl(
-    new ProjectStore(database),
-    new ProjectSettingsStore(watcher, () => settings.current.fileSystem.pollInterval),
+    projects,
     terminal,
     codeDirectory(options.codeDirectory),
     () => settings.current.project,

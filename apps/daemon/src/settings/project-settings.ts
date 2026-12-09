@@ -3,8 +3,8 @@ import { loadSettings, readJsonSync } from '@elsewise/core/node';
 import { ProjectSettings } from '@elsewise/daemon-plugin';
 import type { DirectoryWatcher } from '../directory-watcher';
 import type { SettingUpdate } from '../gen/elsewise/daemon/settings/v1/settings_pb';
-import { pluginSettingsFile } from '../settings/plugin-settings';
-import { validateSettingUpdates, writeSettingUpdates } from '../settings/updates';
+import { pluginSettingsFile } from './plugin-settings';
+import { validateSettingUpdates, writeSettingUpdates } from './updates';
 
 /**
  * The store for the workspaces' project settings.
@@ -107,4 +107,3 @@ export function readPluginProjectSettings(workspaceNativePath: string, plugin: s
 function pluginFile(workspaceNativePath: string, plugin: string): string {
   return pluginSettingsFile(path.join(workspaceNativePath, '.elsewise', 'plugins'), plugin);
 }
-

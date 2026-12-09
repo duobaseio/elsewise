@@ -105,6 +105,8 @@ export async function mount(
           ],
         };
       },
+    },
+    settingsService: {
       updateProjectSettings: update,
       async *watchProjectSettings({ workspaceId }: { workspaceId: string }, { signal }: { signal: AbortSignal }) {
         while (!signal.aborted) {

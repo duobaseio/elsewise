@@ -1,7 +1,6 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { DaemonSettings, Disposable, Json, PluginId, Settings, SettingUpdate } from '@elsewise/daemon-plugin';
 import type { Client } from '@elsewise/transport';
-import type { ProjectService } from '../gen/elsewise/daemon/project/v1/project_service_pb';
 import type { SettingUpdateSchema } from '../gen/elsewise/daemon/settings/v1/settings_pb';
 import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 
@@ -12,16 +11,10 @@ export class SettingsManager implements Settings {
   private readonly listeners = new Set<(settings: DaemonSettings) => void>();
   private current: DaemonSettings;
   private readonly client: Client<typeof SettingsService>;
-  private readonly projects: Client<typeof ProjectService>;
 
-  constructor(
-    settings: DaemonSettings,
-    client: Client<typeof SettingsService>,
-    projects: Client<typeof ProjectService>,
-  ) {
+  constructor(settings: DaemonSettings, client: Client<typeof SettingsService>) {
     this.current = settings;
     this.client = client;
-    this.projects = projects;
   }
 
   get daemon(): DaemonSettings {
@@ -68,7 +61,7 @@ export class SettingsManager implements Settings {
    * {@inheritDoc}
    */
   async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
-    const { settings } = await this.projects.getPluginProjectSettings({
+    const { settings } = await this.client.getPluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,
@@ -85,7 +78,7 @@ export class SettingsManager implements Settings {
     workspace: string,
     updates: readonly SettingUpdate[],
   ): Promise<void> {
-    await this.projects.updatePluginProjectSettings({
+    await this.client.updatePluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,
