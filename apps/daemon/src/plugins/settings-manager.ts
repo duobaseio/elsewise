@@ -55,7 +55,7 @@ export class SettingsManager implements Settings {
     const { settings } = await this.client.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
-  
+
   /**
    * Watches the plugins' daemon settings and calls the listeners with each update until the watch ends.
    */

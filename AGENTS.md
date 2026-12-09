@@ -25,7 +25,8 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   * `onX` is where a listener goes: a `Plugin`'s `onThemeChange`, a component's `onChange`, or a method that takes one,
     `docks.onPanelOpen(listener)`.
   * A method that takes a listener returns a function that removes it: a `Disposable` if plugins can call it, otherwise
-    `() => void`, which an effect can return.
+    `() => void`, which an effect can return. A bridge method returns nothing, since its listener lasts as long as the
+    window.
   * What `onX(listener)` returns is held as `unsubscribe`.
   * The listeners are kept in `listeners`, or `xListeners` when an object has several sets.
   * `notify` calls the listeners. Never `emit`, `publish` or `announce`.

@@ -74,8 +74,8 @@ const window: WindowBridge = {
   pickPaths: (options) => ipcRenderer.invoke('window:pick-paths', options),
   setBrightness: (brightness) => ipcRenderer.send('window:brightness', brightness),
   setBackground: (color) => ipcRenderer.send('window:background', color),
-  onClose: (handler) => {
-    close = handler;
+  onClose: (listener) => {
+    close = listener;
   },
 };
 
