@@ -8,7 +8,7 @@ interface TestPlugin extends Lifecycle<object> {
 }
 
 // A resolver over the plugins `source` returns, for a host that provides nothing but `ping`, which calls the plugins'
-// `onPing` hook.
+// `onPing` listener.
 class TestResolver extends PluginResolver<InstalledPlugin, object, TestPlugin, EnabledSnapshot> {
   private readonly pings = new Set<() => void>();
 
@@ -23,10 +23,10 @@ class TestResolver extends PluginResolver<InstalledPlugin, object, TestPlugin, E
     return this.source(id);
   }
 
-  protected onEnable(_scope: Scope, hooks: Scope, id: string, plugin: TestPlugin) {
+  protected onEnable(_scope: Scope, listeners: Scope, id: string, plugin: TestPlugin) {
     const ping = () => this.call(id, 'onPing', () => plugin.onPing?.());
     this.pings.add(ping);
-    hooks.add(() => {
+    listeners.add(() => {
       this.pings.delete(ping);
     });
   }
@@ -389,7 +389,7 @@ function dependent(id: string, dependencies: Record<string, string>, version = '
 }
 
 describe('call', () => {
-  test('calls hook of enabled plugin until disabled', async () => {
+  test('calls listener of enabled plugin until disabled', async () => {
     const { resolver, enable } = setUp();
     await enable('a', PINGED);
     resolver.ping();

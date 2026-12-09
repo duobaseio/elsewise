@@ -25,7 +25,7 @@ import type { Settings } from './settings';
  */
 export interface Plugin {
   /**
-   * Called when the plugin is enabled. No other lifecycle hook is called until this method completes.
+   * Called when the plugin is enabled. No other listener is called until this method completes.
    *
    * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
    * latency operations in this function since it may affect start-up time.

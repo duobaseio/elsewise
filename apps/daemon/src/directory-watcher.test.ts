@@ -39,20 +39,20 @@ afterEach(async () => {
 });
 
 test('shares a single subscription between the watches of a root', async () => {
-  const observer = vi.fn();
-  directoryWatcher.observeRoots(observer);
+  const rootsListener = vi.fn();
+  directoryWatcher.onRootsChange(rootsListener);
   const first = directoryWatcher.watch(root, () => {});
   const second = directoryWatcher.watch(root, () => {});
   await vi.waitFor(() => expect(directoryWatcher.roots()).toEqual([{ root, mode: 'notify' }]));
 
   expect(subscribe).toHaveBeenCalledExactlyOnceWith(root, expect.any(Function), { ignore: ['**/node_modules/**'] });
-  expect(observer).toHaveBeenCalledTimes(1);
+  expect(rootsListener).toHaveBeenCalledTimes(1);
   expect(directoryWatcher.roots()).toHaveLength(1);
   first.close();
   expect(directoryWatcher.roots()).toHaveLength(1);
   second.close();
   expect(directoryWatcher.roots()).toEqual([]);
-  expect(observer).toHaveBeenCalledTimes(2);
+  expect(rootsListener).toHaveBeenCalledTimes(2);
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
 });
 
@@ -182,8 +182,8 @@ test('polls a root that does not exist', async () => {
 });
 
 test('polls a root whose subscription reports an error', async () => {
-  const observer = vi.fn();
-  directoryWatcher.observeRoots(observer);
+  const rootsListener = vi.fn();
+  directoryWatcher.onRootsChange(rootsListener);
   const listener = vi.fn();
   directoryWatcher.watch(root, listener);
   await vi.waitFor(() => expect(directoryWatcher.roots()).toEqual([{ root, mode: 'notify' }]));
@@ -191,14 +191,14 @@ test('polls a root whose subscription reports an error', async () => {
   callback?.(new Error('boom'), []);
 
   await vi.waitFor(() => expect(directoryWatcher.roots()).toEqual([{ root, mode: 'poll', reason: 'other' }]));
-  expect(observer).toHaveBeenCalledTimes(2);
+  expect(rootsListener).toHaveBeenCalledTimes(2);
   expect(listener).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
 });
 
 test('ignores an error reported after a root was closed', async () => {
-  const observer = vi.fn();
-  directoryWatcher.observeRoots(observer);
+  const rootsListener = vi.fn();
+  directoryWatcher.onRootsChange(rootsListener);
   const watch = directoryWatcher.watch(root, () => {});
   await vi.waitFor(() => expect(directoryWatcher.roots()).toEqual([{ root, mode: 'notify' }]));
   watch.close();
@@ -209,7 +209,7 @@ test('ignores an error reported after a root was closed', async () => {
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(unsubscribe).toHaveBeenCalledTimes(1);
   expect(console.error).not.toHaveBeenCalled();
-  expect(observer).toHaveBeenCalledTimes(2);
+  expect(rootsListener).toHaveBeenCalledTimes(2);
 });
 
 test('drops a subscription that reported an error before it was established', async () => {
@@ -232,8 +232,8 @@ test('unsubscribes a root closed before its subscription was established', async
     });
     return { unsubscribe };
   });
-  const observer = vi.fn();
-  directoryWatcher.observeRoots(observer);
+  const rootsListener = vi.fn();
+  directoryWatcher.onRootsChange(rootsListener);
   const watch = directoryWatcher.watch(root, () => {});
   await vi.waitFor(() => expect(establish).toBeDefined());
 
@@ -242,5 +242,5 @@ test('unsubscribes a root closed before its subscription was established', async
 
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
   expect(directoryWatcher.roots()).toEqual([]);
-  expect(observer).not.toHaveBeenCalled();
+  expect(rootsListener).not.toHaveBeenCalled();
 });

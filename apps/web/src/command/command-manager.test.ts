@@ -203,7 +203,7 @@ describe('add', () => {
     expect(manager.commands.get('rename')).toBeUndefined();
   });
 
-  test('notifies listeners', async () => {
+  test('calls listeners', async () => {
     const manager = commands();
     const listener = vi.fn();
     manager.onChange(listener);
@@ -311,7 +311,7 @@ describe('addGroups', () => {
     expect(manager.commands.has('inEditor')).toBe(false);
   });
 
-  test('notifies listeners', async () => {
+  test('calls listeners', async () => {
     const manager = commands();
     const listener = vi.fn();
     manager.onChange(listener);

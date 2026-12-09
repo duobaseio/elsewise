@@ -75,7 +75,7 @@ describe('attach', () => {
     expect(exitOf(events)).toEqual({ case: 'code', value: 0 });
   });
 
-  test('counts the clients and emits to every listener', async () => {
+  test('counts the clients and calls every listener', async () => {
     const { shell, events } = await start('setInterval(() => {}, 1000)');
     const first: ShellEvent[] = [];
     await shell.attach((event) => first.push(event));

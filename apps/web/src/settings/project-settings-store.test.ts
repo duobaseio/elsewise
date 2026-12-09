@@ -70,7 +70,7 @@ describe('watch', () => {
     expect(store.get(SINGAPORE)).toBeUndefined();
   });
 
-  test('notifies listeners of each change', async () => {
+  test('calls listeners with each change', async () => {
     const { store } = start([response({ fileTree: { hidden: ['dist/'] } })]);
     const listener = vi.fn();
     store.onChange(listener);

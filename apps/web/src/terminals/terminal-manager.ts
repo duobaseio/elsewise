@@ -134,7 +134,7 @@ export class TerminalManager implements Terminals {
             void this.attach(entry);
           });
 
-          this.call(this.openListeners, { session, terminal: entry.xterm });
+          this.notifyOf(this.openListeners, { session, terminal: entry.xterm });
           this.notify();
           return entry;
         },
@@ -153,7 +153,7 @@ export class TerminalManager implements Terminals {
     const session = await this.store.rename(id, name);
     const entry = this.entries.get(id);
     if (entry !== undefined) {
-      this.call(this.sessionListeners, { session, terminal: entry.xterm });
+      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
       this.notify();
     }
   }
@@ -168,7 +168,7 @@ export class TerminalManager implements Terminals {
     if (entry !== undefined) {
       entry.xterm.dispose();
       if (session !== undefined) {
-        this.call(this.closeListeners, { session, terminal: entry.xterm });
+        this.notifyOf(this.closeListeners, { session, terminal: entry.xterm });
       }
     }
     this.notify();
@@ -212,7 +212,7 @@ export class TerminalManager implements Terminals {
     if (started !== undefined) {
       const session: TerminalSession = { ...started, state: 'running', exit: null };
       this.store.sessions.set(session.id, session);
-      this.call(this.sessionListeners, { session, terminal: entry.xterm });
+      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
       this.notify();
     }
   }
@@ -225,7 +225,7 @@ export class TerminalManager implements Terminals {
 
     const session: TerminalSession = { ...exited, state: 'exited', exit };
     this.store.sessions.set(session.id, session);
-    this.call(this.sessionListeners, { session, terminal: entry.xterm });
+    this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
     this.notify();
 
     // Close terminal if login shell, keep program since the output is usually relevant.
@@ -372,7 +372,7 @@ export class TerminalManager implements Terminals {
     return session === undefined ? null : { session, terminal: entry.xterm };
   }
 
-  private call(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
+  private notifyOf(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
     for (const listener of listeners) {
       try {
         listener(view);

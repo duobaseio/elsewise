@@ -20,6 +20,16 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   * `deleteX` deletes it.
   * An IPC channel is named after its bridge method: `settings:set-frontend`.
   * RPCs follow `proto/AGENTS.md`.
+- **Name events and their listeners the same way everywhere.**
+  * A listener is a function called when an event occurs. Never a hook, an observer, a subscriber or a callback.
+  * `onX` is where a listener goes: a `Plugin`'s `onThemeChange`, a component's `onChange`, or a method that takes one,
+    `docks.onPanelOpen(listener)`.
+  * A method that takes a listener returns a function that removes it: a `Disposable` if plugins can call it, otherwise
+    `() => void`, which an effect can return.
+  * What `onX(listener)` returns is held as `unsubscribe`.
+  * The listeners are kept in `listeners`, or `xListeners` when an object has several sets.
+  * `notify` calls the listeners. Never `emit`, `publish` or `announce`.
+  * Docs and test names say "calls": ``Calls `listener` when a panel opens.``, `calls listener with each new theme`.
 - **Name a branch `<type>/<slug>`**, with the slug in kebab case and leading with the area when one fits:
   `feature/daemon-exec`, `fix/terminal-resize`, `refactor/proto-naming-consistency`. The type is one of:
   * `feature`: new functionality.

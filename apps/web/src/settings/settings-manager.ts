@@ -246,9 +246,7 @@ export class SettingsManager implements Settings {
   }
 
   /**
-   * Registers a `listener` that is called when a panel or preview is added or removed.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when a panel or preview is added or removed.
    */
   onChange(listener: () => void): Disposable {
     this.listeners.add(listener);

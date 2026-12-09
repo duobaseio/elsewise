@@ -29,7 +29,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   readonly #directory: ConfigDirectory;
   readonly #projects: ProjectStore;
   readonly #projectSettings: ProjectSettingsStore;
-  readonly #observers = new Set<(settings: DaemonSettings) => void>();
+  readonly #listeners = new Set<(settings: DaemonSettings) => void>();
   #current: DaemonSettings;
 
   constructor(directory: ConfigDirectory, projects: ProjectStore, projectSettings: ProjectSettingsStore) {
@@ -53,7 +53,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
       dirty = true;
       wake?.();
     };
-    const observer = this.observe(mark);
+    const unsubscribe = this.onChange(mark);
     signal.addEventListener('abort', mark, { once: true });
 
     let last: string | undefined;
@@ -75,7 +75,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
       }
     } finally {
       signal.removeEventListener('abort', mark);
-      observer.close();
+      unsubscribe();
     }
   }
 
@@ -98,12 +98,12 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
       dirty = true;
       wake?.();
     };
-    const observer = this.#projectSettings.observe(workspaceNativePath, mark);
+    const subscription = this.#projectSettings.onChange(workspaceNativePath, mark);
     signal.addEventListener('abort', mark, { once: true });
 
     let last: string | undefined;
     try {
-      await observer.ready;
+      await subscription.ready;
       while (!signal.aborted) {
         if (dirty) {
           dirty = false;
@@ -121,7 +121,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
       }
     } finally {
       signal.removeEventListener('abort', mark);
-      observer.close();
+      subscription.close();
     }
   }
 
@@ -169,15 +169,13 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   }
 
   /**
-   * Calls `observer` with the settings whenever they change until the returned object is closed.
+   * Calls `listener` with the settings whenever they change.
    */
-  observe(observer: (settings: DaemonSettings) => void): { close(): void } {
-    const registered = (settings: DaemonSettings) => observer(settings);
-    this.#observers.add(registered);
-    return {
-      close: () => {
-        this.#observers.delete(registered);
-      },
+  onChange(listener: (settings: DaemonSettings) => void): () => void {
+    const registered = (settings: DaemonSettings) => listener(settings);
+    this.#listeners.add(registered);
+    return () => {
+      this.#listeners.delete(registered);
     };
   }
 
@@ -209,8 +207,8 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     }
 
     this.#current = settings;
-    for (const observer of this.#observers) {
-      observer(settings);
+    for (const listener of this.#listeners) {
+      listener(settings);
     }
   }
 }

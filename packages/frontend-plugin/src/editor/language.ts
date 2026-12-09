@@ -153,17 +153,12 @@ export interface LanguageServerTransport {
   send(message: string): void;
 
   /**
-   * Registers a `listener` that is called with each message from the server.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` with each message from the server.
    */
   onMessage(listener: (message: string) => void): Disposable;
 
   /**
-   * Registers a `listener` that is called when the connection closes, e.g. when the server crashes or `close` is
-   * called.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when the connection closes, e.g. when the server crashes or `close` is called.
    */
   onClose(listener: () => void): Disposable;
 

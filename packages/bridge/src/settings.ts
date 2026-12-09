@@ -118,7 +118,7 @@ export interface SettingsBridge {
   deleteUserKeymap(id: string): Promise<void>;
 
   /**
-   * Calls `handler` when the user's themes or keymaps change on disk.
+   * Calls `listener` when the user's themes or keymaps change on disk.
    */
-  onChange(handler: (changed: 'themes' | 'keymaps') => void): void;
+  onChange(listener: (changed: 'themes' | 'keymaps') => void): void;
 }

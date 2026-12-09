@@ -12,10 +12,10 @@ import { validateSettingUpdates, writeSettingUpdates } from './updates';
 export class ProjectSettingsStore {
   readonly #watcher: DirectoryWatcher;
   readonly #pollInterval: () => number;
-  readonly #observers = new Map<string, Set<() => void>>();
+  readonly #listeners = new Map<string, Set<() => void>>();
 
   /**
-   * `pollInterval` returns how often an observed workspace is polled in milliseconds.
+   * `pollInterval` returns how often a workspace with listeners is polled in milliseconds.
    */
   constructor(watcher: DirectoryWatcher, pollInterval: () => number) {
     this.#watcher = watcher;
@@ -31,8 +31,8 @@ export class ProjectSettingsStore {
   update(workspaceNativePath: string, updates: readonly SettingUpdate[]): void {
     writeSettingUpdates(settingsFile(workspaceNativePath), validateSettingUpdates(ProjectSettings, updates));
     this.#watcher.refresh();
-    for (const observer of this.#observers.get(workspaceNativePath) ?? []) {
-      observer();
+    for (const listener of this.#listeners.get(workspaceNativePath) ?? []) {
+      listener();
     }
   }
 
@@ -48,29 +48,29 @@ export class ProjectSettingsStore {
   }
 
   /**
-   * Calls `observer` whenever the workspace's project settings may have changed, and every poll interval, until the
+   * Calls `listener` whenever the workspace's project settings may have changed, and every poll interval, until the
    * returned object is closed. `ready` settles once the workspace is watched.
    */
-  observe(workspaceNativePath: string, observer: () => void): { ready: Promise<void>; close(): void } {
-    const registered = () => observer();
-    const observers = this.#observers.get(workspaceNativePath) ?? new Set();
-    this.#observers.set(workspaceNativePath, observers);
-    observers.add(registered);
+  onChange(workspaceNativePath: string, listener: () => void): { ready: Promise<void>; close(): void } {
+    const registered = () => listener();
+    const listeners = this.#listeners.get(workspaceNativePath) ?? new Set();
+    this.#listeners.set(workspaceNativePath, listeners);
+    listeners.add(registered);
     const watch = this.#watcher.watch(workspaceNativePath, (relativeProtocolPaths) => {
       if (relativeProtocolPaths.some(isProjectSettingsPath)) {
-        observer();
+        listener();
       }
     });
-    const poll = setInterval(observer, this.#pollInterval());
+    const poll = setInterval(listener, this.#pollInterval());
 
     return {
       ready: watch.ready,
       close: () => {
         clearInterval(poll);
         watch.close();
-        observers.delete(registered);
-        if (observers.size === 0) {
-          this.#observers.delete(workspaceNativePath);
+        listeners.delete(registered);
+        if (listeners.size === 0) {
+          this.#listeners.delete(workspaceNativePath);
         }
       },
     };

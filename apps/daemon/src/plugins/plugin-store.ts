@@ -45,9 +45,9 @@ export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, 
     return { ...plugin, url: pathToFileURL(path.join(this.data.plugins, id, 'daemon', daemon.main)).href };
   }
 
-  protected onEnable(_scope: Scope, hooks: Scope, id: string, plugin: Plugin, daemon: DaemonManager): void {
+  protected onEnable(_scope: Scope, listeners: Scope, id: string, plugin: Plugin, daemon: DaemonManager): void {
     if (plugin.onDaemonSettingsChange) {
-      hooks.add(
+      listeners.add(
         daemon.settings.onDaemonChange((settings) =>
           this.call(id, 'onDaemonSettingsChange', () => plugin.onDaemonSettingsChange?.(daemon, settings)),
         ),

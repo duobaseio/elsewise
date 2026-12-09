@@ -78,14 +78,14 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     projects,
     new ProjectSettingsStore(watcher, () => settings.current.fileSystem.pollInterval),
   );
-  settings.observe(() => watcher.refresh());
+  settings.onChange(() => watcher.refresh());
 
   const info = new InfoServiceImpl();
   const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
   const git = new GitServiceImpl(watcher, () => settings.current.git);
 
   const terminal = new TerminalServiceImpl(new TerminalStore(database), () => settings.current.terminal);
-  settings.observe((current) => terminal.setScrollback(current.terminal.scrollback));
+  settings.onChange((current) => terminal.setScrollback(current.terminal.scrollback));
 
   const project = new ProjectServiceImpl(
     projects,

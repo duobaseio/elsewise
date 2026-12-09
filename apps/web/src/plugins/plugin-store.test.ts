@@ -168,7 +168,7 @@ describe('enable', () => {
     expect(events).toEqual(['run with application']);
   });
 
-  test('calls hooks while enabled', async () => {
+  test('calls listeners while enabled', async () => {
     const { appearance, store, enable } = setUp();
     await enable(
       'a',
@@ -189,7 +189,7 @@ describe('enable', () => {
     expect(events).toEqual(['brightness light with light', 'theme with application']);
   });
 
-  test('stops hooks before disposing scope', async () => {
+  test('stops listeners before disposing scope', async () => {
     const gate = Promise.withResolvers<void>();
     vi.stubGlobal('gate', gate.promise);
     const { appearance, terminals, store, enable } = setUp();
@@ -221,7 +221,7 @@ describe('enable', () => {
     expect(events).toEqual(['dispose started']);
   });
 
-  test('calls keymap hook while enabled', async () => {
+  test('calls keymap listener while enabled', async () => {
     const { commands, store, enable } = setUp();
     await enable(
       'a',
@@ -254,7 +254,7 @@ describe('enable', () => {
     expect(events).toEqual([`keymap ${commands.keymap.commands.size - 1} with application`]);
   });
 
-  test('calls frontend settings hook while enabled', async () => {
+  test('calls frontend settings listener while enabled', async () => {
     const { settings, store, enable } = setUp();
     await enable(
       'a',
@@ -319,7 +319,7 @@ describe('enable', () => {
     expect(events).toEqual(['open a', 'dispose']);
   });
 
-  test('logs throwing hook', async () => {
+  test('logs throwing listener', async () => {
     const { appearance, enable } = setUp();
     await enable(
       'a',
@@ -335,7 +335,7 @@ describe('enable', () => {
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
   });
 
-  test('logs rejecting hook', async () => {
+  test('logs rejecting listener', async () => {
     const { appearance, enable } = setUp();
     await enable(
       'a',

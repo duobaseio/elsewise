@@ -76,7 +76,7 @@ export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemServi
       changed = true;
       wake?.();
     };
-    const observation = this.#watcher.observeRoots(notify);
+    const unsubscribe = this.#watcher.onRootsChange(notify);
     signal.addEventListener('abort', notify, { once: true });
     try {
       while (!signal.aborted) {
@@ -90,7 +90,7 @@ export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemServi
         });
       }
     } finally {
-      observation.close();
+      unsubscribe();
       signal.removeEventListener('abort', notify);
     }
   }

@@ -326,7 +326,7 @@ describe('enableAll', () => {
     expect(events).toEqual([]);
   });
 
-  test('calls daemon settings hook while enabled', async () => {
+  test('calls daemon settings listener while enabled', async () => {
     await install('@test/a', {
       code: `
 import { events } from '../../../../recorder.mjs';
@@ -348,7 +348,7 @@ export default () => ({
     expect(events).toEqual(['scrollback 7 7']);
   });
 
-  test('logs throwing hook', async () => {
+  test('logs throwing listener', async () => {
     await install('@test/a', {
       code: `
 export default () => ({
@@ -370,7 +370,7 @@ export default () => ({
     );
   });
 
-  test('logs rejecting hook', async () => {
+  test('logs rejecting listener', async () => {
     await install('@test/a', {
       code: `
 export default () => ({

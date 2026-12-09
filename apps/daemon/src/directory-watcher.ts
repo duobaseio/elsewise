@@ -54,7 +54,7 @@ export class DirectoryWatcher {
   readonly #exclude: (root: string) => readonly string[];
   readonly #ignore: () => (string | RegExp)[];
   readonly #roots = new Map<string, Root>();
-  readonly #observers = new Set<() => void>();
+  readonly #listeners = new Set<() => void>();
 
   constructor(options: DirectoryWatcherOptions) {
     this.#refreshes = options.refreshes ?? (() => false);
@@ -76,7 +76,7 @@ export class DirectoryWatcher {
           this.#roots.delete(root);
           entry.close();
           if (entry.state) {
-            this.#announce();
+            this.#notify();
           }
         }
       },
@@ -100,14 +100,12 @@ export class DirectoryWatcher {
   }
 
   /**
-   * Calls the observer whenever `roots()` changes until the returned object is closed.
+   * Calls `listener` whenever `roots()` changes.
    */
-  observeRoots(observer: () => void): { close(): void } {
-    this.#observers.add(observer);
-    return {
-      close: () => {
-        this.#observers.delete(observer);
-      },
+  onRootsChange(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
     };
   }
 
@@ -121,7 +119,7 @@ export class DirectoryWatcher {
           this.#refresh(entry);
         }
       },
-      () => this.#announce(),
+      () => this.#notify(),
     );
     this.#roots.set(root, entry);
     return entry;
@@ -142,9 +140,9 @@ export class DirectoryWatcher {
     });
   }
 
-  #announce(): void {
-    for (const observer of this.#observers) {
-      observer();
+  #notify(): void {
+    for (const listener of this.#listeners) {
+      listener();
     }
   }
 }
