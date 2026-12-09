@@ -13,7 +13,7 @@ import {
 import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import { runPanelKeys } from '@/command/keymap/keymap';
-import { useDaemon } from '@/daemon/daemons-manager';
+import { useDaemon } from '@/daemon/daemon-store';
 import type { PanelComponent } from '@/dock/panel-component';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceState, useWorkspaceStateStore } from '@/projects/workspace-state-store';

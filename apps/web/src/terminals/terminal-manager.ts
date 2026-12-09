@@ -16,8 +16,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { KeyedMap } from '@/collections/keyed-map';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import type { DaemonsManager } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import type { DaemonStore } from '@/daemon/daemon-store';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
 import { SessionStore } from '@/terminals/session-store';
@@ -59,7 +59,7 @@ export class TerminalManager implements Terminals {
 
   constructor(
     private readonly client: QueryClient,
-    private readonly daemons: DaemonsManager,
+    private readonly daemons: DaemonStore,
   ) {
     this.store = new SessionStore(client, daemons);
   }
@@ -175,7 +175,7 @@ export class TerminalManager implements Terminals {
   }
 
   private async attach(entry: TerminalEntry) {
-    let daemon: DaemonManager;
+    let daemon: Daemon;
     try {
       daemon = await this.daemons.get(entry.id.daemon);
     } catch (error) {

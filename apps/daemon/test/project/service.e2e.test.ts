@@ -52,6 +52,10 @@ async function readProjectSettings(workspaceNativePath: string): Promise<unknown
   return JSON.parse(await fs.readFile(path.join(workspaceNativePath, '.elsewise', 'settings.json'), 'utf8'));
 }
 
+function pluginFile(workspaceNativePath: string): string {
+  return path.join(workspaceNativePath, '.elsewise', 'plugins', '@acme', 'hello', 'settings.json');
+}
+
 describe('CreateProject', () => {
   test("creates a repository at main under the project's folder", async () => {
     const { project } = await harness.client.createProject({
@@ -481,6 +485,173 @@ describe('UpdateProjectSettings', () => {
 
     await expect(
       harness.client.updateProjectSettings({ projectId: project.id, workspaceId: 'none', updates: [] }),
+    ).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
+describe('GetPluginProjectSettings', () => {
+  test('returns file', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await fs.mkdir(path.dirname(pluginFile(root)), { recursive: true });
+    await fs.writeFile(pluginFile(root), '{"greeting":"hi"}');
+
+    const { settings } = await harness.client.getPluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+    });
+
+    expect(JSON.parse(settings)).toEqual({ greeting: 'hi' });
+  });
+
+  test('returns empty without file', async () => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    const { settings } = await harness.client.getPluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+    });
+
+    expect(settings).toBe('');
+  });
+
+  test.each(['', '../other', 'hello', '@acme/a/b'])('rejects id %j', async (pluginId) => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await expect(
+      harness.client.getPluginProjectSettings({ projectId: project.id, workspaceId: main.id, pluginId }),
+    ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  test('fails for unknown workspace', async () => {
+    const { project } = await addRepo();
+
+    await expect(
+      harness.client.getPluginProjectSettings({ projectId: project.id, workspaceId: 'none', pluginId: '@acme/hello' }),
+    ).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
+describe('UpdatePluginProjectSettings', () => {
+  const json = (value: unknown) => ({ case: 'json' as const, value: JSON.stringify(value) });
+
+  test('writes settings nested in file, which is then returned', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await harness.client.updatePluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+      updates: [
+        { path: ['greeting'], value: json('hi') },
+        { path: ['spelling', 'dictionary'], value: json('en-GB') },
+      ],
+    });
+
+    expect(JSON.parse(await fs.readFile(pluginFile(root), 'utf8'))).toEqual({
+      greeting: 'hi',
+      spelling: { dictionary: 'en-GB' },
+    });
+    const { settings } = await harness.client.getPluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+    });
+    expect(JSON.parse(settings)).toEqual({ greeting: 'hi', spelling: { dictionary: 'en-GB' } });
+  });
+
+  test('removes unset setting, keeping settings updates do not name', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await fs.mkdir(path.dirname(pluginFile(root)), { recursive: true });
+    await fs.writeFile(pluginFile(root), '{"greeting":"hi","times":2}');
+
+    await harness.client.updatePluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+      updates: [{ path: ['times'], value: { case: 'unset', value: {} } }],
+    });
+
+    expect(JSON.parse(await fs.readFile(pluginFile(root), 'utf8'))).toEqual({ greeting: 'hi' });
+  });
+
+  test('leaves project settings as they are', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await writeProjectSettings(root, { fileTree: { hidden: ['dist/'] } });
+
+    await harness.client.updatePluginProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: json('hi') }],
+    });
+
+    expect(await readProjectSettings(root)).toEqual({ fileTree: { hidden: ['dist/'] } });
+  });
+
+  test('rejects value that is not JSON, writing nothing', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await expect(
+      harness.client.updatePluginProjectSettings({
+        projectId: project.id,
+        workspaceId: main.id,
+        pluginId: '@acme/hello',
+        updates: [{ path: ['greeting'], value: { case: 'json', value: '{' } }],
+      }),
+    ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await exists(pluginFile(root))).toBe(false);
+  });
+
+  test('fails on file that is not object, leaving it', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await fs.mkdir(path.dirname(pluginFile(root)), { recursive: true });
+    await fs.writeFile(pluginFile(root), '[1]');
+
+    await expect(
+      harness.client.updatePluginProjectSettings({
+        projectId: project.id,
+        workspaceId: main.id,
+        pluginId: '@acme/hello',
+        updates: [{ path: ['greeting'], value: json('hi') }],
+      }),
+    ).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
+    expect(await fs.readFile(pluginFile(root), 'utf8')).toBe('[1]');
+  });
+
+  test.each(['', '../other', 'hello', '@acme/a/b'])('rejects id %j', async (pluginId) => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await expect(
+      harness.client.updatePluginProjectSettings({
+        projectId: project.id,
+        workspaceId: main.id,
+        pluginId,
+        updates: [],
+      }),
+    ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  test('fails for unknown workspace', async () => {
+    const { project } = await addRepo();
+
+    await expect(
+      harness.client.updatePluginProjectSettings({
+        projectId: project.id,
+        workspaceId: 'none',
+        pluginId: '@acme/hello',
+        updates: [],
+      }),
     ).rejects.toMatchObject({ code: Code.NOT_FOUND });
   });
 });

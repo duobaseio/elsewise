@@ -4,7 +4,7 @@ import { useDraft } from '@elsewise/components/lib/draft';
 import type { SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useDaemon } from '@/daemon/daemons-manager';
+import { useDaemon } from '@/daemon/daemon-store';
 import { PatternRow } from '@/routes/settings/local/-pattern-row';
 import { WORKSPACE_TERMS } from '@/routes/settings/local/workspace';
 import {

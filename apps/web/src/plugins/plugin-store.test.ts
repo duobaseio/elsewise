@@ -6,8 +6,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
@@ -28,17 +28,17 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 function setUp() {
   const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsManager();
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
+  const settings = new SettingsManager(daemons);
   client.setQueryData(daemonQuery('local').queryKey, {
     terminals: {
       createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
       getTerminals: async () => create(GetTerminalsResponseSchema, { terminals: [terminal] }),
       deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
     },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const terminals = new TerminalManager(client, daemons);
   const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
   const store = new PluginStore();

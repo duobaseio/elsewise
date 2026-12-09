@@ -1,8 +1,9 @@
 import path from 'node:path';
-import { loadSettings } from '@elsewise/core/node';
+import { loadSettings, readJsonSync } from '@elsewise/core/node';
 import { ProjectSettings } from '@elsewise/daemon-plugin';
 import type { DirectoryWatcher } from '../directory-watcher';
 import type { SettingUpdate } from '../gen/elsewise/daemon/settings/v1/settings_pb';
+import { pluginSettingsFile } from '../settings/plugin-settings';
 import { validateSettingUpdates, writeSettingUpdates } from '../settings/updates';
 
 /**
@@ -33,6 +34,17 @@ export class ProjectSettingsStore {
     for (const observer of this.#observers.get(workspaceNativePath) ?? []) {
       observer();
     }
+  }
+
+  /**
+   * Applies the updates to the plugin's project settings in the workspace.
+   *
+   * Fails with INVALID_ARGUMENT if `plugin` is not a plugin's id, a path is empty, or a value is not JSON, and with
+   * FAILED_PRECONDITION if the file is not a JSON object.
+   */
+  updatePlugin(workspaceNativePath: string, plugin: string, updates: readonly SettingUpdate[]): void {
+    writeSettingUpdates(pluginFile(workspaceNativePath, plugin), validateSettingUpdates(undefined, updates));
+    this.#watcher.refresh();
   }
 
   /**
@@ -82,3 +94,17 @@ export function readProjectSettings(workspaceNativePath: string): ProjectSetting
 function settingsFile(workspaceNativePath: string): string {
   return path.join(workspaceNativePath, '.elsewise', 'settings.json');
 }
+
+/**
+ * Returns the plugin's project settings in the workspace, or `undefined` if it does not have one.
+ *
+ * Fails with INVALID_ARGUMENT if `plugin` is not a plugin's id.
+ */
+export function readPluginProjectSettings(workspaceNativePath: string, plugin: string): unknown {
+  return readJsonSync(pluginFile(workspaceNativePath, plugin));
+}
+
+function pluginFile(workspaceNativePath: string, plugin: string): string {
+  return pluginSettingsFile(path.join(workspaceNativePath, '.elsewise', 'plugins'), plugin);
+}
+

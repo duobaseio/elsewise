@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useActiveTheme } from '@/appearance/themes';
 import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
-import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
 import { monoFontStack } from '@/settings/fonts';
 import { useFrontendSettings } from '@/settings/settings';
 import { TerminalContextMenu } from '@/terminals/context-menu/context-menu';

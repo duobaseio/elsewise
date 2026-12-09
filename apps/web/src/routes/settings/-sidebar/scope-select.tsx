@@ -21,7 +21,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { projectsQuery } from '@/projects/project-manager';
 import { useSettingsManager } from '@/settings/settings-manager';
 

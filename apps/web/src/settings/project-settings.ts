@@ -1,7 +1,7 @@
 import type { ProjectId, ProjectSettings, UserProjectSettings, WorkspaceId } from '@elsewise/frontend-plugin';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
-import { daemonQuery } from '@/daemon/daemons-manager';
+import { daemonQuery } from '@/daemon/daemon-store';
 import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 /**

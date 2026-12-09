@@ -1,5 +1,5 @@
+import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
-  type Daemon,
   DaemonSettings,
   DEFAULT_DAEMON_SETTINGS,
   type Json,
@@ -10,13 +10,14 @@ import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+import type { SettingUpdateSchema } from '@/gen/elsewise/daemon/settings/v1/settings_pb';
 import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 
 /**
  * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
  */
-export class DaemonManager implements Daemon {
+export class Daemon {
   private readonly settingsListeners = new Set<() => void>();
   private current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
 
@@ -60,7 +61,7 @@ export class DaemonManager implements Daemon {
   }
 
   /**
-   * {@inheritDoc}
+   * Returns `plugin`'s settings on the daemon.
    */
   async loadPluginSettings(plugin: PluginId): Promise<Json | undefined> {
     const { settings } = await this.settingsService.getPluginSettings({ pluginId: plugin });
@@ -68,15 +69,38 @@ export class DaemonManager implements Daemon {
   }
 
   /**
-   * {@inheritDoc}
+   * Applies `updates` to `plugin`'s settings on the daemon.
    */
   async updatePluginSettings(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
-    await this.settingsService.updatePluginSettings({
+    await this.settingsService.updatePluginSettings({ pluginId: plugin, updates: this.encode(updates) });
+  }
+
+  /**
+   * Returns `plugin`'s project settings for `workspace` in `project`.
+   */
+  async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
+    const { settings } = await this.projects.getPluginProjectSettings({
+      projectId: project,
+      workspaceId: workspace,
       pluginId: plugin,
-      updates: updates.map(({ path, value }) => ({
-        path: [...path],
-        value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },
-      })),
+    });
+    return settings === '' ? undefined : JSON.parse(settings);
+  }
+
+  /**
+   * Applies `updates` to `plugin`'s project settings for `workspace` in `project`.
+   */
+  async updatePluginProjectSettings(
+    plugin: PluginId,
+    project: string,
+    workspace: string,
+    updates: readonly SettingUpdate[],
+  ): Promise<void> {
+    await this.projects.updatePluginProjectSettings({
+      projectId: project,
+      workspaceId: workspace,
+      pluginId: plugin,
+      updates: this.encode(updates),
     });
   }
 
@@ -88,5 +112,12 @@ export class DaemonManager implements Daemon {
   onSettingsChange(listener: () => void): () => void {
     this.settingsListeners.add(listener);
     return () => this.settingsListeners.delete(listener);
+  }
+
+  private encode(updates: readonly SettingUpdate[]): MessageInitShape<typeof SettingUpdateSchema>[] {
+    return updates.map(({ path, value }) => ({
+      path: [...path],
+      value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },
+    }));
   }
 }

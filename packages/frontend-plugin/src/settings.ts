@@ -1,4 +1,4 @@
-import type { Json, JsonSerializable, PluginId, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Json, JsonSerializable, PluginId, Scope, SettingUpdate } from '@elsewise/plugin';
 import type { ComponentType, ReactNode } from 'react';
 import type { FrontendSettings } from './frontend-settings';
 import type { ProjectId } from './projects/projects';
@@ -9,9 +9,14 @@ import type { WorkspaceId } from './projects/workspaces';
  */
 export interface Settings {
   /**
-   * The frontend's settings.
+   * The frontend's unresolved settings, i.e. without merging a project's settings and user project settings.
    */
   readonly frontend: FrontendSettings;
+
+  /**
+   * Returns `daemon`'s unresolved settings, i.e. without merging a project's settings.
+   */
+  daemon(daemon: string): Promise<DaemonSettings>;
 
   /**
    * Adds `panels` to the settings sidebar.
@@ -57,6 +62,39 @@ export interface Settings {
    * Throws an error if `plugin` is not a plugin's id.
    */
   savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void>;
+
+  /**
+   * Returns `plugin`'s daemon settings for `daemon`.
+   *
+   * Throws an error if `plugin` is not a plugin's id.
+   */
+  loadPluginDaemonSettings(plugin: PluginId, daemon: string): Promise<Json | undefined>;
+
+  /**
+   * Applies `updates` to `plugin`'s daemon settings for `daemon`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or its settings file does not contain a JSON object.
+   */
+  updatePluginDaemonSettings(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void>;
+
+  /**
+   * Returns `plugin`'s project settings for `workspace`.
+   *
+   * Throws an error if `plugin` is not a plugin's id or `workspace` does not exist.
+   */
+  loadPluginProjectSettings(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined>;
+
+  /**
+   * Applies `updates` to `plugin`'s project settings for `workspace`.
+   *
+   * Throws an error if `plugin` is not a plugin's id, `workspace` does not exist or its settings file does not contain
+   * a JSON object.
+   */
+  updatePluginProjectSettings(
+    plugin: PluginId,
+    workspace: WorkspaceId,
+    updates: readonly SettingUpdate[],
+  ): Promise<void>;
 
   /**
    * Returns `plugin`'s user settings for `project`.

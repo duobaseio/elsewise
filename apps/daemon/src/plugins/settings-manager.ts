@@ -1,5 +1,8 @@
+import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { DaemonSettings, Disposable, Json, PluginId, Settings, SettingUpdate } from '@elsewise/daemon-plugin';
 import type { Client } from '@elsewise/transport';
+import type { ProjectService } from '../gen/elsewise/daemon/project/v1/project_service_pb';
+import type { SettingUpdateSchema } from '../gen/elsewise/daemon/settings/v1/settings_pb';
 import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 
 /**
@@ -9,10 +12,16 @@ export class SettingsManager implements Settings {
   private readonly listeners = new Set<(settings: DaemonSettings) => void>();
   private current: DaemonSettings;
   private readonly client: Client<typeof SettingsService>;
+  private readonly projects: Client<typeof ProjectService>;
 
-  constructor(settings: DaemonSettings, client: Client<typeof SettingsService>) {
+  constructor(
+    settings: DaemonSettings,
+    client: Client<typeof SettingsService>,
+    projects: Client<typeof ProjectService>,
+  ) {
     this.current = settings;
     this.client = client;
+    this.projects = projects;
   }
 
   get daemon(): DaemonSettings {
@@ -52,12 +61,42 @@ export class SettingsManager implements Settings {
    * {@inheritDoc}
    */
   async updatePluginSettings(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
-    await this.client.updatePluginSettings({
+    await this.client.updatePluginSettings({ pluginId: plugin, updates: this.encode(updates) });
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginProjectSettings(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
+    const { settings } = await this.projects.getPluginProjectSettings({
+      projectId: project,
+      workspaceId: workspace,
       pluginId: plugin,
-      updates: updates.map(({ path, value }) => ({
-        path: [...path],
-        value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },
-      })),
     });
+    return settings === '' ? undefined : JSON.parse(settings);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async updatePluginProjectSettings(
+    plugin: PluginId,
+    project: string,
+    workspace: string,
+    updates: readonly SettingUpdate[],
+  ): Promise<void> {
+    await this.projects.updatePluginProjectSettings({
+      projectId: project,
+      workspaceId: workspace,
+      pluginId: plugin,
+      updates: this.encode(updates),
+    });
+  }
+
+  private encode(updates: readonly SettingUpdate[]): MessageInitShape<typeof SettingUpdateSchema>[] {
+    return updates.map(({ path, value }) => ({
+      path: [...path],
+      value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },
+    }));
   }
 }

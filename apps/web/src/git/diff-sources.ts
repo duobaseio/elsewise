@@ -6,7 +6,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
-import type { DaemonsManager } from '@/daemon/daemons-manager';
+import type { DaemonStore } from '@/daemon/daemon-store';
 import type { ReadFileAtRevisionResponse } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 
 /**
@@ -14,7 +14,7 @@ import type { ReadFileAtRevisionResponse } from '@/gen/elsewise/daemon/git/v1/gi
  * from its workspace's daemon.
  */
 // TODO: Declare as a constant once the application exposes the daemon.
-export function gitDiffSources(daemons: DaemonsManager): DiffSource[] {
+export function gitDiffSources(daemons: DaemonStore): DiffSource[] {
   // Returns the file at `revision`, as staged if empty, with null content if it does not exist there.
   const read = async (
     application: Application,

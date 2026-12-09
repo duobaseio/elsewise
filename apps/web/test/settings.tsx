@@ -5,8 +5,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -112,7 +112,7 @@ export async function mount(
         ],
       }),
     },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: entries }) });
   const store = await pluginStore(plugins);
   await render(

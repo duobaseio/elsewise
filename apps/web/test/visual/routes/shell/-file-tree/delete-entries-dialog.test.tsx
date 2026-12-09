@@ -4,7 +4,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { DeleteEntriesDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/delete-entries-dialog';
 import { builtInApplication } from '../../../../commands';
 

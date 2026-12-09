@@ -20,9 +20,11 @@ import type {
   DeleteProjectsRequest,
   DeleteWorkspacesRequest,
   GetNewWorkspaceNameRequest,
+  GetPluginProjectSettingsRequest,
   GetWorkspacesRequest,
   ProjectSchema,
   ProjectService,
+  UpdatePluginProjectSettingsRequest,
   UpdateProjectRequest,
   UpdateProjectSettingsRequest,
   UpdateWorkspaceRequest,
@@ -37,7 +39,7 @@ import { Git } from '../git/git';
 import { transfer } from '../git/transfer';
 import type { TerminalServiceImpl } from '../terminal/service';
 import { randomAnimal, repositoryName } from './name';
-import { type ProjectSettingsStore, readProjectSettings } from './settings';
+import { type ProjectSettingsStore, readPluginProjectSettings, readProjectSettings } from './settings';
 import type { ProjectRow, ProjectStore, WorkspaceRow } from './store';
 
 type ProjectInit = MessageInitShape<typeof ProjectSchema>;
@@ -216,6 +218,23 @@ export class ProjectServiceImpl implements ServiceImpl<typeof ProjectService> {
   async updateProjectSettings(request: UpdateProjectSettingsRequest) {
     this.#projectSettings.update(
       await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.updates,
+    );
+    return {};
+  }
+
+  async getPluginProjectSettings(request: GetPluginProjectSettingsRequest) {
+    const settings = readPluginProjectSettings(
+      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.pluginId,
+    );
+    return { settings: settings === undefined ? '' : JSON.stringify(settings) };
+  }
+
+  async updatePluginProjectSettings(request: UpdatePluginProjectSettingsRequest) {
+    this.#projectSettings.updatePlugin(
+      await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
+      request.pluginId,
       request.updates,
     );
     return {};

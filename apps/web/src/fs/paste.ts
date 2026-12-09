@@ -1,5 +1,5 @@
 import type { Workspace } from '@elsewise/frontend-plugin';
-import type { DaemonManager } from '@/daemon/daemon-manager';
+import type { Daemon } from '@/daemon/daemon';
 import {
   CopyEntriesResponse_Failure_Reason as CopyReason,
   MoveEntriesResponse_Failure_Reason as MoveEntriesReason,
@@ -24,7 +24,7 @@ export interface PasteEntry {
  * request. Returns those whose destination exists and those that failed otherwise.
  */
 export async function pasteEntries(
-  daemon: DaemonManager,
+  daemon: Daemon,
   workspace: Workspace,
   cut: boolean,
   entries: readonly PasteEntry[],

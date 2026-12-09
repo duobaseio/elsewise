@@ -4,7 +4,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 import { userThemesQuery } from '@/appearance/themes';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
-import { daemonQuery } from '@/daemon/daemons-manager';
+import { daemonQuery } from '@/daemon/daemon-store';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { projectLayoutQuery } from '@/projects/layout';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';

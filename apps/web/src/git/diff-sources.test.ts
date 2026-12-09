@@ -3,8 +3,8 @@ import { type Application, DEFAULT_DIFF_SOURCES, type Workspace } from '@elsewis
 import { Code, TransportError } from '@elsewise/transport';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import {
   GetMergeBaseResponseSchema,
   ReadFileAtRevisionResponseSchema,
@@ -19,15 +19,15 @@ const { unstaged, uncommitted, branch } = DEFAULT_DIFF_SOURCES;
 // finds merge bases with `getMergeBase`.
 function base(
   id: string,
-  readFileAtRevision: DaemonManager['git']['readFileAtRevision'],
+  readFileAtRevision: Daemon['git']['readFileAtRevision'],
   workspace: Workspace | null = WORKSPACE,
-  getMergeBase?: DaemonManager['git']['getMergeBase'],
+  getMergeBase?: Daemon['git']['getMergeBase'],
 ) {
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(daemonQuery('local').queryKey, {
     git: { readFileAtRevision, getMergeBase },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const application = { projects: { workspaces: { get: async () => workspace } } } as unknown as Application;
   const source = gitDiffSources(daemons).find((other) => other.id === id);
   if (source === undefined) {

@@ -39,6 +39,16 @@ service ProjectService {
   // setting.
   rpc UpdateProjectSettings(UpdateProjectSettingsRequest) returns (UpdateProjectSettingsResponse);
 
+  // Returns a plugin's project settings in a workspace.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id.
+  rpc GetPluginProjectSettings(GetPluginProjectSettingsRequest) returns (GetPluginProjectSettingsResponse);
+
+  // Updates a plugin's project settings in a workspace, which keep the settings the updates do not name.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id, a path is empty, or a value is not JSON.
+  rpc UpdatePluginProjectSettings(UpdatePluginProjectSettingsRequest) returns (UpdatePluginProjectSettingsResponse);
+
   // Returns an unused name for a new workspace.
   rpc GetNewWorkspaceName(GetNewWorkspaceNameRequest) returns (GetNewWorkspaceNameResponse);
 
@@ -219,6 +229,38 @@ message UpdateProjectSettingsRequest {
 }
 
 message UpdateProjectSettingsResponse {}
+
+message GetPluginProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace.
+  string workspace_id = 2;
+
+  // The plugin's id.
+  string plugin_id = 3;
+}
+
+message GetPluginProjectSettingsResponse {
+  // The settings as JSON. Empty if the plugin has none.
+  string settings = 1;
+}
+
+message UpdatePluginProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace whose settings to update.
+  string workspace_id = 2;
+
+  // The plugin's id.
+  string plugin_id = 3;
+
+  // The updates, applied in order.
+  repeated elsewise.daemon.settings.v1.SettingUpdate updates = 4;
+}
+
+message UpdatePluginProjectSettingsResponse {}
 
 message GetNewWorkspaceNameRequest {
   // The project the workspace would belong to.

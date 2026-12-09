@@ -3,6 +3,11 @@ import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import type { Client } from '@elsewise/transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+  GetPluginProjectSettingsResponseSchema,
+  type ProjectService,
+  UpdatePluginProjectSettingsResponseSchema,
+} from '../gen/elsewise/daemon/project/v1/project_service_pb';
+import {
   GetPluginSettingsResponseSchema,
   type SettingsService,
   UpdatePluginSettingsResponseSchema,
@@ -18,8 +23,19 @@ function client(stored = '') {
   };
 }
 
-function manager(service: ReturnType<typeof client>): SettingsManager {
-  return new SettingsManager(DEFAULT_DAEMON_SETTINGS, service as unknown as Client<typeof SettingsService>);
+function projects(stored = '') {
+  return {
+    getPluginProjectSettings: vi.fn(async () => create(GetPluginProjectSettingsResponseSchema, { settings: stored })),
+    updatePluginProjectSettings: vi.fn(async () => create(UpdatePluginProjectSettingsResponseSchema)),
+  };
+}
+
+function manager(service: ReturnType<typeof client>, project = projects()): SettingsManager {
+  return new SettingsManager(
+    DEFAULT_DAEMON_SETTINGS,
+    service as unknown as Client<typeof SettingsService>,
+    project as unknown as Client<typeof ProjectService>,
+  );
 }
 
 afterEach(() => {
@@ -100,6 +116,50 @@ describe('updatePluginSettings', () => {
     expect(service.updatePluginSettings.mock.calls).toEqual([
       [
         {
+          pluginId: '@acme/hello',
+          updates: [
+            { path: ['greeting'], value: { case: 'json', value: '"hi"' } },
+            { path: ['spelling', 'dictionary'], value: { case: 'unset', value: {} } },
+          ],
+        },
+      ],
+    ]);
+  });
+});
+
+describe('loadPluginProjectSettings', () => {
+  test('returns parsed settings by workspace and plugin id', async () => {
+    const project = projects('{"greeting":"hi"}');
+    const settings = manager(client(), project);
+
+    expect(await settings.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toEqual({ greeting: 'hi' });
+    expect(project.getPluginProjectSettings.mock.calls).toEqual([
+      [{ projectId: 'elsewise', workspaceId: 'main', pluginId: '@acme/hello' }],
+    ]);
+  });
+
+  test('returns undefined for empty settings', async () => {
+    const settings = manager(client());
+
+    expect(await settings.loadPluginProjectSettings('@acme/hello', 'elsewise', 'main')).toBeUndefined();
+  });
+});
+
+describe('updatePluginProjectSettings', () => {
+  test('sends each update by workspace and plugin id, unsetting undefined', async () => {
+    const project = projects();
+    const settings = manager(client(), project);
+
+    await settings.updatePluginProjectSettings('@acme/hello', 'elsewise', 'main', [
+      { path: ['greeting'], value: 'hi' },
+      { path: ['spelling', 'dictionary'], value: undefined },
+    ]);
+
+    expect(project.updatePluginProjectSettings.mock.calls).toEqual([
+      [
+        {
+          projectId: 'elsewise',
+          workspaceId: 'main',
           pluginId: '@acme/hello',
           updates: [
             { path: ['greeting'], value: { case: 'json', value: '"hi"' } },

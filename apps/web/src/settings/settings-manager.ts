@@ -1,4 +1,5 @@
 import {
+  type DaemonSettings,
   DEFAULT_FRONTEND_SETTINGS,
   type Disposable,
   type FrontendSettings,
@@ -12,9 +13,12 @@ import {
   type Scope,
   type Settings,
   type SettingsLanguagePreview,
+  type SettingUpdate,
+  type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
+import type { DaemonStore } from '@/daemon/daemon-store';
 import { LANGUAGES } from '@/settings/languages';
 
 /**
@@ -33,6 +37,7 @@ export class SettingsManager implements Settings {
   private currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
 
   constructor(
+    private readonly daemons: DaemonStore,
     defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[] = [],
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
@@ -80,6 +85,13 @@ export class SettingsManager implements Settings {
       Object.freeze(value);
     }
     return value;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async daemon(daemon: string): Promise<DaemonSettings> {
+    return (await this.daemons.get(daemon)).settings;
   }
 
   /**
@@ -194,6 +206,40 @@ export class SettingsManager implements Settings {
    */
   async savePluginSettings<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
     await window.bridge?.settings?.savePluginSettings<T>(plugin, value);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginDaemonSettings(plugin: PluginId, daemon: string): Promise<Json | undefined> {
+    return (await this.daemons.get(daemon)).loadPluginSettings(plugin);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async updatePluginDaemonSettings(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
+    await (await this.daemons.get(daemon)).updatePluginSettings(plugin, updates);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadPluginProjectSettings(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
+    const daemon = await this.daemons.get(workspace.daemon);
+    return daemon.loadPluginProjectSettings(plugin, workspace.project, workspace.workspace);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async updatePluginProjectSettings(
+    plugin: PluginId,
+    workspace: WorkspaceId,
+    updates: readonly SettingUpdate[],
+  ): Promise<void> {
+    const daemon = await this.daemons.get(workspace.daemon);
+    await daemon.updatePluginProjectSettings(plugin, workspace.project, workspace.workspace, updates);
   }
 
   /**

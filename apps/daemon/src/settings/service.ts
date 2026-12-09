@@ -1,7 +1,6 @@
-import path from 'node:path';
 import { loadSettings, readJsonSync } from '@elsewise/core/node';
-import { DaemonSettings, DEFAULT_DAEMON_SETTINGS, PluginId } from '@elsewise/daemon-plugin';
-import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
+import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import type { HandlerContext, ServiceImpl } from '@elsewise/transport';
 import type { ConfigDirectory } from '../directories';
 import type {
   GetPluginSettingsRequest,
@@ -10,6 +9,7 @@ import type {
   UpdateSettingsRequest,
   WatchSettingsRequest,
 } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import { pluginSettingsFile } from './plugin-settings';
 import { validateSettingUpdates, writeSettingUpdates } from './updates';
 
 /**
@@ -76,12 +76,15 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   }
 
   getPluginSettings(request: GetPluginSettingsRequest) {
-    const settings = readJsonSync(this.#pluginFile(request.pluginId));
+    const settings = readJsonSync(pluginSettingsFile(this.#directory.plugins, request.pluginId));
     return { settings: settings === undefined ? '' : JSON.stringify(settings) };
   }
 
   updatePluginSettings(request: UpdatePluginSettingsRequest) {
-    writeSettingUpdates(this.#pluginFile(request.pluginId), validateSettingUpdates(undefined, request.updates));
+    writeSettingUpdates(
+      pluginSettingsFile(this.#directory.plugins, request.pluginId),
+      validateSettingUpdates(undefined, request.updates),
+    );
     return {};
   }
 
@@ -96,15 +99,6 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
         this.#observers.delete(registered);
       },
     };
-  }
-
-  #pluginFile(plugin: string): string {
-    const id = PluginId.safeParse(plugin);
-    if (!id.success) {
-      throw new TransportError(Code.INVALID_ARGUMENT, `"${plugin}" is not a plugin's id`);
-    }
-
-    return path.join(this.#directory.plugins, id.data, 'settings.json');
   }
 
   #update(settings: DaemonSettings): void {

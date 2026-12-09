@@ -6,6 +6,7 @@ import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import type { Client } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
+import type { ProjectService } from '../gen/elsewise/daemon/project/v1/project_service_pb';
 import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TARGET } from '../global';
 import { DaemonManager } from './daemon-manager';
@@ -26,7 +27,13 @@ export default ({ id }) => ({
 }
 
 function daemonManager(): DaemonManager {
-  return new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, {} as Client<typeof SettingsService>));
+  return new DaemonManager(
+    new SettingsManager(
+      DEFAULT_DAEMON_SETTINGS,
+      {} as Client<typeof SettingsService>,
+      {} as Client<typeof ProjectService>,
+    ),
+  );
 }
 
 const CHANGED = { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 7 } };

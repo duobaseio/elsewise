@@ -1,7 +1,6 @@
 import type { DaemonSettings, Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
-import type { Daemons } from './daemons';
 import type { Diffs } from './diff';
 import type { Dock, Docks } from './dock/docks';
 import type { Panel } from './dock/panels';
@@ -175,11 +174,6 @@ export interface Application {
    * The settings.
    */
   readonly settings: Settings;
-
-  /**
-   * The daemons.
-   */
-  readonly daemons: Daemons;
 
   /**
    * The projects.

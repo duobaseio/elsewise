@@ -6,8 +6,8 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import {
   CopyEntriesResponseSchema,
@@ -42,7 +42,7 @@ async function open(
   theme: 'light' | 'dark',
   folder: string,
   clipboard: Omit<FileTreeClipboard, 'workspace'>,
-  copyEntries: DaemonManager['fileSystem']['copyEntries'] = async () => create(CopyEntriesResponseSchema),
+  copyEntries: Daemon['fileSystem']['copyEntries'] = async () => create(CopyEntriesResponseSchema),
 ) {
   // The dialog is portalled to the body, outside any sheet's brightness, so the page takes it as the app does.
   document.documentElement.dataset.brightness = theme;
@@ -53,7 +53,7 @@ async function open(
   });
   await page.viewport(560, 480);
   const client = new QueryClient();
-  const getDirectory: DaemonManager['fileSystem']['getDirectory'] = async ({ relativePath }) => {
+  const getDirectory: Daemon['fileSystem']['getDirectory'] = async ({ relativePath }) => {
     const names = FOLDERS[relativePath ?? ''];
     if (names === undefined) {
       throw new TransportError(Code.NOT_FOUND, 'missing');
@@ -67,11 +67,11 @@ async function open(
       },
     });
   };
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries, getDirectory },
     git: { move: async () => create(MoveResponseSchema) },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>

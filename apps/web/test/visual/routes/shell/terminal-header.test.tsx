@@ -11,7 +11,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DaemonStore } from '@/daemon/daemon-store';
 import { TerminalHeader } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../commands';
@@ -52,7 +52,7 @@ test.each(THEMES)('terminal header while session is renamed (%s)', async (theme)
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
   const client = new QueryClient();
-  const terminals = new TerminalManager(client, new DaemonsManager(client));
+  const terminals = new TerminalManager(client, new DaemonStore(client));
   await render(
     <ApplicationManagerContext value={builtInApplication({ router, terminals })}>
       <RouterProvider router={router} />

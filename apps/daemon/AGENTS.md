@@ -125,6 +125,11 @@ or by git, and every `fileSystem.pollInterval`, which is what reaches a root the
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.
 
+A plugin's project settings are the JSON object in the workspace's `.elsewise/plugins/<id>/settings.json`.
+`GetPluginProjectSettings` and `UpdatePluginProjectSettings` are to it what `GetPluginSettings` and
+`UpdatePluginSettings` are to the plugin's file in the config directory, and nothing watches it either. The plugin host
+reaches both through `Settings.loadPluginProjectSettings` and `updatePluginProjectSettings`.
+
 The directory watcher asks for a root's excluded patterns when it starts watching it: the project settings'
 `fileSystem.exclusions` of the root if it sets one, otherwise the daemon's. It asks again when the root's file changes.
 
