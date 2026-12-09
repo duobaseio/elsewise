@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import { afterEach, describe, expect, test } from 'vitest';
 import { PluginHostHarness } from './harness';
 
-// Appends the scrollback it is enabled with, and each one it is told of, to `seen` beside its main module.
+// Appends the scrollback it is enabled with, and each one and each of its own settings it is told of, to `seen` beside
+// its main module.
 const RECORDER = `
 import fs from 'node:fs';
 const seen = new URL('./seen', import.meta.url);
@@ -12,6 +13,9 @@ export default () => ({
   },
   onDaemonSettingsChange(daemon, settings) {
     fs.appendFileSync(seen, \`change \${daemon.settings.daemon.terminal.scrollback} \${settings.terminal.scrollback}\\n\`);
+  },
+  onPluginDaemonSettingsChange(daemon, settings) {
+    fs.appendFileSync(seen, \`plugin \${JSON.stringify(settings)}\n\`);
   },
 });
 `;
@@ -48,5 +52,23 @@ describe('plugin host', () => {
     });
 
     await expect.poll(seen).toEqual(['enable 2000', 'change 3000 3000']);
+  });
+
+  test("reports plugin's own settings update to plugin", async () => {
+    harness = await PluginHostHarness.start({ terminal: { scrollback: 2000 } });
+    await harness.install('@test/a', RECORDER);
+    await harness.restart();
+    await expect.poll(seen).toEqual(['enable 2000']);
+
+    await harness.client.updatePluginSettings({
+      pluginId: '@test/b',
+      updates: [{ path: ['greeting'], value: { case: 'json', value: '"other"' } }],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@test/a',
+      updates: [{ path: ['greeting'], value: { case: 'json', value: '"hi"' } }],
+    });
+
+    await expect.poll(seen).toEqual(['enable 2000', 'plugin {"greeting":"hi"}']);
   });
 });

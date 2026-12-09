@@ -16,7 +16,8 @@ import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/setting
  * The settings as the plugins in the plugin host see them.
  */
 export class SettingsManager implements Settings {
-  private readonly listeners = new Set<(settings: DaemonSettings) => void>();
+  private readonly daemonListeners = new Set<(settings: DaemonSettings) => void>();
+  private readonly pluginDaemonListeners = new Set<(plugin: string, settings: Json) => void>();
   private current: DaemonSettings;
   private readonly client: Client<typeof SettingsService>;
 
@@ -34,7 +35,7 @@ export class SettingsManager implements Settings {
    */
   set daemon(settings: DaemonSettings) {
     this.current = settings;
-    for (const listener of this.listeners) {
+    for (const listener of this.daemonListeners) {
       try {
         listener(settings);
       } catch (error) {
@@ -44,9 +45,9 @@ export class SettingsManager implements Settings {
   }
 
   onDaemonChange(listener: (settings: DaemonSettings) => void): Disposable {
-    this.listeners.add(listener);
+    this.daemonListeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.daemonListeners.delete(listener);
     };
   }
 
@@ -54,10 +55,33 @@ export class SettingsManager implements Settings {
     const { settings } = await this.client.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
+  
+  /**
+   * Watches the plugins' daemon settings and calls the listeners with each update until the watch ends.
+   */
+  async watchPluginDaemon(): Promise<void> {
+    for await (const { pluginId, settings } of this.client.watchPluginSettings({})) {
+      const parsed: Json = JSON.parse(settings);
+      for (const listener of this.pluginDaemonListeners) {
+        try {
+          listener(pluginId, parsed);
+        } catch (error) {
+          console.error('Plugin daemon settings listener failed', error);
+        }
+      }
+    }
+  }
 
   async pluginDaemon(plugin: PluginId): Promise<Json | undefined> {
     const { settings } = await this.client.getPluginSettings({ pluginId: plugin });
     return settings === '' ? undefined : JSON.parse(settings);
+  }
+
+  onPluginDaemonChange(listener: (plugin: string, settings: Json) => void): Disposable {
+    this.pluginDaemonListeners.add(listener);
+    return () => {
+      this.pluginDaemonListeners.delete(listener);
+    };
   }
 
   async updatePluginDaemon(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {

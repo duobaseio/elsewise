@@ -113,8 +113,10 @@ Tests set the settings by writing `settings.json` before the daemon starts.
 
 A plugin's settings are the JSON object in `plugins/<id>/settings.json` in the config directory, whose shape is the
 plugin's own. `GetPluginSettings` returns the file and `UpdatePluginSettings` edits it as `UpdateSettings` edits the
-daemon's, without a schema to refuse a path or a value. Nothing watches it. The plugin host reaches both through
-`Settings.pluginDaemon` and `updatePluginDaemon`.
+daemon's, without a schema to refuse a path or a value. Nothing watches the file, so a hand edit is not reported.
+`WatchPluginSettings` sends a plugin's settings after each `UpdatePluginSettings` that changes them, and nothing when
+it starts. The plugin host reaches the first two through `Settings.pluginDaemon` and `updatePluginDaemon`, and watches
+from its start to call the plugin's own `onPluginDaemonSettingsChange`.
 
 ### Project settings
 

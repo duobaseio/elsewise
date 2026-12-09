@@ -29,6 +29,9 @@ service SettingsService {
   // setting.
   rpc UpdateProjectSettings(UpdateProjectSettingsRequest) returns (UpdateProjectSettingsResponse);
 
+  // Watches every plugin's settings.
+  rpc WatchPluginSettings(WatchPluginSettingsRequest) returns (stream WatchPluginSettingsResponse);
+
   // Returns a plugin's settings.
   //
   // Fails with INVALID_ARGUMENT if the id is not a plugin's id.
@@ -109,6 +112,16 @@ message UpdateProjectSettingsRequest {
 }
 
 message UpdateProjectSettingsResponse {}
+
+message WatchPluginSettingsRequest {}
+
+message WatchPluginSettingsResponse {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+
+  // The plugin's settings as JSON.
+  string settings = 2;
+}
 
 message GetPluginSettingsRequest {
   // The plugin's id, e.g. "@elsewise/git".

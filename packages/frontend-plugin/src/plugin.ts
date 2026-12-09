@@ -1,4 +1,4 @@
-import type { DaemonSettings, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Diffs } from './diff';
@@ -103,6 +103,11 @@ export interface Plugin {
    * Called with a daemon's id and its new settings when they change.
    */
   onDaemonSettingsChange?(app: Application, id: string, settings: DaemonSettings): void;
+
+  /**
+   * Called with the plugin's new frontend settings when they change.
+   */
+  onPluginFrontendSettingsChange?(app: Application, settings: Json): void;
 
   // TODO: We lack Daemon streaming RPC support for finding out about workspace opens/closes.
 

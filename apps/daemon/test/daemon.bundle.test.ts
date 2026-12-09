@@ -202,6 +202,7 @@ function forkHost(data: string, closeTimeout: string): ChildProcess {
     async *watchProjectSettings() {},
     getProjectSettings: () => ({ settings: '{}' }),
     updateProjectSettings: () => ({}),
+    async *watchPluginSettings() {},
     getPluginSettings: () => ({ settings: '' }),
     updatePluginSettings: () => ({}),
     getPluginProjectSettings: () => ({ settings: '' }),

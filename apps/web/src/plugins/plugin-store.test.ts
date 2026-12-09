@@ -302,6 +302,25 @@ describe('enable', () => {
     expect(events).toEqual([`local scrollback ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback} with application`]);
   });
 
+  test('calls plugin frontend settings listener with own settings while enabled', async () => {
+    const { settings, store, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onPluginFrontendSettingsChange: (app, settings) => events.push('greeting ' + settings.greeting + (app.settings ? ' with application' : '')) };
+        }
+      `),
+    );
+
+    await settings.setPluginFrontend('b', { greeting: 'other' });
+    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await store.disable('a');
+    await settings.setPluginFrontend('a', { greeting: 'bye' });
+
+    expect(events).toEqual(['greeting hi with application']);
+  });
+
   test('disposes terminal scope on close', async () => {
     const { terminals, enable } = setUp();
     await enable('a', TERMINAL);

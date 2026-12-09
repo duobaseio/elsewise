@@ -29,6 +29,7 @@ import { LANGUAGES } from '@/settings/languages';
 export class SettingsManager implements Settings {
   private readonly listeners = new Set<() => void>();
   private readonly frontendListeners = new Set<(settings: FrontendSettings) => void>();
+  private readonly pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
   private sourceFrontend: FrontendSettings;
   private currentFrontend: FrontendSettings;
   private addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
@@ -219,7 +220,26 @@ export class SettingsManager implements Settings {
   }
 
   async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
+    const before = JSON.stringify(await window.bridge?.settings?.pluginFrontend(plugin));
     await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
+    if (JSON.stringify(value) === before) {
+      return;
+    }
+
+    for (const listener of this.pluginFrontendListeners) {
+      try {
+        listener(plugin, value);
+      } catch (error) {
+        console.error('Plugin frontend settings listener failed', error);
+      }
+    }
+  }
+
+  onPluginFrontendChange(listener: (plugin: PluginId, settings: Json) => void): Disposable {
+    this.pluginFrontendListeners.add(listener);
+    return () => {
+      this.pluginFrontendListeners.delete(listener);
+    };
   }
 
   async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {

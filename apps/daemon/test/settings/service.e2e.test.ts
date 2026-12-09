@@ -443,6 +443,40 @@ describe('getPluginSettings', () => {
   });
 });
 
+describe('watchPluginSettings', () => {
+  test('yields each change by plugin id', async () => {
+    const abort = new AbortController();
+    const { seen, ended } = collect(harness.client.watchPluginSettings({}, { signal: abort.signal }));
+    const updates = () => seen.map(({ pluginId, settings }) => [pluginId, JSON.parse(settings)]);
+
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: { case: 'json', value: '"hi"' } }],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['greeting'], value: { case: 'json', value: '"hi"' } }],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/bye',
+      updates: [{ path: ['parting'], value: { case: 'json', value: '"bye"' } }],
+    });
+    await harness.client.updatePluginSettings({
+      pluginId: '@acme/hello',
+      updates: [{ path: ['loud'], value: { case: 'json', value: 'true' } }],
+    });
+
+    await expect.poll(updates).toEqual([
+      ['@acme/hello', { greeting: 'hi' }],
+      ['@acme/bye', { parting: 'bye' }],
+      ['@acme/hello', { greeting: 'hi', loud: true }],
+    ]);
+
+    abort.abort();
+    await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
+  });
+});
+
 describe('updatePluginSettings', () => {
   const file = () => path.join(harness.config.plugins, '@acme', 'hello', 'settings.json');
   const json = (value: unknown) => ({ case: 'json' as const, value: JSON.stringify(value) });

@@ -1,4 +1,4 @@
-import type { DaemonSettings, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
 import type { Settings } from './settings';
 
 /**
@@ -38,6 +38,11 @@ export interface Plugin {
    * Called with the daemon's new settings when they change.
    */
   onDaemonSettingsChange?(daemon: Daemon, settings: DaemonSettings): void;
+
+  /**
+   * Called with the plugin's new daemon settings when they change.
+   */
+  onPluginDaemonSettingsChange?(daemon: Daemon, settings: Json): void;
 }
 
 /**

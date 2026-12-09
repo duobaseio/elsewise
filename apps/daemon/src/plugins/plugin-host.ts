@@ -37,6 +37,11 @@ try {
     const settings = DaemonSettings.parse(JSON.parse(response.settings));
     if (daemon === undefined) {
       daemon = new DaemonManager(new SettingsManager(settings, client));
+      daemon.settings.watchPluginDaemon().catch((error: unknown) => {
+        if (running) {
+          console.error("Plugin host failed to watch the plugins' settings", error);
+        }
+      });
       try {
         await plugins.loadAll();
       } catch (error) {

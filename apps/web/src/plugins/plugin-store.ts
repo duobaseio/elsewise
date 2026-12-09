@@ -102,6 +102,18 @@ export class PluginStore extends PluginResolver<
       );
     }
 
+    if (plugin.onPluginFrontendSettingsChange) {
+      listeners.add(
+        application.settings.onPluginFrontendChange((changed, settings) => {
+          if (changed === id) {
+            this.call(id, 'onPluginFrontendSettingsChange', () =>
+              plugin.onPluginFrontendSettingsChange?.(application, settings),
+            );
+          }
+        }),
+      );
+    }
+
     if (plugin.onWorkspaceChange) {
       listeners.add(
         application.projects.workspaces.onActiveChange((workspace) =>

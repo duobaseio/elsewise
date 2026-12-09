@@ -9,13 +9,19 @@ import {
   type SettingsService,
   UpdatePluginProjectSettingsResponseSchema,
   UpdatePluginSettingsResponseSchema,
+  WatchPluginSettingsResponseSchema,
 } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { SettingsManager } from './settings-manager';
 
 const CHANGED = { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 7 } };
 
-function client(stored = '') {
+function client(stored = '', updates: [string, string][] = []) {
   return {
+    async *watchPluginSettings() {
+      for (const [pluginId, settings] of updates) {
+        yield create(WatchPluginSettingsResponseSchema, { pluginId, settings });
+      }
+    },
     getPluginSettings: vi.fn(async () => create(GetPluginSettingsResponseSchema, { settings: stored })),
     updatePluginSettings: vi.fn(async () => create(UpdatePluginSettingsResponseSchema)),
     getPluginProjectSettings: vi.fn(async () => create(GetPluginProjectSettingsResponseSchema, { settings: stored })),
@@ -102,6 +108,51 @@ describe('pluginDaemon', () => {
     const settings = manager(client());
 
     expect(await settings.pluginDaemon('@acme/hello')).toBeUndefined();
+  });
+});
+
+describe('onPluginDaemonChange', () => {
+  const UPDATES: [string, string][] = [
+    ['@acme/hello', '{"greeting":"hi"}'],
+    ['@acme/bye', '{"parting":"bye"}'],
+  ];
+
+  test('calls listener with each update', async () => {
+    const settings = manager(client('', UPDATES));
+    const listener = vi.fn();
+    settings.onPluginDaemonChange(listener);
+
+    await settings.watchPluginDaemon();
+
+    expect(listener.mock.calls).toEqual([
+      ['@acme/hello', { greeting: 'hi' }],
+      ['@acme/bye', { parting: 'bye' }],
+    ]);
+  });
+
+  test('stops once disposed', async () => {
+    const settings = manager(client('', UPDATES));
+    const listener = vi.fn();
+    void settings.onPluginDaemonChange(listener)();
+
+    await settings.watchPluginDaemon();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test('logs throwing listener and continues', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const settings = manager(client('', UPDATES));
+    const listener = vi.fn();
+    settings.onPluginDaemonChange(() => {
+      throw new Error('failed');
+    });
+    settings.onPluginDaemonChange(listener);
+
+    await settings.watchPluginDaemon();
+
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(2);
   });
 });
 

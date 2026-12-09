@@ -394,6 +394,37 @@ export default () => ({
       ),
     );
   });
+
+  test('calls plugin daemon settings listener with own updates while enabled', async () => {
+    await install('@test/a', {
+      code: `
+import { events } from '../../../../recorder.mjs';
+export default () => ({
+  onPluginDaemonSettingsChange(daemon, settings) {
+    events.push(\`greeting \${settings.greeting} \${daemon.settings.daemon.terminal.scrollback}\`);
+  },
+});
+`,
+    });
+    await store.loadAll();
+    const updates = [
+      { pluginId: '@test/b', settings: '{"greeting":"other"}' },
+      { pluginId: '@test/a', settings: '{"greeting":"hi"}' },
+    ];
+    const client = {
+      async *watchPluginSettings() {
+        yield* updates;
+      },
+    } as unknown as Client<typeof SettingsService>;
+    const daemon = new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, client));
+    await store.enableAll(daemon);
+
+    await daemon.settings.watchPluginDaemon();
+    await store.disableAll();
+    await daemon.settings.watchPluginDaemon();
+
+    expect(events).toEqual([`greeting hi ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback}`]);
+  });
 });
 
 describe('disableAll', () => {

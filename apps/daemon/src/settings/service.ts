@@ -14,6 +14,7 @@ import type {
   UpdatePluginSettingsRequest,
   UpdateProjectSettingsRequest,
   UpdateSettingsRequest,
+  WatchPluginSettingsRequest,
   WatchProjectSettingsRequest,
   WatchSettingsRequest,
 } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
@@ -30,6 +31,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   readonly #projects: ProjectStore;
   readonly #projectSettings: ProjectSettingsStore;
   readonly #listeners = new Set<(settings: DaemonSettings) => void>();
+  readonly #pluginListeners = new Set<(pluginId: string, settings: string) => void>();
   #current: DaemonSettings;
 
   constructor(directory: ConfigDirectory, projects: ProjectStore, projectSettings: ProjectSettingsStore) {
@@ -138,16 +140,56 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     return {};
   }
 
+  async *watchPluginSettings(_request: WatchPluginSettingsRequest, { signal }: HandlerContext) {
+    const pending: { pluginId: string; settings: string }[] = [];
+    let wake: (() => void) | undefined;
+    const listener = (pluginId: string, settings: string) => {
+      pending.push({ pluginId, settings });
+      wake?.();
+    };
+    const abort = () => wake?.();
+    this.#pluginListeners.add(listener);
+    signal.addEventListener('abort', abort, { once: true });
+
+    try {
+      while (!signal.aborted) {
+        const next = pending.shift();
+        if (next !== undefined) {
+          yield next;
+          continue;
+        }
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+        wake = undefined;
+      }
+    } finally {
+      signal.removeEventListener('abort', abort);
+      this.#pluginListeners.delete(listener);
+    }
+  }
+
   getPluginSettings(request: GetPluginSettingsRequest) {
     const settings = readJsonSync(pluginSettingsFile(this.#directory.plugins, request.pluginId));
     return { settings: settings === undefined ? '' : JSON.stringify(settings) };
   }
 
   updatePluginSettings(request: UpdatePluginSettingsRequest) {
-    writeSettingUpdates(
-      pluginSettingsFile(this.#directory.plugins, request.pluginId),
-      validateSettingUpdates(undefined, request.updates),
-    );
+    const updates = validateSettingUpdates(undefined, request.updates);
+    const file = pluginSettingsFile(this.#directory.plugins, request.pluginId);
+    let before: string | undefined;
+    try {
+      before = JSON.stringify(readJsonSync(file));
+    } catch {
+      // `writeSettingUpdates` reports the file's failure.
+    }
+
+    const settings = JSON.stringify(writeSettingUpdates(file, updates));
+    if (settings !== before) {
+      for (const listener of this.#pluginListeners) {
+        listener(request.pluginId, settings);
+      }
+    }
     return {};
   }
 

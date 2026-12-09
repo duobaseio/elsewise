@@ -295,10 +295,43 @@ describe('plugin settings', () => {
     const settings = new SettingsManager(DAEMONS);
 
     expect(await settings.pluginFrontend('@acme/hello')).toEqual({ greeting: 'hi' });
+    expect(stored.pluginFrontend.mock.calls).toEqual([['@acme/hello']]);
     await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
 
-    expect(stored.pluginFrontend.mock.calls).toEqual([['@acme/hello']]);
     expect(stored.setPluginFrontend.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
+  });
+
+  test('calls plugin frontend listener after set', async () => {
+    const stored = bridge();
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn(() => expect(stored.setPluginFrontend).toHaveBeenCalledOnce());
+    settings.onPluginFrontendChange(listener);
+
+    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
+
+    expect(listener.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
+  });
+
+  test('skips plugin frontend listener when unchanged', async () => {
+    bridge();
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    settings.onPluginFrontendChange(listener);
+
+    await settings.setPluginFrontend('@acme/hello', { greeting: 'hi' });
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test('stops calling plugin frontend listener on dispose', async () => {
+    bridge();
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    settings.onPluginFrontendChange(listener)();
+
+    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
+
+    expect(listener).not.toHaveBeenCalled();
   });
 
   test('returns and sets user project by plugin id and project', async () => {
