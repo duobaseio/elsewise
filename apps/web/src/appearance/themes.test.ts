@@ -184,7 +184,7 @@ describe('userThemesQuery', () => {
       { id: 'dusk', theme: NIGHT.theme },
       { id: 'dawn', error: 'dawn.json is not JSON' },
     ];
-    vi.stubGlobal('window', { bridge: { settings: { loadUserThemes: async () => themes } } });
+    vi.stubGlobal('window', { bridge: { settings: { userThemes: async () => themes } } });
 
     await expect(new QueryClient().query(userThemesQuery)).resolves.toEqual(themes);
     expect(error).toHaveBeenCalledExactlyOnceWith('Theme dawn failed to load: dawn.json is not JSON');

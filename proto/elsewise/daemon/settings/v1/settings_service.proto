@@ -16,6 +16,41 @@ service SettingsService {
   //
   // Fails with INVALID_ARGUMENT if a path is not a setting, a value is not JSON, or a value is invalid for its setting.
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+
+  // Watches a workspace's optional project settings.
+  rpc WatchProjectSettings(WatchProjectSettingsRequest) returns (stream WatchProjectSettingsResponse);
+
+  // Returns a workspace's optional project settings.
+  rpc GetProjectSettings(GetProjectSettingsRequest) returns (GetProjectSettingsResponse);
+
+  // Updates a workspace's optional project settings.
+  //
+  // Fails with INVALID_ARGUMENT if a path is not a project setting, a value is not JSON, or a value is invalid for its
+  // setting.
+  rpc UpdateProjectSettings(UpdateProjectSettingsRequest) returns (UpdateProjectSettingsResponse);
+
+  // Watches every plugin's settings.
+  rpc WatchPluginSettings(WatchPluginSettingsRequest) returns (stream WatchPluginSettingsResponse);
+
+  // Returns a plugin's settings.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id.
+  rpc GetPluginSettings(GetPluginSettingsRequest) returns (GetPluginSettingsResponse);
+
+  // Updates a plugin's settings, which keep the settings the updates do not name.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id, a path is empty, or a value is not JSON.
+  rpc UpdatePluginSettings(UpdatePluginSettingsRequest) returns (UpdatePluginSettingsResponse);
+
+  // Returns a plugin's project settings in a workspace.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id.
+  rpc GetPluginProjectSettings(GetPluginProjectSettingsRequest) returns (GetPluginProjectSettingsResponse);
+
+  // Updates a plugin's project settings in a workspace, which keep the settings the updates do not name.
+  //
+  // Fails with INVALID_ARGUMENT if the id is not a plugin's id, a path is empty, or a value is not JSON.
+  rpc UpdatePluginProjectSettings(UpdatePluginProjectSettingsRequest) returns (UpdatePluginProjectSettingsResponse);
 }
 
 message WatchSettingsRequest {}
@@ -38,3 +73,104 @@ message UpdateSettingsRequest {
 }
 
 message UpdateSettingsResponse {}
+
+message WatchProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace.
+  string workspace_id = 2;
+}
+
+message WatchProjectSettingsResponse {
+  // The project settings as a JSON object, without the omitted fields.
+  string settings = 1;
+}
+
+message GetProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace.
+  string workspace_id = 2;
+}
+
+message GetProjectSettingsResponse {
+  // The project settings as a JSON object, without the omitted fields.
+  string settings = 1;
+}
+
+message UpdateProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace whose project settings to update.
+  string workspace_id = 2;
+
+  // The updates, applied in order.
+  repeated SettingUpdate updates = 3;
+}
+
+message UpdateProjectSettingsResponse {}
+
+message WatchPluginSettingsRequest {}
+
+message WatchPluginSettingsResponse {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+
+  // The plugin's settings as JSON.
+  string settings = 2;
+}
+
+message GetPluginSettingsRequest {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+}
+
+message GetPluginSettingsResponse {
+  // The settings as JSON. Empty if the plugin has none.
+  string settings = 1;
+}
+
+message UpdatePluginSettingsRequest {
+  // The plugin's id, e.g. "@elsewise/git".
+  string plugin_id = 1;
+
+  // The updates, applied in order.
+  repeated SettingUpdate updates = 2;
+}
+
+message UpdatePluginSettingsResponse {}
+
+message GetPluginProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace.
+  string workspace_id = 2;
+
+  // The plugin's id.
+  string plugin_id = 3;
+}
+
+message GetPluginProjectSettingsResponse {
+  // The settings as JSON. Empty if the plugin has none.
+  string settings = 1;
+}
+
+message UpdatePluginProjectSettingsRequest {
+  // The project the workspace belongs to.
+  string project_id = 1;
+
+  // The workspace whose settings to update.
+  string workspace_id = 2;
+
+  // The plugin's id.
+  string plugin_id = 3;
+
+  // The updates, applied in order.
+  repeated SettingUpdate updates = 4;
+}
+
+message UpdatePluginProjectSettingsResponse {}

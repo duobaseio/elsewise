@@ -7,7 +7,7 @@ import {
   type Workspace,
 } from '@elsewise/frontend-plugin';
 import type { ApplicationManager } from '@/application-manager';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { FILE_MANAGER } from '@/projects/commands';
 import { sameWorkspace } from '@/projects/workspace-manager';
 

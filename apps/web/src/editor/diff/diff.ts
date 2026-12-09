@@ -36,11 +36,11 @@ export class DiffState {
       ViewPlugin.define((view) => {
         this.views.add(view);
         // Later, since the view is not yet built.
-        queueMicrotask(() => this.notifyListeners());
+        queueMicrotask(() => this.notify());
         return {
           update: (update) => {
             if (getChunks(update.state)?.chunks !== getChunks(update.startState)?.chunks) {
-              this.notifyListeners();
+              this.notify();
             }
           },
           destroy: () => this.views.delete(view),
@@ -59,7 +59,7 @@ export class DiffState {
   set source(source: string | null) {
     if (this.currentSource !== source) {
       this.currentSource = source;
-      this.notify();
+      this.notifyAndRedraw();
     }
   }
 
@@ -73,15 +73,12 @@ export class DiffState {
   set layout(layout: DiffLayout) {
     if (this.currentLayout !== layout) {
       this.currentLayout = layout;
-      this.notify();
+      this.notifyAndRedraw();
     }
   }
 
   /**
-   * Registers a `listener` that is called when the source or layout changes, a view is added, or a view's chunks
-   * change.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when the source or layout changes, a view is added, or a view's chunks change.
    */
   onChange(listener: () => void): Disposable {
     this.listeners.add(listener);
@@ -90,8 +87,8 @@ export class DiffState {
     };
   }
 
-  private notify() {
-    this.notifyListeners();
+  private notifyAndRedraw() {
+    this.notify();
 
     // Later, since the state may change during a view update, when dispatching is not allowed.
     queueMicrotask(() => {
@@ -101,7 +98,7 @@ export class DiffState {
     });
   }
 
-  private notifyListeners() {
+  private notify() {
     for (const listener of this.listeners) {
       try {
         listener();

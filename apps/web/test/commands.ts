@@ -9,13 +9,13 @@ import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManager } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
-import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DaemonStore } from '@/daemon/daemon-store';
 import { DiffManager } from '@/diff/diff-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { FileTreeManager } from '@/fs/file-tree-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { STUB_COMPONENTS } from './dock-stubs';
 
@@ -35,14 +35,14 @@ export function builtInApplication(
 ): ApplicationManager {
   const router = parts.router ?? memoryRouter();
   const client = new QueryClient();
-  const daemons = parts.daemons ?? new DaemonsManager(client);
+  const daemons = parts.daemons ?? new DaemonStore(client);
   const projects = parts.projects ?? new ProjectManager(client, daemons, router);
   const terminals = parts.terminals ?? new TerminalManager(client, daemons);
   const diffs = parts.diffs ?? new DiffManager();
   const application = new ApplicationManager(
     parts.appearance ?? new AppearanceManager('light', resolveActiveTheme(undefined, 'light')),
     router,
-    parts.settings ?? new SettingsPanelManager(),
+    parts.settings ?? new SettingsManager(daemons),
     daemons,
     projects,
     diffs,

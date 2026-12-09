@@ -3,7 +3,7 @@ import type { Client } from '@elsewise/transport';
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import { createContext } from 'react';
 import { KeyedMap } from '@/collections/keyed-map';
-import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 
 /**
  * Returns the query for the user project settings of `project`.
@@ -15,8 +15,7 @@ export function userProjectSettingsQuery(project: ProjectId | undefined) {
       project === undefined
         ? skipToken
         : async (): Promise<UserProjectSettings> =>
-            (await window.bridge?.settings?.loadUserProject({ daemon: project.daemon, project: project.project })) ??
-            {},
+            (await window.bridge?.settings?.userProject({ daemon: project.daemon, project: project.project })) ?? {},
     staleTime: 'static',
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -42,7 +41,7 @@ export class ProjectSettingsStore {
   constructor(
     private readonly daemon: (
       id: string,
-    ) => Promise<{ readonly projects: Pick<Client<typeof ProjectService>, 'watchProjectSettings'> }>,
+    ) => Promise<{ readonly settingsService: Pick<Client<typeof SettingsService>, 'watchProjectSettings'> }>,
   ) {}
 
   /**
@@ -79,8 +78,8 @@ export class ProjectSettingsStore {
 
   private async watchSettings(workspace: WorkspaceId, signal: AbortSignal): Promise<void> {
     try {
-      const { projects } = await this.daemon(workspace.daemon);
-      for await (const { settings } of projects.watchProjectSettings(
+      const { settingsService } = await this.daemon(workspace.daemon);
+      for await (const { settings } of settingsService.watchProjectSettings(
         { projectId: workspace.project, workspaceId: workspace.workspace },
         { signal },
       )) {

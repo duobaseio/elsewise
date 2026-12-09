@@ -1,13 +1,18 @@
 import { create } from '@bufbuild/protobuf';
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { DEFAULT_COMMAND_GROUPS, DEFAULT_FRONTEND_SETTINGS, type WorkspaceId } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_COMMAND_GROUPS,
+  DEFAULT_DAEMON_SETTINGS,
+  DEFAULT_FRONTEND_SETTINGS,
+  type WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
@@ -16,7 +21,7 @@ import {
   GetTerminalsResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore } from '@/plugins/plugin-store';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 
@@ -28,28 +33,34 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 function setUp() {
   const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsPanelManager();
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
+  const settings = new SettingsManager(daemons);
+  const daemonListeners = new Set<() => void>();
   client.setQueryData(daemonQuery('local').queryKey, {
+    settings: DEFAULT_DAEMON_SETTINGS,
+    onSettingsChange: (listener: () => void) => {
+      daemonListeners.add(listener);
+      return () => daemonListeners.delete(listener);
+    },
     terminals: {
       createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
       getTerminals: async () => create(GetTerminalsResponseSchema, { terminals: [terminal] }),
       deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
     },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const terminals = new TerminalManager(client, daemons);
   const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
   async function enable(id: string, url: string | undefined) {
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => installed(id, url) } } });
+    vi.stubGlobal('window', { bridge: { plugins: { get: async () => installed(id, url) } } });
     await store.load(id);
     await store.enable(id, application);
     return store.plugins.find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, terminals, commands: application.commands, store, enable };
+  return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -168,7 +179,7 @@ describe('enable', () => {
     expect(events).toEqual(['run with application']);
   });
 
-  test('calls hooks while enabled', async () => {
+  test('calls listeners while enabled', async () => {
     const { appearance, store, enable } = setUp();
     await enable(
       'a',
@@ -189,7 +200,7 @@ describe('enable', () => {
     expect(events).toEqual(['brightness light with light', 'theme with application']);
   });
 
-  test('stops hooks before disposing scope', async () => {
+  test('stops listeners before disposing scope', async () => {
     const gate = Promise.withResolvers<void>();
     vi.stubGlobal('gate', gate.promise);
     const { appearance, terminals, store, enable } = setUp();
@@ -221,7 +232,7 @@ describe('enable', () => {
     expect(events).toEqual(['dispose started']);
   });
 
-  test('calls keymap hook while enabled', async () => {
+  test('calls keymap listener while enabled', async () => {
     const { commands, store, enable } = setUp();
     await enable(
       'a',
@@ -254,7 +265,7 @@ describe('enable', () => {
     expect(events).toEqual([`keymap ${commands.keymap.commands.size - 1} with application`]);
   });
 
-  test('calls frontend settings hook while enabled', async () => {
+  test('calls frontend settings listener while enabled', async () => {
     const { settings, store, enable } = setUp();
     await enable(
       'a',
@@ -269,6 +280,45 @@ describe('enable', () => {
     settings.frontend = DEFAULT_FRONTEND_SETTINGS;
 
     expect(events).toEqual(['keymap mine with application']);
+  });
+
+  test('calls daemon settings listener while enabled', async () => {
+    const { daemonListeners, store, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onDaemonSettingsChange: (app, id, settings) => events.push(id + ' scrollback ' + settings.terminal.scrollback + (app.settings ? ' with application' : '')) };
+        }
+      `),
+    );
+    await vi.waitFor(() => expect(daemonListeners.size).toBe(1));
+    for (const listener of daemonListeners) {
+      listener();
+    }
+    await store.disable('a');
+
+    expect(daemonListeners.size).toBe(0);
+    expect(events).toEqual([`local scrollback ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback} with application`]);
+  });
+
+  test('calls plugin frontend settings listener with own settings while enabled', async () => {
+    const { settings, store, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onPluginFrontendSettingsChange: (app, settings) => events.push('greeting ' + settings.greeting + (app.settings ? ' with application' : '')) };
+        }
+      `),
+    );
+
+    await settings.setPluginFrontend('b', { greeting: 'other' });
+    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await store.disable('a');
+    await settings.setPluginFrontend('a', { greeting: 'bye' });
+
+    expect(events).toEqual(['greeting hi with application']);
   });
 
   test('disposes terminal scope on close', async () => {
@@ -319,7 +369,7 @@ describe('enable', () => {
     expect(events).toEqual(['open a', 'dispose']);
   });
 
-  test('logs throwing hook', async () => {
+  test('logs throwing listener', async () => {
     const { appearance, enable } = setUp();
     await enable(
       'a',
@@ -335,7 +385,7 @@ describe('enable', () => {
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
   });
 
-  test('logs rejecting hook', async () => {
+  test('logs rejecting listener', async () => {
     const { appearance, enable } = setUp();
     await enable(
       'a',
@@ -375,7 +425,7 @@ describe('loadAll', () => {
       },
       { ...installed('@other/plugin', ''), enabled: false, themes: [{ id: 'dawn', error: 'dawn.json is not JSON' }] },
     ];
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => plugins } } });
+    vi.stubGlobal('window', { bridge: { plugins: { list: async () => plugins } } });
     const store = new PluginStore();
     await store.loadAll();
 
@@ -397,7 +447,7 @@ describe('loadAll', () => {
       },
       { ...installed('b', ''), enabled: false, themes: [{ id: 'dusk', theme: dusk }] },
     ];
-    vi.stubGlobal('window', { bridge: { plugins: { load: async () => plugins } } });
+    vi.stubGlobal('window', { bridge: { plugins: { list: async () => plugins } } });
     const store = new PluginStore();
     await store.loadAll();
 

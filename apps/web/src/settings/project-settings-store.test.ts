@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   type WatchProjectSettingsResponse,
   WatchProjectSettingsResponseSchema,
-} from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+} from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { ProjectSettingsStore } from './project-settings-store';
 
 const SINGAPORE = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
@@ -26,7 +26,7 @@ function start(responses: WatchProjectSettingsResponse[]) {
       await new Promise((resolve) => signal?.addEventListener('abort', resolve));
     })();
   });
-  const store = new ProjectSettingsStore(async () => ({ projects: { watchProjectSettings } }));
+  const store = new ProjectSettingsStore(async () => ({ settingsService: { watchProjectSettings } }));
   return { store, watchProjectSettings, signals };
 }
 
@@ -70,7 +70,7 @@ describe('watch', () => {
     expect(store.get(SINGAPORE)).toBeUndefined();
   });
 
-  test('notifies listeners of each change', async () => {
+  test('calls listeners with each change', async () => {
     const { store } = start([response({ fileTree: { hidden: ['dist/'] } })]);
     const listener = vi.fn();
     store.onChange(listener);

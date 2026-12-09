@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
@@ -17,7 +17,7 @@ test.each(THEMES)('workspace (%s)', async (theme) => {
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
-    new DaemonManager(
+    new Daemon(
       undefined as never,
       undefined as never,
       undefined as never,

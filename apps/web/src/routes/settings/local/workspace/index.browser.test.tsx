@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
@@ -26,18 +26,20 @@ async function mount(
   const updateSettings = vi.fn(async () => ({}));
   window.bridge = {
     settings: {
-      load: async () => settings,
-      save,
-      loadUserProject: async () => ({}),
-      saveUserProject: async () => {},
+      frontend: async () => settings,
+      setFrontend: save,
+      userProject: async () => ({}),
+      setUserProject: async () => {},
       deleteUserProject: async () => {},
-      loadPlugin: async () => ({}),
-      savePlugin: async () => {},
-      loadUserThemes: async () => [],
-      saveUserTheme: async () => {},
+      pluginFrontend: async () => ({}),
+      setPluginFrontend: async () => {},
+      pluginUserProject: async () => ({}),
+      setPluginUserProject: async () => {},
+      userThemes: async () => [],
+      setUserTheme: async () => {},
       deleteUserTheme: async () => {},
-      loadUserKeymaps: async () => [],
-      saveUserKeymap: async () => {},
+      userKeymaps: async () => [],
+      setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
       onChange: () => {},
     },
@@ -46,7 +48,7 @@ async function mount(
   client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
-    new DaemonManager(
+    new Daemon(
       undefined as never,
       undefined as never,
       undefined as never,

@@ -30,7 +30,7 @@ import { Code, TransportError } from '@elsewise/transport';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Fragment, useId, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon/daemons-manager';
+import { daemonQuery } from '@/daemon/daemon-store';
 import { refsQuery } from '@/git/refs';
 import { projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';

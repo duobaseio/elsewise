@@ -2,7 +2,7 @@ import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { useDaemon } from '@/daemon/daemons-manager';
+import { useDaemon } from '@/daemon/daemon-store';
 import type { FileHandle, FileHandleState } from '@/fs/file-handle';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { usePanelFocus } from '../-dock/panel';

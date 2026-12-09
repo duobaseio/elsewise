@@ -23,7 +23,7 @@ import type { Workspace } from '@elsewise/frontend-plugin';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { absolutePath } from '@/fs/commands';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';

@@ -73,9 +73,9 @@ kills it.
 The fork's IPC channel carries a `Channel` over an `IpcWire`, so it uses the `advanced` serialization and nothing else
 may send over it. The supervisor registers the channel with the daemon, which serves the host every service a WebSocket
 client gets; the daemon mints even stream ids here too. The host calls `WatchSettings` and enables its plugins once
-the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings` and calls
-the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1, which
-the supervisor counts as a crash.
+the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings.daemon` and
+calls the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1,
+which the supervisor counts as a crash.
 
 ## Terminals
 
@@ -109,14 +109,29 @@ the roots whose patterns differ. The plugin host takes the crash limits and its 
 supervisor kills it on that same timeout. The login shell's environment timeout applies from the daemon's next start.
 Tests set the settings by writing `settings.json` before the daemon starts.
 
+### Plugin settings
+
+A plugin's settings are the JSON object in `plugins/<id>/settings.json` in the config directory, whose shape is the
+plugin's own. `GetPluginSettings` returns the file and `UpdatePluginSettings` edits it as `UpdateSettings` edits the
+daemon's, without a schema to refuse a path or a value. Nothing watches the file, so a hand edit is not reported.
+`WatchPluginSettings` sends a plugin's settings after each `UpdatePluginSettings` that changes them, and nothing when
+it starts. The plugin host reaches the first two through `Settings.pluginDaemon` and `updatePluginDaemon`, and watches
+from its start to call the plugin's own `onPluginDaemonSettingsChange`.
+
 ### Project settings
 
 A workspace's project settings are the `ProjectSettings` in its own `.elsewise/settings.json`, the copy its branch has
 checked out. No other workspace's file is read in its place, so a workspace without the file has none.
-`ProjectService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
+`SettingsService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
 or by git, and every `fileSystem.pollInterval`, which is what reaches a root the watcher cannot watch.
+`GetProjectSettings` reads it once, which the plugin host reaches through `Settings.project`.
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.
+
+A plugin's project settings are the JSON object in the workspace's `.elsewise/plugins/<id>/settings.json`.
+`GetPluginProjectSettings` and `UpdatePluginProjectSettings` are to it what `GetPluginSettings` and
+`UpdatePluginSettings` are to the plugin's file in the config directory, and nothing watches it either. The plugin host
+reaches both through `Settings.pluginProject` and `updatePluginProject`.
 
 The directory watcher asks for a root's excluded patterns when it starts watching it: the project settings'
 `fileSystem.exclusions` of the root if it sets one, otherwise the daemon's. It asks again when the root's file changes.

@@ -1,3 +1,5 @@
+import type { PluginId } from './manifest';
+
 /**
  * The plugin's information which is passed to a plugin main module's default export function.
  */
@@ -5,7 +7,7 @@ export interface PluginInfo {
   /**
    * The plugin's id.
    */
-  readonly id: string;
+  readonly id: PluginId;
 }
 
 /**
@@ -50,19 +52,4 @@ export interface CustomScope extends Scope {
    * Disposes the scope. Disposing it again does nothing.
    */
   dispose(): Promise<void>;
-}
-
-/**
- * A type whose properties are readonly at every depth.
- */
-export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
-
-/**
- * Returns `value` without the keys whose value is `undefined`.
- *
- * A settings schema leaves an invalid optional value behind as such a key, which would override the inherited value
- * when spread.
- */
-export function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 }

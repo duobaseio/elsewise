@@ -27,9 +27,7 @@ export class DiffManager implements Diffs {
   }
 
   /**
-   * Registers a `listener` that is called when sources are added or removed.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when sources are added or removed.
    */
   onChange(listener: () => void): Disposable {
     this.listeners.add(listener);

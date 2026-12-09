@@ -155,9 +155,7 @@ export class EditorManager implements Editor {
   }
 
   /**
-   * Registers a `listener` that is called when something is added or removed, or the active editor changes.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when something is added or removed, or the active editor changes.
    */
   onChange(listener: () => void): Disposable {
     this.listeners.add(listener);

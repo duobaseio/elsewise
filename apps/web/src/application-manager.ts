@@ -3,7 +3,7 @@ import type { Application, Keymap } from '@elsewise/frontend-plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { AppearanceManager } from '@/appearance/appearance-manager';
 import { CommandManager } from '@/command/command-manager';
-import type { DaemonsManager } from '@/daemon/daemons-manager';
+import type { DaemonStore } from '@/daemon/daemon-store';
 import type { DiffManager } from '@/diff/diff-manager';
 import { DocksManager } from '@/dock/docks-manager';
 import type { EditorManager } from '@/editor/editor-manager';
@@ -13,7 +13,7 @@ import { GitStatusStore } from '@/git/git-status-store';
 import { PlatformManager } from '@/platform-manager';
 import type { ProjectManager } from '@/projects/project-manager';
 import { SidebarStore } from '@/projects/sidebar-store';
-import type { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import type { SettingsManager } from '@/settings/settings-manager';
 import type { TerminalManager } from '@/terminals/terminal-manager';
 
 /**
@@ -30,8 +30,8 @@ export class ApplicationManager implements Application {
   constructor(
     readonly appearance: AppearanceManager,
     readonly router: AnyRouter,
-    readonly settings: SettingsPanelManager,
-    readonly daemons: DaemonsManager,
+    readonly settings: SettingsManager,
+    readonly daemons: DaemonStore,
     readonly projects: ProjectManager,
     readonly diffs: DiffManager,
     readonly editor: EditorManager,

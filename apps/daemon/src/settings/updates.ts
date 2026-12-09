@@ -20,19 +20,17 @@ export interface ValidSettingUpdate {
 }
 
 /**
- * Returns `updates` with their values as the settings of `schema` read them.
+ * Returns `updates` with their values as the settings of `schema` read them, or as they are without a `schema`.
  *
- * Fails with INVALID_ARGUMENT if a path is not a setting, an update has no value, a value is not JSON, or a value is
- * invalid for its setting.
+ * Fails with INVALID_ARGUMENT if a path is empty or not a setting, or a value is not valid JSON.
  */
 export function validateSettingUpdates(
-  schema: z.core.$ZodType,
+  schema: z.core.$ZodType | undefined,
   updates: readonly SettingUpdate[],
 ): ValidSettingUpdate[] {
   return updates.map((update) => {
     const name = update.path.join('.');
-    const setting = settingAt(schema, update.path);
-    if (setting === undefined) {
+    if (schema === undefined ? update.path.length === 0 : settingAt(schema, update.path) === undefined) {
       throw new TransportError(Code.INVALID_ARGUMENT, `"${name}" is not a setting`);
     }
 
@@ -51,7 +49,7 @@ export function validateSettingUpdates(
       throw new TransportError(Code.INVALID_ARGUMENT, `the value of "${name}" is not JSON`);
     }
 
-    return { path: update.path, value: read(schema, update.path, value) };
+    return { path: update.path, value: schema === undefined ? value : read(schema, update.path, value) };
   });
 }
 

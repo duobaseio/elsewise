@@ -10,8 +10,8 @@ import {
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import {
   CloneProjectResponseSchema,
@@ -55,8 +55,8 @@ function setup() {
     getWorkspaces: vi.fn(() => new Promise<never>(() => {})),
   };
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
-  client.setQueryData(daemonQuery('local').queryKey, { projects: daemon } as unknown as DaemonManager);
+  const daemons = new DaemonStore(client);
+  client.setQueryData(daemonQuery('local').queryKey, { projects: daemon } as unknown as Daemon);
   client.setQueryData(workspacesQuery('local', 'elsewise').queryKey, [
     create(WorkspaceSchema, { projectId: 'elsewise', id: 'singapore', name: 'Singapore', main: true }),
     create(WorkspaceSchema, { projectId: 'elsewise', id: 'dhaka', name: 'Dhaka' }),
@@ -239,18 +239,20 @@ describe('delete', () => {
     const deleteUserProject = vi.fn(async () => {});
     window.bridge = {
       settings: {
-        load: async () => DEFAULT_FRONTEND_SETTINGS,
-        save: async () => {},
-        loadUserProject: async () => ({}),
-        saveUserProject: async () => {},
+        frontend: async () => DEFAULT_FRONTEND_SETTINGS,
+        setFrontend: async () => {},
+        userProject: async () => ({}),
+        setUserProject: async () => {},
         deleteUserProject,
-        loadPlugin: async () => ({}),
-        savePlugin: async () => {},
-        loadUserThemes: async () => [],
-        saveUserTheme: async () => {},
+        pluginFrontend: async () => ({}),
+        setPluginFrontend: async () => {},
+        pluginUserProject: async () => ({}),
+        setPluginUserProject: async () => {},
+        userThemes: async () => [],
+        setUserTheme: async () => {},
         deleteUserTheme: async () => {},
-        loadUserKeymaps: async () => [],
-        saveUserKeymap: async () => {},
+        userKeymaps: async () => [],
+        setUserKeymap: async () => {},
         deleteUserKeymap: async () => {},
         onChange: () => {},
       },

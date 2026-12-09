@@ -4,6 +4,7 @@ import { dataDirectory } from '../directories';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
+import { SettingsManager } from './settings-manager';
 
 const [root, closeTimeout] = process.argv.slice(2);
 if (root === undefined || closeTimeout === undefined) {
@@ -35,7 +36,12 @@ try {
   for await (const response of client.watchSettings({})) {
     const settings = DaemonSettings.parse(JSON.parse(response.settings));
     if (daemon === undefined) {
-      daemon = new DaemonManager(settings);
+      daemon = new DaemonManager(new SettingsManager(settings, client));
+      daemon.settings.watchPluginDaemon().catch((error: unknown) => {
+        if (running) {
+          console.error("Plugin host failed to watch the plugins' settings", error);
+        }
+      });
       try {
         await plugins.loadAll();
       } catch (error) {
@@ -48,7 +54,7 @@ try {
       continue;
     }
 
-    daemon.settings = settings;
+    daemon.settings.daemon = settings;
   }
 } catch (error) {
   if (running) {

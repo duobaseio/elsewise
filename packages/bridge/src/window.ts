@@ -53,5 +53,5 @@ export interface WindowBridge {
    * Sets what runs before the window closes, e.g. disabling the plugins, replacing what was set before. The window
    * closes once it settles, or after a few seconds if it does not.
    */
-  onClose(handler: () => Promise<void>): void;
+  onClose(listener: () => Promise<void>): void;
 }

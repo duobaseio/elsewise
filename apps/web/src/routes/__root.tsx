@@ -8,7 +8,7 @@ import { useActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { ApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
-import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DaemonStore } from '@/daemon/daemon-store';
 import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { EditorManager } from '@/editor/editor-manager';
@@ -21,7 +21,7 @@ import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 
 import '../styles.css';
@@ -57,14 +57,18 @@ function RootComponent() {
   const workspaceStates = useWorkspaceStateStore();
 
   const [{ application, languageServers }] = useState(() => {
-    const daemons = new DaemonsManager(client);
+    const daemons = new DaemonStore(client);
     const projects = new ProjectManager(client, daemons, router, workspaceStates);
     const terminals = new TerminalManager(client, daemons);
     const diffs = new DiffManager();
     const application = new ApplicationManager(
       new AppearanceManager(brightness, theme),
       router,
-      new SettingsPanelManager([...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)], frontend),
+      new SettingsManager(
+        daemons,
+        [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
+        frontend,
+      ),
       daemons,
       projects,
       diffs,

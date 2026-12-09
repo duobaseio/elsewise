@@ -88,7 +88,7 @@ export interface EditorToolbarProps {
   readonly view: EditorView;
 
   /**
-   * Registers a `listener` that is called on each of the editor's updates.
+   * Calls `listener` on each of the editor's updates.
    *
    * Returns a function that unregisters the `listener`, which can be returned from an effect:
    * ```tsx

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { ProjectSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { projectLayoutQuery, useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
 import { projectsQuery } from '@/projects/project-manager';
@@ -20,7 +20,7 @@ const WORKSPACES = ['x', 'y', 'z'].map((id) => create(WorkspaceSchema, { project
 // Renders both hooks for the local daemon, with `layout` loaded and `PROJECTS` on the daemon, and returns what is saved.
 async function mount(layout: ProjectLayout) {
   const saved: ProjectLayout[] = [];
-  window.bridge = { projects: { load: async () => layout, save: async (next) => void saved.push(next) } };
+  window.bridge = { projects: { layout: async () => layout, setLayout: async (next) => void saved.push(next) } };
   const client = new QueryClient();
   client.setQueryData(projectLayoutQuery.queryKey, layout);
   client.setQueryData(projectsQuery(LOCAL_DAEMON_ID).queryKey, PROJECTS);

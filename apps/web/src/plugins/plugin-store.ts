@@ -38,7 +38,7 @@ export class PluginStore extends PluginResolver<
   protected async installed(
     id?: string,
   ): Promise<(InstalledFrontendPlugin | InvalidPlugin)[] | InstalledFrontendPlugin | InvalidPlugin | undefined> {
-    return id === undefined ? ((await window.bridge?.plugins?.load()) ?? []) : window.bridge?.plugins?.load(id);
+    return id === undefined ? ((await window.bridge?.plugins?.list()) ?? []) : window.bridge?.plugins?.get(id);
   }
 
   protected override onLoad(id: string, plugin: InstalledFrontendPlugin): void {
@@ -57,13 +57,13 @@ export class PluginStore extends PluginResolver<
 
   protected onEnable(
     scope: Scope,
-    hooks: Scope,
+    listeners: Scope,
     id: string,
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
     if (plugin.onBrightnessChange) {
-      hooks.add(
+      listeners.add(
         application.appearance.onBrightnessChange((brightness) =>
           this.call(id, 'onBrightnessChange', () => plugin.onBrightnessChange?.(application, brightness)),
         ),
@@ -71,7 +71,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onThemeChange) {
-      hooks.add(
+      listeners.add(
         application.appearance.onThemeChange((theme) =>
           this.call(id, 'onThemeChange', () => plugin.onThemeChange?.(application, theme)),
         ),
@@ -79,7 +79,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onKeymapChange) {
-      hooks.add(
+      listeners.add(
         application.commands.onKeymapChange((keymap) =>
           this.call(id, 'onKeymapChange', () => plugin.onKeymapChange?.(application, keymap)),
         ),
@@ -87,15 +87,35 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onFrontendSettingsChange) {
-      hooks.add(
+      listeners.add(
         application.settings.onFrontendChange((settings) =>
           this.call(id, 'onFrontendSettingsChange', () => plugin.onFrontendSettingsChange?.(application, settings)),
         ),
       );
     }
 
+    if (plugin.onDaemonSettingsChange) {
+      listeners.add(
+        application.settings.onDaemonChange((daemon, settings) =>
+          this.call(id, 'onDaemonSettingsChange', () => plugin.onDaemonSettingsChange?.(application, daemon, settings)),
+        ),
+      );
+    }
+
+    if (plugin.onPluginFrontendSettingsChange) {
+      listeners.add(
+        application.settings.onPluginFrontendChange((changed, settings) => {
+          if (changed === id) {
+            this.call(id, 'onPluginFrontendSettingsChange', () =>
+              plugin.onPluginFrontendSettingsChange?.(application, settings),
+            );
+          }
+        }),
+      );
+    }
+
     if (plugin.onWorkspaceChange) {
-      hooks.add(
+      listeners.add(
         application.projects.workspaces.onActiveChange((workspace) =>
           this.call(id, 'onWorkspaceChange', () => plugin.onWorkspaceChange?.(application, workspace)),
         ),
@@ -104,14 +124,14 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onTerminalOpen || plugin.onTerminalClose) {
       const scopes = new Map<TerminalView['terminal'], CustomScope>();
-      hooks.add(
+      listeners.add(
         application.terminals.onOpen((view) => {
           const child = scope.child();
           scopes.set(view.terminal, child);
           this.call(id, 'onTerminalOpen', () => plugin.onTerminalOpen?.(child, application, view));
         }),
       );
-      hooks.add(
+      listeners.add(
         application.terminals.onClose((view) => {
           this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
           void scopes.get(view.terminal)?.dispose();
@@ -121,7 +141,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onTerminalChange) {
-      hooks.add(
+      listeners.add(
         application.terminals.onSessionChange((view) =>
           this.call(id, 'onTerminalChange', () => plugin.onTerminalChange?.(application, view)),
         ),
@@ -129,7 +149,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onPanelOpen) {
-      hooks.add(
+      listeners.add(
         application.docks.onPanelOpen((dock, panel) =>
           this.call(id, 'onPanelOpen', () => plugin.onPanelOpen?.(application, dock, panel)),
         ),
@@ -137,7 +157,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onPanelClose) {
-      hooks.add(
+      listeners.add(
         application.docks.onPanelClose((dock, panel) =>
           this.call(id, 'onPanelClose', () => plugin.onPanelClose?.(application, dock, panel)),
         ),
@@ -145,7 +165,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onDockChange) {
-      hooks.add(
+      listeners.add(
         application.docks.onChange((dock) =>
           this.call(id, 'onDockChange', () => plugin.onDockChange?.(application, dock)),
         ),

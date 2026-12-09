@@ -21,7 +21,7 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
 });
 
 const FILE = path.join(frontendConfigDir(), 'settings.json');
-const PLUGIN_FILE = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
+const PLUGIN_FILE = path.join(frontendConfigDir(), 'plugins', '@acme', 'hello', 'settings.json');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -43,19 +43,19 @@ function handler(channel: string) {
   ) => unknown;
 }
 
-function load() {
-  return handler('settings:load')();
+function frontend() {
+  return handler('settings:frontend')();
 }
 
-function save(settings: unknown) {
-  handler('settings:save')({}, settings);
+function setFrontend(settings: unknown) {
+  handler('settings:set-frontend')({}, settings);
 }
 
-describe('settings:load', () => {
+describe('settings:frontend', () => {
   test('returns the defaults when there is no file', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -64,14 +64,14 @@ describe('settings:load', () => {
     fs.mkdirSync(frontendConfigDir(), { recursive: true });
     fs.writeFileSync(FILE, '{not json');
 
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     expect(error).toHaveBeenCalledOnce();
   });
 
   test('keeps valid leaves and fills the missing ones', () => {
     write({ appearance: { brightness: 'dark', theme: { source: 'elsewise', id: 'dracula' } } });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: {
         ...DEFAULT_FRONTEND_SETTINGS.appearance,
@@ -84,7 +84,7 @@ describe('settings:load', () => {
   test('replaces invalid leaves with their default and keeps the rest', () => {
     write({ appearance: { brightness: 'sepia', theme: '', font: { family: 'Inter', size: 99, ligatures: true } } });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: {
         ...DEFAULT_FRONTEND_SETTINGS.appearance,
@@ -96,7 +96,7 @@ describe('settings:load', () => {
   test('replaces a non-object font with the default and keeps the rest', () => {
     write({ appearance: { brightness: 'dark', font: 'Inter' } });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'dark' },
     });
@@ -105,7 +105,7 @@ describe('settings:load', () => {
   test('drops unknown keys', () => {
     write({ appearance: { brightness: 'light', extra: 1 }, junk: true });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light' },
     });
@@ -114,29 +114,29 @@ describe('settings:load', () => {
   test('returns the defaults when the file is not an object', () => {
     for (const bad of [null, [], 'dark']) {
       write(bad);
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
   test('returns the defaults when a section is not an object', () => {
     write({ appearance: 'dark' });
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
 
     write({ appearance: 'dark', terminal: { cursorStyle: 'bar' } });
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
   });
 
   test('lets the editor and terminal follow the interface theme or name their own', () => {
     write({ editor: { theme: { source: 'elsewise', id: 'dracula' } }, terminal: { theme: null } });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, theme: { source: 'elsewise', id: 'dracula' } },
     });
 
     for (const bad of [{ editor: { theme: '' } }, { terminal: { theme: 7 } }, { appearance: { theme: null } }]) {
       write(bad);
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
@@ -146,7 +146,7 @@ describe('settings:load', () => {
       { source: 'plugin', plugin: '@acme/themes', id: 'nord' },
     ]) {
       write({ appearance: { theme } });
-      expect(load()).toEqual({
+      expect(frontend()).toEqual({
         ...DEFAULT_FRONTEND_SETTINGS,
         appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, theme },
       });
@@ -165,7 +165,7 @@ describe('settings:load', () => {
       { source: 'user', plugin: '@acme/themes', id: 'nord' },
     ]) {
       write({ appearance: { theme: bad } });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
@@ -177,7 +177,7 @@ describe('settings:load', () => {
       { source: 'plugin', plugin: '@example/plugin', id: 'Eclipse' },
     ]) {
       write({ keymap });
-      expect(load()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, keymap });
+      expect(frontend()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, keymap });
     }
 
     for (const bad of [
@@ -189,7 +189,7 @@ describe('settings:load', () => {
       { source: 'plugin', plugin: '@example/plugin', id: 'Eclipse', extra: 1 },
     ]) {
       write({ keymap: bad });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
@@ -204,7 +204,7 @@ describe('settings:load', () => {
       },
     });
 
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: {
         ...DEFAULT_FRONTEND_SETTINGS.editor,
@@ -212,12 +212,12 @@ describe('settings:load', () => {
       },
     });
     // A leaf that is dropped leaves no key behind, which would override the editor's own value when spread.
-    expect(Object.keys((load() as FrontendSettings).editor.languages.Markdown)).toEqual(['lineSeparator']);
+    expect(Object.keys((frontend() as FrontendSettings).editor.languages.Markdown)).toEqual(['lineSeparator']);
   });
 
   test('keeps a valid guide list and replaces a bad one', () => {
     write({ editor: { visualGuides: [80, 120], languages: { Markdown: { visualGuides: [72] } } } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: {
         ...DEFAULT_FRONTEND_SETTINGS.editor,
@@ -228,13 +228,13 @@ describe('settings:load', () => {
 
     for (const bad of [[80, 501], 80, [1.5]]) {
       write({ editor: { visualGuides: bad } });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
   test('drops repeated hidden globs', () => {
     write({ fileTree: { hidden: ['dist', '.git', 'dist'] } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       fileTree: { ...DEFAULT_FRONTEND_SETTINGS.fileTree, hidden: ['dist', '.git'] },
     });
@@ -242,29 +242,29 @@ describe('settings:load', () => {
 
   test('keeps a valid completion documentation toggle and turns a bad or missing one on', () => {
     write({ editor: { completionDocumentation: false } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, completionDocumentation: false },
     });
 
     for (const editor of [{ completionDocumentation: 'yes' }, {}]) {
       write({ editor });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
-      expect((load() as FrontendSettings).editor.completionDocumentation).toBe(true);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect((frontend() as FrontendSettings).editor.completionDocumentation).toBe(true);
     }
   });
 
   test('keeps a valid usage highlighting toggle and turns a bad or missing one on', () => {
     write({ editor: { highlightUsages: false } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, highlightUsages: false },
     });
 
     for (const editor of [{ highlightUsages: 'yes' }, {}]) {
       write({ editor });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
-      expect((load() as FrontendSettings).editor.highlightUsages).toBe(true);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect((frontend() as FrontendSettings).editor.highlightUsages).toBe(true);
     }
   });
 
@@ -280,7 +280,7 @@ describe('settings:load', () => {
       macOptionIsMeta: true,
     };
     write({ terminal });
-    expect(load()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, terminal });
+    expect(frontend()).toEqual({ ...DEFAULT_FRONTEND_SETTINGS, terminal });
 
     for (const bad of [
       { cursorStyle: 'beam' },
@@ -291,13 +291,13 @@ describe('settings:load', () => {
       { macOptionIsMeta: 'yes' },
     ]) {
       write({ terminal: bad });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
   test('keeps a valid line height and replaces a bad one', () => {
     write({ editor: { font: { lineHeight: 1.8 } } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: {
         ...DEFAULT_FRONTEND_SETTINGS.editor,
@@ -307,26 +307,26 @@ describe('settings:load', () => {
 
     for (const lineHeight of [0.9, 2.6, '1.5']) {
       write({ editor: { font: { lineHeight } }, terminal: { font: { lineHeight } } });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
   test('keeps a valid display font and replaces a bad one', () => {
     write({ appearance: { displayFont: 'Georgia' } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, displayFont: 'Georgia' },
     });
 
     for (const displayFont of ['', 12]) {
       write({ appearance: { displayFont } });
-      expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+      expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
     }
   });
 
   test('keeps a valid interface line height and replaces a bad one', () => {
     write({ appearance: { font: { lineHeight: 2 } } });
-    expect(load()).toEqual({
+    expect(frontend()).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: {
         ...DEFAULT_FRONTEND_SETTINGS.appearance,
@@ -335,32 +335,32 @@ describe('settings:load', () => {
     });
 
     write({ appearance: { font: { lineHeight: 0.9 } } });
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
   });
 
   test('replaces a non-object language map with the default', () => {
     write({ editor: { languages: [] } });
 
-    expect(load()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
   });
 });
 
-describe('settings:save', () => {
+describe('settings:set-frontend', () => {
   test('writes the settings and drops unknown keys', () => {
     const appearance = {
       ...DEFAULT_FRONTEND_SETTINGS.appearance,
       brightness: 'dark',
       font: { family: 'Inter', size: 16, lineHeight: 1.54, ligatures: true },
     };
-    save({ ...DEFAULT_FRONTEND_SETTINGS, appearance: { ...appearance, extra: 1 } });
+    setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, appearance: { ...appearance, extra: 1 } });
 
     const expected = { ...DEFAULT_FRONTEND_SETTINGS, appearance };
     expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual(expected);
-    expect(load()).toEqual(expected);
+    expect(frontend()).toEqual(expected);
   });
 
   test('fills missing leaves with their default', () => {
-    save({ appearance: { brightness: 'light' } });
+    setFrontend({ appearance: { brightness: 'light' } });
 
     expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual({
       ...DEFAULT_FRONTEND_SETTINGS,
@@ -369,7 +369,7 @@ describe('settings:save', () => {
   });
 
   test('replaces an invalid leaf with its default', () => {
-    save({
+    setFrontend({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { brightness: 'sepia', theme: null, font: { family: '', size: 16, ligatures: 'yes' } },
       terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, cursorStyle: 'bar', scrollback: 100001 },
@@ -386,61 +386,54 @@ describe('settings:save', () => {
   });
 
   test('refuses settings or a section that is not an object and writes nothing', () => {
-    expect(() => save('dark')).toThrow();
-    expect(() => save({ appearance: 'dark' })).toThrow();
+    expect(() => setFrontend('dark')).toThrow();
+    expect(() => setFrontend({ appearance: 'dark' })).toThrow();
     expect(fs.existsSync(FILE)).toBe(false);
   });
 
   test('leaves no temporary file behind', () => {
-    save(DEFAULT_FRONTEND_SETTINGS);
+    setFrontend(DEFAULT_FRONTEND_SETTINGS);
 
     expect(fs.readdirSync(frontendConfigDir())).toEqual(['settings.json']);
   });
 });
 
-describe('settings:load-plugin', () => {
+describe('settings:plugin-frontend', () => {
   test('returns undefined when the plugin has no settings', () => {
-    expect(handler('settings:load-plugin')({}, '@acme/hello')).toBeUndefined();
+    expect(handler('settings:plugin-frontend')({}, '@acme/hello')).toBeUndefined();
   });
 
   test('returns the settings in the plugin’s file', () => {
     fs.mkdirSync(path.dirname(PLUGIN_FILE), { recursive: true });
     fs.writeFileSync(PLUGIN_FILE, JSON.stringify({ greeting: 'hi', times: [1, 2] }));
 
-    expect(handler('settings:load-plugin')({}, '@acme/hello')).toEqual({ greeting: 'hi', times: [1, 2] });
+    expect(handler('settings:plugin-frontend')({}, '@acme/hello')).toEqual({ greeting: 'hi', times: [1, 2] });
   });
 
   test('throws when the file cannot be read', () => {
     fs.mkdirSync(PLUGIN_FILE, { recursive: true });
 
-    expect(() => handler('settings:load-plugin')({}, '@acme/hello')).toThrow(/EISDIR/);
+    expect(() => handler('settings:plugin-frontend')({}, '@acme/hello')).toThrow(/EISDIR/);
   });
 
   test.each(['', '..', '../other', 'hello', '@acme', '@acme/..', '@acme/a/b', '@acme\\b', '@Acme/hello', 7, undefined])(
     'throws for the id %j',
     (id) => {
-      expect(() => handler('settings:load-plugin')({}, id)).toThrow(/invalid plugin id/);
+      expect(() => handler('settings:plugin-frontend')({}, id)).toThrow(/invalid plugin id/);
     },
   );
 });
 
-describe('settings:save-plugin', () => {
-  test('writes the settings beside the plugin and reads them back', () => {
-    handler('settings:save-plugin')({}, '@acme/hello', { greeting: 'hi' });
+describe('settings:set-plugin-frontend', () => {
+  test('writes the settings under config folder by plugin and reads them back', () => {
+    handler('settings:set-plugin-frontend')({}, '@acme/hello', { greeting: 'hi' });
 
-    const file = path.join(frontendDataDir(), 'plugins', '@acme', 'hello', 'settings.json');
-    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ greeting: 'hi' });
-    expect(handler('settings:load-plugin')({}, '@acme/hello')).toEqual({ greeting: 'hi' });
-  });
-
-  test('throws and writes nothing for a value that is not JSON', () => {
-    expect(() => handler('settings:save-plugin')({}, '@acme/hello', undefined)).toThrow(/not JSON/);
-    expect(() => handler('settings:save-plugin')({}, '@acme/hello', () => {})).toThrow(/not JSON/);
-    expect(fs.existsSync(PLUGIN_FILE)).toBe(false);
+    expect(JSON.parse(fs.readFileSync(PLUGIN_FILE, 'utf8'))).toEqual({ greeting: 'hi' });
+    expect(handler('settings:plugin-frontend')({}, '@acme/hello')).toEqual({ greeting: 'hi' });
   });
 
   test.each(['', '..', '../other', 'hello', '@acme/a/b'])('throws for the id %j', (id) => {
-    expect(() => handler('settings:save-plugin')({}, id, {})).toThrow(/invalid plugin id/);
+    expect(() => handler('settings:set-plugin-frontend')({}, id, {})).toThrow(/invalid plugin id/);
   });
 });
 
@@ -452,21 +445,21 @@ describe.each([
   },
   { kind: 'keymap', folder: 'keymaps', content: { name: 'Emacs', keys: { '@example/rename': ['Ctrl-r'] } } },
 ])('user $folder', ({ kind, folder, content }) => {
-  const load = () => handler(`settings:load-user-${folder}`)();
-  const save = (id: unknown, value: unknown) => handler(`settings:save-user-${kind}`)({}, id, value);
+  const list = () => handler(`settings:user-${folder}`)();
+  const set = (id: unknown, value: unknown) => handler(`settings:set-user-${kind}`)({}, id, value);
   const del = (id: unknown) => handler(`settings:delete-user-${kind}`)({}, id);
 
   test('returns none when the folder does not exist', () => {
-    expect(load()).toEqual([]);
+    expect(list()).toEqual([]);
   });
 
   test('saves, loads and deletes', () => {
-    save('dusk', content);
+    set('dusk', content);
     expect(JSON.parse(fs.readFileSync(path.join(frontendConfigDir(), folder, 'dusk.json'), 'utf8'))).toEqual(content);
-    expect(load()).toEqual([{ id: 'dusk', [kind]: content }]);
+    expect(list()).toEqual([{ id: 'dusk', [kind]: content }]);
 
     del('dusk');
-    expect(load()).toEqual([]);
+    expect(list()).toEqual([]);
   });
 
   test('ignores deleting a missing one', () => {
@@ -477,30 +470,30 @@ describe.each([
     fs.mkdirSync(path.join(frontendConfigDir(), folder), { recursive: true });
     fs.writeFileSync(path.join(frontendConfigDir(), folder, 'dusk.json'), '{');
 
-    expect(load()).toEqual([{ id: 'dusk', error: expect.stringMatching(/dusk\.json is not JSON/) }]);
+    expect(list()).toEqual([{ id: 'dusk', error: expect.stringMatching(/dusk\.json is not JSON/) }]);
   });
 
   test('throws and writes nothing for a malformed value', () => {
-    expect(() => save('dusk', { name: '' })).toThrow();
+    expect(() => set('dusk', { name: '' })).toThrow();
     expect(fs.existsSync(path.join(frontendConfigDir(), folder))).toBe(false);
   });
 
   test.each(['', '..', '../other', 'a/b', 'a\\b', '.hidden', 7, undefined])('throws for the id %j', (id) => {
-    expect(() => save(id, content)).toThrow(new RegExp(`invalid ${kind} id`));
+    expect(() => set(id, content)).toThrow(new RegExp(`invalid ${kind} id`));
     expect(() => del(id)).toThrow(new RegExp(`invalid ${kind} id`));
   });
 });
 
 describe('user project settings', () => {
   const PROJECT = { daemon: 'local', project: 'p' };
-  const PROJECT_FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p.json');
+  const PROJECT_FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'settings.json');
 
   test('returns none without file', () => {
-    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({});
+    expect(handler('settings:user-project')({}, PROJECT)).toEqual({});
   });
 
   test('saves under config folder by daemon and project, then loads', () => {
-    handler('settings:save-user-project')({}, PROJECT, {
+    handler('settings:set-user-project')({}, PROJECT, {
       editor: { tabSize: 2 },
       terminal: { environment: { EDITOR: 'vim' } },
     });
@@ -509,7 +502,7 @@ describe('user project settings', () => {
       editor: { tabSize: 2 },
       terminal: { environment: { EDITOR: 'vim' } },
     });
-    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({
+    expect(handler('settings:user-project')({}, PROJECT)).toEqual({
       editor: { tabSize: 2 },
       terminal: { environment: { EDITOR: 'vim' } },
     });
@@ -519,11 +512,11 @@ describe('user project settings', () => {
     fs.mkdirSync(path.dirname(PROJECT_FILE), { recursive: true });
     fs.writeFileSync(PROJECT_FILE, JSON.stringify({ editor: { tabSize: 0, indentUnit: '\t' }, junk: 1 }));
 
-    expect(handler('settings:load-user-project')({}, PROJECT)).toEqual({ editor: {} });
+    expect(handler('settings:user-project')({}, PROJECT)).toEqual({ editor: {} });
   });
 
   test('refuses settings that are not object, writing nothing', () => {
-    expect(() => handler('settings:save-user-project')({}, PROJECT, 'dark')).toThrow();
+    expect(() => handler('settings:set-user-project')({}, PROJECT, 'dark')).toThrow();
     expect(fs.existsSync(PROJECT_FILE)).toBe(false);
   });
 
@@ -533,21 +526,61 @@ describe('user project settings', () => {
     [{ daemon: 'local' }],
     ['local'],
   ])('refuses id %j', (id) => {
-    expect(() => handler('settings:load-user-project')({}, id)).toThrow();
-    expect(() => handler('settings:save-user-project')({}, id, {})).toThrow();
+    expect(() => handler('settings:user-project')({}, id)).toThrow();
+    expect(() => handler('settings:set-user-project')({}, id, {})).toThrow();
     expect(() => handler('settings:delete-user-project')({}, id)).toThrow();
   });
 
-  test('deletes file', () => {
-    handler('settings:save-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+  test('deletes folder with plugin settings', () => {
+    handler('settings:set-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+    handler('settings:set-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
 
     handler('settings:delete-user-project')({}, PROJECT);
 
-    expect(fs.existsSync(PROJECT_FILE)).toBe(false);
+    expect(fs.existsSync(path.dirname(PROJECT_FILE))).toBe(false);
   });
 
-  test('ignores deleting missing file', () => {
+  test('ignores deleting missing folder', () => {
     expect(() => handler('settings:delete-user-project')({}, PROJECT)).not.toThrow();
+  });
+});
+
+describe('user project plugin settings', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+  const FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'plugins', '@acme', 'hello', 'settings.json');
+
+  test('returns undefined without file', () => {
+    expect(handler('settings:plugin-user-project')({}, '@acme/hello', PROJECT)).toBeUndefined();
+  });
+
+  test('saves under project folder by plugin, then loads', () => {
+    handler('settings:set-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
+
+    expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual({ greeting: 'hi' });
+    expect(handler('settings:plugin-user-project')({}, '@acme/hello', PROJECT)).toEqual({ greeting: 'hi' });
+  });
+
+  test('keeps user project settings apart', () => {
+    handler('settings:set-user-project')({}, PROJECT, { editor: { tabSize: 2 } });
+    handler('settings:set-plugin-user-project')({}, '@acme/hello', PROJECT, { greeting: 'hi' });
+
+    expect(handler('settings:user-project')({}, PROJECT)).toEqual({ editor: { tabSize: 2 } });
+    expect(handler('settings:plugin-frontend')({}, '@acme/hello')).toBeUndefined();
+  });
+
+  test.each([[{ daemon: '..', project: 'p' }], [{ daemon: 'local', project: '../p' }], ['local']])(
+    'refuses project id %j',
+    (id) => {
+      expect(() => handler('settings:plugin-user-project')({}, '@acme/hello', id)).toThrow(/invalid project id/);
+      expect(() => handler('settings:set-plugin-user-project')({}, '@acme/hello', id, {})).toThrow(
+        /invalid project id/,
+      );
+    },
+  );
+
+  test.each(['', '..', '../other', 'hello', '@acme/a/b'])('refuses plugin id %j', (id) => {
+    expect(() => handler('settings:plugin-user-project')({}, id, PROJECT)).toThrow(/invalid plugin id/);
+    expect(() => handler('settings:set-plugin-user-project')({}, id, PROJECT, {})).toThrow(/invalid plugin id/);
   });
 });
 

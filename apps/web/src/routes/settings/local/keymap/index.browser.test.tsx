@@ -77,22 +77,24 @@ async function mount(
   keymap = MINE,
 ) {
   const save = vi.fn(async () => {});
-  const saveUserKeymap = vi.fn(async () => {});
+  const setUserKeymap = vi.fn(async () => {});
   const deleteUserKeymap = vi.fn(async () => {});
   window.bridge = {
     settings: {
-      load: async () => settings,
-      save,
-      loadUserProject: async () => ({}),
-      saveUserProject: async () => {},
+      frontend: async () => settings,
+      setFrontend: save,
+      userProject: async () => ({}),
+      setUserProject: async () => {},
       deleteUserProject: async () => {},
-      loadPlugin: async () => ({}),
-      savePlugin: async () => {},
-      loadUserThemes: async () => [],
-      saveUserTheme: async () => {},
+      pluginFrontend: async () => ({}),
+      setPluginFrontend: async () => {},
+      pluginUserProject: async () => ({}),
+      setPluginUserProject: async () => {},
+      userThemes: async () => [],
+      setUserTheme: async () => {},
       deleteUserTheme: async () => {},
-      loadUserKeymaps: async () => [{ id: 'mine', keymap }],
-      saveUserKeymap,
+      userKeymaps: async () => [{ id: 'mine', keymap }],
+      setUserKeymap,
       deleteUserKeymap,
       onChange: () => {},
     },
@@ -114,7 +116,7 @@ async function mount(
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Keymap' })).toBeVisible();
-  return { save, saveUserKeymap, deleteUserKeymap };
+  return { save, setUserKeymap, deleteUserKeymap };
 }
 
 function headings() {
@@ -264,25 +266,25 @@ describe('Keymap', () => {
   });
 
   test('removes key from menu', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
 
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: new RegExp(`^Remove ${formatKey('F9')}`) }));
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-Shift-x')]);
   });
 
   test('marks modified and resets entry from menu', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await expect.element(row(FIND).getByRole('img', { name: 'Modified' })).toBeVisible();
 
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: 'Reset' }));
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: {} });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: {} });
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-f')]);
     await expect.element(row(FIND).getByRole('img', { name: 'Modified' })).not.toBeInTheDocument();
   });
@@ -296,13 +298,13 @@ describe('Keymap', () => {
   });
 
   test('removes last key with Mod-Backspace', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
 
     await userEvent.click(row(FIND));
     await userEvent.keyboard('{Meta>}{Backspace}{/Meta}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-Shift-x')]);
   });
 
@@ -320,15 +322,15 @@ describe('Keymap', () => {
   });
 
   test('applies key on Enter', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await userEvent.click(row(FIND));
     await userEvent.keyboard('{Enter}');
     await expect.element(field()).toHaveFocus();
 
     await userEvent.keyboard('{Meta>}{Shift>}k{/Shift}{/Meta}{Enter}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', {
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', {
       name: 'Mine',
       keys: { [FIND]: ['Mod-Shift-x', 'F9', 'Mod-Shift-k'] },
     });
@@ -338,19 +340,19 @@ describe('Keymap', () => {
   });
 
   test('keeps one of equivalent keys', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE, [], { name: 'Mine', keys: { [FIND]: ['Mod-K'] } });
+    const { setUserKeymap } = await mount(SELECT_MINE, [], { name: 'Mine', keys: { [FIND]: ['Mod-K'] } });
     await userEvent.dblClick(row(FIND));
     await expect.element(field()).toHaveFocus();
 
     await userEvent.keyboard('{Meta>}{Shift>}k{/Shift}{/Meta}{Enter}');
 
     await expect.element(field()).not.toBeInTheDocument();
-    expect(saveUserKeymap).not.toHaveBeenCalled();
+    expect(setUserKeymap).not.toHaveBeenCalled();
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-K')]);
   });
 
   test('clears key on Escape, then cancels', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await userEvent.dblClick(row(FIND));
     await expect.element(field()).toHaveFocus();
 
@@ -363,11 +365,11 @@ describe('Keymap', () => {
     await expect.element(field()).not.toBeInTheDocument();
     await expect.element(row(FIND)).toHaveFocus();
     await expect.element(row(FIND)).toHaveAttribute('aria-selected', 'true');
-    expect(saveUserKeymap).not.toHaveBeenCalled();
+    expect(setUserKeymap).not.toHaveBeenCalled();
   });
 
   test('ignores modifier alone', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await userEvent.dblClick(row(FIND));
     await expect.element(field()).toHaveFocus();
 
@@ -375,19 +377,19 @@ describe('Keymap', () => {
 
     await expect.element(field()).toHaveValue('');
     await expect.element(field()).toHaveFocus();
-    expect(saveUserKeymap).not.toHaveBeenCalled();
+    expect(setUserKeymap).not.toHaveBeenCalled();
   });
 
   test('adds key from menu', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
 
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: /^Add shortcut…/ }));
     await expect.element(field()).toHaveFocus();
     await userEvent.keyboard('{F7}{Enter}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', {
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', {
       name: 'Mine',
       keys: { [FIND]: ['Mod-Shift-x', 'F9', 'F7'] },
     });
@@ -409,12 +411,12 @@ describe('Keymap', () => {
   });
 
   test('removes key from other command through note', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE, [], SHARING);
+    const { setUserKeymap } = await mount(SELECT_MINE, [], SHARING);
 
     await userEvent.click(row(FIND).getByRole('button', { name: 'Remove from Duplicate line' }));
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', { ...SHARING, keys: { ...SHARING.keys, [DUPLICATE]: [] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', { ...SHARING, keys: { ...SHARING.keys, [DUPLICATE]: [] } });
     await expect.element(row(FIND).getByRole('note')).not.toBeInTheDocument();
     await expect.element(row(FIND)).toHaveFocus();
   });
@@ -432,7 +434,7 @@ describe('Keymap', () => {
   });
 
   test('undoes removal with Mod-z', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: new RegExp(`^Remove ${formatKey('F9')}`) }));
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-Shift-x')]);
@@ -440,13 +442,13 @@ describe('Keymap', () => {
 
     await userEvent.keyboard('{Meta>}z{/Meta}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(2);
-    expect(saveUserKeymap).toHaveBeenLastCalledWith('mine', MINE);
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(2);
+    expect(setUserKeymap).toHaveBeenLastCalledWith('mine', MINE);
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-Shift-x'), formatKey('F9')]);
   });
 
   test('redoes removal with Mod-Shift-z', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: new RegExp(`^Remove ${formatKey('F9')}`) }));
     await expect.element(row(FIND)).toHaveFocus();
@@ -455,8 +457,8 @@ describe('Keymap', () => {
 
     await userEvent.keyboard('{Meta>}{Shift>}z{/Shift}{/Meta}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(3);
-    expect(saveUserKeymap).toHaveBeenLastCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(3);
+    expect(setUserKeymap).toHaveBeenLastCalledWith('mine', { name: 'Mine', keys: { [FIND]: ['Mod-Shift-x'] } });
     await expect.poll(() => keys(FIND)).toEqual([formatKey('Mod-Shift-x')]);
   });
 
@@ -491,13 +493,13 @@ describe('Keymap', () => {
   });
 
   test('copies plugin keymap on remove', async () => {
-    const { save, saveUserKeymap } = await mount(SELECT_VIM, [PLUGIN]);
+    const { save, setUserKeymap } = await mount(SELECT_VIM, [PLUGIN]);
 
     await userEvent.click(row(FIND), { button: 'right' });
     await userEvent.click(page.getByRole('menuitem', { name: new RegExp(`^Remove ${formatKey('F9')}`) }));
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('vim-copy', { name: 'Vim copy', keys: { [FIND]: [] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('vim-copy', { name: 'Vim copy', keys: { [FIND]: [] } });
     await expect.poll(() => save.mock.calls.length).toBe(1);
     expect(save).toHaveBeenCalledWith({ ...SELECT_VIM, keymap: { source: 'user', id: 'vim-copy' } });
   });
@@ -513,20 +515,20 @@ describe('Keymap', () => {
   });
 
   test('renames user keymap in place', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
 
     await userEvent.click(page.getByRole('button', { name: 'Keymap actions' }));
     await userEvent.click(page.getByRole('menuitem', { name: 'Rename…' }));
     await expect.element(page.getByRole('textbox', { name: 'Keymap name' })).toHaveFocus();
     await userEvent.keyboard('Ours{Enter}');
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('mine', { ...MINE, name: 'Ours' });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('mine', { ...MINE, name: 'Ours' });
     await expect.poll(shown).toBe('Ours');
   });
 
   test('cancels rename with Escape', async () => {
-    const { saveUserKeymap } = await mount(SELECT_MINE);
+    const { setUserKeymap } = await mount(SELECT_MINE);
 
     await userEvent.click(page.getByRole('button', { name: 'Keymap actions' }));
     await userEvent.click(page.getByRole('menuitem', { name: 'Rename…' }));
@@ -535,7 +537,7 @@ describe('Keymap', () => {
 
     await expect.poll(shown).toBe('Mine');
     expect(page.getByRole('textbox', { name: 'Keymap name' }).elements()).toHaveLength(0);
-    expect(saveUserKeymap).not.toHaveBeenCalled();
+    expect(setUserKeymap).not.toHaveBeenCalled();
   });
 
   test('filters rows by label', async () => {

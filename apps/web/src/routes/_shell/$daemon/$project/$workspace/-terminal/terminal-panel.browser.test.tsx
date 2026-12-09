@@ -15,8 +15,8 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import {
   CreateTerminalResponseSchema,
   DeleteTerminalsResponseSchema,
@@ -52,10 +52,10 @@ function setUp(program = '') {
     updateTerminal: async ({ name }) => create(UpdateTerminalResponseSchema, { terminal: { ...terminal, name } }),
   });
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
-    new DaemonManager(
+    new Daemon(
       undefined as never,
       undefined as never,
       undefined as never,
@@ -133,7 +133,7 @@ async function show(setup: ReturnType<typeof setUp>, api: DockviewApi) {
 }
 
 // Makes the daemon lookups from now on return what `daemon` does.
-function lookUpDaemon(setup: ReturnType<typeof setUp>, daemon: () => Promise<DaemonManager>) {
+function lookUpDaemon(setup: ReturnType<typeof setUp>, daemon: () => Promise<Daemon>) {
   return vi.spyOn(setup.daemons, 'get').mockImplementation(daemon);
 }
 
@@ -399,7 +399,7 @@ test('skips attaching terminal deleted while attaching', async () => {
   const { api } = await mount(setup);
   const id = await add(setup, api);
   const real = await setup.daemons.get(LOCAL_DAEMON_ID);
-  const { promise: held, resolve } = Promise.withResolvers<DaemonManager>();
+  const { promise: held, resolve } = Promise.withResolvers<Daemon>();
   let lookups = 0;
   lookUpDaemon(setup, () => (++lookups === 1 ? held : Promise.resolve(real)));
   await expect.poll(() => lookups).toBe(1);

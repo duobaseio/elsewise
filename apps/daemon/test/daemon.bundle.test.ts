@@ -199,6 +199,14 @@ function forkHost(data: string, closeTimeout: string): ChildProcess {
     },
     getSettings: () => ({ settings: JSON.stringify(DEFAULT_DAEMON_SETTINGS) }),
     updateSettings: () => ({}),
+    async *watchProjectSettings() {},
+    getProjectSettings: () => ({ settings: '{}' }),
+    updateProjectSettings: () => ({}),
+    async *watchPluginSettings() {},
+    getPluginSettings: () => ({ settings: '' }),
+    updatePluginSettings: () => ({}),
+    getPluginProjectSettings: () => ({ settings: '' }),
+    updatePluginProjectSettings: () => ({}),
   });
   return host;
 }

@@ -9,8 +9,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { expect, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -49,18 +49,20 @@ export async function mount(
   const save = vi.fn(async () => {});
   window.bridge = {
     settings: {
-      load: async () => DEFAULT_FRONTEND_SETTINGS,
-      save: async () => {},
-      loadUserProject: async () => user,
-      saveUserProject: save,
+      frontend: async () => DEFAULT_FRONTEND_SETTINGS,
+      setFrontend: async () => {},
+      userProject: async () => user,
+      setUserProject: save,
       deleteUserProject: async () => {},
-      loadPlugin: async () => ({}),
-      savePlugin: async () => {},
-      loadUserThemes: async () => [],
-      saveUserTheme: async () => {},
+      pluginFrontend: async () => ({}),
+      setPluginFrontend: async () => {},
+      pluginUserProject: async () => ({}),
+      setPluginUserProject: async () => {},
+      userThemes: async () => [],
+      setUserTheme: async () => {},
       deleteUserTheme: async () => {},
-      loadUserKeymaps: async () => [],
-      saveUserKeymap: async () => {},
+      userKeymaps: async () => [],
+      setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
       onChange: () => {},
     },
@@ -103,6 +105,8 @@ export async function mount(
           ],
         };
       },
+    },
+    settingsService: {
       updateProjectSettings: update,
       async *watchProjectSettings({ workspaceId }: { workspaceId: string }, { signal }: { signal: AbortSignal }) {
         while (!signal.aborted) {
@@ -114,7 +118,7 @@ export async function mount(
         }
       },
     },
-  } as unknown as DaemonManager;
+  } as unknown as Daemon;
 
   const client = new QueryClient();
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);

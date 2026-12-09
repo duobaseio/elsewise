@@ -11,7 +11,7 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
-import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DaemonStore } from '@/daemon/daemon-store';
 import { ProjectManager } from '@/projects/project-manager';
 import { useTerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
@@ -58,7 +58,7 @@ async function mount() {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(client, new DaemonStore(client), router),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());

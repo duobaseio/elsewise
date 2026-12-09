@@ -10,11 +10,11 @@ const ProjectId = z.object({ daemon: Segment, project: Segment });
 const WorkspaceId = ProjectId.extend({ workspace: Segment });
 
 /**
- * Handles the renderer's `workspaces:load`, `workspaces:save` and `workspaces:delete`, which read, replace and delete
+ * Handles the renderer's `workspaces:state`, `workspaces:set-state` and `workspaces:delete`, which read, replace and delete
  * `<frontend data folder>/workspaces/<daemon>/<project>/<workspace>.json`.
  */
 export function handleWorkspaces(): void {
-  ipcMain.handle('workspaces:load', (_event, workspace: unknown) => {
+  ipcMain.handle('workspaces:state', (_event, workspace: unknown) => {
     const file = workspaceFile(workspace);
     let parsed: unknown;
     try {
@@ -28,7 +28,7 @@ export function handleWorkspaces(): void {
 
     return WorkspaceState.catch(DEFAULT_WORKSPACE_STATE).parse(parsed);
   });
-  ipcMain.handle('workspaces:save', (_event, workspace: unknown, state: unknown) => {
+  ipcMain.handle('workspaces:set-state', (_event, workspace: unknown, state: unknown) => {
     writeJsonSync(workspaceFile(workspace), WorkspaceState.parse(state));
   });
   ipcMain.handle('workspaces:delete', (_event, id: unknown) => {

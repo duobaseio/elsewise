@@ -136,7 +136,7 @@ export class Shell {
         // Queued behind the output that arrived before the exit.
         this.#terminal.write('', () => {
           this.#exit = exit;
-          this.#emit({ case: 'exit', value: exit });
+          this.#notify({ case: 'exit', value: exit });
           resolve(exit);
         });
       });
@@ -214,7 +214,9 @@ export class Shell {
    */
   onEvent(listener: (event: ShellEvent) => void): () => void {
     this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
   }
 
   /**
@@ -226,7 +228,7 @@ export class Shell {
         this.#listeners.add(listener);
         listener({ case: 'size', value: this.size });
         this.#clients++;
-        this.#emit({ case: 'clients', value: this.#clients });
+        this.#notify({ case: 'clients', value: this.#clients });
         listener({ case: 'buffer', value: this.#serialize() });
         if (this.#exit) {
           listener({ case: 'exit', value: this.#exit });
@@ -234,7 +236,7 @@ export class Shell {
         resolve(() => {
           if (this.#listeners.delete(listener)) {
             this.#clients--;
-            this.#emit({ case: 'clients', value: this.#clients });
+            this.#notify({ case: 'clients', value: this.#clients });
           }
         });
       });
@@ -277,7 +279,7 @@ export class Shell {
     if (!this.#exit) {
       this.#process.resize(size.columns, size.rows);
     }
-    this.#emit({ case: 'size', value: this.size });
+    this.#notify({ case: 'size', value: this.size });
   }
 
   /**
@@ -324,11 +326,11 @@ export class Shell {
         this.#paused = false;
         this.#process.resume();
       }
-      this.#emit({ case: 'output', value: output });
+      this.#notify({ case: 'output', value: output });
     });
   }
 
-  #emit(event: ShellEvent): void {
+  #notify(event: ShellEvent): void {
     for (const listener of this.#listeners) {
       listener(event);
     }

@@ -5,7 +5,7 @@ import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/re
 import { describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import {
   ProjectSettingsStore,
   ProjectSettingsStoreContext,
@@ -21,7 +21,7 @@ function projectSettings() {
   const queue: object[] = [];
   let wake: (() => void) | undefined;
   const store = new ProjectSettingsStore(async () => ({
-    projects: {
+    settingsService: {
       watchProjectSettings: (_request, options) =>
         (async function* () {
           while (options?.signal?.aborted !== true) {

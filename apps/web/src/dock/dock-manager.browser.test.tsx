@@ -8,8 +8,8 @@ import {
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { DaemonsManager } from '@/daemon/daemons-manager';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { DaemonStore } from '@/daemon/daemon-store';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminals/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
@@ -32,13 +32,15 @@ async function mount(close?: PanelComponent['close'], closeActivation: CloseActi
   dockview.getPanel(FILE.id)?.api.setActive();
 
   const client = new QueryClient();
-  const terminals = new TerminalManager(client, new DaemonsManager(client));
+  const daemons = new DaemonStore(client);
+  const terminals = new TerminalManager(client, daemons);
   const deleted = vi.spyOn(terminals, 'delete').mockResolvedValue();
   const created = vi
     .spyOn(terminals.store, 'add')
     .mockResolvedValue({ id: { ...WORKSPACE, session: '2' }, name: 'Terminal', state: 'idle' } as never);
   const application = builtInApplication({
-    settings: new SettingsPanelManager([], {
+    daemons,
+    settings: new SettingsManager(daemons, [], {
       ...DEFAULT_FRONTEND_SETTINGS,
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, closeActivation },
     }),

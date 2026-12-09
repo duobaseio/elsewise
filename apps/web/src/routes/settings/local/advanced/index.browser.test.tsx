@@ -4,8 +4,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -23,7 +23,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
-    new DaemonManager(
+    new Daemon(
       undefined as never,
       undefined as never,
       undefined as never,

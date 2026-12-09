@@ -45,13 +45,13 @@ export class DocksManager implements Docks {
   private readonly menuListeners = new Set<() => void>();
   private readonly menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
     DEFAULT_PANEL_MENU_GROUPS,
-    () => this.call(this.menuListeners),
+    () => this.notify(this.menuListeners),
     'Panel menu',
   );
   private readonly contextMenuListeners = new Set<() => void>();
   private readonly contextMenus = new GroupSet(
     DEFAULT_CONTEXT_MENU,
-    () => this.call(this.contextMenuListeners),
+    () => this.notify(this.contextMenuListeners),
     'Context menu',
   );
   private attached: DockManager | null = null;
@@ -105,11 +105,11 @@ export class DocksManager implements Docks {
     }
 
     this.currentSources = [...this.currentSources, ...added];
-    this.call(this.sourceListeners);
+    this.notify(this.sourceListeners);
     scope.add(() => {
       this.currentSources = this.currentSources.filter((source) => !added.includes(source));
       this.attached?.closeCustomPanels(added.map((source) => source.id));
-      this.call(this.sourceListeners);
+      this.notify(this.sourceListeners);
     });
   }
 
@@ -155,7 +155,7 @@ export class DocksManager implements Docks {
    */
   requestPanelFocus(id: string) {
     this.currentFocusRequest = { panel: id, monotonic: (this.currentFocusRequest?.monotonic ?? 0) + 1 };
-    this.call(this.focusListeners);
+    this.notify(this.focusListeners);
   }
 
   /**
@@ -171,17 +171,17 @@ export class DocksManager implements Docks {
       this.application,
       (panel) => {
         if (this.active === dock) {
-          this.call(this.openListeners, dock, panel);
+          this.notify(this.openListeners, dock, panel);
         }
       },
       (panel) => {
         if (this.active === dock) {
-          this.call(this.closeListeners, dock, panel);
+          this.notify(this.closeListeners, dock, panel);
         }
       },
       () => {
         if (this.active === dock) {
-          this.call(this.changeListeners, dock);
+          this.notify(this.changeListeners, dock);
         }
       },
     );
@@ -220,11 +220,11 @@ export class DocksManager implements Docks {
       : null;
     if (this.active !== dock) {
       this.active = dock;
-      this.call(this.changeListeners, dock);
+      this.notify(this.changeListeners, dock);
     }
   }
 
-  private call<T extends unknown[]>(listeners: Set<(...parameters: T) => void>, ...parameters: T) {
+  private notify<T extends unknown[]>(listeners: Set<(...parameters: T) => void>, ...parameters: T) {
     for (const listener of listeners) {
       try {
         listener(...parameters);

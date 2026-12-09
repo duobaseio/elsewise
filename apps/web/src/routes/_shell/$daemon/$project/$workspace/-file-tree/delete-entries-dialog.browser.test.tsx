@@ -7,8 +7,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { DeleteEntriesResponseSchema } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { FILE, mount as mountDock } from '../../../../../../../test/dock';
@@ -26,12 +26,12 @@ const SELECTION: FileTreeSelection = {
 };
 
 // Renders the dialog over a daemon whose deleteEntries is `deleteEntries`, and returns the application to open it with.
-async function mount(deleteEntries: DaemonManager['fileSystem']['deleteEntries']): Promise<ApplicationManager> {
+async function mount(deleteEntries: Daemon['fileSystem']['deleteEntries']): Promise<ApplicationManager> {
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { deleteEntries },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
@@ -66,9 +66,7 @@ async function openFiles(
 
 describe('DeleteEntriesDialog', () => {
   test('deletes outermost paths', async () => {
-    const deleteEntries = vi.fn<DaemonManager['fileSystem']['deleteEntries']>(async () =>
-      create(DeleteEntriesResponseSchema),
-    );
+    const deleteEntries = vi.fn<Daemon['fileSystem']['deleteEntries']>(async () => create(DeleteEntriesResponseSchema));
     const application = await mount(deleteEntries);
     application.fileTree.deleteDialog.openWithPayload(SELECTION);
 
@@ -90,9 +88,7 @@ describe('DeleteEntriesDialog', () => {
   });
 
   test('deletes nothing on cancel', async () => {
-    const deleteEntries = vi.fn<DaemonManager['fileSystem']['deleteEntries']>(async () =>
-      create(DeleteEntriesResponseSchema),
-    );
+    const deleteEntries = vi.fn<Daemon['fileSystem']['deleteEntries']>(async () => create(DeleteEntriesResponseSchema));
     const application = await mount(deleteEntries);
     application.fileTree.deleteDialog.openWithPayload({ ...SELECTION, relativePaths: ['README.md'] });
 

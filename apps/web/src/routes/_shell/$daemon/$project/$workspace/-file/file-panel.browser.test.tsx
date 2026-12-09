@@ -16,8 +16,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { EDITOR_UNIFIED_DIFF } from '@/editor/diff/commands';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { GetWorkspacesResponseSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -52,7 +52,7 @@ async function mount(content: string | Uint8Array) {
           ],
         }),
     },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
 
   const root = createRootRoute();

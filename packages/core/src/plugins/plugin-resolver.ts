@@ -5,7 +5,7 @@ import type { InstalledPlugin, InvalidPlugin } from './plugin';
 import { PluginScope } from './scope';
 
 /**
- * A plugin's lifecycle hooks.
+ * A plugin's lifecycle listeners.
  */
 export interface Lifecycle<Host> {
   onEnable?(scope: Scope, host: Host): void | Promise<void>;
@@ -36,7 +36,7 @@ export interface EnabledSnapshot {
 
 interface Running {
   readonly scope: PluginScope;
-  readonly hooks: PluginScope;
+  readonly listeners: PluginScope;
 }
 
 /**
@@ -111,7 +111,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         await this.disable(id, unsatisfied);
       }
     }
-    this.publish();
+    this.notify();
   }
 
   private async sync(id: string, plugin: Installed | InvalidPlugin | undefined): Promise<void> {
@@ -152,7 +152,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   async enableAll(host: Host): Promise<void> {
     const { graph, modified } = resolve(this.entries, { part: this.part, version: this.version, target: this.target });
     if (modified) {
-      this.publish();
+      this.notify();
     }
 
     for (const [id, { plugin, state }] of this.entries) {
@@ -191,7 +191,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       target: this.target,
     });
     if (modified) {
-      this.publish();
+      this.notify();
     }
 
     const reason = unsatisfied.get(id);
@@ -237,14 +237,14 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
             const unsatisfied = { dependency, cause: other === undefined ? 'missing' : 'incompatible' } as const;
             entry.state = { status: 'incompatible', unsatisfied };
             console.error(`Plugin ${id} cannot be enabled: ${this.reason(plugin.manifest, unsatisfied)}`);
-            this.publish();
+            this.notify();
             return;
           }
         }
 
         if (entry.state.status !== 'enabled') {
           entry.state = { status: 'enabled' };
-          this.publish();
+          this.notify();
         }
 
         if (plugin.url === undefined) {
@@ -263,26 +263,26 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           if (typeof module.default !== 'function') {
             console.error(`Plugin ${id} failed to load: ${plugin.url} has no default function`);
             entry.state = { status: 'failed' };
-            this.publish();
+            this.notify();
             return;
           }
 
           const created = module.default({ id });
           const scope = new PluginScope(id);
-          const hooks = new PluginScope(id);
+          const listeners = new PluginScope(id);
           try {
             await created.onEnable?.(scope, host);
-            this.onEnable(scope, hooks, id, created, host);
-            entry.state = { status: 'enabled', running: { scope, hooks } };
+            this.onEnable(scope, listeners, id, created, host);
+            entry.state = { status: 'enabled', running: { scope, listeners } };
           } catch (error) {
-            await hooks.dispose();
+            await listeners.dispose();
             await scope.dispose();
             throw error;
           }
         } catch (error) {
           console.error(`Plugin ${id} failed to enable`, error);
           entry.state = { status: 'failed' };
-          this.publish();
+          this.notify();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
@@ -290,22 +290,22 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   }
 
   /**
-   * Called when a plugin is enabled. When it is disabled, `hooks` is disposed before `scope`, so that no hook is called
-   * while `scope` is being disposed.
+   * Called when a plugin is enabled. When it is disabled, `listeners` is disposed before `scope`, so that no listener
+   * is called while `scope` is being disposed.
    */
-  protected abstract onEnable(scope: Scope, hooks: Scope, id: string, plugin: Plugin, host: Host): void;
+  protected abstract onEnable(scope: Scope, listeners: Scope, id: string, plugin: Plugin, host: Host): void;
 
   /**
-   * Calls `handler`.
+   * Calls `listener`.
    */
-  protected call(id: string, hook: string, handler: () => unknown): void {
+  protected call(id: string, name: string, listener: () => unknown): void {
     try {
-      const result = handler();
+      const result = listener();
       if (result instanceof Promise) {
-        result.catch((error: unknown) => console.error(`Plugin ${id} failed to handle ${hook}`, error));
+        result.catch((error: unknown) => console.error(`Plugin ${id} failed to handle ${name}`, error));
       }
     } catch (error) {
-      console.error(`Plugin ${id} failed to handle ${hook}`, error);
+      console.error(`Plugin ${id} failed to handle ${name}`, error);
     }
   }
 
@@ -401,7 +401,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         if (state.status === 'enabled' && state.running !== undefined) {
           const { running } = state;
           entry.state = { status: 'enabled' };
-          await running.hooks.dispose();
+          await running.listeners.dispose();
           await running.scope.dispose();
         }
 
@@ -410,17 +410,17 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         }
         if (unsatisfied !== undefined) {
           entry.state = { status: 'incompatible', unsatisfied };
-          this.publish();
+          this.notify();
         } else if (entry.state.status !== 'disabled' && entry.state.status !== 'incompatible') {
           entry.state = { status: 'disabled' };
-          this.publish();
+          this.notify();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
     return entry.pending;
   }
 
-  private publish() {
+  private notify() {
     this.snapshot = [...this.entries]
       .toSorted(([a], [b]) => a.localeCompare(b))
       .map(([id, { plugin, state }]): PluginSnapshot<Enabled> => {

@@ -84,9 +84,7 @@ export class LanguageServers {
   }
 
   /**
-   * Registers a `listener` that is called when what plugins have added changes.
-   *
-   * Returns a disposable that unregisters the `listener`.
+   * Calls `listener` when what plugins have added changes.
    */
   onChange(listener: () => void): Disposable {
     return this.editor.onChange(listener);

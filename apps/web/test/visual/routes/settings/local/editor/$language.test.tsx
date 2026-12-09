@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
+import { DaemonStore } from '@/daemon/daemon-store';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
@@ -14,7 +15,7 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Language } from '@/routes/settings/local/editor/$language';
 import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsPanelManager } from '@/settings/settings-panel-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../commands';
 
 import { THEMES } from '../../../../../sheet';
@@ -36,7 +37,7 @@ async function mount(
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
   });
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsPanelManager();
+  const settings = new SettingsManager(new DaemonStore(client));
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
     editor,

@@ -325,9 +325,6 @@ export class CommandManager implements Commands {
     });
   }
 
-  /**
-   * {@inheritDoc}
-   */
   addGroups(scope: Scope, groups: readonly CommandGroup[]): void {
     if (scope.disposed) {
       return;
@@ -366,9 +363,6 @@ export class CommandManager implements Commands {
     });
   }
 
-  /**
-   * {@inheritDoc}
-   */
   add(scope: Scope, commands: readonly Command[]): void {
     if (scope.disposed) {
       return;

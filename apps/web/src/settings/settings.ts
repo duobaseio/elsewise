@@ -36,7 +36,8 @@ export const OPEN_SETTINGS: ApplicationCommand = {
  */
 export const frontendSettingsQuery = queryOptions({
   queryKey: ['settings'],
-  queryFn: async (): Promise<FrontendSettings> => (await window.bridge?.settings?.load()) ?? DEFAULT_FRONTEND_SETTINGS,
+  queryFn: async (): Promise<FrontendSettings> =>
+    (await window.bridge?.settings?.frontend()) ?? DEFAULT_FRONTEND_SETTINGS,
   staleTime: 'static',
   gcTime: Number.POSITIVE_INFINITY,
 });
@@ -131,7 +132,7 @@ export function useEditorSettings<K extends keyof EditorLanguageSettings>(
 export function useUpdateFrontendSettings(): (update: (settings: FrontendSettings) => FrontendSettings) => void {
   const client = useQueryClient();
   const { mutate } = useMutation({
-    mutationFn: async (next: FrontendSettings) => window.bridge?.settings?.save(next),
+    mutationFn: async (next: FrontendSettings) => window.bridge?.settings?.setFrontend(next),
     onError: (error: unknown) => {
       console.error('settings: save failed', error);
     },

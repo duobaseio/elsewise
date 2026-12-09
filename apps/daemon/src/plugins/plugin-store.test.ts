@@ -3,11 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import type { Client } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
+import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TARGET } from '../global';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
+import { SettingsManager } from './settings-manager';
 
 // A main module that records what happens to it, with `enabled` for an enable, through a module it and the test share.
 function tracked(enabled = 'enable'): string {
@@ -20,6 +23,10 @@ export default ({ id }) => ({
   },
 });
 `;
+}
+
+function daemonManager(): DaemonManager {
+  return new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, {} as Client<typeof SettingsService>));
 }
 
 const CHANGED = { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 7 } };
@@ -182,12 +189,12 @@ describe('load', () => {
   test('runs reloaded code', async () => {
     await install('@test/a', { code: tracked('one') });
     await store.loadAll();
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
     await fs.writeFile(path.join(data.plugins, '@test/a', 'daemon', 'main.js'), tracked('two'));
 
     await store.disable('@test/a');
     await store.load('@test/a');
-    await store.enable('@test/a', new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enable('@test/a', daemonManager());
 
     expect(events).toEqual(['one @test/a', 'dispose @test/a', 'two @test/a']);
   });
@@ -199,7 +206,7 @@ describe('enableAll', () => {
     await install('@test/a');
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(events).toEqual(['enable @test/a', 'enable @test/b']);
   });
@@ -208,7 +215,7 @@ describe('enableAll', () => {
     await install('@test/a', { enabled: false });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(events).toEqual([]);
     expect(status('@test/a')).toBe('disabled');
@@ -218,7 +225,7 @@ describe('enableAll', () => {
     await install('@test/a', { elsewise: '^2.0.0' });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } },
@@ -230,7 +237,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET === 'win32-arm64' ? 'win32-x64' : 'win32-arm64'] });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(store.plugins).toMatchObject([{ id: '@test/a', status: 'incompatible', unsatisfied: { target: TARGET } }]);
     expect(events).toEqual([]);
@@ -240,7 +247,7 @@ describe('enableAll', () => {
     await install('@test/a', { targets: [TARGET] });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual(['enable @test/a']);
@@ -250,7 +257,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(store.plugins).toMatchObject([
       { id: '@test/b', status: 'incompatible', unsatisfied: { dependency: '@test/a', cause: 'missing' } },
@@ -262,7 +269,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/b')).toBe('incompatible');
     expect(events).toEqual(['enable @test/a']);
@@ -273,7 +280,7 @@ describe('enableAll', () => {
     await install('@test/b', { dependencies: { '@test/a': '*' } });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(store.plugins).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { cycle: ['@test/a', '@test/b'] } },
@@ -285,7 +292,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export const x = 1;' });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -294,7 +301,7 @@ describe('enableAll', () => {
     await install('@test/a', { code: 'export default () => ({ onEnable() { throw new Error("no"); } });' });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -304,7 +311,7 @@ describe('enableAll', () => {
     await fs.rm(path.join(data.plugins, '@test/a', 'daemon', 'main.js'));
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/a')).toBe('failed');
   });
@@ -313,35 +320,35 @@ describe('enableAll', () => {
     await install('@test/a', { code: null });
     await store.loadAll();
 
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     expect(status('@test/a')).toBe('enabled');
     expect(events).toEqual([]);
   });
 
-  test('calls daemon settings hook while enabled', async () => {
+  test('calls daemon settings listener while enabled', async () => {
     await install('@test/a', {
       code: `
 import { events } from '../../../../recorder.mjs';
 export default () => ({
   onDaemonSettingsChange(daemon, settings) {
-    events.push(\`scrollback \${settings.terminal.scrollback} \${daemon.settings.terminal.scrollback}\`);
+    events.push(\`scrollback \${settings.terminal.scrollback} \${daemon.settings.daemon.terminal.scrollback}\`);
   },
 });
 `,
     });
     await store.loadAll();
-    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    const daemon = daemonManager();
     await store.enableAll(daemon);
 
-    daemon.settings = CHANGED;
+    daemon.settings.daemon = CHANGED;
     await store.disableAll();
-    daemon.settings = DEFAULT_DAEMON_SETTINGS;
+    daemon.settings.daemon = DEFAULT_DAEMON_SETTINGS;
 
     expect(events).toEqual(['scrollback 7 7']);
   });
 
-  test('logs throwing hook', async () => {
+  test('logs throwing listener', async () => {
     await install('@test/a', {
       code: `
 export default () => ({
@@ -352,10 +359,10 @@ export default () => ({
 `,
     });
     await store.loadAll();
-    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    const daemon = daemonManager();
     await store.enableAll(daemon);
 
-    daemon.settings = CHANGED;
+    daemon.settings.daemon = CHANGED;
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
       'Plugin @test/a failed to handle onDaemonSettingsChange',
@@ -363,7 +370,7 @@ export default () => ({
     );
   });
 
-  test('logs rejecting hook', async () => {
+  test('logs rejecting listener', async () => {
     await install('@test/a', {
       code: `
 export default () => ({
@@ -375,10 +382,10 @@ export default () => ({
 `,
     });
     await store.loadAll();
-    const daemon = new DaemonManager(DEFAULT_DAEMON_SETTINGS);
+    const daemon = daemonManager();
     await store.enableAll(daemon);
 
-    daemon.settings = CHANGED;
+    daemon.settings.daemon = CHANGED;
 
     await vi.waitFor(() =>
       expect(console.error).toHaveBeenCalledExactlyOnceWith(
@@ -387,6 +394,37 @@ export default () => ({
       ),
     );
   });
+
+  test('calls plugin daemon settings listener with own updates while enabled', async () => {
+    await install('@test/a', {
+      code: `
+import { events } from '../../../../recorder.mjs';
+export default () => ({
+  onPluginDaemonSettingsChange(daemon, settings) {
+    events.push(\`greeting \${settings.greeting} \${daemon.settings.daemon.terminal.scrollback}\`);
+  },
+});
+`,
+    });
+    await store.loadAll();
+    const updates = [
+      { pluginId: '@test/b', settings: '{"greeting":"other"}' },
+      { pluginId: '@test/a', settings: '{"greeting":"hi"}' },
+    ];
+    const client = {
+      async *watchPluginSettings() {
+        yield* updates;
+      },
+    } as unknown as Client<typeof SettingsService>;
+    const daemon = new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, client));
+    await store.enableAll(daemon);
+
+    await daemon.settings.watchPluginDaemon();
+    await store.disableAll();
+    await daemon.settings.watchPluginDaemon();
+
+    expect(events).toEqual([`greeting hi ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback}`]);
+  });
 });
 
 describe('disableAll', () => {
@@ -394,7 +432,7 @@ describe('disableAll', () => {
     await install('@test/a');
     await install('@test/b', { dependencies: { '@test/a': '^1.0.0' } });
     await store.loadAll();
-    await store.enableAll(new DaemonManager(DEFAULT_DAEMON_SETTINGS));
+    await store.enableAll(daemonManager());
 
     await store.disableAll();
 

@@ -7,8 +7,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import type { PasteEntry } from '@/fs/paste';
 import {
   CopyEntriesResponseSchema,
@@ -40,15 +40,15 @@ async function mount({
   copyEntries = async () => create(CopyEntriesResponseSchema),
   move = async () => create(MoveResponseSchema),
 }: {
-  copyEntries?: DaemonManager['fileSystem']['copyEntries'];
-  move?: DaemonManager['git']['move'];
+  copyEntries?: Daemon['fileSystem']['copyEntries'];
+  move?: Daemon['git']['move'];
 } = {}): Promise<ApplicationManager> {
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries },
     git: { move },
-  } as unknown as DaemonManager);
+  } as unknown as Daemon);
   const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
@@ -67,9 +67,7 @@ function open(application: ApplicationManager, cut: boolean, entries: readonly P
 
 describe('OverwriteEntriesDialog', () => {
   test('overwrites single entry', async () => {
-    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
-      create(CopyEntriesResponseSchema),
-    );
+    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () => create(CopyEntriesResponseSchema));
     const application = await mount({ copyEntries });
     open(application, false, ENTRIES.slice(0, 1));
 
@@ -125,7 +123,7 @@ describe('OverwriteEntriesDialog', () => {
   });
 
   test('overwrites checked entries', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     const application = await mount({ move });
     open(application, true, ENTRIES);
 
@@ -176,7 +174,7 @@ describe('OverwriteEntriesDialog', () => {
   });
 
   test('skips every entry', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     const application = await mount({ move });
     open(application, true, ENTRIES);
 

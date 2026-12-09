@@ -15,8 +15,8 @@ import {
 import { expect } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import {
   BranchSchema,
   Progress_Phase,
@@ -61,11 +61,11 @@ import { builtInApplication } from './commands';
 // branches main (in Tokyo), feat-x, feat-y (in a worktree no workspace has) and feat-z (only on origin), and tag v1.0,
 // and worktrees dotfiles-spike, dotfiles-detached and dotfiles-hanoi (in Hanoi) beside those of main and feat-y.
 function fakeDaemon(
-  created: Parameters<DaemonManager['projects']['createWorkspace']>[0][],
+  created: Parameters<Daemon['projects']['createWorkspace']>[0][],
   deleted: DeletedWorkspace[],
   deletion: Deletion,
   unavailable: Record<string, 'missing' | 'broken'>,
-): DaemonManager {
+): Daemon {
   // Returns the state in `unavailable` of the project or workspace with `id`, else `ok`.
   const stateOf = <const T,>(id: string, ok: T) => {
     const state = unavailable[id];
@@ -148,8 +148,6 @@ function fakeDaemon(
       projects[index] = project;
       return create(UpdateProjectResponseSchema, { project });
     },
-    watchProjectSettings: unused,
-    updateProjectSettings: unused,
     deleteProjects: async ({ projectIds }) => {
       for (const projectId of projectIds ?? []) {
         const index = projects.findIndex((project) => project.id === projectId);
@@ -214,7 +212,7 @@ function fakeDaemon(
         event: { case: 'project', value: addProject(name ?? '', absolutePath || `/projects/${folder}`) },
       });
     },
-  } satisfies DaemonManager['projects'];
+  } satisfies Daemon['projects'];
   const fileSystem = {
     watchDirectories: unused,
     watchFiles: unused,
@@ -226,11 +224,9 @@ function fakeDaemon(
     copyEntries: unused,
     moveEntries: unused,
     deleteEntries: unused,
-  } satisfies DaemonManager['fileSystem'];
+  } satisfies Daemon['fileSystem'];
   const git = {
-    ...(Object.fromEntries(
-      GitService.methods.map((method) => [method.localName, unused]),
-    ) as unknown as DaemonManager['git']),
+    ...(Object.fromEntries(GitService.methods.map((method) => [method.localName, unused])) as unknown as Daemon['git']),
     getBranches: async () =>
       create(GetBranchesResponseSchema, {
         branches: [
@@ -256,7 +252,7 @@ function fakeDaemon(
             : []),
         ],
       }),
-  } satisfies DaemonManager['git'];
+  } satisfies Daemon['git'];
   const settings = {
     ...(Object.fromEntries(SettingsService.methods.map((method) => [method.localName, unused])) as unknown as Client<
       typeof SettingsService
@@ -265,8 +261,8 @@ function fakeDaemon(
   };
   const terminals = Object.fromEntries(
     TerminalService.methods.map((method) => [method.localName, unused]),
-  ) as unknown as DaemonManager['terminals'];
-  return new DaemonManager(fileSystem, git, projectService, settings, terminals);
+  ) as unknown as Daemon['terminals'];
+  return new Daemon(fileSystem, git, projectService, settings, terminals);
 }
 
 interface DeletedWorkspace {
@@ -289,15 +285,15 @@ export async function mount(
   unavailable: Record<string, 'missing' | 'broken'> = {},
 ) {
   const saved: ProjectLayout[] = [];
-  const created: Parameters<DaemonManager['projects']['createWorkspace']>[0][] = [];
+  const created: Parameters<Daemon['projects']['createWorkspace']>[0][] = [];
   const deleted: DeletedWorkspace[] = [];
   const deletion: Deletion = { until: Promise.resolve() };
   window.bridge = {
     ...window.bridge,
-    projects: { load: async () => layout, save: async (next) => void saved.push(next) },
+    projects: { layout: async () => layout, setLayout: async (next) => void saved.push(next) },
   };
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
+  const daemons = new DaemonStore(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, fakeDaemon(created, deleted, deletion, unavailable));
   client.setQueryData(projectLayoutQuery.queryKey, layout);
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);

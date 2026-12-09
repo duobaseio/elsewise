@@ -16,8 +16,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import { DaemonManager } from '@/daemon/daemon-manager';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { Daemon } from '@/daemon/daemon';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import {
   CopyEntriesResponseSchema,
   DirectoryListing_Entry_Type,
@@ -65,13 +65,10 @@ function unused(service: { methods: readonly { localName: string }[] }) {
 
 // A daemon with the workspace Singapore at /elsewise, which holds the folder src with `SOURCES`, `NAMES`, and no git
 // changes.
-function fakeDaemon(
-  git: Partial<DaemonManager['git']>,
-  fileSystem: Partial<DaemonManager['fileSystem']>,
-): DaemonManager {
-  return new DaemonManager(
+function fakeDaemon(git: Partial<Daemon['git']>, fileSystem: Partial<Daemon['fileSystem']>): Daemon {
+  return new Daemon(
     {
-      ...(unused(FileSystemService) as unknown as DaemonManager['fileSystem']),
+      ...(unused(FileSystemService) as unknown as Daemon['fileSystem']),
       ...fileSystem,
       watchDirectories: () => ({
         send: async () => {},
@@ -102,12 +99,12 @@ function fakeDaemon(
       }),
     },
     {
-      ...(unused(GitService) as unknown as DaemonManager['git']),
+      ...(unused(GitService) as unknown as Daemon['git']),
       ...git,
       watchStatus: async function* () {},
     },
     {
-      ...(unused(ProjectService) as unknown as DaemonManager['projects']),
+      ...(unused(ProjectService) as unknown as Daemon['projects']),
       getWorkspaces: async () =>
         create(GetWorkspacesResponseSchema, {
           workspaces: [
@@ -125,15 +122,15 @@ function fakeDaemon(
       ...(unused(SettingsService) as unknown as Client<typeof SettingsService>),
       watchSettings: async function* () {},
     },
-    unused(TerminalService) as unknown as DaemonManager['terminals'],
+    unused(TerminalService) as unknown as Daemon['terminals'],
   );
 }
 
 // Renders the panel of Singapore with src open, with the bridge to open a folder so the context menu has an item and to
 // find dropped files in /downloads, and returns the application it runs in.
 async function mount(
-  git: Partial<DaemonManager['git']> = {},
-  fileSystem: Partial<DaemonManager['fileSystem']> = {},
+  git: Partial<Daemon['git']> = {},
+  fileSystem: Partial<Daemon['fileSystem']> = {},
   daemon = LOCAL_DAEMON_ID,
 ): Promise<ApplicationManager> {
   window.bridge = {
@@ -288,7 +285,7 @@ describe('FileTreePanel', () => {
   });
 
   test('renames through git', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await expect.element(row).toBeVisible();
@@ -359,7 +356,7 @@ describe('FileTreePanel', () => {
   });
 
   test('moves into folder through git', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -436,7 +433,7 @@ describe('FileTreePanel', () => {
   });
 
   test('moves to root onto root file', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -451,7 +448,7 @@ describe('FileTreePanel', () => {
   });
 
   test('moves to root from empty space', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -465,7 +462,7 @@ describe('FileTreePanel', () => {
   });
 
   test('keeps root entry in root', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -482,7 +479,7 @@ describe('FileTreePanel', () => {
   });
 
   test('ignores drop into itself', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -501,7 +498,7 @@ describe('FileTreePanel', () => {
   });
 
   test('moves selection in one request', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
     await mount({ move });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
     await userEvent.click(page.getByRole('treeitem', { name: 'a.ts' }));
@@ -647,9 +644,7 @@ describe('FileTreePanel', () => {
     ['file parent', 'src/d.ts', 'src/z.ts'],
     ['root file parent', 'a.ts', 'z.ts'],
   ])('moves dropped file into %s', async (_, path, destination) => {
-    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
-      create(MoveEntriesResponseSchema),
-    );
+    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
     await mount({}, { moveEntries });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -669,9 +664,7 @@ describe('FileTreePanel', () => {
   });
 
   test('moves dropped file into root from empty space', async () => {
-    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
-      create(MoveEntriesResponseSchema),
-    );
+    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
     await mount({}, { moveEntries });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -683,9 +676,7 @@ describe('FileTreePanel', () => {
   });
 
   test('copies dropped file with Option', async () => {
-    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
-      create(CopyEntriesResponseSchema),
-    );
+    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () => create(CopyEntriesResponseSchema));
     await mount({}, { copyEntries });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
@@ -776,9 +767,7 @@ describe('FileTreePanel', () => {
   });
 
   test('ignores file drop on other daemon', async () => {
-    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
-      create(MoveEntriesResponseSchema),
-    );
+    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
     await mount({}, { moveEntries }, 'remote');
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 

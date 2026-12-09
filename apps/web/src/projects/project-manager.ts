@@ -25,7 +25,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
-import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { Project as ProjectMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_PROJECT_MENU } from '@/projects/default-context-menu';
@@ -67,7 +67,7 @@ export class ProjectManager implements Projects {
 
   constructor(
     private readonly client: QueryClient,
-    private readonly daemons: DaemonsManager,
+    private readonly daemons: DaemonStore,
     router: AnyRouter,
     private readonly states = new WorkspaceStateStore(undefined),
   ) {

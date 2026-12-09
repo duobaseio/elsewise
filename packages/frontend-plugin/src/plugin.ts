@@ -1,7 +1,6 @@
-import type { DaemonSettings, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
-import type { Daemons } from './daemons';
 import type { Diffs } from './diff';
 import type { Dock, Docks } from './dock/docks';
 import type { Panel } from './dock/panels';
@@ -16,7 +15,7 @@ import type { Terminals, TerminalView } from './terminal';
 import type { ThemeVariant } from './theme';
 
 /**
- * The paths of Elsewise's pages.
+ * The Elsewise pages' paths.
  *
  * See {@link Application.router}.
  */
@@ -45,9 +44,11 @@ export const DEFAULT_ROUTES = {
 } as const;
 
 /**
- * A `Plugin`.
+ * An Elsewise plugin's frontend half, which modifies the desktop app's interface.
  *
- * To create a plugin, declare the following default function in your project's main module:
+ * ## Creating a frontend plugin
+ *
+ * To create a frontend plugin, export the following default function from your project's main module:
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
  *   return {
@@ -61,10 +62,15 @@ export const DEFAULT_ROUTES = {
  *   };
  * }
  * ```
+ *
+ * ## Event listeners
+ *
+ * `Plugin` contains event listeners which are called only after {@link onEnable} completes. Events that occur before
+ * or during {@link onEnable} are not replayed.
  */
 export interface Plugin {
   /**
-   * Called when the plugin is enabled.
+   * Called when the plugin is enabled. No other listener is called until this method completes.
    *
    * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
    * latency operations in this function since it may affect start-up time.
@@ -97,6 +103,11 @@ export interface Plugin {
    * Called with a daemon's id and its new settings when they change.
    */
   onDaemonSettingsChange?(app: Application, id: string, settings: DaemonSettings): void;
+
+  /**
+   * Called with the plugin's new frontend settings when they change.
+   */
+  onPluginFrontendSettingsChange?(app: Application, settings: Json): void;
 
   // TODO: We lack Daemon streaming RPC support for finding out about workspace opens/closes.
 
@@ -175,11 +186,6 @@ export interface Application {
    * The settings.
    */
   readonly settings: Settings;
-
-  /**
-   * The daemons.
-   */
-  readonly daemons: Daemons;
 
   /**
    * The projects.

@@ -44,11 +44,11 @@ function write(value: unknown) {
   fs.writeFileSync(FILE, typeof value === 'string' ? value : JSON.stringify(value));
 }
 
-describe('workspaces:load', () => {
+describe('workspaces:state', () => {
   test('defaults without file', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(handler('workspaces:load')({}, WORKSPACE)).toEqual(DEFAULT_WORKSPACE_STATE);
+    expect(handler('workspaces:state')({}, WORKSPACE)).toEqual(DEFAULT_WORKSPACE_STATE);
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -56,50 +56,50 @@ describe('workspaces:load', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     write('{not json');
 
-    expect(handler('workspaces:load')({}, WORKSPACE)).toEqual(DEFAULT_WORKSPACE_STATE);
+    expect(handler('workspaces:state')({}, WORKSPACE)).toEqual(DEFAULT_WORKSPACE_STATE);
     expect(error).toHaveBeenCalledOnce();
   });
 
   test('fills invalid values', () => {
     write({ fileTree: { expanded: 'src/', selected: ['a.ts'] } });
 
-    expect(handler('workspaces:load')({}, WORKSPACE)).toEqual({
+    expect(handler('workspaces:state')({}, WORKSPACE)).toEqual({
       dock: null,
       fileTree: { expanded: [], selected: ['a.ts'] },
     });
   });
 
   test('rejects unsafe id', () => {
-    expect(() => handler('workspaces:load')({}, { ...WORKSPACE, project: '..' })).toThrow();
+    expect(() => handler('workspaces:state')({}, { ...WORKSPACE, project: '..' })).toThrow();
   });
 });
 
-describe('workspaces:save', () => {
+describe('workspaces:set-state', () => {
   test('writes state per workspace', () => {
     const state = { dock: { grid: {} }, fileTree: { expanded: ['src/'], selected: ['src/a.ts'] } };
 
-    handler('workspaces:save')({}, WORKSPACE, state);
-    handler('workspaces:save')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
+    handler('workspaces:set-state')({}, WORKSPACE, state);
+    handler('workspaces:set-state')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
 
     expect(JSON.parse(fs.readFileSync(FILE, 'utf8'))).toEqual(state);
-    expect(handler('workspaces:load')({}, WORKSPACE)).toEqual(state);
+    expect(handler('workspaces:state')({}, WORKSPACE)).toEqual(state);
   });
 
   test('rejects non-object', () => {
-    expect(() => handler('workspaces:save')({}, WORKSPACE, 'state')).toThrow();
+    expect(() => handler('workspaces:set-state')({}, WORKSPACE, 'state')).toThrow();
   });
 
   test('rejects unsafe id', () => {
     expect(() =>
-      handler('workspaces:save')({}, { ...WORKSPACE, workspace: '../w' }, DEFAULT_WORKSPACE_STATE),
+      handler('workspaces:set-state')({}, { ...WORKSPACE, workspace: '../w' }, DEFAULT_WORKSPACE_STATE),
     ).toThrow();
   });
 });
 
 describe('workspaces:delete', () => {
   test('deletes workspace', () => {
-    handler('workspaces:save')({}, WORKSPACE, DEFAULT_WORKSPACE_STATE);
-    handler('workspaces:save')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
+    handler('workspaces:set-state')({}, WORKSPACE, DEFAULT_WORKSPACE_STATE);
+    handler('workspaces:set-state')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
 
     handler('workspaces:delete')({}, WORKSPACE);
 
@@ -108,8 +108,8 @@ describe('workspaces:delete', () => {
   });
 
   test('deletes every workspace in project', () => {
-    handler('workspaces:save')({}, WORKSPACE, DEFAULT_WORKSPACE_STATE);
-    handler('workspaces:save')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
+    handler('workspaces:set-state')({}, WORKSPACE, DEFAULT_WORKSPACE_STATE);
+    handler('workspaces:set-state')({}, { ...WORKSPACE, workspace: 'other' }, DEFAULT_WORKSPACE_STATE);
 
     handler('workspaces:delete')({}, { daemon: 'local', project: 'p' });
 

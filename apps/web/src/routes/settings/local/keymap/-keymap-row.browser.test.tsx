@@ -171,22 +171,24 @@ describe('KeymapActions', () => {
   // deletes.
   async function mount(keymap: Keymap, user: string | undefined, settings: FrontendSettings) {
     const save = vi.fn(async () => {});
-    const saveUserKeymap = vi.fn(async () => {});
+    const setUserKeymap = vi.fn(async () => {});
     const deleteUserKeymap = vi.fn(async () => {});
     window.bridge = {
       settings: {
-        load: async () => settings,
-        save,
-        loadUserProject: async () => ({}),
-        saveUserProject: async () => {},
+        frontend: async () => settings,
+        setFrontend: save,
+        userProject: async () => ({}),
+        setUserProject: async () => {},
         deleteUserProject: async () => {},
-        loadPlugin: async () => ({}),
-        savePlugin: async () => {},
-        loadUserThemes: async () => [],
-        saveUserTheme: async () => {},
+        pluginFrontend: async () => ({}),
+        setPluginFrontend: async () => {},
+        pluginUserProject: async () => ({}),
+        setPluginUserProject: async () => {},
+        userThemes: async () => [],
+        setUserTheme: async () => {},
         deleteUserTheme: async () => {},
-        loadUserKeymaps: async () => [{ id: 'mine', keymap: MINE }],
-        saveUserKeymap,
+        userKeymaps: async () => [{ id: 'mine', keymap: MINE }],
+        setUserKeymap,
         deleteUserKeymap,
         onChange: () => {},
       },
@@ -199,7 +201,7 @@ describe('KeymapActions', () => {
         <KeymapActions field={{ current: null }} keymap={keymap} onRename={() => {}} user={user} />
       </QueryClientProvider>,
     );
-    return { save, saveUserKeymap, deleteUserKeymap };
+    return { save, setUserKeymap, deleteUserKeymap };
   }
 
   test('disables rename and delete on plugin keymap', async () => {
@@ -213,13 +215,13 @@ describe('KeymapActions', () => {
   });
 
   test('duplicates keymap', async () => {
-    const { save, saveUserKeymap } = await mount(VIM, undefined, SELECT_VIM);
+    const { save, setUserKeymap } = await mount(VIM, undefined, SELECT_VIM);
 
     await userEvent.click(page.getByRole('button', { name: 'Keymap actions' }));
     await userEvent.click(page.getByRole('menuitem', { name: 'Duplicate' }));
 
-    await expect.poll(() => saveUserKeymap.mock.calls.length).toBe(1);
-    expect(saveUserKeymap).toHaveBeenCalledWith('vim-copy', { name: 'Vim copy', keys: { [FIND]: ['F9'] } });
+    await expect.poll(() => setUserKeymap.mock.calls.length).toBe(1);
+    expect(setUserKeymap).toHaveBeenCalledWith('vim-copy', { name: 'Vim copy', keys: { [FIND]: ['F9'] } });
     await expect.poll(() => save.mock.calls.length).toBe(1);
     expect(save).toHaveBeenCalledWith({ ...SELECT_VIM, keymap: { source: 'user', id: 'vim-copy' } });
   });

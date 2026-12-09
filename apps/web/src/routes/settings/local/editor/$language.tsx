@@ -4,7 +4,7 @@ import { DEFAULT_ROUTES, type EditorLanguageSettings } from '@elsewise/frontend-
 import { createFileRoute, Navigate, redirect, useNavigate } from '@tanstack/react-router';
 import { LANGUAGES } from '@/settings/languages';
 import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
-import { useSettingsPanels } from '@/settings/settings-panel-manager';
+import { useSettingsManager } from '@/settings/settings-manager';
 import { LanguageRows } from './-language-rows';
 import { Preview } from './-preview';
 import { EDITOR_TERMS } from './index';
@@ -54,7 +54,7 @@ export function Language({ language }: { language: string }) {
 
   const untouched = Object.keys(overrides).length === 0;
 
-  const added = useSettingsPanels((settings) => settings.previews[language]);
+  const added = useSettingsManager((settings) => settings.previews[language]);
   const preview =
     added === undefined
       ? LANGUAGES[language]

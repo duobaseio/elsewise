@@ -1,8 +1,8 @@
 import { create } from '@bufbuild/protobuf';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { describe, expect, test, vi } from 'vitest';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import {
   CopyEntriesResponseSchema,
   CopyEntriesResponse_Failure_Reason as CopyReason,
@@ -35,7 +35,7 @@ const REQUEST = {
 
 describe('pasteEntries', () => {
   test('moves through git in one request', async () => {
-    const move = vi.fn<DaemonManager['git']['move']>(async () =>
+    const move = vi.fn<Daemon['git']['move']>(async () =>
       create(MoveResponseSchema, {
         failures: [
           { relativePath: 'a.ts', reason: MoveResponse_Failure_Reason.ALREADY_EXISTS, message: 'exists' },
@@ -44,7 +44,7 @@ describe('pasteEntries', () => {
       }),
     );
 
-    const result = await pasteEntries({ git: { move } } as unknown as DaemonManager, WORKSPACE, true, ENTRIES, false);
+    const result = await pasteEntries({ git: { move } } as unknown as Daemon, WORKSPACE, true, ENTRIES, false);
 
     expect(move.mock.calls).toEqual([[{ absolutePath: '/elsewise', ...REQUEST, overwrite: false }]]);
     expect(result).toEqual({
@@ -54,10 +54,8 @@ describe('pasteEntries', () => {
   });
 
   test('moves outside git', async () => {
-    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
-      create(MoveEntriesResponseSchema),
-    );
-    const daemon = { fileSystem: { moveEntries } } as unknown as DaemonManager;
+    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
+    const daemon = { fileSystem: { moveEntries } } as unknown as Daemon;
 
     const result = await pasteEntries(daemon, { ...WORKSPACE, state: 'broken' }, true, ENTRIES, true);
 
@@ -78,10 +76,8 @@ describe('pasteEntries', () => {
       folder: false,
       absolute: true,
     };
-    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
-      create(MoveEntriesResponseSchema),
-    );
-    const daemon = { fileSystem: { moveEntries } } as unknown as DaemonManager;
+    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
+    const daemon = { fileSystem: { moveEntries } } as unknown as Daemon;
 
     await pasteEntries(daemon, WORKSPACE, true, [entry], false);
 
@@ -97,10 +93,8 @@ describe('pasteEntries', () => {
   });
 
   test('copies', async () => {
-    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
-      create(CopyEntriesResponseSchema),
-    );
-    const daemon = { fileSystem: { copyEntries } } as unknown as DaemonManager;
+    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () => create(CopyEntriesResponseSchema));
+    const daemon = { fileSystem: { copyEntries } } as unknown as Daemon;
 
     await pasteEntries(daemon, WORKSPACE, false, ENTRIES, false);
 
@@ -126,12 +120,12 @@ describe('pasteEntries', () => {
       folder: false,
       absolute: true,
     };
-    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
+    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () =>
       create(CopyEntriesResponseSchema, {
         failures: [{ relativePath: '/Users/me/a.ts', reason: CopyReason.ALREADY_EXISTS }],
       }),
     );
-    const daemon = { fileSystem: { copyEntries } } as unknown as DaemonManager;
+    const daemon = { fileSystem: { copyEntries } } as unknown as Daemon;
 
     const result = await pasteEntries(
       daemon,

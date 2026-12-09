@@ -9,7 +9,7 @@ import { DEFAULT_PROJECT_PANELS, linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useUpdateUserProjectSettingsSection, useUserProjectSettings } from '@/settings/project-settings';
 import { useFrontendSettings } from '@/settings/settings';
-import { useSettingsPanels } from '@/settings/settings-panel-manager';
+import { useSettingsManager } from '@/settings/settings-manager';
 import { TargetRow, useTarget } from '../-target-select';
 
 export const Route = createFileRoute('/settings/project/$daemon/$project/editor/$language')({
@@ -50,7 +50,7 @@ export function ProjectLanguage() {
     visualGuides: overrides.visualGuides ?? machine.visualGuides ?? visualGuides ?? editor.visualGuides,
   };
 
-  const added = useSettingsPanels((settings) => settings.previews[language]);
+  const added = useSettingsManager((settings) => settings.previews[language]);
   const preview =
     added === undefined
       ? LANGUAGES[language]

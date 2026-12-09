@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DirectoryWatcher } from '../directory-watcher';
-import { ProjectSettingsStore } from './settings';
+import { ProjectSettingsStore } from './project-settings';
 
 const POLL_INTERVAL = 5000;
 
@@ -17,21 +17,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('calls observer every poll interval without notification', () => {
-  const observer = vi.fn();
-  new ProjectSettingsStore(watcher, () => POLL_INTERVAL).observe('/workspace', observer);
+test('calls listener every poll interval without notification', () => {
+  const listener = vi.fn();
+  new ProjectSettingsStore(watcher, () => POLL_INTERVAL).onChange('/workspace', listener);
 
   vi.advanceTimersByTime(POLL_INTERVAL * 2);
 
-  expect(observer).toHaveBeenCalledTimes(2);
+  expect(listener).toHaveBeenCalledTimes(2);
 });
 
 test('stops polling once closed', () => {
-  const observer = vi.fn();
-  const observation = new ProjectSettingsStore(watcher, () => POLL_INTERVAL).observe('/workspace', observer);
+  const listener = vi.fn();
+  const subscription = new ProjectSettingsStore(watcher, () => POLL_INTERVAL).onChange('/workspace', listener);
 
-  observation.close();
+  subscription.close();
   vi.advanceTimersByTime(POLL_INTERVAL * 2);
 
-  expect(observer).not.toHaveBeenCalled();
+  expect(listener).not.toHaveBeenCalled();
 });

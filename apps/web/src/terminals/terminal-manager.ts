@@ -16,8 +16,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { KeyedMap } from '@/collections/keyed-map';
-import type { DaemonManager } from '@/daemon/daemon-manager';
-import type { DaemonsManager } from '@/daemon/daemons-manager';
+import type { Daemon } from '@/daemon/daemon';
+import type { DaemonStore } from '@/daemon/daemon-store';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
 import { SessionStore } from '@/terminals/session-store';
@@ -59,7 +59,7 @@ export class TerminalManager implements Terminals {
 
   constructor(
     private readonly client: QueryClient,
-    private readonly daemons: DaemonsManager,
+    private readonly daemons: DaemonStore,
   ) {
     this.store = new SessionStore(client, daemons);
   }
@@ -134,7 +134,7 @@ export class TerminalManager implements Terminals {
             void this.attach(entry);
           });
 
-          this.call(this.openListeners, { session, terminal: entry.xterm });
+          this.notifyOf(this.openListeners, { session, terminal: entry.xterm });
           this.notify();
           return entry;
         },
@@ -153,7 +153,7 @@ export class TerminalManager implements Terminals {
     const session = await this.store.rename(id, name);
     const entry = this.entries.get(id);
     if (entry !== undefined) {
-      this.call(this.sessionListeners, { session, terminal: entry.xterm });
+      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
       this.notify();
     }
   }
@@ -168,14 +168,14 @@ export class TerminalManager implements Terminals {
     if (entry !== undefined) {
       entry.xterm.dispose();
       if (session !== undefined) {
-        this.call(this.closeListeners, { session, terminal: entry.xterm });
+        this.notifyOf(this.closeListeners, { session, terminal: entry.xterm });
       }
     }
     this.notify();
   }
 
   private async attach(entry: TerminalEntry) {
-    let daemon: DaemonManager;
+    let daemon: Daemon;
     try {
       daemon = await this.daemons.get(entry.id.daemon);
     } catch (error) {
@@ -212,7 +212,7 @@ export class TerminalManager implements Terminals {
     if (started !== undefined) {
       const session: TerminalSession = { ...started, state: 'running', exit: null };
       this.store.sessions.set(session.id, session);
-      this.call(this.sessionListeners, { session, terminal: entry.xterm });
+      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
       this.notify();
     }
   }
@@ -225,7 +225,7 @@ export class TerminalManager implements Terminals {
 
     const session: TerminalSession = { ...exited, state: 'exited', exit };
     this.store.sessions.set(session.id, session);
-    this.call(this.sessionListeners, { session, terminal: entry.xterm });
+    this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
     this.notify();
 
     // Close terminal if login shell, keep program since the output is usually relevant.
@@ -372,7 +372,7 @@ export class TerminalManager implements Terminals {
     return session === undefined ? null : { session, terminal: entry.xterm };
   }
 
-  private call(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
+  private notifyOf(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
     for (const listener of listeners) {
       try {
         listener(view);

@@ -10,7 +10,7 @@ type ProjectEntry = ProjectLayout['daemons'][string]['projects'][number];
  */
 export const projectLayoutQuery = queryOptions({
   queryKey: ['project-layout'],
-  queryFn: async (): Promise<ProjectLayout> => (await window.bridge?.projects?.load()) ?? DEFAULT_PROJECT_LAYOUT,
+  queryFn: async (): Promise<ProjectLayout> => (await window.bridge?.projects?.layout()) ?? DEFAULT_PROJECT_LAYOUT,
   staleTime: 'static',
   gcTime: Number.POSITIVE_INFINITY,
 });
@@ -64,7 +64,7 @@ export function updateProjectLayout(client: QueryClient, daemonId: string) {
     });
 
     if (next) {
-      Promise.resolve(window.bridge?.projects?.save(next)).catch((error: unknown) => {
+      Promise.resolve(window.bridge?.projects?.setLayout(next)).catch((error: unknown) => {
         console.error('projects: save failed', error);
       });
     }
