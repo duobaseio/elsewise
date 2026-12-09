@@ -1,4 +1,4 @@
-import type { DaemonSettings, Json, PluginId, SettingUpdate } from '@elsewise/plugin';
+import type { DaemonSettings, Json, PluginId, ProjectSettings, SettingUpdate } from '@elsewise/plugin';
 
 /**
  * The settings.
@@ -8,6 +8,13 @@ export interface Settings {
    * The daemon's unresolved settings, i.e. without merging a project's settings.
    */
   readonly daemon: DaemonSettings;
+
+  /**
+   * Returns the project settings of `workspace` in `project`.
+   *
+   * Throws an error if `workspace` does not exist.
+   */
+  loadProjectSettings(project: string, workspace: string): Promise<ProjectSettings>;
 
   /**
    * Returns `plugin`'s daemon settings.

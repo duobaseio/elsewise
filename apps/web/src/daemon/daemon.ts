@@ -4,6 +4,7 @@ import {
   DEFAULT_DAEMON_SETTINGS,
   type Json,
   type PluginId,
+  ProjectSettings,
   type SettingUpdate,
 } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
@@ -58,6 +59,14 @@ export class Daemon {
     await this.settingsService.updateSettings({
       updates: updates.map(({ path, value }) => ({ path, value: { case: 'json', value: JSON.stringify(value) } })),
     });
+  }
+
+  /**
+   * Returns the project settings of `workspace` in `project`.
+   */
+  async loadProjectSettings(project: string, workspace: string): Promise<ProjectSettings> {
+    const { settings } = await this.settingsService.getProjectSettings({ projectId: project, workspaceId: workspace });
+    return ProjectSettings.parse(JSON.parse(settings));
   }
 
   /**

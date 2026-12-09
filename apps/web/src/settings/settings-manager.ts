@@ -8,12 +8,14 @@ import {
   type LocalSettingsPanel,
   type PluginId,
   type ProjectId,
+  type ProjectSettings,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
   type Scope,
   type Settings,
   type SettingsLanguagePreview,
   type SettingUpdate,
+  type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -192,6 +194,21 @@ export class SettingsManager implements Settings {
       this.addedPreviews = this.addedPreviews.filter((other) => other !== added);
       this.updatePreviews();
     });
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadProjectSettings(workspace: WorkspaceId): Promise<ProjectSettings> {
+    const daemon = await this.daemons.get(workspace.daemon);
+    return daemon.loadProjectSettings(workspace.project, workspace.workspace);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  async loadUserProjectSettings(project: ProjectId): Promise<UserProjectSettings> {
+    return (await window.bridge?.settings?.loadUserProject(project)) ?? {};
   }
 
   /**

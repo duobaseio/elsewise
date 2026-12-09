@@ -122,6 +122,7 @@ A workspace's project settings are the `ProjectSettings` in its own `.elsewise/s
 checked out. No other workspace's file is read in its place, so a workspace without the file has none.
 `SettingsService` serves them: `WatchProjectSettings` reads the file again whenever it or its folder changes, by hand
 or by git, and every `fileSystem.pollInterval`, which is what reaches a root the watcher cannot watch.
+`GetProjectSettings` reads it once, which the plugin host reaches through `Settings.loadProjectSettings`.
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.
 

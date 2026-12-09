@@ -69,6 +69,21 @@ function update(...updates: [string[], unknown][]) {
   });
 }
 
+describe('watchSettings', () => {
+  test('yields settings, then each change', async () => {
+    const abort = new AbortController();
+    const { seen, ended } = collect(harness.client.watchSettings({}, { signal: abort.signal }));
+    const scrollbacks = () => seen.map(({ settings }) => JSON.parse(settings).terminal.scrollback);
+    await expect.poll(scrollbacks).toEqual([10000]);
+
+    await update([['terminal', 'scrollback'], 2000]);
+    await expect.poll(scrollbacks).toEqual([10000, 2000]);
+
+    abort.abort();
+    await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
+  });
+});
+
 describe('getSettings', () => {
   test('returns defaults without file', async () => {
     expect(await settings()).toEqual(DEFAULT_DAEMON_SETTINGS);
@@ -214,6 +229,198 @@ describe('updateSettings', () => {
   });
 });
 
+describe('watchProjectSettings', () => {
+  test('yields no settings without file', async () => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    const { seen } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
+
+    await expect.poll(() => seen.map(({ settings }) => JSON.parse(settings))).toEqual([{}]);
+  });
+
+  test('yields file, then each change to it', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/', closeActivation: 'left' } });
+    const abort = new AbortController();
+    const { seen, ended } = collect(
+      harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }, { signal: abort.signal }),
+    );
+    const settings = () => seen.map(({ settings }) => JSON.parse(settings));
+    const first = { workspace: { defaultBranchPrefix: 'feature/' } };
+    await expect.poll(settings).toEqual([first]);
+
+    const second = { workspace: { defaultBranchPrefix: 'fix/' } };
+    await writeProjectSettings(root, second);
+    await expect.poll(settings).toEqual([first, second]);
+
+    await fs.rm(path.join(root, '.elsewise'), { recursive: true });
+    await expect.poll(settings).toEqual([first, second, {}]);
+
+    abort.abort();
+    await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
+  });
+
+  test("yields workspace's own file", async () => {
+    const { project, root } = await addRepo();
+    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/' } });
+    const { workspace } = await harness.projects.createWorkspace({
+      projectId: project.id,
+      source: { case: 'new', value: { name: 'Feature' } },
+    });
+
+    const { seen } = collect(
+      harness.client.watchProjectSettings({ projectId: project.id, workspaceId: workspace?.id ?? '' }),
+    );
+
+    await expect.poll(() => seen.map(({ settings }) => JSON.parse(settings))).toEqual([{}]);
+  });
+
+  test('fails for unknown workspace', async () => {
+    const { project } = await addRepo();
+
+    const { ended } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: 'none' }));
+
+    await expect(ended).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+
+  test('fails for workspace missing from disk', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await fs.rm(root, { recursive: true });
+
+    const { ended } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
+
+    await expect(ended).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
+  });
+});
+
+describe('getProjectSettings', () => {
+  test('returns file, leaving out invalid values', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await writeProjectSettings(root, { fileTree: { hidden: ['dist/'] }, workspace: { defaultBranchPrefix: 1 } });
+
+    const { settings } = await harness.client.getProjectSettings({ projectId: project.id, workspaceId: main.id });
+
+    expect(JSON.parse(settings)).toEqual({ fileTree: { hidden: ['dist/'] }, workspace: {} });
+  });
+
+  test('returns empty settings without file', async () => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    const { settings } = await harness.client.getProjectSettings({ projectId: project.id, workspaceId: main.id });
+
+    expect(JSON.parse(settings)).toEqual({});
+  });
+
+  test('fails for unknown workspace', async () => {
+    const { project } = await addRepo();
+
+    await expect(
+      harness.client.getProjectSettings({ projectId: project.id, workspaceId: 'none' }),
+    ).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
+describe('updateProjectSettings', () => {
+  test('writes settings nested in file', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await harness.client.updateProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      updates: [
+        { path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } },
+        { path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } },
+        { path: ['fileSystem', 'exclusions'], value: { case: 'json', value: '["target/"]' } },
+      ],
+    });
+
+    expect(await readProjectSettings(root)).toEqual({
+      workspace: { defaultBranchPrefix: 'feature/' },
+      fileTree: { hidden: ['dist/'] },
+      fileSystem: { exclusions: ['target/'] },
+    });
+  });
+
+  test('removes unset setting, keeping unknown keys', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await writeProjectSettings(root, { junk: 1, fileTree: { hidden: ['dist/'], expanded: true } });
+
+    await harness.client.updateProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      updates: [{ path: ['fileTree', 'hidden'], value: { case: 'unset', value: {} } }],
+    });
+
+    expect(await readProjectSettings(root)).toEqual({ junk: 1, fileTree: { expanded: true } });
+  });
+
+  test('yields update to watching client', async () => {
+    const { project } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    const { seen } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
+    const settings = () => seen.map(({ settings }) => JSON.parse(settings));
+    await expect.poll(settings).toEqual([{}]);
+
+    await harness.client.updateProjectSettings({
+      projectId: project.id,
+      workspaceId: main.id,
+      updates: [{ path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } }],
+    });
+
+    await expect.poll(settings).toEqual([{}, { workspace: { defaultBranchPrefix: 'feature/' } }]);
+  });
+
+  const refused: [string, MessageInitShape<typeof SettingUpdateSchema>][] = [
+    ['section', { path: ['fileTree'], value: { case: 'json', value: '{}' } }],
+    ['unknown setting', { path: ['editor', 'tabSize'], value: { case: 'json', value: '2' } }],
+    ['invalid value', { path: ['fileTree', 'hidden'], value: { case: 'json', value: '[""]' } }],
+    ['update without value', { path: ['fileTree', 'hidden'] }],
+  ];
+
+  test.each(refused)('rejects %s, writing nothing', async (_name, update) => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+
+    await expect(
+      harness.client.updateProjectSettings({
+        projectId: project.id,
+        workspaceId: main.id,
+        updates: [{ path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } }, update],
+      }),
+    ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    expect(await exists(path.join(root, '.elsewise'))).toBe(false);
+  });
+
+  test('fails for file that is not a JSON object', async () => {
+    const { project, root } = await addRepo();
+    const [main] = await getWorkspaces(project.id);
+    await writeProjectSettings(root, []);
+
+    await expect(
+      harness.client.updateProjectSettings({
+        projectId: project.id,
+        workspaceId: main.id,
+        updates: [{ path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } }],
+      }),
+    ).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
+  });
+
+  test('fails for unknown workspace', async () => {
+    const { project } = await addRepo();
+
+    await expect(
+      harness.client.updateProjectSettings({ projectId: project.id, workspaceId: 'none', updates: [] }),
+    ).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
 describe('getPluginSettings', () => {
   test('returns empty without file', async () => {
     expect(await harness.client.getPluginSettings({ pluginId: '@acme/hello' })).toMatchObject({ settings: '' });
@@ -325,184 +532,6 @@ describe('updatePluginSettings', () => {
     await expect(harness.client.updatePluginSettings({ pluginId, updates: [] })).rejects.toMatchObject({
       code: Code.INVALID_ARGUMENT,
     });
-  });
-});
-
-describe('watchSettings', () => {
-  test('yields settings, then each change', async () => {
-    const abort = new AbortController();
-    const { seen, ended } = collect(harness.client.watchSettings({}, { signal: abort.signal }));
-    const scrollbacks = () => seen.map(({ settings }) => JSON.parse(settings).terminal.scrollback);
-    await expect.poll(scrollbacks).toEqual([10000]);
-
-    await update([['terminal', 'scrollback'], 2000]);
-    await expect.poll(scrollbacks).toEqual([10000, 2000]);
-
-    abort.abort();
-    await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
-  });
-});
-
-describe('watchProjectSettings', () => {
-  test('yields no settings without file', async () => {
-    const { project } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-
-    const { seen } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
-
-    await expect.poll(() => seen.map(({ settings }) => JSON.parse(settings))).toEqual([{}]);
-  });
-
-  test('yields file, then each change to it', async () => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/', closeActivation: 'left' } });
-    const abort = new AbortController();
-    const { seen, ended } = collect(
-      harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }, { signal: abort.signal }),
-    );
-    const settings = () => seen.map(({ settings }) => JSON.parse(settings));
-    const first = { workspace: { defaultBranchPrefix: 'feature/' } };
-    await expect.poll(settings).toEqual([first]);
-
-    const second = { workspace: { defaultBranchPrefix: 'fix/' } };
-    await writeProjectSettings(root, second);
-    await expect.poll(settings).toEqual([first, second]);
-
-    await fs.rm(path.join(root, '.elsewise'), { recursive: true });
-    await expect.poll(settings).toEqual([first, second, {}]);
-
-    abort.abort();
-    await expect(ended).rejects.toMatchObject({ code: Code.CANCELLED });
-  });
-
-  test("yields workspace's own file", async () => {
-    const { project, root } = await addRepo();
-    await writeProjectSettings(root, { workspace: { defaultBranchPrefix: 'feature/' } });
-    const { workspace } = await harness.projects.createWorkspace({
-      projectId: project.id,
-      source: { case: 'new', value: { name: 'Feature' } },
-    });
-
-    const { seen } = collect(
-      harness.client.watchProjectSettings({ projectId: project.id, workspaceId: workspace?.id ?? '' }),
-    );
-
-    await expect.poll(() => seen.map(({ settings }) => JSON.parse(settings))).toEqual([{}]);
-  });
-
-  test('fails for unknown workspace', async () => {
-    const { project } = await addRepo();
-
-    const { ended } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: 'none' }));
-
-    await expect(ended).rejects.toMatchObject({ code: Code.NOT_FOUND });
-  });
-
-  test('fails for workspace missing from disk', async () => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-    await fs.rm(root, { recursive: true });
-
-    const { ended } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
-
-    await expect(ended).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
-  });
-});
-
-describe('updateProjectSettings', () => {
-  test('writes settings nested in file', async () => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-
-    await harness.client.updateProjectSettings({
-      projectId: project.id,
-      workspaceId: main.id,
-      updates: [
-        { path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } },
-        { path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } },
-        { path: ['fileSystem', 'exclusions'], value: { case: 'json', value: '["target/"]' } },
-      ],
-    });
-
-    expect(await readProjectSettings(root)).toEqual({
-      workspace: { defaultBranchPrefix: 'feature/' },
-      fileTree: { hidden: ['dist/'] },
-      fileSystem: { exclusions: ['target/'] },
-    });
-  });
-
-  test('removes unset setting, keeping unknown keys', async () => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-    await writeProjectSettings(root, { junk: 1, fileTree: { hidden: ['dist/'], expanded: true } });
-
-    await harness.client.updateProjectSettings({
-      projectId: project.id,
-      workspaceId: main.id,
-      updates: [{ path: ['fileTree', 'hidden'], value: { case: 'unset', value: {} } }],
-    });
-
-    expect(await readProjectSettings(root)).toEqual({ junk: 1, fileTree: { expanded: true } });
-  });
-
-  test('yields update to watching client', async () => {
-    const { project } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-    const { seen } = collect(harness.client.watchProjectSettings({ projectId: project.id, workspaceId: main.id }));
-    const settings = () => seen.map(({ settings }) => JSON.parse(settings));
-    await expect.poll(settings).toEqual([{}]);
-
-    await harness.client.updateProjectSettings({
-      projectId: project.id,
-      workspaceId: main.id,
-      updates: [{ path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } }],
-    });
-
-    await expect.poll(settings).toEqual([{}, { workspace: { defaultBranchPrefix: 'feature/' } }]);
-  });
-
-  const refused: [string, MessageInitShape<typeof SettingUpdateSchema>][] = [
-    ['section', { path: ['fileTree'], value: { case: 'json', value: '{}' } }],
-    ['unknown setting', { path: ['editor', 'tabSize'], value: { case: 'json', value: '2' } }],
-    ['invalid value', { path: ['fileTree', 'hidden'], value: { case: 'json', value: '[""]' } }],
-    ['update without value', { path: ['fileTree', 'hidden'] }],
-  ];
-
-  test.each(refused)('rejects %s, writing nothing', async (_name, update) => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-
-    await expect(
-      harness.client.updateProjectSettings({
-        projectId: project.id,
-        workspaceId: main.id,
-        updates: [{ path: ['workspace', 'defaultBranchPrefix'], value: { case: 'json', value: '"feature/"' } }, update],
-      }),
-    ).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
-    expect(await exists(path.join(root, '.elsewise'))).toBe(false);
-  });
-
-  test('fails for file that is not a JSON object', async () => {
-    const { project, root } = await addRepo();
-    const [main] = await getWorkspaces(project.id);
-    await writeProjectSettings(root, []);
-
-    await expect(
-      harness.client.updateProjectSettings({
-        projectId: project.id,
-        workspaceId: main.id,
-        updates: [{ path: ['fileTree', 'hidden'], value: { case: 'json', value: '["dist/"]' } }],
-      }),
-    ).rejects.toMatchObject({ code: Code.FAILED_PRECONDITION });
-  });
-
-  test('fails for unknown workspace', async () => {
-    const { project } = await addRepo();
-
-    await expect(
-      harness.client.updateProjectSettings({ projectId: project.id, workspaceId: 'none', updates: [] }),
-    ).rejects.toMatchObject({ code: Code.NOT_FOUND });
   });
 });
 

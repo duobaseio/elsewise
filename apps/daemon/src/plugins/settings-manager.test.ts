@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   GetPluginProjectSettingsResponseSchema,
   GetPluginSettingsResponseSchema,
+  GetProjectSettingsResponseSchema,
   type SettingsService,
   UpdatePluginProjectSettingsResponseSchema,
   UpdatePluginSettingsResponseSchema,
@@ -19,6 +20,9 @@ function client(stored = '') {
     updatePluginSettings: vi.fn(async () => create(UpdatePluginSettingsResponseSchema)),
     getPluginProjectSettings: vi.fn(async () => create(GetPluginProjectSettingsResponseSchema, { settings: stored })),
     updatePluginProjectSettings: vi.fn(async () => create(UpdatePluginProjectSettingsResponseSchema)),
+    getProjectSettings: vi.fn(async () =>
+      create(GetProjectSettingsResponseSchema, { settings: '{"fileTree":{"hidden":["dist/"]},"junk":1}' }),
+    ),
   };
 }
 
@@ -72,6 +76,16 @@ describe('onDaemonChange', () => {
 
     expect(second.mock.calls).toEqual([[CHANGED]]);
     expect(error).toHaveBeenCalledOnce();
+  });
+});
+
+describe('loadProjectSettings', () => {
+  test('returns settings schema reads by workspace', async () => {
+    const service = client();
+    const settings = manager(service);
+
+    expect(await settings.loadProjectSettings('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(service.getProjectSettings.mock.calls).toEqual([[{ projectId: 'elsewise', workspaceId: 'main' }]]);
   });
 });
 

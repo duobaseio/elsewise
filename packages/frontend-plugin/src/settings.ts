@@ -1,8 +1,17 @@
-import type { DaemonSettings, Json, JsonSerializable, PluginId, Scope, SettingUpdate } from '@elsewise/plugin';
+import type {
+  DaemonSettings,
+  Json,
+  JsonSerializable,
+  PluginId,
+  ProjectSettings,
+  Scope,
+  SettingUpdate,
+} from '@elsewise/plugin';
 import type { ComponentType, ReactNode } from 'react';
 import type { FrontendSettings } from './frontend-settings';
 import type { ProjectId } from './projects/projects';
 import type { WorkspaceId } from './projects/workspaces';
+import type { UserProjectSettings } from './user-project-settings';
 
 /**
  * The settings.
@@ -48,6 +57,20 @@ export interface Settings {
    * Disposing `scope` removes the `previews`.
    */
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void;
+
+  /**
+   * Returns `workspace`'s project settings.
+   *
+   * Throws an error if `workspace` does not exist.
+   */
+  loadProjectSettings(workspace: WorkspaceId): Promise<ProjectSettings>;
+
+  /**
+   * Returns `project`'s user settings.
+   *
+   * Throws an error if `project` is not a project's id.
+   */
+  loadUserProjectSettings(project: ProjectId): Promise<UserProjectSettings>;
 
   /**
    * Returns `plugin`'s frontend settings.

@@ -8,6 +8,7 @@ import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_se
 import {
   GetPluginProjectSettingsResponseSchema,
   GetPluginSettingsResponseSchema,
+  GetProjectSettingsResponseSchema,
   type SettingsService,
   UpdatePluginProjectSettingsResponseSchema,
   UpdatePluginSettingsResponseSchema,
@@ -21,6 +22,9 @@ function daemon(stored = '') {
     updatePluginSettings: vi.fn(async () => create(UpdatePluginSettingsResponseSchema)),
     getPluginProjectSettings: vi.fn(async () => create(GetPluginProjectSettingsResponseSchema, { settings: stored })),
     updatePluginProjectSettings: vi.fn(async () => create(UpdatePluginProjectSettingsResponseSchema)),
+    getProjectSettings: vi.fn(async () =>
+      create(GetProjectSettingsResponseSchema, { settings: '{"fileTree":{"hidden":["dist/"]},"junk":1}' }),
+    ),
   };
   return {
     settings,
@@ -33,6 +37,15 @@ function daemon(stored = '') {
     ),
   };
 }
+
+describe('loadProjectSettings', () => {
+  test('returns settings schema reads by workspace', async () => {
+    const { daemon: manager, settings } = daemon();
+
+    expect(await manager.loadProjectSettings('elsewise', 'main')).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(settings.getProjectSettings.mock.calls).toEqual([[{ projectId: 'elsewise', workspaceId: 'main' }]]);
+  });
+});
 
 describe('loadPluginSettings', () => {
   test('returns parsed settings by plugin id', async () => {

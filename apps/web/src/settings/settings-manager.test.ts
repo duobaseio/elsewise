@@ -277,6 +277,7 @@ describe('plugin settings', () => {
     const settings = {
       loadPluginSettings: vi.fn(async () => ({ greeting: 'hi' })),
       savePluginSettings: vi.fn(async () => {}),
+      loadUserProject: vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } })),
       loadPluginUserProjectSettings: vi.fn(async () => ({ greeting: 'hello' })),
       savePluginUserProjectSettings: vi.fn(async () => {}),
     };
@@ -316,6 +317,7 @@ describe('plugin settings', () => {
       settings: { ...DEFAULT_DAEMON_SETTINGS },
       loadPluginSettings: vi.fn(async () => ({ greeting: 'hey' })),
       updatePluginSettings: vi.fn(async () => {}),
+      loadProjectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })),
       loadPluginProjectSettings: vi.fn(async () => ({ greeting: 'yo' })),
       updatePluginProjectSettings: vi.fn(async () => {}),
     };
@@ -323,6 +325,23 @@ describe('plugin settings', () => {
     client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
     return { daemon, settings: new SettingsManager(new DaemonStore(client)) };
   }
+
+  test('loads user project by project', async () => {
+    const stored = bridge();
+    const settings = new SettingsManager(DAEMONS);
+
+    expect(await settings.loadUserProjectSettings(PROJECT)).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(stored.loadUserProject.mock.calls).toEqual([[PROJECT]]);
+  });
+
+  test('loads project by workspace', async () => {
+    const { daemon, settings } = connected();
+
+    expect(await settings.loadProjectSettings({ ...PROJECT, workspace: 'w' })).toEqual({
+      fileTree: { hidden: ['out/'] },
+    });
+    expect(daemon.loadProjectSettings.mock.calls).toEqual([['p', 'w']]);
+  });
 
   test('returns daemon settings by daemon id', async () => {
     const { daemon, settings } = connected();

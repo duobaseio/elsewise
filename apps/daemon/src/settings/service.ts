@@ -8,6 +8,7 @@ import { toNativeAbsolutePath } from '../fs/path';
 import type {
   GetPluginProjectSettingsRequest,
   GetPluginSettingsRequest,
+  GetProjectSettingsRequest,
   SettingsService,
   UpdatePluginProjectSettingsRequest,
   UpdatePluginSettingsRequest,
@@ -88,19 +89,6 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     return {};
   }
 
-  getPluginSettings(request: GetPluginSettingsRequest) {
-    const settings = readJsonSync(pluginSettingsFile(this.#directory.plugins, request.pluginId));
-    return { settings: settings === undefined ? '' : JSON.stringify(settings) };
-  }
-
-  updatePluginSettings(request: UpdatePluginSettingsRequest) {
-    writeSettingUpdates(
-      pluginSettingsFile(this.#directory.plugins, request.pluginId),
-      validateSettingUpdates(undefined, request.updates),
-    );
-    return {};
-  }
-
   async *watchProjectSettings(request: WatchProjectSettingsRequest, { signal }: HandlerContext) {
     const workspaceNativePath = await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId);
 
@@ -137,10 +125,28 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
     }
   }
 
+  async getProjectSettings(request: GetProjectSettingsRequest) {
+    const workspaceNativePath = await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId);
+    return { settings: JSON.stringify(readProjectSettings(workspaceNativePath)) };
+  }
+
   async updateProjectSettings(request: UpdateProjectSettingsRequest) {
     this.#projectSettings.update(
       await this.#refuseMissingWorkspaceFolder(request.projectId, request.workspaceId),
       request.updates,
+    );
+    return {};
+  }
+
+  getPluginSettings(request: GetPluginSettingsRequest) {
+    const settings = readJsonSync(pluginSettingsFile(this.#directory.plugins, request.pluginId));
+    return { settings: settings === undefined ? '' : JSON.stringify(settings) };
+  }
+
+  updatePluginSettings(request: UpdatePluginSettingsRequest) {
+    writeSettingUpdates(
+      pluginSettingsFile(this.#directory.plugins, request.pluginId),
+      validateSettingUpdates(undefined, request.updates),
     );
     return {};
   }
