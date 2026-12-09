@@ -1,5 +1,6 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
+  type DaemonSettings,
   DEFAULT_DAEMON_SETTINGS,
   DEFAULT_FRONTEND_SETTINGS,
   type FrontendSettings,
@@ -370,5 +371,70 @@ describe('plugin settings', () => {
 
     expect(daemon.pluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
     expect(daemon.updatePluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w', updates]]);
+  });
+});
+
+describe('onDaemonChange', () => {
+  // Returns settings over a connected `local` daemon, its listeners, and a function that changes its settings.
+  function connected() {
+    const listeners = new Set<() => void>();
+    const daemon = {
+      settings: DEFAULT_DAEMON_SETTINGS,
+      onSettingsChange: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const client = new QueryClient();
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
+    function change(settings: DaemonSettings) {
+      daemon.settings = settings;
+      for (const listener of listeners) {
+        listener();
+      }
+    }
+    return { listeners, change, settings: new SettingsManager(new DaemonStore(client)) };
+  }
+
+  test('calls listener with local and new settings', async () => {
+    const { listeners, change, settings } = connected();
+    const listener = vi.fn();
+    settings.onDaemonChange(listener);
+    await vi.waitFor(() => expect(listeners.size).toBe(1));
+    const changed = structuredClone(DEFAULT_DAEMON_SETTINGS);
+    change(changed);
+
+    expect(listener.mock.calls).toEqual([['local', changed]]);
+    expect(listener.mock.calls[0]?.[1]).toBe(changed);
+  });
+
+  test('stops on dispose', async () => {
+    const { listeners, change, settings } = connected();
+    const listener = vi.fn();
+    const dispose = settings.onDaemonChange(listener);
+    await vi.waitFor(() => expect(listeners.size).toBe(1));
+    dispose();
+    change(structuredClone(DEFAULT_DAEMON_SETTINGS));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test('never listens when disposed before connecting', async () => {
+    const { listeners, settings } = connected();
+    settings.onDaemonChange(vi.fn())();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(listeners.size).toBe(0);
+  });
+
+  test('logs missing daemon', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    settings.onDaemonChange(listener);
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    expect(error.mock.calls[0]?.[0]).toBe('Listening to the settings of the local daemon failed');
+    expect(listener).not.toHaveBeenCalled();
   });
 });

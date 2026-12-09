@@ -94,6 +94,14 @@ export class PluginStore extends PluginResolver<
       );
     }
 
+    if (plugin.onDaemonSettingsChange) {
+      listeners.add(
+        application.settings.onDaemonChange((daemon, settings) =>
+          this.call(id, 'onDaemonSettingsChange', () => plugin.onDaemonSettingsChange?.(application, daemon, settings)),
+        ),
+      );
+    }
+
     if (plugin.onWorkspaceChange) {
       listeners.add(
         application.projects.workspaces.onActiveChange((workspace) =>

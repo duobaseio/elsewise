@@ -20,7 +20,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import type { DaemonStore } from '@/daemon/daemon-store';
+import { type DaemonStore, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { LANGUAGES } from '@/settings/languages';
 
 /**
@@ -91,6 +91,24 @@ export class SettingsManager implements Settings {
 
   async daemon(daemon: string): Promise<DaemonSettings> {
     return (await this.daemons.get(daemon)).settings;
+  }
+
+  onDaemonChange(listener: (id: string, settings: DaemonSettings) => void): Disposable {
+    // TODO: Listen again when the daemon reconnects, and to every connected daemon once remote daemons exist.
+    let disposed = false;
+    let stop = () => {};
+    this.daemons.get(LOCAL_DAEMON_ID).then(
+      (daemon) => {
+        if (!disposed) {
+          stop = daemon.onSettingsChange(() => listener(LOCAL_DAEMON_ID, daemon.settings));
+        }
+      },
+      (error: unknown) => console.error('Listening to the settings of the local daemon failed', error),
+    );
+    return () => {
+      disposed = true;
+      stop();
+    };
   }
 
   /**

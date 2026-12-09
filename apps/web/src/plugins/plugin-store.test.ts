@@ -1,7 +1,12 @@
 import { create } from '@bufbuild/protobuf';
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { DEFAULT_COMMAND_GROUPS, DEFAULT_FRONTEND_SETTINGS, type WorkspaceId } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_COMMAND_GROUPS,
+  DEFAULT_DAEMON_SETTINGS,
+  DEFAULT_FRONTEND_SETTINGS,
+  type WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
@@ -32,7 +37,13 @@ function setUp() {
   const client = new QueryClient();
   const daemons = new DaemonStore(client);
   const settings = new SettingsManager(daemons);
+  const daemonListeners = new Set<() => void>();
   client.setQueryData(daemonQuery('local').queryKey, {
+    settings: DEFAULT_DAEMON_SETTINGS,
+    onSettingsChange: (listener: () => void) => {
+      daemonListeners.add(listener);
+      return () => daemonListeners.delete(listener);
+    },
     terminals: {
       createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
       getTerminals: async () => create(GetTerminalsResponseSchema, { terminals: [terminal] }),
@@ -49,7 +60,7 @@ function setUp() {
     await store.enable(id, application);
     return store.plugins.find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, terminals, commands: application.commands, store, enable };
+  return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -269,6 +280,26 @@ describe('enable', () => {
     settings.frontend = DEFAULT_FRONTEND_SETTINGS;
 
     expect(events).toEqual(['keymap mine with application']);
+  });
+
+  test('calls daemon settings listener while enabled', async () => {
+    const { daemonListeners, store, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onDaemonSettingsChange: (app, id, settings) => events.push(id + ' scrollback ' + settings.terminal.scrollback + (app.settings ? ' with application' : '')) };
+        }
+      `),
+    );
+    await vi.waitFor(() => expect(daemonListeners.size).toBe(1));
+    for (const listener of daemonListeners) {
+      listener();
+    }
+    await store.disable('a');
+
+    expect(daemonListeners.size).toBe(0);
+    expect(events).toEqual([`local scrollback ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback} with application`]);
   });
 
   test('disposes terminal scope on close', async () => {
