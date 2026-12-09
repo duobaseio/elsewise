@@ -12,6 +12,14 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   code throws itself goes before or after the block, where it does not pass through the `catch`.
 - **Write a doc comment over three lines**, even a single sentence: `/**`, then ` * The text.`, then ` */`. Never
   `/** The text. */` on one line.
+- **Name reads and writes the same way everywhere.**
+  * A read is named after what it returns: `settings.frontend`, `projects.layout()`. No `get` or `load` prefix.
+  * `get(id)` and `list()` are only for an object named after the thing: `plugins.get(id)`.
+  * `setX` replaces the whole value. Never `saveX`.
+  * `updateX` replaces part of the value and leaves the rest as is.
+  * `deleteX` deletes it.
+  * An IPC channel is named after its bridge method: `settings:set-frontend`.
+  * RPCs follow `proto/AGENTS.md`.
 - **Name a branch `<type>/<slug>`**, with the slug in kebab case and leading with the area when one fits:
   `feature/daemon-exec`, `fix/terminal-resize`, `refactor/proto-naming-consistency`. The type is one of:
   * `feature`: new functionality.

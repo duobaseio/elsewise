@@ -2,9 +2,11 @@ import type { DaemonSettings, Scope } from '@elsewise/plugin';
 import type { Settings } from './settings';
 
 /**
- * A `Plugin`.
+ * An Elsewise plugin's daemon half, which runs in the daemon alongside a project's files and processes.
  *
- * To create a plugin, declare the following default function in your project's main module:
+ * ## Creating a daemon plugin
+ *
+ * To create a daemon plugin, export the following default function from your project's main module:
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
  *   return {
@@ -15,10 +17,15 @@ import type { Settings } from './settings';
  *   };
  * }
  * ```
+ *
+ * ## Event listeners
+ *
+ * `Plugin` contains event listeners which are called only after {@link onEnable} completes. Events that occur before
+ * or during {@link onEnable} are not replayed.
  */
 export interface Plugin {
   /**
-   * Called when the plugin is enabled.
+   * Called when the plugin is enabled. No other lifecycle hook is called until this method completes.
    *
    * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
    * latency operations in this function since it may affect start-up time.

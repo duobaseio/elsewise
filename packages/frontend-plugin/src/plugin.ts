@@ -15,7 +15,7 @@ import type { Terminals, TerminalView } from './terminal';
 import type { ThemeVariant } from './theme';
 
 /**
- * The paths of Elsewise's pages.
+ * The Elsewise pages' paths.
  *
  * See {@link Application.router}.
  */
@@ -44,9 +44,11 @@ export const DEFAULT_ROUTES = {
 } as const;
 
 /**
- * A `Plugin`.
+ * An Elsewise plugin's frontend half, which modifies the desktop app's interface.
  *
- * To create a plugin, declare the following default function in your project's main module:
+ * ## Creating a frontend plugin
+ *
+ * To create a frontend plugin, export the following default function from your project's main module:
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
  *   return {
@@ -60,10 +62,15 @@ export const DEFAULT_ROUTES = {
  *   };
  * }
  * ```
+ *
+ * ## Event listeners
+ *
+ * `Plugin` contains event listeners which are called only after {@link onEnable} completes. Events that occur before
+ * or during {@link onEnable} are not replayed.
  */
 export interface Plugin {
   /**
-   * Called when the plugin is enabled.
+   * Called when the plugin is enabled. No other lifecycle hook is called until this method completes.
    *
    * `scope` is disposed when the plugin is disabled. It is recommended to avoid computationally expensive and high
    * latency operations in this function since it may affect start-up time.
