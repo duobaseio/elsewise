@@ -89,9 +89,6 @@ export class SettingsManager implements Settings {
     return value;
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async daemon(daemon: string): Promise<DaemonSettings> {
     return (await this.daemons.get(daemon)).settings;
   }
@@ -117,9 +114,6 @@ export class SettingsManager implements Settings {
     return this.currentProjectPanels;
   }
 
-  /**
-   * {@inheritDoc}
-   */
   add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]): void {
     if (scope.disposed) {
       return;
@@ -179,9 +173,6 @@ export class SettingsManager implements Settings {
     return this.currentPreviews;
   }
 
-  /**
-   * {@inheritDoc}
-   */
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void {
     if (scope.disposed) {
       return;
@@ -196,60 +187,36 @@ export class SettingsManager implements Settings {
     });
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async project(workspace: WorkspaceId): Promise<ProjectSettings> {
     const daemon = await this.daemons.get(workspace.daemon);
     return daemon.projectSettings(workspace.project, workspace.workspace);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async userProject(project: ProjectId): Promise<UserProjectSettings> {
     return (await window.bridge?.settings?.userProject(project)) ?? {};
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginFrontend(plugin: PluginId): Promise<Json | undefined> {
     return window.bridge?.settings?.pluginFrontend(plugin);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
     await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {
     return (await this.daemons.get(daemon)).pluginSettings(plugin);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
     await (await this.daemons.get(daemon)).updatePluginSettings(plugin, updates);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
     const daemon = await this.daemons.get(workspace.daemon);
     return daemon.pluginProjectSettings(plugin, workspace.project, workspace.workspace);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async updatePluginProject(
     plugin: PluginId,
     workspace: WorkspaceId,
@@ -259,16 +226,10 @@ export class SettingsManager implements Settings {
     await daemon.updatePluginProjectSettings(plugin, workspace.project, workspace.workspace, updates);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
     return window.bridge?.settings?.pluginUserProject(plugin, project);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
     await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
   }

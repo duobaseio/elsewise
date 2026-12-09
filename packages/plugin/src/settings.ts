@@ -1,4 +1,4 @@
-import type { Json } from './plugin';
+import type { Json } from './types';
 
 /**
  * A setting's path and its new value.

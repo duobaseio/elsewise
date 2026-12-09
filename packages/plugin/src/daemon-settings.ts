@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import type { DeepReadonly } from './plugin';
+import type { DeepReadonly } from './types';
 
 export type DaemonSettings = DeepReadonly<z.infer<typeof DaemonSettings>>;
 export type Shell = DeepReadonly<z.infer<typeof Shell>>;

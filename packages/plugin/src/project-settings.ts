@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { type DeepReadonly, defined } from './plugin';
+import { type DeepReadonly, defined } from './types';
 
 export type ProjectSettings = DeepReadonly<z.infer<typeof ProjectSettings>>;
 

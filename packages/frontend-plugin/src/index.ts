@@ -5,6 +5,7 @@ export {
   DaemonTarget,
   DEFAULT_DAEMON_SETTINGS,
   type Disposable,
+  type FileContent,
   FrontendManifestPart,
   type Json,
   type JsonSerializable,
@@ -132,7 +133,6 @@ export {
   LineSeparator,
   ThemeId,
 } from './frontend-settings';
-export type { FileContent } from './fs';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';
 export { type ActiveTheme, type Appearance, type Application, DEFAULT_ROUTES, type Plugin } from './plugin';

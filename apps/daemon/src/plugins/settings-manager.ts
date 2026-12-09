@@ -50,32 +50,20 @@ export class SettingsManager implements Settings {
     };
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async project(project: string, workspace: string): Promise<ProjectSettings> {
     const { settings } = await this.client.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginDaemon(plugin: PluginId): Promise<Json | undefined> {
     const { settings } = await this.client.getPluginSettings({ pluginId: plugin });
     return settings === '' ? undefined : JSON.parse(settings);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async updatePluginDaemon(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
     await this.client.updatePluginSettings({ pluginId: plugin, updates: this.encode(updates) });
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async pluginProject(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
     const { settings } = await this.client.getPluginProjectSettings({
       projectId: project,
@@ -85,9 +73,6 @@ export class SettingsManager implements Settings {
     return settings === '' ? undefined : JSON.parse(settings);
   }
 
-  /**
-   * {@inheritDoc}
-   */
   async updatePluginProject(
     plugin: PluginId,
     project: string,
