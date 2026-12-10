@@ -17,5 +17,10 @@ allowBuilds:
   # swaps it in for the CLI's JS shim. The JS API, which apps/desktop uses, doesn't need it.
   esbuild: false
 
+overrides:
+  # TODO: Drop with the dockview-react pin. Until then, dockview-react 8.9.0 would resolve these to 8.11.
+  dockview: 8.9.0
+  dockview-core: 8.9.0
+
 minimumReleaseAgeExclude:
   - "@pierre/trees@1.2.0"
