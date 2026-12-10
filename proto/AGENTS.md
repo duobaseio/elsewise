@@ -3,7 +3,7 @@
 The source of truth for the desktop ↔ daemon protocol. Managed with `buf` (v2; STANDARD lint, WIRE breaking); one
 service per file, edition 2024. The rpcs live under `elsewise.daemon` (`elsewise.daemon.git.v1`,
 `elsewise.daemon.project.v1`, …); the envelope that multiplexes them lives in `elsewise.transport.v1` and is
-implemented per language under `transport/`.
+implemented per language under `packages/transport/`.
 
 ## Line limit
 
@@ -107,12 +107,11 @@ Run from the repo root:
 |------------------------------------|----------------------------------------------------------------|
 | `make lint`                        | `buf lint` over `proto/` (plus the other toolchains)           |
 | `make generate`                    | regenerates every binding — see the table below                |
-| `pnpm --filter web proto:breaking` | checks wire compatibility against `main`                       |
 
 Generated code is never committed — regenerate after any change here.
 
 One generator reads this folder:
 
-| Output                    | Generator       | Lands in                                                                                         | Run by         |
-|---------------------------|-----------------|--------------------------------------------------------------------------------------------------|----------------|
-| TS messages + descriptors | `protoc-gen-es` | daemon → `apps/daemon/src/gen/`, web → `apps/web/src/gen/`, transport → `transport/ts/src/gen/`  | `buf generate` |
+| Output                    | Generator       | Lands in                                                                                                 | Run by         |
+|---------------------------|-----------------|----------------------------------------------------------------------------------------------------------|----------------|
+| TS messages + descriptors | `protoc-gen-es` | daemon → `apps/daemon/src/gen/`, web → `apps/web/src/gen/`, transport → `packages/transport/ts/src/gen/` | `buf generate` |

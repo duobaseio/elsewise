@@ -101,7 +101,7 @@ Every peer implementation's wires must answer `Ping`.
 Backpressure is sender-side only (see Sending): the receive queues are unbounded, so a fast peer can grow memory on a
 slow consumer until there is a credit window in the protocol. A reassembled message is capped at 16 MiB
 (`MAX_MESSAGE_BYTES`) — an oversized request is ended with `CODE_RESOURCE_EXHAUSTED`, an oversized response is
-cancelled and fails with it. The channel itself survives. `transport/rust/` enforces the same cap.
+cancelled and fails with it. The channel itself survives.
 
 ## Imports
 
