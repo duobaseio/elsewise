@@ -1,9 +1,9 @@
 import { log, spinner } from '@clack/prompts';
 import type { Command } from 'commander';
 import open from 'open';
-import { awaitToken, createApiKey, getIdentity, requestDeviceCode, signOut } from '../auth';
+import { awaitToken, createApiKey, keyIdentity, requestDeviceCode, signOut } from '../auth';
 import { writeCredential } from '../credentials';
-import { loadEnv } from '../env';
+import { env } from '../env';
 import { CliError } from '../error';
 
 /**
@@ -34,7 +34,7 @@ export function registerLogin(program: Command): void {
       const apiKey = await createApiKey(token).finally(async () => {
         ended = await signOut(token).catch(() => false);
       });
-      const identity = await getIdentity(apiKey.key);
+      const identity = await keyIdentity(apiKey.key);
       if (!identity) {
         throw new CliError('The service did not accept the API key it issued.');
       }
@@ -44,7 +44,7 @@ export function registerLogin(program: Command): void {
       if (!ended) {
         log.warn('The service could not end the session the sign-in used.');
       }
-      if (loadEnv().token) {
+      if (env().token) {
         log.warn('ELSEWISE_TOKEN is set, so its API key is used in place of this sign-in.');
       }
     });

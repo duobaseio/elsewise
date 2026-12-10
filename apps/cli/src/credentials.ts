@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cliConfigDir } from '@elsewise/core/node';
 import * as z from 'zod';
-import { loadEnv } from './env';
+import { env } from './env';
 
 const Credential = z.object({ key: z.string().min(1), expiresAt: z.iso.datetime().nullable() });
 
@@ -20,14 +20,14 @@ const Credentials = z.record(z.string(), Credential.optional().catch(undefined))
  * Returns the API key to call the service with.
  */
 export function currentKey(): string | undefined {
-  return loadEnv().token ?? readCredential()?.key;
+  return env().token ?? readCredential()?.key;
 }
 
 /**
  * Returns the sign-in saved for the current origin, or `undefined` when signed out or its key has expired.
  */
 export function readCredential(): Credential | undefined {
-  const credential = readCredentials()[loadEnv().apiUrl];
+  const credential = readCredentials()[env().apiUrl];
   if (credential?.expiresAt && Date.parse(credential.expiresAt) <= Date.now()) {
     return undefined;
   }
@@ -38,14 +38,14 @@ export function readCredential(): Credential | undefined {
  * Saves the sign-in for the current origin.
  */
 export function writeCredential(credential: Credential): void {
-  writeCredentials({ ...readCredentials(), [loadEnv().apiUrl]: credential });
+  writeCredentials({ ...readCredentials(), [env().apiUrl]: credential });
 }
 
 /**
  * Forgets the sign-in saved for the current origin and returns whether there was one.
  */
 export function removeCredential(): boolean {
-  const { [loadEnv().apiUrl]: removed, ...rest } = readCredentials();
+  const { [env().apiUrl]: removed, ...rest } = readCredentials();
   writeCredentials(rest);
   return removed !== undefined;
 }

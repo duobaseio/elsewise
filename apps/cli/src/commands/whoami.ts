@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
-import { getIdentity } from '../auth';
+import { keyIdentity } from '../auth';
 import { currentKey } from '../credentials';
-import { loadEnv } from '../env';
+import { env } from '../env';
 import { CliError } from '../error';
 
 /**
@@ -18,16 +18,16 @@ export function registerWhoami(program: Command): void {
     .description('Print who is signed in and the API key that is used.')
     .action(async () => {
       const key = currentKey();
-      const identity = key && (await getIdentity(key));
+      const identity = key && (await keyIdentity(key));
       if (!identity) {
         throw new CliError(
-          loadEnv().token
+          env().token
             ? 'The service did not accept the API key in ELSEWISE_TOKEN.'
             : 'Not signed in. Run `elsewise login`.',
         );
       }
 
-      const source = loadEnv().token ? 'ELSEWISE_TOKEN' : 'elsewise login';
+      const source = env().token ? 'ELSEWISE_TOKEN' : 'elsewise login';
       const rows = [
         ['User', `${identity.user.name} (${identity.user.email})`],
         ['Key', `${key.slice(0, KEY_PREFIX_LENGTH)}… "${identity.key.name}", from ${source}`],
