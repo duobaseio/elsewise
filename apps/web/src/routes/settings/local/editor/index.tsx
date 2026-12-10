@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Separator } from '@elsewise/components/components/separator';
-import { Row, SplitPage } from '@elsewise/components/components/settings';
+import { IntInput, Row, SplitPage } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
 import type { DiffLayout, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
@@ -28,6 +28,10 @@ export const EDITOR_TERMS = {
   visualGuides: { label: 'Visual guides', keywords: ['rulers', 'column guides', 'vertical rule', 'margin'] },
   completionDocumentation: { label: 'Completion documentation', keywords: ['autocomplete', 'docs', 'popup', 'info'] },
   hoverAbove: { label: 'Hover above', keywords: ['tooltip', 'popup', 'documentation', 'placement', 'position'] },
+  hoverDelay: {
+    label: 'Hover delay (ms)',
+    keywords: ['tooltip', 'popup', 'documentation', 'wait', 'time', 'milliseconds'],
+  },
   highlightUsages: { label: 'Highlight usages', keywords: ['occurrences', 'symbol', 'references', 'selection'] },
   scrollbarMarkers: { label: 'Scrollbar markers', keywords: ['overview', 'marks', 'diagnostics', 'matches'] },
   diffLayout: { label: 'Default diff layout', keywords: ['compare', 'split', 'unified', 'side by side', 'inline'] },
@@ -71,6 +75,35 @@ export function Editor() {
       <Separator />
 
       <LanguageRows onChange={set} terms={EDITOR_TERMS} values={editor} />
+
+      <Separator />
+
+      <Row
+        id="hoverAbove"
+        label={EDITOR_TERMS.hoverAbove.label}
+        description="The preferred hover placement, relative to the code."
+        help={<HoverAboveHelp enabled={editor.hoverAbove} />}
+      >
+        <Switch
+          aria-label={EDITOR_TERMS.hoverAbove.label}
+          checked={editor.hoverAbove}
+          onCheckedChange={(hoverAbove) => set({ hoverAbove })}
+        />
+      </Row>
+
+      <Row
+        id="hoverDelay"
+        label={EDITOR_TERMS.hoverDelay.label}
+        description="The time to wait before the hover appears."
+      >
+        <IntInput
+          label={EDITOR_TERMS.hoverDelay.label}
+          min={1}
+          max={10000}
+          value={editor.hoverDelay}
+          onChange={(hoverDelay) => set({ hoverDelay })}
+        />
+      </Row>
 
       <Separator />
 
@@ -144,19 +177,6 @@ export function Editor() {
           aria-label={EDITOR_TERMS.completionDocumentation.label}
           checked={editor.completionDocumentation}
           onCheckedChange={(completionDocumentation) => set({ completionDocumentation })}
-        />
-      </Row>
-
-      <Row
-        id="hoverAbove"
-        label={EDITOR_TERMS.hoverAbove.label}
-        description="The preferred hover placement, relative to the code."
-        help={<HoverAboveHelp enabled={editor.hoverAbove} />}
-      >
-        <Switch
-          aria-label={EDITOR_TERMS.hoverAbove.label}
-          checked={editor.hoverAbove}
-          onCheckedChange={(hoverAbove) => set({ hoverAbove })}
         />
       </Row>
 

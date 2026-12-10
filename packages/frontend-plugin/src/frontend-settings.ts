@@ -71,6 +71,14 @@ export const FrontendSettings = z.lazy(() =>
          * The display font's family, or `null` for the default.
          */
         displayFont: Font.shape.family.catch(null),
+        /**
+         * The milliseconds to wait before a label tooltip appears.
+         */
+        labelTooltipDelay: z.int().min(1).max(10000).catch(300),
+        /**
+         * The milliseconds to wait before a description tooltip appears.
+         */
+        descriptionTooltipDelay: z.int().min(1).max(10000).catch(600),
       }),
     ),
     /**
@@ -124,6 +132,10 @@ export const FrontendSettings = z.lazy(() =>
          * Whether the hover prefers to appear above the code instead of below it.
          */
         hoverAbove: z.boolean().catch(false),
+        /**
+         * The milliseconds to wait before the hover appears.
+         */
+        hoverDelay: z.int().min(1).max(10000).catch(300),
         /**
          * Whether resting the caret on a symbol highlights its usages in the file.
          */
