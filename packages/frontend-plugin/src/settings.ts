@@ -18,7 +18,8 @@ import type { UserProjectSettings } from './user-project-settings';
  */
 export interface Settings {
   /**
-   * The frontend's unresolved settings, i.e. without merging a project's settings and user project settings.
+   * The frontend's unresolved settings, i.e. without merging a project's settings and user project settings. See
+   * {@link resolvedFrontend}.
    */
   readonly frontend: FrontendSettings;
 
@@ -57,6 +58,13 @@ export interface Settings {
    * Disposing `scope` removes the `previews`.
    */
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void;
+
+  /**
+   * Returns the resolved frontend settings for `workspace` that merge the frontend, project, and user project settings.
+   *
+   * Throws an error if `workspace` does not exist.
+   */
+  resolvedFrontend(workspace: WorkspaceId): Promise<FrontendSettings>;
 
   /**
    * Returns `workspace`'s project settings.
