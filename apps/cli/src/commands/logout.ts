@@ -1,7 +1,7 @@
 import { log } from '@clack/prompts';
 import type { Command } from 'commander';
 import { removeCredential } from '../credentials';
-import { loadEnv } from '../env';
+import { env } from '../env';
 
 /**
  * Registers `logout`.
@@ -16,7 +16,7 @@ export function registerLogout(program: Command): void {
       } else {
         log.info('Not signed in.');
       }
-      if (loadEnv().token) {
+      if (env().token) {
         log.warn('ELSEWISE_TOKEN is set, so its API key is still used.');
       }
     });

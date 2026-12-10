@@ -12,7 +12,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/cli <script>`.
 | `src/main.ts`            | The entry point: builds the program and parses `process.argv`.                   |
 | `src/program.ts`         | `createProgram` builds the `elsewise` command and registers every subcommand.    |
 | `src/commands/<name>.ts` | One subcommand per file, exporting a `register<Name>` that adds it to a program. |
-| `src/env.ts`             | `loadEnv`, the only place that reads an environment variable.                    |
+| `src/env.ts`             | `env`, the only place that reads an environment variable.                        |
 | `src/auth.ts`            | The service's auth calls: the device flow, issuing an API key and whose it is.   |
 | `src/credentials.ts`     | The sign-ins saved on disk, one for each service origin.                         |
 | `src/error.ts`           | `CliError`, which `main.ts` reports by its message and exits with status 1.      |
@@ -57,7 +57,7 @@ issued them, so a local service and the hosted one do not share one.
 
 ## Environment
 
-Every variable is read through `loadEnv` in `src/env.ts`, which validates them with Zod and returns them typed. A new
+Every variable is read through `env` in `src/env.ts`, which validates them with Zod and returns them typed. A new
 variable is added to its schema and to `.env.example`, never read from `process.env` elsewhere.
 
 | Variable           | What it is                                                                  |

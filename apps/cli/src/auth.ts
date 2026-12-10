@@ -7,7 +7,7 @@ import {
 } from '@elsewise/service';
 import { createAuthClient } from 'better-auth/client';
 import { deviceAuthorizationClient } from 'better-auth/client/plugins';
-import { loadEnv } from './env';
+import { env } from './env';
 import { CliError } from './error';
 
 const CLIENT_ID = 'elsewise-cli';
@@ -101,7 +101,7 @@ export async function awaitToken(code: DeviceCode): Promise<string> {
   }
 
   if (unreachable) {
-    throw new CliError(`Could not reach ${loadEnv().apiUrl}.`);
+    throw new CliError(`Could not reach ${env().apiUrl}.`);
   }
   throw new CliError('The sign-in expired before it was approved.');
 }
@@ -113,7 +113,7 @@ export async function awaitToken(code: DeviceCode): Promise<string> {
  */
 export async function createApiKey(token: string): Promise<ApiKey> {
   const { data, response } = await authApiKeyControllerCreateV1({
-    baseUrl: loadEnv().apiUrl,
+    baseUrl: env().apiUrl,
     auth: token,
     body: {
       name: `CLI on ${os.hostname()}`.slice(0, API_KEY_NAME_MAX_LENGTH),
@@ -122,7 +122,7 @@ export async function createApiKey(token: string): Promise<ApiKey> {
     },
   });
   if (!response) {
-    throw new CliError(`Could not reach ${loadEnv().apiUrl}.`);
+    throw new CliError(`Could not reach ${env().apiUrl}.`);
   }
   if (!data) {
     throw new CliError('The service did not issue an API key.');
@@ -135,10 +135,10 @@ export async function createApiKey(token: string): Promise<ApiKey> {
  *
  * @throws {CliError} When the service refuses or cannot be reached.
  */
-export async function getIdentity(key: string): Promise<Identity | undefined> {
-  const { data, response } = await authApiKeyControllerGetCurrentV1({ baseUrl: loadEnv().apiUrl, auth: key });
+export async function keyIdentity(key: string): Promise<Identity | undefined> {
+  const { data, response } = await authApiKeyControllerGetCurrentV1({ baseUrl: env().apiUrl, auth: key });
   if (!response) {
-    throw new CliError(`Could not reach ${loadEnv().apiUrl}.`);
+    throw new CliError(`Could not reach ${env().apiUrl}.`);
   }
   if (response.status === 401) {
     return undefined;
@@ -163,7 +163,7 @@ type Client = ReturnType<typeof client>;
 
 function client(token?: string) {
   return createAuthClient({
-    baseURL: loadEnv().apiUrl,
+    baseURL: env().apiUrl,
     basePath: '/auth',
     plugins: [deviceAuthorizationClient()],
     fetchOptions: { auth: token ? { type: 'Bearer', token } : undefined },
@@ -176,7 +176,7 @@ function client(token?: string) {
 async function reach<T extends object>(call: Promise<T>): Promise<T> {
   const result = await call.catch(() => undefined);
   if (!result) {
-    throw new CliError(`Could not reach ${loadEnv().apiUrl}.`);
+    throw new CliError(`Could not reach ${env().apiUrl}.`);
   }
   return result;
 }

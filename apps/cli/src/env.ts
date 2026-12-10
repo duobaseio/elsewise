@@ -19,10 +19,10 @@ export type Env = Readonly<z.infer<typeof Schema>>;
  *
  * @throws {CliError} Stating every bad variable.
  */
-export function loadEnv(env: NodeJS.ProcessEnv = process.env): Env {
+export function env(variables: NodeJS.ProcessEnv = process.env): Env {
   const result = Schema.safeParse({
-    apiUrl: env.ELSEWISE_API_URL || undefined,
-    token: env.ELSEWISE_TOKEN || undefined,
+    apiUrl: variables.ELSEWISE_API_URL || undefined,
+    token: variables.ELSEWISE_TOKEN || undefined,
   });
   if (!result.success) {
     const problems = result.error.issues.map((issue) => `  ${variableOf(issue.path)}: ${issue.message}`);
