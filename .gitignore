@@ -14,4 +14,5 @@ node_modules/
 # Local env and logs
 .env
 .env.*
+!.env.example
 *.log

@@ -1,0 +1,994 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/auth/api-keys": {
+      "post": {
+        "operationId": "ApiKeyController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuthApiKeyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAuthApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/api-keys/current": {
+      "get": {
+        "operationId": "ApiKeyController_getCurrent_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCurrentAuthApiKeyResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthCheckResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/marketplace/publishers": {
+      "post": {
+        "operationId": "PublisherController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketplacePublisherRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMarketplacePublisherResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the organization."
+          },
+          "409": {
+            "description": "The scope is taken or the organization already has a publisher."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/publishers/{scope}": {
+      "get": {
+        "operationId": "PublisherController_get_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMarketplacePublisherResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "patch": {
+        "operationId": "PublisherController_update_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketplacePublisherRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMarketplacePublisherResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/publishers/{scope}/avatar/uploads": {
+      "post": {
+        "operationId": "PublisherController_createAvatarUpload_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketplacePublisherAvatarUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMarketplacePublisherAvatarUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/publishers/{scope}/avatar": {
+      "put": {
+        "operationId": "PublisherController_setAvatar_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMarketplacePublisherAvatarRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetMarketplacePublisherAvatarResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": "The scope has no publisher, or the publisher no such upload."
+          },
+          "409": {
+            "description": "The upload was written again while it was checked."
+          },
+          "422": {
+            "description": "The upload is not a PNG, JPEG or WebP, is empty or over 1 MiB, or is more than an hour old."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "delete": {
+        "operationId": "PublisherController_deleteAvatar_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteMarketplacePublisherAvatarResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Elsewise Service",
+    "description": "",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-better-auth.session_token",
+        "description": "The session cookie."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    },
+    "schemas": {
+      "CreateAuthApiKeyRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "example": "CLI on my laptop"
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "marketplace:publish"
+              ]
+            }
+          },
+          "expiresIn": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 3600,
+            "maximum": 31536000,
+            "description": "How long the key lives in seconds, or null for a key that never expires."
+          }
+        },
+        "required": [
+          "name",
+          "scopes",
+          "expiresIn"
+        ]
+      },
+      "CreateAuthApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "marketplace:publish"
+              ]
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a key that never expires."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key itself, answered this once and never again."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "expiresAt",
+          "key"
+        ]
+      },
+      "AuthApiKeyUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ]
+      },
+      "AuthApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "marketplace:publish"
+              ]
+            }
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a key that never expires."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "expiresAt"
+        ]
+      },
+      "GetCurrentAuthApiKeyResponseDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "description": "The user the key acts as.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthApiKeyUserDto"
+              }
+            ]
+          },
+          "key": {
+            "$ref": "#/components/schemas/AuthApiKeyDto"
+          }
+        },
+        "required": [
+          "user",
+          "key"
+        ]
+      },
+      "HealthCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateMarketplacePublisherRequestDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization the publisher belongs to. The caller must be its owner or an admin."
+          },
+          "scope": {
+            "type": "string",
+            "description": "The scope of every plugin id the publisher owns (e.g. `duobase` of `@duobase/git`). It cannot be changed.",
+            "example": "duobase",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 39
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 280
+          }
+        },
+        "required": [
+          "organizationId",
+          "scope",
+          "displayName"
+        ]
+      },
+      "CreateMarketplacePublisherResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt"
+        ]
+      },
+      "GetMarketplacePublisherResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt"
+        ]
+      },
+      "UpdateMarketplacePublisherRequestDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null clears it.",
+            "maxLength": 280
+          }
+        }
+      },
+      "UpdateMarketplacePublisherResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt"
+        ]
+      },
+      "CreateMarketplacePublisherAvatarUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1048576,
+            "description": "The file's size in bytes."
+          }
+        },
+        "required": [
+          "contentType",
+          "size"
+        ]
+      },
+      "CreateMarketplacePublisherAvatarUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sent to `PUT /v1/marketplace/publishers/:scope/avatar` once the file is uploaded."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to `PUT` the file, once, with `headers` and until `expiresAt`."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers the `PUT` must carry, as they are.",
+            "example": {
+              "Content-Type": "image/png",
+              "If-None-Match": "*"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "uploadId",
+          "url",
+          "headers",
+          "expiresAt"
+        ]
+      },
+      "SetMarketplacePublisherAvatarRequestDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "uploadId"
+        ]
+      },
+      "SetMarketplacePublisherAvatarResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt"
+        ]
+      },
+      "DeleteMarketplacePublisherAvatarResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt"
+        ]
+      }
+    }
+  }
+}
