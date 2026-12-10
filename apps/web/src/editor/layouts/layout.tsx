@@ -46,11 +46,13 @@ export const PLUGINS = new Compartment();
 export const DOCUMENT = new Compartment();
 export const KEYS = new Compartment();
 export const THEME = new Compartment();
+export const SETTINGS = new Compartment();
 export const LANGUAGE = new Compartment();
 export const LANGUAGE_SERVER = new Compartment();
-export const SETTINGS = new Compartment();
-export const DIFF = new Compartment();
+export const HOVER = new Compartment();
 export const FOLDING = new Compartment();
+export const NAVIGATION = new Compartment();
+export const DIFF = new Compartment();
 
 /**
  * The state of a view, which the next view continues when the layout changes.
@@ -144,6 +146,9 @@ export function useEditorExtensions(
   );
   const folding = useMemo<Extension>(() => (layout.type === 'split' ? [] : foldMarkers()), [layout.type]);
   const settings = useSettingsExtension(workspace, name);
+  const hoverDelay = useFrontendSettings(workspace, (settings) => settings.editor.hoverDelay);
+  const hovers = useMemo(() => hover(hoverDelay), [hoverDelay]);
+  const links = useMemo(() => navigation(hoverDelay), [hoverDelay]);
   const { search, portal: searchPortal } = useSearchExtension();
   const { toolbar, portal: toolbarPortal } = useToolbarExtension();
 
@@ -165,6 +170,8 @@ export function useEditorExtensions(
   useCompartment(view, THEME, theme);
   useCompartment(view, FOLDING, folding);
   useCompartment(view, SETTINGS, settings);
+  useCompartment(view, HOVER, hovers);
+  useCompartment(view, NAVIGATION, links);
   useCompartment(view, LANGUAGE, support);
   useCompartment(view, LANGUAGE_SERVER, languageServer);
   // Has to come before the plugins, so that their extensions are built with the document.
@@ -205,7 +212,7 @@ export function useEditorExtensions(
             LANGUAGE_SERVER.of(languageServer),
             completion(),
             diagnostics,
-            hover(),
+            HOVER.of(hovers),
             actions(),
             format,
             source.file === undefined ? [] : editorFile(source.file),
@@ -224,7 +231,7 @@ export function useEditorExtensions(
             selectionMatches(),
             highlightSpecialChars(),
             RIGHT_CLICK_CONTEXT_MENU,
-            navigation(),
+            NAVIGATION.of(links),
             scrollbarsKeepFocus(),
             scrollKeepsPosition(),
 
@@ -257,7 +264,7 @@ export function useEditorExtensions(
 
             LANGUAGE.of(support),
             diagnostics,
-            hover(),
+            HOVER.of(hovers),
             bracketMatching(),
             // Has to be after lineNumbers to ensure the fold icon is to the right of it.
             FOLDING.of(folding),
@@ -272,7 +279,7 @@ export function useEditorExtensions(
             selectionMatches(),
             highlightSpecialChars(),
             RIGHT_CLICK_CONTEXT_MENU,
-            navigation(),
+            NAVIGATION.of(links),
             scrollbarsKeepFocus(),
             scrollKeepsPosition(),
 

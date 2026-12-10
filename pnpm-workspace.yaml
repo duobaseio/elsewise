@@ -16,3 +16,6 @@ allowBuilds:
   # esbuild's postinstall checks the platform binary its optional dependency installs, and
   # swaps it in for the CLI's JS shim. The JS API, which apps/desktop uses, doesn't need it.
   esbuild: false
+
+minimumReleaseAgeExclude:
+  - "@pierre/trees@1.2.0"

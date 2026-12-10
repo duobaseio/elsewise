@@ -11,6 +11,8 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/web <script>`.
 - **The embedder through `window.bridge`.** Types come from `@elsewise/bridge`; every surface may be undefined, as in
   a plain browser.
 - **Never hand-edit `routeTree.gen.ts`.**
+- **A hover belongs to the editor.** It describes the code under the pointer. Add to it through the `hover` language
+  data, never with a `Tooltip`; see `packages/components/AGENTS.md` for tooltips.
 - **Node only in `vite.config.ts`, `vitest.config.ts` and `vite/`.** `tsconfig.node.json` gives them Node's types;
   `tsconfig.app.json` keeps them out of `src/`.
 - **Take the `QueryClient` from the function's own arguments.** A `queryFn` receives `{ client }` as its argument and a

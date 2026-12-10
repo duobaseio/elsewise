@@ -62,7 +62,7 @@ test.each(THEMES)('search action tooltip (%s)', async (theme) => {
       data-testid="sheet"
       style={{ width: 240, height: 72 }}
     >
-      <TooltipProvider delay={0}>
+      <TooltipProvider labelDelay={0}>
         <SearchAction className="text-muted-foreground hover:text-foreground" hint="Shift-Enter" label="Previous match">
           <Icon name="previous" />
         </SearchAction>

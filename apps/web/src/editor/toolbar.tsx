@@ -3,7 +3,7 @@ import { ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { Button } from '@elsewise/components/components/button';
 import { Kbd } from '@elsewise/components/components/kbd';
 import { Toggle } from '@elsewise/components/components/toggle';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import {
   type ApplicationCommand,
   DEFAULT_EDITOR_TOOLBAR,
@@ -191,7 +191,7 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
   }, [entries, application, view, onChange]);
 
   return (
-    <TooltipProvider>
+    <TooltipGroup>
       <div className="flex h-6 items-center gap-0.5 font-sans text-sm" data-slot="toolbar">
         {entries.map((entry) => {
           if (entry.type === 'component') {
@@ -246,6 +246,6 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
           );
         })}
       </div>
-    </TooltipProvider>
+    </TooltipGroup>
   );
 }

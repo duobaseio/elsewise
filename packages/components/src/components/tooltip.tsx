@@ -1,27 +1,67 @@
 'use client';
 
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
-import { createContext, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 
 import { cn } from '../lib/utils';
 
-const TooltipGroupContext = createContext(false);
+/**
+ * Whether a tooltip labels or describes its trigger.
+ */
+export type TooltipType = 'label' | 'description';
 
-export function TooltipProvider({ delay = 300, ...props }: TooltipPrimitive.Provider.Props) {
+const DEFAULT_DELAYS: Readonly<Record<TooltipType, number>> = { label: 300, description: 600 };
+
+const TooltipDelaysContext = createContext(DEFAULT_DELAYS);
+const TooltipGroupContext = createContext(false);
+const TooltipTypeContext = createContext<TooltipType>('label');
+
+/**
+ * Sets the time to wait before tooltips appear.
+ */
+export function TooltipProvider({
+  labelDelay = DEFAULT_DELAYS.label,
+  descriptionDelay = DEFAULT_DELAYS.description,
+  children,
+}: {
+  labelDelay?: number;
+  descriptionDelay?: number;
+  children?: ReactNode;
+}) {
+  const delays = useMemo(() => ({ label: labelDelay, description: descriptionDelay }), [labelDelay, descriptionDelay]);
+  return <TooltipDelaysContext value={delays}>{children}</TooltipDelaysContext>;
+}
+
+/**
+ * Returns the milliseconds a tooltip of `type` waits before appearing.
+ */
+export function useTooltipDelay(type: TooltipType): number {
+  return useContext(TooltipDelaysContext)[type];
+}
+
+/**
+ * Groups related tooltips. Once a tooltip is open, hovering over other tooltips in the group opens them without delay.
+ */
+export function TooltipGroup({ ...props }: Omit<TooltipPrimitive.Provider.Props, 'delay'>) {
   return (
     <TooltipGroupContext value>
-      <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
+      <TooltipPrimitive.Provider data-slot="tooltip-group" {...props} />
     </TooltipGroupContext>
   );
 }
 
-export function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  const root = <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
-  return useContext(TooltipGroupContext) ? root : <TooltipProvider>{root}</TooltipProvider>;
+export function Tooltip({ type = 'label', ...props }: TooltipPrimitive.Root.Props & { type?: TooltipType }) {
+  const root = (
+    <TooltipTypeContext value={type}>
+      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+    </TooltipTypeContext>
+  );
+  return useContext(TooltipGroupContext) ? root : <TooltipGroup>{root}</TooltipGroup>;
 }
 
-export function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+export function TooltipTrigger({ ...props }: Omit<TooltipPrimitive.Trigger.Props, 'delay'>) {
+  const delay = useTooltipDelay(useContext(TooltipTypeContext));
+  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" delay={delay} {...props} />;
 }
 
 export function TooltipContent({

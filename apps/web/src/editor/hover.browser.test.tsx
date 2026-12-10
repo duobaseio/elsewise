@@ -313,6 +313,21 @@ describe('hover', () => {
     expect(view.dom.querySelector('.cm-tooltip-hover')).toBeNull();
     expect(close()).toBe(false);
   });
+
+  test('waits out delay', async () => {
+    const view = new EditorView({
+      state: EditorState.create({ doc: DOC, extensions: [diagnostics, hover(1200), commandsExtension()] }),
+      parent: document.body,
+    });
+    view.dispatch(setDiagnostics(view.state, [DIAGNOSTIC]));
+    views.push(view);
+
+    point(view, DIAGNOSTIC.from + 1);
+    await rest();
+    expect(view.dom.querySelector('.cm-tooltip-hover')).toBeNull();
+
+    await opened(view);
+  });
 });
 
 describe('EDITOR_SHOW_HOVER', () => {

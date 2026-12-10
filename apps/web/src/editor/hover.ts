@@ -132,10 +132,11 @@ export const EDITOR_SHOW_HOVER: EditorCommand = {
  * pointer, or under the cursor on {@link EDITOR_SHOW_HOVER}. The diagnostics are at
  * {@link DEFAULT_HOVER_SECTIONS.diagnostics}.
  */
-export function hover(): Extension {
+export function hover(delay?: number): Extension {
   return [
     hoverTooltip((view, pos, side) => (view.state.field(click) ? null : lookUp(view, pos, side)), {
       hideOn: (tr) => tr.docChanged,
+      hoverTime: delay,
     }),
     cursorHover,
     click,

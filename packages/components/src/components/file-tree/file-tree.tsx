@@ -12,7 +12,7 @@ import { FileTree as PierreFileTree, useFileTree as usePierreFileTree } from '@p
 import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '../../lib/utils';
 import { iconUrl, useIcons } from '../icon';
-import { Tooltip, TooltipContent } from '../tooltip';
+import { Tooltip, TooltipContent, useTooltipDelay } from '../tooltip';
 import themeCss from './file-tree.css?inline';
 import { SYMLINK_ID, useFileTreeIcons } from './icons';
 import unsafeCss from './unsafe.css?inline';
@@ -20,8 +20,6 @@ import unsafeCss from './unsafe.css?inline';
 export type { FileTreeDropContext, FileTreeDropResult } from '@pierre/trees';
 
 const UNSAFE_CSS = `${themeCss}\n${unsafeCss}`;
-
-const SYMLINK_TOOLTIP_DELAY = 300;
 
 export interface FileTreeProps {
   model: FileTreeModel;
@@ -62,6 +60,7 @@ export function FileTree({
   const [symlink, setSymlink] = useState<{ arrow: Element; target: string } | null>(null);
   const hoveredSymlink = useRef<{ arrow: Element; path: string; target: string } | null>(null);
   const symlinkDelay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const delay = useTooltipDelay('description');
   const closeSymlink = useCallback(() => {
     hoveredSymlink.current = null;
     clearTimeout(symlinkDelay.current);
@@ -134,7 +133,7 @@ export function FileTree({
         closeSymlink();
         if (arrow !== null && target !== undefined) {
           hoveredSymlink.current = { arrow, path: itemPath, target };
-          symlinkDelay.current = setTimeout(() => setSymlink({ arrow, target }), SYMLINK_TOOLTIP_DELAY);
+          symlinkDelay.current = setTimeout(() => setSymlink({ arrow, target }), delay);
         }
       }}
       onPointerLeave={closeSymlink}
@@ -185,7 +184,7 @@ export function FileTree({
         data-drop-target={dropTarget === '' || rootTarget || undefined}
         data-flat={flat || undefined}
       />
-      <Tooltip open={symlink !== null}>
+      <Tooltip type="description" open={symlink !== null}>
         <TooltipContent anchor={symlink?.arrow} className="max-w-none whitespace-nowrap">
           {symlink?.target}
         </TooltipContent>
@@ -343,7 +342,14 @@ export function useFileTree(options: FileTreeOptions): FileTreeModel {
     },
     dragAndDrop: {
       canDrag: (paths) => latest.current.canDrag?.(paths) ?? true,
-      canDrop: (context) => latest.current.canDrop?.(context) ?? true,
+      // TODO: Accept every target once the tree notifies after a drop that moves nothing.
+      canDrop: (context) => {
+        const folder = context.target.directoryPath;
+        const moves =
+          context.target.kind !== 'directory' ||
+          context.draggedPaths.some((path) => path.replace(/\/$/, '').replace(/[^/]*$/, '') !== folder);
+        return moves && (latest.current.canDrop?.(context) ?? true);
+      },
       onDropComplete: (event) => latest.current.onDropComplete?.(event, tree),
       onDropError: (error, context) => latest.current.onDropError?.(error, context, tree),
       openOnDropDelay: 0,

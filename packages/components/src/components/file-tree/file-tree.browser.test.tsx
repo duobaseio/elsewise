@@ -603,6 +603,20 @@ test('dropping onto a closed folder moves into it and keeps it closed', async ()
   ]);
 });
 
+test('ignores drop onto itself in folder', async () => {
+  const onDropComplete = vi.fn();
+  const { shadowRoot } = await mount({ onDropComplete });
+
+  drag('dragstart', row(shadowRoot, 'daemon/sibling.rs'));
+  await vi.waitFor(() => expect(row(shadowRoot, 'daemon/sibling.rs').dataset.itemDragging).toBe('true'));
+  drag('dragover', row(shadowRoot, 'daemon/sibling.rs'));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  drag('drop', row(shadowRoot, 'daemon/sibling.rs'));
+
+  await vi.waitFor(() => expect(row(shadowRoot, 'daemon/sibling.rs').dataset.itemDragging).toBeUndefined());
+  expect(onDropComplete).not.toHaveBeenCalled();
+});
+
 test('drops onto empty space into root', async () => {
   const onDropComplete = vi.fn();
   const { model, shadowRoot } = await mount({ onDropComplete });

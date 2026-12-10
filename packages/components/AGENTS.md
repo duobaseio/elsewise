@@ -26,6 +26,15 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/components <script>`.
 - **Components stay pure.** A component takes what it needs as props. It never reads settings or `window.bridge` — the
   app owns that wiring.
 - **Relative imports only**: `./button`, `../lib/utils`. No `@/` alias and no importing the package by name.
+- **Give a tooltip a `type` by what it says about its trigger.** The type sets how long the tooltip waits.
+  * `label`, the default, is the trigger's name: "Main workspace", "Delete workspace". Every icon and control that
+    shows no text has one, with its shortcut if it has one.
+  * `description` is anything else about the trigger: a tab's path, a link's target. It never repeats the name.
+  * Never give a trigger that shows its name a label tooltip.
+  * Never put what the user needs to finish a task only in a tooltip.
+  * `TooltipProvider` sets the delays, once at the app's root. A tooltip never takes a delay of its own.
+  * `TooltipGroup` wraps neighbouring tooltips, e.g. a toolbar's, so that the next appears without waiting. Never wrap
+    a page in one.
 - **React by name**: `import { type ComponentProps, useState } from 'react'`, never the `React.` namespace.
 - **`'use client'`** opens every file that wraps a Base UI primitive or uses hooks or context, so the package works
   under React Server Components. Keep the one the shadcn CLI emits; plain-markup components go without.
