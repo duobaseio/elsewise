@@ -20,19 +20,25 @@ const MARK_SCALE = 14 / 16;
 
 const CHEVRON_ID = 'ew-chevron';
 
+export const SYMLINK_ID = 'ew-symlink';
+
 // Phosphor's box widened until the chevron draws at seven eighths of its lane, 14px like the sidebar's: sizing the
 // `<svg>` would shrink the lane every indent is measured from.
 const CHEVRON_VIEW_BOX = '-18.2857 -18.2857 292.5714 292.5714';
 
 export function useFileTreeIcons(): FileTreeIconConfig {
-  const chevron = iconUrl(useIcons().expand);
+  const icons = useIcons();
+  const chevron = iconUrl(icons.expand);
+  const symlink = iconUrl(icons.symlink);
   const fileIcons = useFileIcons();
-  return useMemo(() => fileTreeIcons(fileIcons, chevron), [fileIcons, chevron]);
+  return useMemo(() => fileTreeIcons(fileIcons, chevron, symlink), [fileIcons, chevron, symlink]);
 }
 
-export function fileTreeIcons(fileIcons: FileIcons, chevron: string): FileTreeIconConfig {
-  // The chevron alone inherits its fill, the lane's muted ink.
-  const symbols = [maskedSymbol(CHEVRON_ID, PHOSPHOR_SIZE, chevron, 'inherit', CHEVRON_VIEW_BOX)];
+export function fileTreeIcons(fileIcons: FileIcons, chevron: string, symlink: string): FileTreeIconConfig {
+  const symbols = [
+    maskedSymbol(CHEVRON_ID, PHOSPHOR_SIZE, chevron, 'inherit', CHEVRON_VIEW_BOX),
+    maskedSymbol(SYMLINK_ID, PHOSPHOR_SIZE, symlink, 'currentColor'),
+  ];
   const ids = new Map<string, string>();
 
   // Two specs that draw identically share one symbol. The `ew-` namespace keeps the library's `isBuiltInSpriteSheet`

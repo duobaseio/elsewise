@@ -9,16 +9,19 @@ import {
   FileTree as PierreFileTreeModel,
 } from '@pierre/trees';
 import { FileTree as PierreFileTree, useFileTree as usePierreFileTree } from '@pierre/trees/react';
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '../../lib/utils';
 import { iconUrl, useIcons } from '../icon';
+import { Tooltip, TooltipContent } from '../tooltip';
 import themeCss from './file-tree.css?inline';
-import { useFileTreeIcons } from './icons';
+import { SYMLINK_ID, useFileTreeIcons } from './icons';
 import unsafeCss from './unsafe.css?inline';
 
 export type { FileTreeDropContext, FileTreeDropResult } from '@pierre/trees';
 
 const UNSAFE_CSS = `${themeCss}\n${unsafeCss}`;
+
+const SYMLINK_TOOLTIP_DELAY = 300;
 
 export interface FileTreeProps {
   model: FileTreeModel;
@@ -54,6 +57,21 @@ export function FileTree({
   const wrapper = useRef<HTMLDivElement>(null);
   const dragged = useRef<readonly string[] | null>(null);
   const [rootTarget, setRootTarget] = useState(false);
+
+  // TODO: Disclaimer: This symlink logic is AI generated and has not been thoroughly reviewed.
+  const [symlink, setSymlink] = useState<{ arrow: Element; target: string } | null>(null);
+  const hoveredSymlink = useRef<{ arrow: Element; path: string; target: string } | null>(null);
+  const symlinkDelay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const closeSymlink = useCallback(() => {
+    hoveredSymlink.current = null;
+    clearTimeout(symlinkDelay.current);
+    setSymlink(null);
+  }, []);
+  useEffect(() => () => clearTimeout(symlinkDelay.current), []);
+  // A row's elements are reused for other rows, so the tooltip closes whenever the rows may have changed.
+  useEffect(() => model.subscribe(closeSymlink), [model, closeSymlink]);
+  useEffect(() => model.onSymlinksChange(closeSymlink), [model, closeSymlink]);
+
   useEffect(() => {
     const shadowRoot = wrapper.current?.firstElementChild?.shadowRoot;
     if (shadowRoot == null || cutPaths === undefined || cutPaths.length === 0) {
@@ -94,6 +112,35 @@ export function FileTree({
     <div
       ref={wrapper}
       className="contents"
+      // TODO: Disclaimer: This listener is AI generated and has not been thoroughly reviewed. Show the target through
+      //  the tree once its row decorations can render a component.
+      onPointerMove={(event) => {
+        const path = event.nativeEvent.composedPath();
+        const hovered = path.find(
+          (node) => node instanceof HTMLElement && node.parentElement?.dataset.itemSection === 'decoration',
+        );
+        const item = path.find((node) => node instanceof HTMLElement && node.dataset.itemPath !== undefined);
+        const itemPath = item instanceof HTMLElement ? (item.dataset.itemPath ?? '') : '';
+        const target = model.symlinks().get(itemPath);
+        const arrow = hovered instanceof HTMLElement && target !== undefined ? hovered : null;
+        const previous = hoveredSymlink.current;
+        if (
+          arrow === (previous?.arrow ?? null) &&
+          (previous === null || (previous.path === itemPath && previous.target === target))
+        ) {
+          return;
+        }
+
+        closeSymlink();
+        if (arrow !== null && target !== undefined) {
+          hoveredSymlink.current = { arrow, path: itemPath, target };
+          symlinkDelay.current = setTimeout(() => setSymlink({ arrow, target }), SYMLINK_TOOLTIP_DELAY);
+        }
+      }}
+      onPointerLeave={closeSymlink}
+      onPointerDown={closeSymlink}
+      onWheel={closeSymlink}
+      onKeyDown={closeSymlink}
       onDragStart={(event) => {
         const paths = model.getSelectedPaths();
         dragged.current = event.nativeEvent.defaultPrevented
@@ -138,6 +185,11 @@ export function FileTree({
         data-drop-target={dropTarget === '' || rootTarget || undefined}
         data-flat={flat || undefined}
       />
+      <Tooltip open={symlink !== null}>
+        <TooltipContent anchor={symlink?.arrow} className="max-w-none whitespace-nowrap">
+          {symlink?.target}
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -225,6 +277,25 @@ export interface FileTreeGitStatus {
  * The file tree's model, which is used to read and mutate the tree after mount.
  */
 export interface FileTreeModel extends PierreFileTreeModel {
+  /**
+   * The symbolic links and the associated target paths they resolve to.
+   */
+  symlinks(): ReadonlyMap<string, string>;
+
+  /**
+   * Sets symbolic links and the associated target paths they resolve to.
+   *
+   * Folders end with `/`.
+   */
+  setSymlinks(symlinks: ReadonlyMap<string, string>): void;
+
+  /**
+   * Calls `listener` when the symbolic links are set.
+   *
+   * To stop listening, call the returned function.
+   */
+  onSymlinksChange(listener: () => void): () => void;
+
   setGitStatus(statuses?: readonly FileTreeGitStatus[]): void;
   setGitStatus(statuses?: readonly GitStatusEntry[]): void;
 
@@ -250,6 +321,8 @@ export function useFileTree(options: FileTreeOptions): FileTreeModel {
 
   const icons = useFileTreeIcons();
 
+  const symlinks = useRef<ReadonlyMap<string, string>>(new Map());
+  const [symlinkListeners] = useState(() => new Set<() => void>());
   const [paths] = useState(() => [...options.initialPaths]);
   const { model } = usePierreFileTree({
     paths,
@@ -260,6 +333,8 @@ export function useFileTree(options: FileTreeOptions): FileTreeModel {
     density: 'compact',
     gitStatus: options.initialGitStatus && mapGitStatus(options.initialGitStatus),
     icons,
+    renderRowDecoration: ({ item }) =>
+      symlinks.current.has(item.path) ? { icon: { name: SYMLINK_ID, width: 12, height: 12 } } : null,
     onSelectionChange: (selectedPaths) => latest.current.onSelectionChange?.(selectedPaths),
     renaming: {
       canRename: (item) => latest.current.canRename?.(item) ?? true,
@@ -285,7 +360,46 @@ export function useFileTree(options: FileTreeOptions): FileTreeModel {
     }
   }, [model, icons]);
 
+  // A path the tree moves itself keeps its symbolic link until the next `setSymlinks`.
+  useEffect(
+    () =>
+      model.onMutation('*', (event) => {
+        const next = new Map(symlinks.current);
+        for (const moved of event.operation === 'batch' ? event.events : [event]) {
+          if (moved.operation !== 'move') {
+            continue;
+          }
+
+          for (const [path, target] of symlinks.current) {
+            if (path === moved.from || (moved.from.endsWith('/') && path.startsWith(moved.from))) {
+              next.delete(path);
+              next.set(`${moved.to}${path.slice(moved.from.length)}`, target);
+            }
+          }
+        }
+        symlinks.current = next;
+      }),
+    [model],
+  );
+
   const tree: FileTreeModel = Object.assign(model, {
+    symlinks() {
+      return symlinks.current;
+    },
+    setSymlinks(next: ReadonlyMap<string, string>) {
+      symlinks.current = next;
+      // TODO: Redraw the rows through the tree once it can redraw its row decorations.
+      model.setIcons(applied.current);
+      for (const listener of symlinkListeners) {
+        listener();
+      }
+    },
+    onSymlinksChange(listener: () => void) {
+      symlinkListeners.add(listener);
+      return () => {
+        symlinkListeners.delete(listener);
+      };
+    },
     setGitStatus(statuses?: readonly (FileTreeGitStatus | GitStatusEntry)[]) {
       PierreFileTreeModel.prototype.setGitStatus.call(model, statuses && mapGitStatus(statuses));
     },

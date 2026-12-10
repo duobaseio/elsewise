@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -86,6 +87,26 @@ const CUT_GIT_STATUS: readonly FileTreeGitStatus[] = [
 
 const CUT = ['src/cut.rs', 'src/modified-cut.rs', 'cut-folder/'] as const;
 
+const SYMLINK_PATHS = [
+  'linked-folder/',
+  'src/',
+  'src/linked.rs',
+  'src/linked-modified.rs',
+  'src/plain.rs',
+  'CLAUDE.md',
+  'a-long-linked-file-name-that-truncates.md',
+] as const;
+
+const SYMLINK_GIT_STATUS: readonly FileTreeGitStatus[] = [{ path: 'src/linked-modified.rs', status: 'modified' }];
+
+const SYMLINKS = new Map([
+  ['linked-folder/', '/else/linked-folder'],
+  ['src/linked.rs', '/else/linked.rs'],
+  ['src/linked-modified.rs', '/else/linked-modified.rs'],
+  ['CLAUDE.md', '/repo/AGENTS.md'],
+  ['a-long-linked-file-name-that-truncates.md', '/else/long.md'],
+]);
+
 const SELECTED_PATHS = ['expanded/', 'expanded/child.rs', 'collapsed/', 'collapsed/hidden.rs'] as const;
 
 const PSEUDO_PATHS = ['src/', 'src/hover.rs', 'src/focus.rs', 'src/selected-hover.rs', 'src/rest.rs'] as const;
@@ -107,6 +128,8 @@ const BADGES_ROWS = 8;
 const BADGES_BOX = 'h-50 w-56';
 const CUT_ROWS = 7;
 const CUT_BOX = 'h-44 w-56';
+const SYMLINK_ROWS = 7;
+const SYMLINK_BOX = 'h-44 w-56';
 // Taller than its rows, so the tint shows on the empty space below them too.
 const DROP_TARGET_ROWS = 4;
 const DROP_TARGET_BOX = 'h-40 w-56';
@@ -305,6 +328,34 @@ test.each(THEMES)('file tree cut paths (%s)', async (theme) => {
   await settleTree(CUT_ROWS);
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`file-tree-cut-${theme}`);
+});
+
+function SymlinkTree() {
+  const model = useFileTree({
+    initialExpandedPaths: ['src/'],
+    initialGitStatus: SYMLINK_GIT_STATUS,
+    initialPaths: SYMLINK_PATHS,
+    initialSelectedPaths: ['src/linked.rs'],
+  });
+  useEffect(() => model.setSymlinks(SYMLINKS), [model]);
+  return (
+    <div className={SYMLINK_BOX}>
+      <FileTree aria-label="Symbolic links" model={model} />
+    </div>
+  );
+}
+
+test.each(THEMES)('file tree symbolic links (%s)', async (theme) => {
+  await render(
+    <Sheet theme={theme}>
+      <SymlinkTree />
+    </Sheet>,
+  );
+
+  await settleTree(SYMLINK_ROWS);
+  await vi.waitFor(() => expect(shadowRoot().querySelectorAll('[data-item-section="decoration"] svg')).toHaveLength(5));
+
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`file-tree-symlinks-${theme}`);
 });
 
 test.each(THEMES)('file tree drop target (%s)', async (theme) => {

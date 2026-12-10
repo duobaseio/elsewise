@@ -117,8 +117,11 @@ message DirectoryListing {
     // The type of this entry.
     Type type = 2;
 
-    // Whether the entry is itself a symbolic link.
-    bool symlink = 3;
+    // The absolute path that this symbolic link points to, or empty if it is not a symbolic link.
+    //
+    // A link pointing to another link gives the latter's path instead of the real path. A broken link gives the stored
+    // path.
+    string target_absolute_path = 3;
 
     enum Type {
       // Never sent.

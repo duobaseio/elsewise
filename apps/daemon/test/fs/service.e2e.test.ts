@@ -254,9 +254,9 @@ describe('GetDirectory', () => {
 
     expect(listing).toMatchObject({
       entries: [
-        { name: 'a.txt', type: Type.FILE, symlink: false },
-        { name: 'b.txt', type: Type.FILE, symlink: false },
-        { name: 'src', type: Type.DIRECTORY, symlink: false },
+        { name: 'a.txt', type: Type.FILE, targetAbsolutePath: '' },
+        { name: 'b.txt', type: Type.FILE, targetAbsolutePath: '' },
+        { name: 'src', type: Type.DIRECTORY, targetAbsolutePath: '' },
       ],
       truncated: 0,
       skipped: 0,

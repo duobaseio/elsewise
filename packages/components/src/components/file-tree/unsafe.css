@@ -31,6 +31,13 @@
   margin-left: calc(var(--trees-icon-width) + var(--trees-item-row-gap));
 }
 
+/* A long name truncates before the symlink arrow instead of pushing it out. */
+/* noinspection CssUnresolvedCustomProperty */
+[data-item-section="decoration"]:not(:empty) {
+  min-width: 12px;
+  margin-left: var(--trees-item-row-gap);
+}
+
 [data-type="item"] {
   cursor: default;
 }

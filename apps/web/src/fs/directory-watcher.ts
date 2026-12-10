@@ -11,7 +11,7 @@ import {
 
 export type DirectoryWatcherModel = Pick<
   FileTreeModel,
-  'batch' | 'getItem' | 'getSelectedPaths' | 'onExpansion' | 'resetPaths'
+  'batch' | 'getItem' | 'getSelectedPaths' | 'onExpansion' | 'resetPaths' | 'setSymlinks'
 >;
 
 export interface DirectoryWatcherSnapshot {
@@ -33,6 +33,7 @@ export class DirectoryWatcher {
   private readonly watched: Set<string>;
   private readonly hidden: (path: string) => boolean;
   private readonly listings = new Map<string, Set<string> | null>();
+  private readonly symlinks = new Map<string, Map<string, string>>();
   private pending: DirectoryWatcherSnapshot | undefined;
   private readonly unsubscribe: () => void;
   private disposed = false;
@@ -112,19 +113,26 @@ export class DirectoryWatcher {
       return;
     }
 
-    const children =
-      response.state.case === 'listing'
-        ? new Set(
-            response.state.value.entries
-              .map(
-                ({ name, type }) => `${directory}${name}${type === DirectoryListing_Entry_Type.DIRECTORY ? '/' : ''}`,
-              )
-              .filter((path) => !this.hidden(path)),
-          )
-        : null;
+    let children: Set<string> | null = null;
+    const symlinks = new Map<string, string>();
+    if (response.state.case === 'listing') {
+      children = new Set();
+      for (const { name, type, targetAbsolutePath } of response.state.value.entries) {
+        const path = `${directory}${name}${type === DirectoryListing_Entry_Type.DIRECTORY ? '/' : ''}`;
+        if (this.hidden(path)) {
+          continue;
+        }
+
+        children.add(path);
+        if (targetAbsolutePath !== '') {
+          symlinks.set(path, targetAbsolutePath);
+        }
+      }
+    }
 
     if (this.pending !== undefined) {
       this.listings.set(directory, children);
+      this.symlinks.set(directory, symlinks);
       if (this.listings.get('') !== null && [...this.watched].every((watched) => this.listings.has(watched))) {
         const pending = this.pending;
         this.pending = undefined;
@@ -138,6 +146,8 @@ export class DirectoryWatcher {
       if (directory === '') {
         this.model.resetPaths([]);
         this.listings.clear();
+        this.symlinks.clear();
+        this.model.setSymlinks(new Map());
       }
       return;
     }
@@ -145,14 +155,28 @@ export class DirectoryWatcher {
     const previous = this.listings.get(directory) ?? new Set();
     this.listings.set(directory, children);
 
+    const previousSymlinks = this.symlinks.get(directory) ?? new Map<string, string>();
+    this.symlinks.set(directory, symlinks);
+
     const added = [...children].filter((path) => !previous.has(path));
     const removed = [...previous].filter((path) => !children.has(path));
+    let forgotten = false;
     for (const path of removed.filter((path) => path.endsWith('/'))) {
       for (const listed of this.listings.keys()) {
         if (listed.startsWith(path)) {
+          forgotten ||= (this.symlinks.get(listed)?.size ?? 0) > 0;
           this.listings.delete(listed);
+          this.symlinks.delete(listed);
         }
       }
+    }
+
+    if (
+      forgotten ||
+      symlinks.size !== previousSymlinks.size ||
+      [...symlinks].some(([path, target]) => previousSymlinks.get(path) !== target)
+    ) {
+      this.model.setSymlinks(this.listedSymlinks());
     }
 
     // Changes originating from the file tree immediately updates the file tree's model. We filter those changes out to
@@ -187,15 +211,21 @@ export class DirectoryWatcher {
     for (const directory of gone) {
       this.watched.delete(directory);
       this.listings.delete(directory);
+      this.symlinks.delete(directory);
     }
     if (gone.length > 0) {
       void this.watch();
     }
 
+    this.model.setSymlinks(this.listedSymlinks());
     this.model.resetPaths(paths, { initialExpandedPaths: expanded.slice(1) });
     for (const path of pending.selected) {
       this.model.getItem(path)?.select();
     }
+  }
+
+  private listedSymlinks(): Map<string, string> {
+    return new Map([...this.symlinks.values()].flatMap((symlinks) => [...symlinks]));
   }
 
   dispose(): void {

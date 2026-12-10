@@ -2,11 +2,12 @@ import { createFileTreeIconResolver } from '@pierre/trees';
 import { expect, test } from 'vitest';
 import { EXTENSION_ICONS, FILENAME_ICONS } from '../../lib/file-icons.gen';
 import { DEFAULT_FILE_ICONS } from '../file-icon';
-import { fileTreeIcons } from './icons';
+import { fileTreeIcons, SYMLINK_ID } from './icons';
 
 const CHEVRON = 'chevron.svg';
+const SYMLINK = 'symlink.svg';
 
-const FILE_TREE_ICONS = fileTreeIcons(DEFAULT_FILE_ICONS, CHEVRON);
+const FILE_TREE_ICONS = fileTreeIcons(DEFAULT_FILE_ICONS, CHEVRON, SYMLINK);
 
 const spriteSheet = FILE_TREE_ICONS.spriteSheet ?? '';
 
@@ -16,6 +17,7 @@ const ruleIds = [
   ...Object.values(FILE_TREE_ICONS.byFileExtension ?? {}),
   ...Object.values(FILE_TREE_ICONS.byFileName ?? {}),
   ...Object.values(FILE_TREE_ICONS.remap ?? {}),
+  SYMLINK_ID,
 ];
 
 test('every rule points at a symbol the sheet defines', () => {
@@ -102,6 +104,7 @@ test('every entry of the given file icons reaches the rules', () => {
       generic: { kind: 'letters', letters: 'XG', tint: null },
     },
     CHEVRON,
+    SYMLINK,
   );
   const { resolveIcon } = createFileTreeIconResolver(icons);
   const lettersFor = (file: string) => {
@@ -123,12 +126,14 @@ test('an overridden spec leaves no orphaned symbol behind', () => {
       extensions: { ...DEFAULT_FILE_ICONS.extensions, rs: { kind: 'letters', letters: 'XR', tint: null } },
     },
     CHEVRON,
+    SYMLINK,
   );
   const defined = [...(icons.spriteSheet ?? '').matchAll(/<symbol id="([^"]+)"/g)].map((match) => match[1]);
   const rules = [
     ...Object.values(icons.byFileExtension ?? {}),
     ...Object.values(icons.byFileName ?? {}),
     ...Object.values(icons.remap ?? {}),
+    SYMLINK_ID,
   ];
 
   expect(defined.filter((id) => !rules.includes(id))).toEqual([]);

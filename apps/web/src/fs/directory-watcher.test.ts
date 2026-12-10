@@ -14,6 +14,7 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
   const selected = new Set<string>();
   const expanded = new Set<string>();
   const snapshots: DirectoryWatcherSnapshot[] = [];
+  const symlinks: Record<string, string>[] = [];
   let created: DirectoryWatcher | undefined;
   let expansion: ((path: string, expanded: boolean) => void) | undefined;
   const model = {
@@ -80,6 +81,9 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
         : { ...item, isDirectory: () => false as const };
     },
     getSelectedPaths: () => [...selected],
+    setSymlinks: (next) => {
+      symlinks.push(Object.fromEntries(next));
+    },
     onExpansion: (listener) => {
       expansion = listener;
       return () => {
@@ -128,6 +132,7 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
       paths.add(to);
     },
     snapshots: () => snapshots,
+    symlinks: () => symlinks,
     cancelled: () => cancelled,
     expand: (path: string, expanded: boolean) => expansion?.(path, expanded),
     respond(response: WatchDirectoriesResponse) {
@@ -141,8 +146,8 @@ function unavailable(directory: string) {
   return create(WatchDirectoriesResponseSchema, { relativePath: directory, state: { case: 'unavailable', value: {} } });
 }
 
-// A listing of `directory`, where a trailing `/` marks a folder.
-function listing(directory: string, names: string[]) {
+// A listing of `directory`, where a trailing `/` marks a folder and `targets` holds what a symbolic link leads to.
+function listing(directory: string, names: string[], targets: Record<string, string> = {}) {
   return create(WatchDirectoriesResponseSchema, {
     relativePath: directory,
     state: {
@@ -151,6 +156,7 @@ function listing(directory: string, names: string[]) {
         entries: names.map((name) => ({
           name: name.replace(/\/$/, ''),
           type: name.endsWith('/') ? DirectoryListing_Entry_Type.DIRECTORY : DirectoryListing_Entry_Type.FILE,
+          targetAbsolutePath: targets[name] ?? '',
         })),
       },
     },
@@ -244,6 +250,55 @@ describe('DirectoryWatcher', () => {
 
     await expect.poll(paths).toEqual(['src/']);
     expect(sent.at(-1)).toEqual({ root: '/repo', relativePaths: [''] });
+  });
+
+  test('sets symbolic links with targets', async () => {
+    const { respond, symlinks } = fake();
+
+    respond(listing('', ['lib/', 'CLAUDE.md', 'README.md'], { 'lib/': '/else/lib', 'CLAUDE.md': '/repo/AGENTS.md' }));
+
+    await expect.poll(symlinks).toEqual([{ 'lib/': '/else/lib', 'CLAUDE.md': '/repo/AGENTS.md' }]);
+  });
+
+  test('sets symbolic links again once target changes', async () => {
+    const { respond, symlinks } = fake();
+    respond(listing('', ['CLAUDE.md'], { 'CLAUDE.md': '/repo/AGENTS.md' }));
+    await expect.poll(symlinks).toHaveLength(1);
+
+    respond(listing('', ['CLAUDE.md'], { 'CLAUDE.md': '/repo/README.md' }));
+
+    await expect.poll(() => symlinks().at(-1)).toEqual({ 'CLAUDE.md': '/repo/README.md' });
+  });
+
+  test('keeps symbolic links on unchanged listing', async () => {
+    const { respond, paths, symlinks } = fake();
+    respond(listing('', ['CLAUDE.md'], { 'CLAUDE.md': '/repo/AGENTS.md' }));
+    await expect.poll(symlinks).toHaveLength(1);
+
+    respond(listing('', ['CLAUDE.md', 'new.ts'], { 'CLAUDE.md': '/repo/AGENTS.md' }));
+
+    await expect.poll(paths).toEqual(['CLAUDE.md', 'new.ts']);
+    expect(symlinks()).toHaveLength(1);
+  });
+
+  test('forgets symbolic links under removed folder', async () => {
+    const { respond, expand, symlinks } = fake();
+    respond(listing('', ['src/']));
+    expand('src/', true);
+    respond(listing('src', ['link.ts'], { 'link.ts': '/repo/a.ts' }));
+    await expect.poll(() => symlinks().at(-1)).toEqual({ 'src/link.ts': '/repo/a.ts' });
+
+    respond(listing('', []));
+
+    await expect.poll(() => symlinks().at(-1)).toEqual({});
+  });
+
+  test('leaves out hidden symbolic links', async () => {
+    const { respond, symlinks } = fake(undefined, ['.env']);
+
+    respond(listing('', ['.env', 'a.ts'], { '.env': '/secrets/.env', 'a.ts': '/repo/b.ts' }));
+
+    await expect.poll(() => symlinks().at(-1)).toEqual({ 'a.ts': '/repo/b.ts' });
   });
 
   test('watches opened folder until closed', () => {
