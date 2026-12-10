@@ -104,7 +104,7 @@ export function CommandSearch({
         >
           <Icon className="size-4.5" name="search-by-shortcut" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">{byKey ? 'Search by name' : 'Search by shortcut'}</TooltipContent>
+        <TooltipContent>{byKey ? 'Search by name' : 'Search by shortcut'}</TooltipContent>
       </Tooltip>
     </div>
   );

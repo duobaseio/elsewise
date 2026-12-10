@@ -34,6 +34,11 @@ const FIXES_DELAY = 300;
  */
 export const closeHoverOnClick = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
 
+/**
+ * Whether the hover prefers to appear above the code instead of below it, false unless set.
+ */
+export const hoverAbove = Facet.define<boolean, boolean>({ combine: (values) => values.at(-1) ?? false });
+
 // Where the mouse was pressed in the code to close the hovers, or `null` once it has moved. Hovers stay closed while
 // it's set.
 const click = StateField.define<{ x: number; y: number } | null>({
@@ -107,7 +112,7 @@ export const EDITOR_SHOW_HOVER: EditorCommand = {
         effects: setCursorHover.of({
           pos: Math.min(...tooltips.map((tooltip) => tooltip.pos)),
           end: Math.max(...tooltips.map((tooltip) => tooltip.end ?? tooltip.pos)),
-          above: true,
+          above: view.state.facet(hoverAbove),
           create: (view) => {
             const dom = Object.assign(document.createElement('div'), { className: 'cm-tooltip-hover' });
             for (const tooltip of tooltips) {
@@ -178,7 +183,6 @@ async function lookUp(view: EditorView, pos: number, side: -1 | 1): Promise<Tool
         {
           pos: Math.min(...found.map(({ from }) => from)),
           end: Math.max(...found.map(({ to }) => to)),
-          above: true,
           create: () => ({ dom }),
         },
       ],
@@ -192,7 +196,10 @@ async function lookUp(view: EditorView, pos: number, side: -1 | 1): Promise<Tool
     }
   }
 
-  const shown = sections.toSorted((a, b) => a.order - b.order || 0).flatMap((section) => section.tooltips);
+  const above = view.state.facet(hoverAbove);
+  const shown = sections
+    .toSorted((a, b) => a.order - b.order || 0)
+    .flatMap((section) => section.tooltips.map((tooltip) => ({ ...tooltip, above })));
   return shown.length > 0 ? shown : null;
 }
 

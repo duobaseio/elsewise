@@ -237,7 +237,7 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
                 >
                   <Glyph />
                 </TooltipTrigger>
-                <TooltipContent side="bottom">
+                <TooltipContent>
                   {command.label}
                   {key && <Kbd binding={key} />}
                 </TooltipContent>

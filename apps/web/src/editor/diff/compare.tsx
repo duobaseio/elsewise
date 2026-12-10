@@ -40,7 +40,7 @@ export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
           </TooltipTrigger>
         }
       />
-      <TooltipContent side="bottom">Compare with</TooltipContent>
+      <TooltipContent>Compare with</TooltipContent>
     </Tooltip>
   );
 }

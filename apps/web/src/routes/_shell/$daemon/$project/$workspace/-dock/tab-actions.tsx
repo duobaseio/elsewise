@@ -121,7 +121,7 @@ function AddTabAction(props: IDockviewHeaderActionsProps) {
         <TooltipTrigger onClick={() => only !== undefined && add(only)} render={button}>
           <Icon className="size-3" name="add" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">New tab</TooltipContent>
+        <TooltipContent>New tab</TooltipContent>
       </Tooltip>
     );
   }
@@ -132,7 +132,7 @@ function AddTabAction(props: IDockviewHeaderActionsProps) {
         <TooltipTrigger render={<DropdownMenuTrigger render={button} />}>
           <Icon className="size-3" name="add" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">New tab</TooltipContent>
+        <TooltipContent>New tab</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start">
         <PanelMenuGroups groups={groups} onAdd={add} />
@@ -326,7 +326,7 @@ function OverflowTabsAction(props: IDockviewHeaderActionsProps) {
         >
           <Icon className="size-3" name="expand" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">Show hidden tabs</TooltipContent>
+        <TooltipContent>Show hidden tabs</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
         {overflow.map((id) => {

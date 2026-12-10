@@ -17,6 +17,7 @@ import {
   type EditorNavigationSource,
 } from '@elsewise/frontend-plugin';
 import { tags } from '@lezer/highlight';
+import { hoverAbove } from '@/editor/hover';
 import { hint } from '@/editor/tooltip';
 
 // TODO: verify this. I wrote this late at night with AI assistance and I'm too tired to check all this.
@@ -54,7 +55,7 @@ export function navigation(): Extension {
       return {
         pos: link.from,
         end: link.to,
-        above: true,
+        above: view.state.facet(hoverAbove),
         create: () => ({ dom: hint('cm-link-hint', [['Mod-Click', 'open in browser']]) }),
       };
     }),

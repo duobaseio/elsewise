@@ -63,7 +63,7 @@ export function useRevertButtons(icon: IconName): { buttons: RevertButtons; port
             >
               <Icon name={icon} className="size-3.5" />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Revert change</TooltipContent>
+            <TooltipContent>Revert change</TooltipContent>
           </Tooltip>,
           dom,
           String(key),

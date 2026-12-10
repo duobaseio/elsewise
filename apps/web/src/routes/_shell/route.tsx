@@ -70,7 +70,7 @@ function SidebarPanel(_props: ISplitviewPanelProps) {
         >
           <Icon className="size-5" name="settings" />
         </TooltipTrigger>
-        <TooltipContent side="top">
+        <TooltipContent side="top" align="center">
           {OPEN_SETTINGS.label}
           {key !== undefined && <Kbd binding={key} />}
         </TooltipContent>

@@ -92,8 +92,6 @@ export function Tab(props: IDockviewPanelHeaderProps) {
             </CommandContextMenu>
             <TooltipContent
               className="max-w-none"
-              side="bottom"
-              align="start"
               anchor={() => trigger.current?.closest('.dv-tab') ?? trigger.current}
             >
               {tooltip.content}

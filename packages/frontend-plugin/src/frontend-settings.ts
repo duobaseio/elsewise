@@ -121,6 +121,10 @@ export const FrontendSettings = z.lazy(() =>
          */
         completionDocumentation: z.boolean().catch(true),
         /**
+         * Whether the hover prefers to appear above the code instead of below it.
+         */
+        hoverAbove: z.boolean().catch(false),
+        /**
          * Whether resting the caret on a symbol highlights its usages in the file.
          */
         highlightUsages: z.boolean().catch(true),

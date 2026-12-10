@@ -229,7 +229,9 @@ export function ToolStripe() {
         >
           <Icon className="size-5" name="files" />
         </TooltipTrigger>
-        <TooltipContent side="left">Files</TooltipContent>
+        <TooltipContent side="left" align="center">
+          Files
+        </TooltipContent>
       </Tooltip>
     </div>
   );
