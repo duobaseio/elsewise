@@ -17,7 +17,7 @@
     "dist"
   ],
   "scripts": {
-    "dev": "tsx src/main.ts",
+    "dev": "tsx --env-file-if-exists=.env src/main.ts",
     "build": "tsdown",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -28,11 +28,15 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "commander": "^15.1.0",
+    "open": "^11.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
+    "@elsewise/core": "workspace:*",
+    "@elsewise/service": "workspace:*",
     "@types/node": "^26.6.6",
+    "better-auth": "^1.7.29",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

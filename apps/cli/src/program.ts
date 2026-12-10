@@ -1,6 +1,8 @@
 import { Command } from 'commander';
 import manifest from '../package.json' with { type: 'json' };
-import { registerHello } from './commands/hello';
+import { registerLogin } from './commands/login';
+import { registerLogout } from './commands/logout';
+import { registerWhoami } from './commands/whoami';
 
 /**
  * Builds the `elsewise` command with every subcommand registered.
@@ -8,7 +10,9 @@ import { registerHello } from './commands/hello';
 export function createProgram(): Command {
   const program = new Command('elsewise').description(manifest.description).version(manifest.version);
 
-  registerHello(program);
+  registerLogin(program);
+  registerLogout(program);
+  registerWhoami(program);
 
   return program;
 }

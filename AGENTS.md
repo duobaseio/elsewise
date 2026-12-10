@@ -10,6 +10,9 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   says what replaces it: `// TODO: Bind through a terminal command once commands have a terminal scope.`
 - **Never throw inside a `try` that its own `catch` receives.** A `try` wraps only the call that can fail. What the
   code throws itself goes before or after the block, where it does not pass through the `catch`.
+- **Leave code that reads on its own uncommented.** Never add a comment that restates what the code beneath it does.
+  A comment is for what the code cannot show: why it is this way, or what breaks when it changes. When unsure, leave
+  it out.
 - **Write a doc comment over three lines**, even a single sentence: `/**`, then ` * The text.`, then ` */`. Never
   `/** The text. */` on one line.
 - **Name a branch `<type>/<slug>`**, with the slug in kebab case and leading with the area when one fits:
