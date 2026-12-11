@@ -11,6 +11,7 @@ import {
 } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { by } from '@elsewise/core';
 import {
   DEFAULT_NAVIGATION_SOURCES,
   type EditorNavigation,
@@ -267,7 +268,7 @@ const NAVIGATION = ViewPlugin.fromClass(
 async function find(view: EditorView, pos: number, side: -1 | 1): Promise<EditorNavigation | null> {
   const sources = view.state
     .languageDataAt<EditorNavigationSource>('navigation', pos, side)
-    .toSorted((a, b) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || 0);
+    .toSorted(by(({ order }) => order ?? Number.POSITIVE_INFINITY));
   const found = await Promise.all(
     sources.map((source) => Promise.try(() => source.navigation(view, pos, side)).catch(() => null)),
   );

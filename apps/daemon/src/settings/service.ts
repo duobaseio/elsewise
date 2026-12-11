@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { isEqual } from '@elsewise/core';
 import { loadSettings, readJsonSync } from '@elsewise/core/node';
 import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
@@ -244,7 +245,7 @@ export class SettingsServiceImpl implements ServiceImpl<typeof SettingsService> 
   }
 
   #update(settings: DaemonSettings): void {
-    if (JSON.stringify(settings) === JSON.stringify(this.#current)) {
+    if (isEqual(settings, this.#current)) {
       return;
     }
 

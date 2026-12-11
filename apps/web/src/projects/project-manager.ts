@@ -24,6 +24,7 @@ import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
+import { byOrderThenId } from '@/collections/order';
 import { SortedSet } from '@/collections/sorted-set';
 import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
@@ -278,12 +279,7 @@ export class ProjectManager implements Projects {
       });
     }
 
-    return [...merged.values()]
-      .filter((group) => group.items.length > 0)
-      .sort(
-        (a, b) =>
-          (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-      );
+    return [...merged.values()].filter((group) => group.items.length > 0).sort(byOrderThenId);
   }
 
   onChange(listener: () => void): Disposable {

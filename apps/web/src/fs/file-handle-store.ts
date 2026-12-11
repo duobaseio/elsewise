@@ -1,9 +1,9 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
+import { isEqual } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import { KeyedMap } from '@/collections/keyed-map';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
-import { sameWorkspace } from '@/projects/workspace-manager';
 import { FileHandle } from './file-handle';
 
 /**
@@ -106,7 +106,7 @@ export class FileHandleStore {
   move(workspace: WorkspaceId, source: string, destination: string) {
     const moved = [...this.#handles].filter(
       ([[other, path]]) =>
-        sameWorkspace(other, workspace) && (path === source || (source.endsWith('/') && path.startsWith(source))),
+        isEqual(other, workspace) && (path === source || (source.endsWith('/') && path.startsWith(source))),
     );
 
     for (const [key] of moved) {

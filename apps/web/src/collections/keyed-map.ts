@@ -6,8 +6,11 @@ export class KeyedMap<K, V> implements Map<K, V> {
   readonly #map = new Map<string, [K, V]>();
   readonly #keyOf: (key: K) => readonly unknown[];
 
-  constructor(keyOf: (key: K) => readonly unknown[]) {
+  constructor(keyOf: (key: K) => readonly unknown[], entries: Iterable<readonly [K, V]> = []) {
     this.#keyOf = keyOf;
+    for (const [key, value] of entries) {
+      this.set(key, value);
+    }
   }
 
   get size(): number {

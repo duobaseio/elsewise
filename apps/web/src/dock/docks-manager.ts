@@ -1,3 +1,4 @@
+import { isEqual } from '@elsewise/core';
 import {
   type ContextMenuGroup,
   type CustomPanelSource,
@@ -18,7 +19,6 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { GroupSet } from '@/collections/group-set';
-import { sameWorkspace } from '@/projects/workspace-manager';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';
@@ -210,16 +210,17 @@ export class DocksManager implements Docks {
    * Points the file panels at or under `source` in `workspace` to `destination`.
    */
   moveFiles(workspace: WorkspaceId, source: string, destination: string) {
-    if (sameWorkspace(this.#attached?.workspaceId, workspace)) {
+    if (isEqual(this.#attached?.workspaceId, workspace)) {
       this.#attached?.moveFiles(source, destination);
     }
   }
 
   // There is a slight gap between when the dock manager is attached and workspaces.active is updated.
   #update() {
-    const dock = sameWorkspace(this.#application.projects.workspaces.active?.id, this.#attached?.workspaceId)
-      ? this.#attached
-      : null;
+    const dock =
+      this.#attached !== null && isEqual(this.#application.projects.workspaces.active?.id, this.#attached.workspaceId)
+        ? this.#attached
+        : null;
     if (this.active !== dock) {
       this.active = dock;
       this.#notify(this.#changeListeners, dock);

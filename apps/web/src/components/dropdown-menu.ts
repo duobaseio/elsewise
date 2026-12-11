@@ -1,4 +1,5 @@
 import type { DropdownMenuGroup } from '@elsewise/frontend-plugin';
+import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
 
 /**
  * A group of a dropdown menu as shown, with the value that each item names.
@@ -24,12 +25,7 @@ export function resolveDropdownMenu<T extends { readonly id: string; readonly la
   path: readonly string[] = [],
 ): DropdownGroup<T>[] {
   const groups: DropdownGroup<T>[] = [];
-  const sorted = menu
-    .filter((group) => group.in === path.at(-1))
-    .sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
+  const sorted = menu.filter((group) => group.in === path.at(-1)).sort(byOrderThenId);
   for (const group of sorted) {
     const items: (DropdownGroup<T>['items'][number] & { readonly order: number })[] = [];
     for (const item of group.items) {
@@ -58,9 +54,7 @@ export function resolveDropdownMenu<T extends { readonly id: string; readonly la
     if (items.length > 0) {
       groups.push({
         id: group.id,
-        items: items
-          .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
-          .map(({ order, ...item }) => item),
+        items: items.sort(byOrderThenLabel).map(({ order, ...item }) => item),
       });
     }
   }

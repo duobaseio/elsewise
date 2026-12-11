@@ -4,6 +4,7 @@ import type { BigIntStats, Dirent, Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import { by } from '@elsewise/core';
 import { Code, TransportError } from '@elsewise/transport';
 import {
   DirectoryListing_Entry_Type,
@@ -21,9 +22,9 @@ export async function listDirectory(
 ): Promise<MessageInitShape<typeof DirectoryListingSchema>> {
   const children = await fs.readdir(absoluteNativePath, { withFileTypes: true, encoding: 'buffer' });
   const named = children
-    .filter((child) => isUtf8(child.name))
+    .filter(({ name }) => isUtf8(name))
     .map((child) => ({ name: child.name.toString(), child }))
-    .sort((a, b) => compare(a.name, b.name));
+    .sort(by(({ name }) => name));
   const kept = named.slice(0, limit);
 
   const entries = await Promise.all(
@@ -48,18 +49,15 @@ export async function listDirectory(
   return { entries, truncated: named.length - kept.length, skipped: children.length - named.length };
 }
 
-function compare(a: string, b: string): number {
-  if (a === b) {
-    return 0;
-  }
-  return a < b ? -1 : 1;
-}
-
 function typeOf(entry: Dirent<Buffer> | Stats | undefined): DirectoryListing_Entry_Type {
-  if (entry?.isDirectory()) {
-    return DirectoryListing_Entry_Type.DIRECTORY;
+  switch (true) {
+    case entry?.isDirectory():
+      return DirectoryListing_Entry_Type.DIRECTORY;
+    case entry?.isFile():
+      return DirectoryListing_Entry_Type.FILE;
+    default:
+      return DirectoryListing_Entry_Type.OTHER;
   }
-  return entry?.isFile() ? DirectoryListing_Entry_Type.FILE : DirectoryListing_Entry_Type.OTHER;
 }
 
 /**

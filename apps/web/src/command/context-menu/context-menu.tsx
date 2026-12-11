@@ -23,6 +23,7 @@ import type {
 } from '@elsewise/frontend-plugin';
 import { type ComponentProps, Fragment, type ReactNode, type RefObject, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
+import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
 import {
   type CommandManager,
   isEditor,
@@ -155,12 +156,7 @@ function resolve(
   path: readonly string[],
 ): Group[] {
   const groups: Group[] = [];
-  const sorted = menu
-    .filter((group) => group.in === path.at(-1))
-    .sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
+  const sorted = menu.filter((group) => group.in === path.at(-1)).sort(byOrderThenId);
   for (const group of sorted) {
     const entries: Entry[] = [];
     const placed = new Set<string>();
@@ -199,36 +195,44 @@ function resolve(
         let shown: boolean | undefined;
         let enabled: boolean | undefined;
         let active: boolean | undefined;
-        if (command.scope === 'application') {
-          shown = command.shown?.(application);
-          enabled = command.enabled?.(application);
-          active = command.active?.(application);
-        } else if (command.scope === 'project' && target !== null && isProject(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else if (command.scope === 'workspace' && target !== null && isWorkspace(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else if (command.scope === 'editor' && target !== null && isEditor(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else if (command.scope === 'terminal' && target !== null && isTerminalView(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else if (command.scope === 'fileTree' && target !== null && isFileTreeSelection(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else if (command.scope === 'panel' && target !== null && isPanel(target)) {
-          shown = command.shown?.(application, target);
-          enabled = command.enabled?.(application, target);
-          active = command.active?.(application, target);
-        } else {
-          continue;
+        switch (true) {
+          case command.scope === 'application':
+            shown = command.shown?.(application);
+            enabled = command.enabled?.(application);
+            active = command.active?.(application);
+            break;
+          case command.scope === 'project' && target !== null && isProject(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          case command.scope === 'workspace' && target !== null && isWorkspace(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          case command.scope === 'editor' && target !== null && isEditor(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          case command.scope === 'terminal' && target !== null && isTerminalView(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          case command.scope === 'fileTree' && target !== null && isFileTreeSelection(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          case command.scope === 'panel' && target !== null && isPanel(target):
+            shown = command.shown?.(application, target);
+            enabled = command.enabled?.(application, target);
+            active = command.active?.(application, target);
+            break;
+          default:
+            continue;
         }
 
         if (shown === false) {
@@ -251,7 +255,7 @@ function resolve(
     }
 
     if (entries.length > 0) {
-      entries.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+      entries.sort(byOrderThenLabel);
       groups.push({ id: group.id, entries });
     }
   }

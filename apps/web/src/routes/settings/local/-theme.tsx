@@ -12,9 +12,10 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from '@elsewise/components/components/combobox';
+import { isEqual } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS, type ThemeId } from '@elsewise/frontend-plugin';
 import { Fragment, useMemo } from 'react';
-import { sameTheme, useLoadedThemes } from '@/appearance/themes';
+import { useLoadedThemes } from '@/appearance/themes';
 import { usePluginStore } from '@/plugins/plugin-store';
 
 type ThemeGroup = { label: string | null; value: string; items: readonly ThemeItem[] };
@@ -47,8 +48,8 @@ export function ThemeSelect(
     const items = groups.flatMap((group) => group.items);
     const fallback = props.inheritable ? null : DEFAULT_FRONTEND_SETTINGS.appearance.theme;
     return (
-      items.find((item) => sameThemeOrNone(item.value, props.theme)) ??
-      items.find((item) => sameThemeOrNone(item.value, fallback)) ??
+      items.find((item) => isEqual(item.value, props.theme)) ??
+      items.find((item) => isEqual(item.value, fallback)) ??
       null
     );
   }, [groups, props.theme, props.inheritable]);
@@ -56,7 +57,7 @@ export function ThemeSelect(
   return (
     <Combobox
       autoHighlight
-      isItemEqualToValue={(item: ThemeItem, value: ThemeItem) => sameThemeOrNone(item.value, value.value)}
+      isItemEqualToValue={(item: ThemeItem, value: ThemeItem) => isEqual(item.value, value.value)}
       items={groups}
       onValueChange={(item: ThemeItem | null) => {
         if (item === null) {
@@ -105,7 +106,7 @@ function useThemeGroups(): readonly ThemeGroup[] {
 
   return useMemo(() => {
     const groups = new Map<string, { label: string | null; value: string; items: ThemeItem[] }>();
-    for (const { id, theme } of themes) {
+    for (const [id, theme] of themes) {
       const key = id.source === 'plugin' ? `plugin/${id.plugin}` : id.source;
       let group = groups.get(key);
       if (group === undefined) {
@@ -121,8 +122,4 @@ function useThemeGroups(): readonly ThemeGroup[] {
     }
     return [...groups.values()];
   }, [themes, plugins]);
-}
-
-function sameThemeOrNone(a: ThemeId | null, b: ThemeId | null): boolean {
-  return a === null || b === null ? a === b : sameTheme(a, b);
 }

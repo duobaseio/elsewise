@@ -3,6 +3,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Kbd } from '@elsewise/components/components/kbd';
 import { Popover, PopoverContent, PopoverTitle } from '@elsewise/components/components/popover';
 import { toast } from '@elsewise/components/components/toast';
+import { isEqual } from '@elsewise/core';
 import type { Panel } from '@elsewise/frontend-plugin';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
@@ -11,7 +12,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import type { DockManager } from '@/dock/dock-manager';
-import { sameSession, useTerminalManager } from '@/terminals/terminal-manager';
+import { useTerminalManager } from '@/terminals/terminal-manager';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 
@@ -27,8 +28,7 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
     session === undefined ? undefined : manager.get({ daemon, project, workspace, session })?.session.name,
   );
   const renaming = useTerminalManager(
-    ({ renaming }) =>
-      session !== undefined && sameSession(renaming ?? undefined, { daemon, project, workspace, session }),
+    ({ renaming }) => session !== undefined && isEqual(renaming, { daemon, project, workspace, session }),
   );
   const title = useRef<HTMLSpanElement>(null);
 
@@ -114,7 +114,7 @@ export function terminalTooltip({ terminals }: ApplicationManager, _dock: DockMa
 
   const { renaming } = terminals;
   const name = terminals.get(panel.session)?.session.name;
-  return name === undefined || sameSession(renaming ?? undefined, panel.session) ? null : (
+  return name === undefined || isEqual(renaming, panel.session) ? null : (
     <span className="whitespace-nowrap">{name}</span>
   );
 }

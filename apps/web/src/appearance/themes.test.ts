@@ -1,16 +1,16 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import type { InvalidPlugin } from '@elsewise/core';
-import { BundledTheme, Theme, type ThemeVariant } from '@elsewise/frontend-plugin';
+import { BundledTheme, Theme, type ThemeId, type ThemeVariant } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import elsewise from '@/appearance/bundled/elsewise.json';
-import { type LoadedTheme, resolveActiveTheme, sameTheme, useLoadedThemes, userThemesQuery } from '@/appearance/themes';
+import { resolveActiveTheme, useLoadedThemes, userThemesQuery } from '@/appearance/themes';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { pluginStore } from '../../test/plugins';
 
-const NIGHT: LoadedTheme = {
+const NIGHT: { readonly id: ThemeId; readonly theme: Theme } = {
   id: { source: 'plugin', plugin: '@acme/themes', id: 'night' },
   theme: {
     name: 'Night',
@@ -43,13 +43,13 @@ function plugin(id: string, themes: InstalledFrontendPlugin['themes'], enabled =
 async function themes(
   plugins: readonly (InstalledFrontendPlugin | InvalidPlugin)[],
   user: InstalledFrontendPlugin['themes'] = [],
-): Promise<readonly LoadedTheme[]> {
+): Promise<readonly (readonly [ThemeId, Theme])[]> {
   // The store reads the plugins through the bridge, which Node lacks.
   vi.stubGlobal('window', {});
   const store = await pluginStore(plugins);
   const client = new QueryClient();
   client.setQueryData(userThemesQuery.queryKey, user);
-  const result: { current: readonly LoadedTheme[] } = { current: [] };
+  const result: { current: readonly (readonly [ThemeId, Theme])[] } = { current: [] };
   renderToString(
     createElement(
       QueryClientProvider,
@@ -60,8 +60,8 @@ async function themes(
   return result.current;
 }
 
-function Probe({ result }: { result: { current: readonly LoadedTheme[] } }) {
-  result.current = useLoadedThemes();
+function Probe({ result }: { result: { current: readonly (readonly [ThemeId, Theme])[] } }) {
+  result.current = [...useLoadedThemes()];
   return null;
 }
 
@@ -124,19 +124,16 @@ describe('resolveActiveTheme', () => {
   });
 
   test('fills unspecified scrollbar markers from interface colors', () => {
-    const theme: LoadedTheme = {
-      ...NIGHT,
-      theme: {
-        name: 'Night',
-        dark: {
-          interface: { error: '#ff0000', 'warning-fill': '#ffff00' },
-          editor: { scrollbarMarkers: { error: '#880000' } },
-          terminal: {},
-        },
+    const theme: Theme = {
+      name: 'Night',
+      dark: {
+        interface: { error: '#ff0000', 'warning-fill': '#ffff00' },
+        editor: { scrollbarMarkers: { error: '#880000' } },
+        terminal: {},
       },
     };
 
-    expect(resolveActiveTheme(theme.theme, 'dark').editor.scrollbarMarkers).toMatchObject({
+    expect(resolveActiveTheme(theme, 'dark').editor.scrollbarMarkers).toMatchObject({
       error: '#880000',
       warning: '#ffff00',
       info: ELSEWISE.dark?.interface.info,
@@ -144,30 +141,21 @@ describe('resolveActiveTheme', () => {
   });
 
   test('fills unspecified diff colors from interface colors', () => {
-    const theme: LoadedTheme = {
-      ...NIGHT,
-      theme: {
-        name: 'Night',
-        dark: {
-          interface: { 'success-wash': '#002200', 'error-line': '#ff0000' },
-          editor: { diff: { deletedLine: '#220000' } },
-          terminal: {},
-        },
+    const theme: Theme = {
+      name: 'Night',
+      dark: {
+        interface: { 'success-wash': '#002200', 'error-line': '#ff0000' },
+        editor: { diff: { deletedLine: '#220000' } },
+        terminal: {},
       },
     };
 
-    expect(resolveActiveTheme(theme.theme, 'dark').editor.diff).toMatchObject({
+    expect(resolveActiveTheme(theme, 'dark').editor.diff).toMatchObject({
       addedLine: '#002200',
       addedText: ELSEWISE.dark?.interface['success-line'],
       deletedLine: '#220000',
       deletedGutter: '#ff0000',
     });
-  });
-});
-
-describe('sameTheme', () => {
-  test('distinguishes plugins with same theme id', () => {
-    expect(sameTheme(NIGHT.id, { source: 'plugin', plugin: '@other/themes', id: 'night' })).toBe(false);
   });
 });
 
@@ -193,7 +181,7 @@ describe('userThemesQuery', () => {
 
 describe('useLoadedThemes', () => {
   test('starts with bundled themes', async () => {
-    expect((await themes([])).map(({ id }) => id.id)).toEqual(BundledTheme.options);
+    expect((await themes([])).map(([id]) => id.id)).toEqual(BundledTheme.options);
   });
 
   test('appends user and plugin themes', async () => {
@@ -202,7 +190,7 @@ describe('useLoadedThemes', () => {
         [plugin('@acme/themes', [{ id: 'night', theme: NIGHT.theme }])],
         [{ id: 'dusk', theme: NIGHT.theme }],
       ),
-    ).toEqual([...(await themes([])), { id: { source: 'user', id: 'dusk' }, theme: NIGHT.theme }, NIGHT]);
+    ).toEqual([...(await themes([])), [{ source: 'user', id: 'dusk' }, NIGHT.theme], [NIGHT.id, NIGHT.theme]]);
   });
 
   test('skips disabled plugin', async () => {

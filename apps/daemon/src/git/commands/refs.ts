@@ -1,4 +1,5 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import { by } from '@elsewise/core';
 import { toProtocolPath } from '../../fs/path';
 import type { BranchSchema, RemoteSchema, TagSchema } from '../../gen/elsewise/daemon/git/v1/git_pb';
 import type { Git } from '../git';
@@ -216,7 +217,10 @@ export function parseRemotes(text: string): RemoteInit[] {
     }
     remotes.set(name, remote);
   }
-  return [...remotes.values()].sort((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
+  return remotes
+    .values()
+    .toArray()
+    .sort(by(({ name }) => name ?? ''));
 }
 
 async function readRemoteNames(git: Git): Promise<string[]> {

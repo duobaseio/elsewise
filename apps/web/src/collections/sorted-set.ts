@@ -1,4 +1,5 @@
 import type { Disposable } from '@elsewise/frontend-plugin';
+import { byOrderThenId } from '@/collections/order';
 
 /**
  * A set of items, keyed by id and sorted by `order`, then `id`, in ascending order.
@@ -42,10 +43,7 @@ export class SortedSet<T extends { readonly id: string; readonly order?: number 
       ids.add(item.id);
       items.push(item);
     }
-    this.#current = items.sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
+    this.#current = items.sort(byOrderThenId);
     this.#onChange();
   }
 }

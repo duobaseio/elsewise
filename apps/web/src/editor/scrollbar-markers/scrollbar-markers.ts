@@ -1,5 +1,6 @@
 import { type Extension, Facet } from '@codemirror/state';
 import { type EditorView, keymap, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { by, chain, text } from '@elsewise/core';
 import type { EditorDiagnostic } from '@elsewise/frontend-plugin';
 import { diagnostics, SEVERITIES } from '@/editor/diagnostics';
 import { diagnosticsSection } from '@/editor/hover';
@@ -226,14 +227,18 @@ const painter = ViewPlugin.fromClass(
       const y = event.clientY - this.dom.getBoundingClientRect().top;
       const near = this.#at(y);
       // Dropping duplicate messages, highest severity first.
-      const seen = new Set<string>();
-      const diagnostics = near
-        .flatMap(({ marker }) => marker.diagnostic ?? [])
-        .filter((diagnostic) => !seen.has(diagnostic.message) && seen.add(diagnostic.message))
-        .sort(
-          (a, b) =>
-            SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || a.message.localeCompare(b.message),
-        );
+      const unique = new Map<string, EditorDiagnostic>();
+      for (const { marker } of near) {
+        if (marker.diagnostic !== undefined && !unique.has(marker.diagnostic.message)) {
+          unique.set(marker.diagnostic.message, marker.diagnostic);
+        }
+      }
+      const diagnostics = [...unique.values()].sort(
+        chain(
+          by(({ severity }) => SEVERITIES.indexOf(severity)),
+          by(({ message }) => message, text),
+        ),
+      );
       const shown = diagnostics.map(({ message }) => message).join('\n');
       if (diagnostics.length === 0) {
         this.hide();

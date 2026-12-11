@@ -1,3 +1,4 @@
+import { isEqual } from '@elsewise/core';
 import type {
   CustomPanel,
   Dock,
@@ -13,7 +14,6 @@ import type {
 } from '@elsewise/frontend-plugin';
 import { type DockviewApi, type DockviewIDisposable, Orientation, type SerializedDockview } from 'dockview-react';
 import type { ApplicationManager } from '@/application-manager';
-import { sameWorkspace } from '@/projects/workspace-manager';
 import { DockStore, isCustomPanel } from './dock-store';
 import { addPanel, movePanel } from './placement';
 
@@ -453,7 +453,7 @@ export class DockManager implements Dock {
 
   get workspace(): Workspace {
     const active = this.#application.projects.workspaces.active;
-    if (sameWorkspace(active?.id, this.workspaceId)) {
+    if (isEqual(active?.id, this.workspaceId)) {
       this.#resolved = active;
     }
 

@@ -1,3 +1,4 @@
+import { isEqual } from '@elsewise/core';
 import type { FileContent } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
@@ -61,7 +62,7 @@ export class FileHandle {
         }
 
         if (response.state.case === 'content') {
-          if (!sameBytes(response.state.value.hash, this.#hash)) {
+          if (!isEqual(response.state.value.hash, this.#hash)) {
             await this.#load().catch((error: Error) => {
               if (this.#currentState.type === 'loading') {
                 this.#currentState = { type: 'unavailable', message: error.message };
@@ -100,7 +101,7 @@ export class FileHandle {
       root: this.root,
       relativePath: this.relativePath,
     });
-    if (monotonic !== this.#monotonic || sameBytes(hash, this.#hash)) {
+    if (monotonic !== this.#monotonic || isEqual(hash, this.#hash)) {
       return;
     }
 
@@ -210,8 +211,4 @@ export class FileHandle {
     this.#disposed = true;
     this.#watcher.cancel();
   }
-}
-
-function sameBytes(a: Uint8Array | undefined, b: Uint8Array | undefined): boolean {
-  return a !== undefined && b !== undefined && a.length === b.length && a.every((byte, index) => byte === b[index]);
 }

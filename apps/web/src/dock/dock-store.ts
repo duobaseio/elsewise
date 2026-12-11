@@ -1,3 +1,4 @@
+import { isEqual } from '@elsewise/core';
 import type { CustomPanel, Group, Layout, Panel, WorkspaceId } from '@elsewise/frontend-plugin';
 import { type DockviewApi, type IDockviewPanel, Orientation, type SerializedDockview } from 'dockview-react';
 
@@ -29,7 +30,7 @@ export class DockStore {
 
   update(): boolean {
     const snapshot = this.#map();
-    if (JSON.stringify(snapshot) === JSON.stringify(this.snapshot)) {
+    if (isEqual(snapshot, this.snapshot)) {
       return false;
     }
 

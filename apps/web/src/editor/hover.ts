@@ -10,6 +10,7 @@ import {
   type Tooltip,
 } from '@codemirror/view';
 import { formatKey } from '@elsewise/components/lib/platform';
+import { by } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -199,7 +200,7 @@ async function lookUp(view: EditorView, pos: number, side: -1 | 1): Promise<Tool
 
   const above = view.state.facet(hoverAbove);
   const shown = sections
-    .toSorted((a, b) => a.order - b.order || 0)
+    .toSorted(by(({ order }) => order))
     .flatMap((section) => section.tooltips.map((tooltip) => ({ ...tooltip, above })));
   return shown.length > 0 ? shown : null;
 }

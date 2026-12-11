@@ -1,4 +1,5 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
+import { isEqual } from '@elsewise/core';
 import type {
   ContextMenuGroup,
   Disposable,
@@ -13,7 +14,6 @@ import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import type { PasteEntry } from '@/fs/paste';
-import { sameWorkspace } from '@/projects/workspace-manager';
 
 export interface FileTreeClipboard {
   readonly cut: boolean;
@@ -81,7 +81,7 @@ export class FileTreeManager implements FileTree {
    */
   moveClipboardPaths(workspace: WorkspaceId, source: string, destination: string) {
     const clipboard = this.#currentClipboard;
-    if (clipboard === null || !sameWorkspace(clipboard.workspace, workspace)) {
+    if (clipboard === null || !isEqual(clipboard.workspace, workspace)) {
       return;
     }
 
@@ -98,7 +98,7 @@ export class FileTreeManager implements FileTree {
    */
   deleteClipboardPaths(workspace: WorkspaceId, path: string) {
     const clipboard = this.#currentClipboard;
-    if (clipboard === null || !sameWorkspace(clipboard.workspace, workspace)) {
+    if (clipboard === null || !isEqual(clipboard.workspace, workspace)) {
       return;
     }
 

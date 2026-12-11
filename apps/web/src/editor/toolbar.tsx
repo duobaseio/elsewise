@@ -4,6 +4,7 @@ import { Button } from '@elsewise/components/components/button';
 import { Kbd } from '@elsewise/components/components/kbd';
 import { Toggle } from '@elsewise/components/components/toggle';
 import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { by, chain, descending, text } from '@elsewise/core';
 import {
   type ApplicationCommand,
   DEFAULT_EDITOR_TOOLBAR,
@@ -150,7 +151,14 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
       }
     }
     // From left to right, so the focus moves in the order the items are seen.
-    return entries.sort((a, b) => b.order - a.order || b.id.localeCompare(a.id));
+    return entries.sort(
+      descending(
+        chain(
+          by(({ order }) => order),
+          by(({ id }) => id, text),
+        ),
+      ),
+    );
   }, [added, registered]);
 
   useEffect(() => {

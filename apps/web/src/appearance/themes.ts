@@ -1,20 +1,19 @@
 import { type ActiveTheme, BundledTheme, Theme, type ThemeId } from '@elsewise/frontend-plugin';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { KeyedMap } from '@/collections/keyed-map';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 
-export interface LoadedTheme {
-  readonly id: ThemeId;
-  readonly theme: Theme;
-}
-
-const BUNDLED_THEMES: readonly LoadedTheme[] = Object.entries(
-  import.meta.glob<unknown>('./bundled/*.json', { eager: true, import: 'default' }),
-).map(([path, content]) => ({
-  id: { source: 'elsewise', id: BundledTheme.parse(path.slice('./bundled/'.length, -'.json'.length)) },
-  theme: Theme.parse(content),
-}));
+const BUNDLED_THEMES: ReadonlyMap<ThemeId, Theme> = new KeyedMap(
+  keyOf,
+  Object.entries(import.meta.glob<unknown>('./bundled/*.json', { eager: true, import: 'default' })).map(
+    ([path, content]): [ThemeId, Theme] => [
+      { source: 'elsewise', id: BundledTheme.parse(path.slice('./bundled/'.length, -'.json'.length)) },
+      Theme.parse(content),
+    ],
+  ),
+);
 
 /**
  * The user's themes, and the ones that could not be read, which it logs.
@@ -37,26 +36,28 @@ export const userThemesQuery = queryOptions({
 /**
  * Returns Elsewise's themes, then the user's and the enabled plugins', leaving out the ones that could not be read.
  */
-export function useLoadedThemes(): readonly LoadedTheme[] {
+export function useLoadedThemes(): ReadonlyMap<ThemeId, Theme> {
   const plugins = usePluginStore((store) => store.plugins);
   const user = useSuspenseQuery(userThemesQuery).data;
 
-  return useMemo(
-    () => [
-      ...BUNDLED_THEMES,
-      ...user.flatMap((entry): LoadedTheme[] =>
-        'error' in entry ? [] : [{ id: { source: 'user', id: entry.id }, theme: entry.theme }],
-      ),
-      ...plugins.flatMap((plugin) =>
-        plugin.status === 'enabled'
-          ? plugin.themes.map(
-              ({ id, theme }): LoadedTheme => ({ id: { source: 'plugin', plugin: plugin.id, id }, theme }),
-            )
-          : [],
-      ),
-    ],
-    [plugins, user],
-  );
+  return useMemo(() => {
+    const themes = new KeyedMap(keyOf, BUNDLED_THEMES);
+
+    for (const entry of user) {
+      if (!('error' in entry)) {
+        themes.set({ source: 'user', id: entry.id }, entry.theme);
+      }
+    }
+
+    for (const plugin of plugins) {
+      if (plugin.status === 'enabled') {
+        for (const { id, theme } of plugin.themes) {
+          themes.set({ source: 'plugin', plugin: plugin.id, id }, theme);
+        }
+      }
+    }
+    return themes;
+  }, [plugins, user]);
 }
 
 /**
@@ -71,11 +72,9 @@ export function useActiveTheme(): ActiveTheme {
   const brightness = useBrightness();
   const themes = useLoadedThemes();
 
-  // Fuck JS/TS's lack of list structural equality
-  const find = (id: ThemeId) => themes.find((other) => sameTheme(other.id, id))?.theme;
-  const appearanceTheme = find(appearance);
-  const editorTheme = (editor === null ? undefined : find(editor)) ?? appearanceTheme;
-  const terminalTheme = (terminal === null ? undefined : find(terminal)) ?? appearanceTheme;
+  const appearanceTheme = themes.get(appearance);
+  const editorTheme = (editor === null ? undefined : themes.get(editor)) ?? appearanceTheme;
+  const terminalTheme = (terminal === null ? undefined : themes.get(terminal)) ?? appearanceTheme;
 
   return useMemo(
     () => ({
@@ -92,7 +91,7 @@ export function useActiveTheme(): ActiveTheme {
  * without one.
  */
 export function resolveActiveTheme(theme: Theme | undefined, brightness: 'light' | 'dark'): ActiveTheme {
-  const elsewise = BUNDLED_THEMES.find((loaded) => loaded.id.id === 'elsewise')?.theme[brightness];
+  const elsewise = BUNDLED_THEMES.get({ source: 'elsewise', id: 'elsewise' })?.[brightness];
   const variant = theme?.[brightness];
 
   const colors = { ...elsewise?.interface, ...variant?.interface };
@@ -127,8 +126,6 @@ export function resolveActiveTheme(theme: Theme | undefined, brightness: 'light'
   } as ActiveTheme;
 }
 
-export function sameTheme(a: ThemeId, b: ThemeId): boolean {
-  return a.source === 'plugin'
-    ? b.source === 'plugin' && a.plugin === b.plugin && a.id === b.id
-    : b.source === a.source && a.id === b.id;
+function keyOf(id: ThemeId): readonly unknown[] {
+  return id.source === 'plugin' ? [id.source, id.plugin, id.id] : [id.source, id.id];
 }
