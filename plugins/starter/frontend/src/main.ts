@@ -10,7 +10,16 @@ export default function ({ id }: PluginInfo): Plugin {
           group: DEFAULT_COMMAND_GROUPS.application.id,
           label: 'Greet',
           run() {
-            console.log('Hello from the starter plugin');
+            (async () => {
+              const daemon = await app.daemons.get('local');
+              const stream = daemon.open(scope, 'greet');
+              await stream.send(new TextEncoder().encode('frontend part'));
+              stream.close();
+
+              for await (const response of stream.responses) {
+                console.log(new TextDecoder().decode(response));
+              }
+            })().catch((error: unknown) => console.error(`[${id}] Failed to greet the daemon part`, error));
             return true;
           },
         },
