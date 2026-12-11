@@ -15,6 +15,7 @@ asarUnpack:
 # Re-apply Electron fuses at package time (see build/afterPack.cjs).
 afterPack: build/afterPack.cjs
 mac:
+  icon: build/icon.icon
   target:
     - dmg
     - zip
@@ -23,6 +24,7 @@ win:
   target:
     - nsis
 linux:
+  icon: build/icon.png
   target:
     - AppImage
     - deb
