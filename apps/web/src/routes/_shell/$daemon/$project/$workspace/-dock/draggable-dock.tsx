@@ -197,36 +197,44 @@ export function DraggableDock({ dockview, children }: { dockview: DockviewApi | 
 
         const newGroup = newGroupPlacement(dockview, dock, moved, to);
 
-        let move: (() => void) | null;
-        if (moved.tab) {
-          const shown =
-            canceled || dropped === null ? undefined : dockview.groups.find((group) => group.id === source.group);
-          const placement =
-            newGroup ??
-            tabPlacement(
-              dock,
-              moved,
-              shown ?? open.group,
-              shown === undefined ? open.group.panels.indexOf(open) : source.index,
-            );
-          move = () => dock.move(moved, placement);
-        } else {
-          move = newGroup && (() => dock.move(moved, newGroup));
+        const shown =
+          canceled || dropped === null ? undefined : dockview.groups.find((group) => group.id === source.group);
+        const placement =
+          newGroup ?? (moved.tab && shown !== undefined ? tabPlacement(dock, moved, shown, source.index) : null);
+
+        // Cancels DnD kit's slide animation if there is no valid placement.
+        if (placement === null) {
+          for (const tab of manager.registry.draggables) {
+            if (isSortable(tab)) {
+              tab.sortable.transition = null;
+            }
+          }
         }
 
         // TODO: Move at once when dnd kit ends a drop before it reports it. Until then, a tab that dockview rebuilds
-        // shows beside the placeholder of the dragged one.
+        //  shows beside the placeholder of the dragged one.
         const observer = new MutationObserver(() => {
           if (!element.hasAttribute('data-dnd-dragging')) {
             observer.disconnect();
 
-            // TODO: Drop once dockview moves a tab without removing and adding it. Until then, dockview activates
-            // another tab in the intermission and scrolls to it, so the scroll positions are saved before a move and
-            // restored afterward.
+            // TODO: Drop once dockview moves a tab across groups without removing and adding it. Until then,
+            //  dockview activates another tab in the intermission and scrolls to it, so the scroll positions are saved
+            //  before a move and restored afterward.
             const strips = [...(root?.querySelectorAll('.dv-tabs-container') ?? [])].map(
               (strip) => [strip, strip.scrollLeft] as const,
             );
-            move?.();
+
+            // DnD kit leaves a tab held over another group in that group's strip, we need to move it back.
+            if (moved.tab) {
+              const strip = open.group.element.querySelector('.dv-tabs-container');
+              const tabs = [...(strip?.querySelectorAll(':scope > .dv-tab') ?? [])].filter((tab) => tab !== element);
+              strip?.insertBefore(element, tabs[open.group.panels.indexOf(open)] ?? null);
+            }
+
+            if (placement !== null) {
+              dock.move(moved, placement);
+            }
+
             for (const [strip, left] of strips) {
               strip.scrollLeft = left;
             }

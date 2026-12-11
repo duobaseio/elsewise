@@ -413,6 +413,33 @@ describe('DraggableDock', () => {
     expect(model(dockview)).toEqual(['a,b,c', 'd,e', 'f', 'fileTree']);
   });
 
+  test('restores tab dropped outside dock after joining another group', async () => {
+    const dockview = await mount();
+
+    await hold('a', tab('d'));
+    Object.assign(pointer, { x: 1300, y: 900 });
+    dispatch('pointermove', document);
+    await frames();
+    await drop(dockview);
+
+    expect(model(dockview)).toEqual(['a,b,c', 'd,e', 'f', 'fileTree']);
+  });
+
+  test.for([
+    ['own', 'c'],
+    ['other', 'd'],
+  ])('returns tabs at once when cancelled in %s group', async ([, over]) => {
+    const dockview = await mount();
+    const lefts = () => ['a', 'b', 'c', 'd', 'e'].map((id) => tab(id).getBoundingClientRect().left);
+    const home = lefts();
+
+    await hold('a', tab(over));
+    await expect.poll(() => tab('b').getAnimations().length + tab('d').getAnimations().length).toBe(0);
+    await cancel(dockview);
+
+    expect(lefts()).toEqual(home);
+  });
+
   test('clears fill when cancelled', async () => {
     const dockview = await mount();
 
