@@ -3,55 +3,58 @@
  */
 export class KeyedMap<K, V> implements Map<K, V> {
   readonly [Symbol.toStringTag] = 'KeyedMap';
-  private readonly map = new Map<string, [K, V]>();
+  readonly #map = new Map<string, [K, V]>();
+  readonly #keyOf: (key: K) => readonly unknown[];
 
-  constructor(private readonly keyOf: (key: K) => readonly unknown[]) {}
+  constructor(keyOf: (key: K) => readonly unknown[]) {
+    this.#keyOf = keyOf;
+  }
 
   get size(): number {
-    return this.map.size;
+    return this.#map.size;
   }
 
   get(key: K): V | undefined {
-    return this.map.get(this.stringify(key))?.[1];
+    return this.#map.get(this.#stringify(key))?.[1];
   }
 
   has(key: K): boolean {
-    return this.map.has(this.stringify(key));
+    return this.#map.has(this.#stringify(key));
   }
 
   set(key: K, value: V): this {
-    this.map.set(this.stringify(key), [key, value]);
+    this.#map.set(this.#stringify(key), [key, value]);
     return this;
   }
 
   delete(key: K): boolean {
-    return this.map.delete(this.stringify(key));
+    return this.#map.delete(this.#stringify(key));
   }
 
   clear(): void {
-    this.map.clear();
+    this.#map.clear();
   }
 
   forEach(callback: (value: V, key: K, map: Map<K, V>) => void, thisArg?: unknown): void {
-    for (const [key, value] of this.map.values()) {
+    for (const [key, value] of this.#map.values()) {
       callback.call(thisArg, value, key, this);
     }
   }
 
   *entries(): MapIterator<[K, V]> {
-    for (const [key, value] of this.map.values()) {
+    for (const [key, value] of this.#map.values()) {
       yield [key, value];
     }
   }
 
   *keys(): MapIterator<K> {
-    for (const [key] of this.map.values()) {
+    for (const [key] of this.#map.values()) {
       yield key;
     }
   }
 
   *values(): MapIterator<V> {
-    for (const [, value] of this.map.values()) {
+    for (const [, value] of this.#map.values()) {
       yield value;
     }
   }
@@ -60,7 +63,7 @@ export class KeyedMap<K, V> implements Map<K, V> {
     return this.entries();
   }
 
-  private stringify(key: K): string {
-    return JSON.stringify(this.keyOf(key));
+  #stringify(key: K): string {
+    return JSON.stringify(this.#keyOf(key));
   }
 }

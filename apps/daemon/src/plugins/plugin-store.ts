@@ -17,11 +17,11 @@ export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, 
   protected readonly part = 'daemon';
   protected readonly version = VERSION;
   protected override readonly target = TARGET;
-  private readonly data: DataDirectory;
+  readonly #data: DataDirectory;
 
   constructor(data: DataDirectory) {
     super();
-    this.data = data;
+    this.#data = data;
   }
 
   protected installed(): Promise<(InstalledPlugin | InvalidPlugin)[]>;
@@ -30,19 +30,19 @@ export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, 
     id?: string,
   ): Promise<(InstalledPlugin | InvalidPlugin)[] | InstalledPlugin | InvalidPlugin | undefined> {
     if (id !== undefined) {
-      const plugin = readPluginsSync(this.data.plugins, this.data.pluginsManifest, id);
-      return plugin === undefined ? undefined : this.withUrl(plugin);
+      const plugin = readPluginsSync(this.#data.plugins, this.#data.pluginsManifest, id);
+      return plugin === undefined ? undefined : this.#withUrl(plugin);
     }
-    return readPluginsSync(this.data.plugins, this.data.pluginsManifest).map((plugin) => this.withUrl(plugin));
+    return readPluginsSync(this.#data.plugins, this.#data.pluginsManifest).map((plugin) => this.#withUrl(plugin));
   }
 
-  private withUrl(plugin: InstalledPlugin | InvalidPlugin): InstalledPlugin | InvalidPlugin {
+  #withUrl(plugin: InstalledPlugin | InvalidPlugin): InstalledPlugin | InvalidPlugin {
     if ('error' in plugin || plugin.manifest.daemon === undefined) {
       return plugin;
     }
 
     const { id, daemon } = plugin.manifest;
-    return { ...plugin, url: pathToFileURL(path.join(this.data.plugins, id, 'daemon', daemon.main)).href };
+    return { ...plugin, url: pathToFileURL(path.join(this.#data.plugins, id, 'daemon', daemon.main)).href };
   }
 
   protected onEnable(_scope: Scope, listeners: Scope, id: string, plugin: Plugin, daemon: DaemonManager): void {

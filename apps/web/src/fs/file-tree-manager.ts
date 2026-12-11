@@ -44,16 +44,16 @@ export class FileTreeManager implements FileTree {
     readonly entries: readonly PasteEntry[];
   }>();
 
-  private readonly listeners = new Set<() => void>();
-  private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
-  private currentClipboard: FileTreeClipboard | null = null;
-  private currentRenaming: { readonly workspace: WorkspaceId; readonly path: string } | null = null;
+  readonly #listeners = new Set<() => void>();
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  #currentClipboard: FileTreeClipboard | null = null;
+  #currentRenaming: { readonly workspace: WorkspaceId; readonly path: string } | null = null;
 
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -61,26 +61,26 @@ export class FileTreeManager implements FileTree {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * The paths that were cut or copied, which a paste moves or copies.
    */
   get clipboard(): FileTreeClipboard | null {
-    return this.currentClipboard;
+    return this.#currentClipboard;
   }
 
   set clipboard(clipboard: FileTreeClipboard | null) {
-    this.currentClipboard = clipboard;
-    this.notify();
+    this.#currentClipboard = clipboard;
+    this.#notify();
   }
 
   /**
    * Points the clipboard's paths at or under `source` in `workspace` to `destination`.
    */
   moveClipboardPaths(workspace: WorkspaceId, source: string, destination: string) {
-    const clipboard = this.currentClipboard;
+    const clipboard = this.#currentClipboard;
     if (clipboard === null || !sameWorkspace(clipboard.workspace, workspace)) {
       return;
     }
@@ -97,7 +97,7 @@ export class FileTreeManager implements FileTree {
    * Deletes the clipboard's paths at or under `path` in `workspace`, and clears it once none are left.
    */
   deleteClipboardPaths(workspace: WorkspaceId, path: string) {
-    const clipboard = this.currentClipboard;
+    const clipboard = this.#currentClipboard;
     if (clipboard === null || !sameWorkspace(clipboard.workspace, workspace)) {
       return;
     }
@@ -110,23 +110,23 @@ export class FileTreeManager implements FileTree {
    * The path whose name is edited in its workspace's file tree.
    */
   get renaming(): { readonly workspace: WorkspaceId; readonly path: string } | null {
-    return this.currentRenaming;
+    return this.#currentRenaming;
   }
 
   set renaming(renaming: { readonly workspace: WorkspaceId; readonly path: string } | null) {
-    this.currentRenaming = renaming;
-    this.notify();
+    this.#currentRenaming = renaming;
+    this.#notify();
   }
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {

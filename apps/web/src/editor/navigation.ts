@@ -72,8 +72,11 @@ export function navigation(delay?: number): Extension {
 const URLS = ViewPlugin.fromClass(
   class {
     links: DecorationSet;
+    readonly #view: EditorView;
 
-    constructor(private readonly view: EditorView) {
+    constructor(view: EditorView) {
+      this.#view = view;
+
       this.links = MATCHER.createDeco(view);
     }
 
@@ -87,7 +90,7 @@ const URLS = ViewPlugin.fromClass(
     linkAt(pos: number): EditorNavigation | null {
       for (const cursor = this.links.iter(pos); cursor.value !== null && cursor.from <= pos; cursor.next()) {
         if (pos < cursor.to) {
-          const url = this.view.state.sliceDoc(cursor.from, cursor.to);
+          const url = this.#view.state.sliceDoc(cursor.from, cursor.to);
           return { from: cursor.from, to: cursor.to, navigate: () => void window.open(url, '_blank', 'noopener') };
         }
       }
@@ -100,24 +103,27 @@ const URLS = ViewPlugin.fromClass(
 const NAVIGATION = ViewPlugin.fromClass(
   class {
     active: DecorationSet = Decoration.none;
-    private pointer: { x: number; y: number } | null = null;
+    #pointer: { x: number; y: number } | null = null;
     // The range the pointer was last looked up in: the navigation found, or the word that had none. Nothing changes
     // while the pointer stays in it.
-    private region: { from: number; to: number } | null = null;
-    private navigation: EditorNavigation | null = null;
+    #region: { from: number; to: number } | null = null;
+    #navigation: EditorNavigation | null = null;
     // The lookups so far, to drop the results of those that the pointer has moved on from.
-    private request = 0;
+    #request = 0;
     // The click that came before its lookup returned, replayed once it has.
-    private clicked: MouseEvent | null = null;
+    #clicked: MouseEvent | null = null;
+    readonly #view: EditorView;
 
-    constructor(private readonly view: EditorView) {}
+    constructor(view: EditorView) {
+      this.#view = view;
+    }
 
     update(update: ViewUpdate): void {
       if (update.docChanged) {
-        this.region = null;
-        this.navigation = null;
-        this.request++;
-        this.clicked = null;
+        this.#region = null;
+        this.#navigation = null;
+        this.#request++;
+        this.#clicked = null;
         this.active = Decoration.none;
       }
     }
@@ -127,43 +133,43 @@ const NAVIGATION = ViewPlugin.fromClass(
      */
     hover(event: MouseEvent | KeyboardEvent): void {
       if (event instanceof MouseEvent) {
-        this.pointer = event.type === 'mouseleave' ? null : { x: event.clientX, y: event.clientY };
+        this.#pointer = event.type === 'mouseleave' ? null : { x: event.clientX, y: event.clientY };
       }
 
       const held = PLATFORM === 'mac' ? event.metaKey : event.ctrlKey;
-      const target = this.pointer !== null && held ? this.under(this.pointer) : null;
+      const target = this.#pointer !== null && held ? this.#under(this.#pointer) : null;
       const char = target === null ? null : target.side < 0 ? target.pos - 1 : target.pos;
-      if (char !== null && this.region !== null && this.region.from <= char && char < this.region.to) {
+      if (char !== null && this.#region !== null && this.#region.from <= char && char < this.#region.to) {
         return;
       }
 
-      const request = ++this.request;
-      this.clicked = null;
-      if (this.navigation !== null) {
-        this.navigation = null;
-        this.mark();
+      const request = ++this.#request;
+      this.#clicked = null;
+      if (this.#navigation !== null) {
+        this.#navigation = null;
+        this.#mark();
       }
 
       if (target === null || char === null) {
-        this.region = null;
+        this.#region = null;
         return;
       }
 
-      const word = this.view.state.wordAt(char);
-      this.region = word !== null && word.from <= char && char < word.to ? word : { from: char, to: char + 1 };
-      void find(this.view, target.pos, target.side).then((navigation) => {
-        if (request !== this.request) {
+      const word = this.#view.state.wordAt(char);
+      this.#region = word !== null && word.from <= char && char < word.to ? word : { from: char, to: char + 1 };
+      void find(this.#view, target.pos, target.side).then((navigation) => {
+        if (request !== this.#request) {
           return;
         }
 
         // Keeps the word when the navigation is off the character, so it isn't asked for again.
-        this.navigation = navigation !== null && navigation.from <= char && char < navigation.to ? navigation : null;
-        this.region = this.navigation ?? this.region;
-        if (this.navigation !== null) {
-          this.mark();
+        this.#navigation = navigation !== null && navigation.from <= char && char < navigation.to ? navigation : null;
+        this.#region = this.#navigation ?? this.#region;
+        if (this.#navigation !== null) {
+          this.#mark();
         }
-        const clicked = this.clicked;
-        this.clicked = null;
+        const clicked = this.#clicked;
+        this.#clicked = null;
         if (clicked !== null) {
           this.open(clicked);
         }
@@ -180,45 +186,45 @@ const NAVIGATION = ViewPlugin.fromClass(
         return false;
       }
 
-      const target = this.under({ x: event.clientX, y: event.clientY });
+      const target = this.#under({ x: event.clientX, y: event.clientY });
       if (target === null) {
         return false;
       }
 
       const char = target.side < 0 ? target.pos - 1 : target.pos;
-      if (this.navigation !== null && this.navigation.from <= char && char < this.navigation.to) {
-        this.navigate(this.navigation);
+      if (this.#navigation !== null && this.#navigation.from <= char && char < this.#navigation.to) {
+        this.#navigate(this.#navigation);
         return true;
       }
 
       // Looks the navigation up if the click came first, and replays the click once found.
-      const request = this.request;
+      const request = this.#request;
       this.hover(event);
-      this.clicked = this.request !== request && this.region !== null ? event : null;
+      this.#clicked = this.#request !== request && this.#region !== null ? event : null;
       return false;
     }
 
-    private navigate(navigation: EditorNavigation): void {
-      Promise.try(() => navigation.navigate(this.view)).catch((error: unknown) => {
+    #navigate(navigation: EditorNavigation): void {
+      Promise.try(() => navigation.navigate(this.#view)).catch((error: unknown) => {
         toast.add({ type: 'error', title: 'Navigation failed', description: (error as Error).message });
       });
     }
 
     // Marks the navigation, or nothing without one.
-    private mark(): void {
+    #mark(): void {
       // Styled as the theme styles the links that the grammar finds, e.g. in Markdown.
-      const style = highlightingFor(this.view.state, [tags.link]) ?? '';
+      const style = highlightingFor(this.#view.state, [tags.link]) ?? '';
       const mark = Decoration.mark({ class: `cm-link-active ${style}` });
       this.active =
-        this.navigation === null
+        this.#navigation === null
           ? Decoration.none
-          : Decoration.set(mark.range(this.navigation.from, this.navigation.to));
-      this.view.update([]);
+          : Decoration.set(mark.range(this.#navigation.from, this.#navigation.to));
+      this.#view.update([]);
     }
 
     // Returns the position under `coords` and the side the pointer is on, or null off a character.
-    private under(coords: { x: number; y: number }): { pos: number; side: -1 | 1 } | null {
-      const target = this.view.posAndSideAtCoords(coords);
+    #under(coords: { x: number; y: number }): { pos: number; side: -1 | 1 } | null {
+      const target = this.#view.posAndSideAtCoords(coords);
       if (target === null) {
         return null;
       }
@@ -226,7 +232,7 @@ const NAVIGATION = ViewPlugin.fromClass(
       // Past the end of a line, the pointer is over the line break, which has no box.
       const side = target.assoc < 0 ? -1 : 1;
       const char = side < 0 ? target.pos - 1 : target.pos;
-      const box = char < 0 ? null : this.view.coordsForChar(char);
+      const box = char < 0 ? null : this.#view.coordsForChar(char);
       if (box === null || coords.x < box.left || coords.x > box.right) {
         return null;
       }

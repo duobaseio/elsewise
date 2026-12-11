@@ -9,11 +9,11 @@ import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
  * The git statuses of the watched workspaces, by workspace and path.
  */
 export class GitStatusStore {
-  private readonly statuses = new KeyedMap<
+  readonly #statuses = new KeyedMap<
     WorkspaceId,
     { readonly list: readonly FileTreeGitStatus[]; readonly byPath: ReadonlyMap<string, FileTreeGitStatus['status']> }
   >(({ daemon, project, workspace }) => [daemon, project, workspace]);
-  private readonly changeListeners = new Set<() => void>();
+  readonly #changeListeners = new Set<() => void>();
 
   /**
    * Watches the git status of `workspace`, whose worktree is at `root`, and keeps it up to date.
@@ -51,8 +51,8 @@ export class GitStatusStore {
                 break;
             }
           }
-          this.statuses.set(workspace, { list, byPath: new Map(list.map(({ path, status }) => [path, status])) });
-          this.notify();
+          this.#statuses.set(workspace, { list, byPath: new Map(list.map(({ path, status }) => [path, status])) });
+          this.#notify();
         }
       } catch (error) {
         if (!abort.signal.aborted) {
@@ -62,8 +62,8 @@ export class GitStatusStore {
     })();
     return () => {
       abort.abort();
-      if (this.statuses.delete(workspace)) {
-        this.notify();
+      if (this.#statuses.delete(workspace)) {
+        this.#notify();
       }
     };
   }
@@ -72,7 +72,7 @@ export class GitStatusStore {
    * Returns the statuses of `workspace`, empty if it is not watched or has none yet.
    */
   list(workspace: WorkspaceId): readonly FileTreeGitStatus[] {
-    return this.statuses.get(workspace)?.list ?? [];
+    return this.#statuses.get(workspace)?.list ?? [];
   }
 
   /**
@@ -81,7 +81,7 @@ export class GitStatusStore {
    * Folder paths end with `/`.
    */
   get(workspace: WorkspaceId, path: string): FileTreeGitStatus['status'] | null {
-    return this.statuses.get(workspace)?.byPath.get(path) ?? null;
+    return this.#statuses.get(workspace)?.byPath.get(path) ?? null;
   }
 
   /**
@@ -90,12 +90,12 @@ export class GitStatusStore {
    * To stop, call the returned function.
    */
   onChange(listener: () => void): () => void {
-    this.changeListeners.add(listener);
-    return () => this.changeListeners.delete(listener);
+    this.#changeListeners.add(listener);
+    return () => this.#changeListeners.delete(listener);
   }
 
-  private notify(): void {
-    for (const listener of this.changeListeners) {
+  #notify(): void {
+    for (const listener of this.#changeListeners) {
       listener();
     }
   }

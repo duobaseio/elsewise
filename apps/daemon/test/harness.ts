@@ -58,11 +58,11 @@ export class Harness<S extends DescService> {
    */
   readonly code: CodeDirectory;
 
-  private daemon: Daemon;
-  private server: WebSocketServerHandle;
+  #daemon: Daemon;
+  #server: WebSocketServerHandle;
   protected channel: Channel;
-  private readonly service: S;
-  private readonly options: HarnessOptions;
+  readonly #service: S;
+  readonly #options: HarnessOptions;
 
   constructor(
     nativeRoot: string,
@@ -82,11 +82,11 @@ export class Harness<S extends DescService> {
     this.config = config;
     this.data = data;
     this.code = code;
-    this.daemon = daemon;
-    this.server = server;
+    this.#daemon = daemon;
+    this.#server = server;
     this.channel = channel;
-    this.service = service;
-    this.options = options;
+    this.#service = service;
+    this.#options = options;
   }
 
   /**
@@ -126,11 +126,11 @@ export class Harness<S extends DescService> {
    */
   async restart(): Promise<void> {
     this.channel.close();
-    await this.server.close();
-    await this.daemon.close();
-    const started = await start(this.service, this.config, this.data, this.code, this.options);
-    this.daemon = started.daemon;
-    this.server = started.server;
+    await this.#server.close();
+    await this.#daemon.close();
+    const started = await start(this.#service, this.config, this.data, this.code, this.#options);
+    this.#daemon = started.daemon;
+    this.#server = started.server;
     this.channel = started.channel;
     this.client = started.client;
   }
@@ -147,8 +147,8 @@ export class Harness<S extends DescService> {
    */
   async close(): Promise<void> {
     this.channel.close();
-    await this.server.close();
-    await this.daemon.close();
+    await this.#server.close();
+    await this.#daemon.close();
     // Windows may report EBUSY briefly.
     await fs.rm(this.nativeRoot, { recursive: true, force: true, maxRetries: 10 });
     await fs.rm(this.config.root, { recursive: true, force: true, maxRetries: 10 });

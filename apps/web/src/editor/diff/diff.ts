@@ -23,27 +23,27 @@ export class DiffState {
    * The extension that gives a view this state.
    */
   readonly extension: Extension;
-  private readonly listeners = new Set<() => void>();
-  private readonly views = new Set<EditorView>();
-  private currentSource: string | null;
-  private currentLayout: DiffLayout;
+  readonly #listeners = new Set<() => void>();
+  readonly #views = new Set<EditorView>();
+  #currentSource: string | null;
+  #currentLayout: DiffLayout;
 
   constructor(source: string | null, layout: DiffLayout) {
-    this.currentSource = source;
-    this.currentLayout = layout;
+    this.#currentSource = source;
+    this.#currentLayout = layout;
     this.extension = [
       EDITOR_DIFF.of(this),
       ViewPlugin.define((view) => {
-        this.views.add(view);
+        this.#views.add(view);
         // Later, since the view is not yet built.
-        queueMicrotask(() => this.notify());
+        queueMicrotask(() => this.#notify());
         return {
           update: (update) => {
             if (getChunks(update.state)?.chunks !== getChunks(update.startState)?.chunks) {
-              this.notify();
+              this.#notify();
             }
           },
-          destroy: () => this.views.delete(view),
+          destroy: () => this.#views.delete(view),
         };
       }),
     ];
@@ -53,13 +53,13 @@ export class DiffState {
    * The id of the source that the file is diffed against, or null if it is not diffed.
    */
   get source(): string | null {
-    return this.currentSource;
+    return this.#currentSource;
   }
 
   set source(source: string | null) {
-    if (this.currentSource !== source) {
-      this.currentSource = source;
-      this.notifyAndRedraw();
+    if (this.#currentSource !== source) {
+      this.#currentSource = source;
+      this.#notifyAndRedraw();
     }
   }
 
@@ -67,13 +67,13 @@ export class DiffState {
    * The layout that the diff is shown in.
    */
   get layout(): DiffLayout {
-    return this.currentLayout;
+    return this.#currentLayout;
   }
 
   set layout(layout: DiffLayout) {
-    if (this.currentLayout !== layout) {
-      this.currentLayout = layout;
-      this.notifyAndRedraw();
+    if (this.#currentLayout !== layout) {
+      this.#currentLayout = layout;
+      this.#notifyAndRedraw();
     }
   }
 
@@ -81,25 +81,25 @@ export class DiffState {
    * Calls `listener` when the source or layout changes, a view is added, or a view's chunks change.
    */
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notifyAndRedraw() {
-    this.notify();
+  #notifyAndRedraw() {
+    this.#notify();
 
     // Later, since the state may change during a view update, when dispatching is not allowed.
     queueMicrotask(() => {
-      for (const view of this.views) {
+      for (const view of this.#views) {
         view.dispatch({});
       }
     });
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {
@@ -137,32 +137,34 @@ export function revertGutter(buttons: RevertButtons): Extension {
 }
 
 class RevertMarker extends GutterMarker {
-  constructor(
-    private readonly pos: number,
-    private readonly buttons: RevertButtons,
-  ) {
+  readonly #pos: number;
+  readonly #buttons: RevertButtons;
+
+  constructor(pos: number, buttons: RevertButtons) {
     super();
+    this.#pos = pos;
+    this.#buttons = buttons;
   }
 
   override eq(other: RevertMarker): boolean {
-    return other.pos === this.pos && other.buttons === this.buttons;
+    return other.#pos === this.#pos && other.#buttons === this.#buttons;
   }
 
   override toDOM(view: EditorView): Node {
-    return this.buttons.container((event) => {
+    return this.#buttons.container((event) => {
       // Keeps the focus in the editor.
       event.preventDefault();
-      this.revertChunk(view);
+      this.#revertChunk(view);
     });
   }
 
   override destroy(dom: Node): void {
-    this.buttons.release(dom);
+    this.#buttons.release(dom);
   }
 
   // Based on `@codemirror/merge`'s `rejectChunk`, which only reverts in a unified view.
-  private revertChunk(view: EditorView) {
-    const chunk = getChunks(view.state)?.chunks.find((chunk) => chunk.fromB === this.pos);
+  #revertChunk(view: EditorView) {
+    const chunk = getChunks(view.state)?.chunks.find((chunk) => chunk.fromB === this.#pos);
     if (chunk === undefined) {
       return;
     }

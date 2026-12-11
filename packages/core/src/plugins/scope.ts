@@ -17,52 +17,52 @@ export const APPLICATION_SCOPE: Scope = {
  */
 export class PluginScope implements CustomScope {
   readonly id: string;
-  private parent: PluginScope | undefined;
-  private children: (Disposable | PluginScope)[] = [];
-  private pending: Promise<void> | undefined;
+  #parent: PluginScope | undefined;
+  #children: (Disposable | PluginScope)[] = [];
+  #pending: Promise<void> | undefined;
 
   constructor(id: string) {
     this.id = id;
   }
 
   get disposed(): boolean {
-    return this.pending !== undefined || (this.parent?.disposed ?? false);
+    return this.#pending !== undefined || (this.#parent?.disposed ?? false);
   }
 
   add(disposable: Disposable): void {
     if (this.disposed) {
-      void this.release(disposable);
+      void this.#release(disposable);
     } else {
-      this.children.push(disposable);
+      this.#children.push(disposable);
     }
   }
 
   child(): CustomScope {
     const child = new PluginScope(this.id);
     if (this.disposed) {
-      child.pending = Promise.resolve();
+      child.#pending = Promise.resolve();
     } else {
-      child.parent = this;
-      this.children.push(child);
+      child.#parent = this;
+      this.#children.push(child);
     }
     return child;
   }
 
   dispose(): Promise<void> {
-    this.pending ??= Promise.resolve().then(async () => {
-      if (this.parent !== undefined) {
-        this.parent.children = this.parent.children.filter((entry) => entry !== this);
+    this.#pending ??= Promise.resolve().then(async () => {
+      if (this.#parent !== undefined) {
+        this.#parent.#children = this.#parent.#children.filter((entry) => entry !== this);
       }
 
-      for (const entry of this.children.toReversed()) {
-        await this.release(entry);
+      for (const entry of this.#children.toReversed()) {
+        await this.#release(entry);
       }
-      this.children = [];
+      this.#children = [];
     });
-    return this.pending;
+    return this.#pending;
   }
 
-  private async release(entry: Disposable | PluginScope) {
+  async #release(entry: Disposable | PluginScope) {
     if (entry instanceof PluginScope) {
       await entry.dispose();
       return;

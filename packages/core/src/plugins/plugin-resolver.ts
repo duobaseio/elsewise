@@ -48,12 +48,12 @@ interface Running {
  * Loading a plugin doesn't restart its code.
  */
 export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Plugin extends Lifecycle<Host>, Enabled> {
-  private static imports = 0;
+  static #imports = 0;
 
-  private readonly entries = new Map<string, Entry<Installed, Running>>();
-  private readonly listeners = new Set<() => void>();
-  private snapshot: readonly PluginSnapshot<Enabled>[] = [];
-  private disposed = false;
+  readonly #entries = new Map<string, Entry<Installed, Running>>();
+  readonly #listeners = new Set<() => void>();
+  #snapshot: readonly PluginSnapshot<Enabled>[] = [];
+  #disposed = false;
 
   /**
    * The plugin part the host runs.
@@ -71,7 +71,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   protected readonly target: string | undefined = undefined;
 
   get plugins(): readonly PluginSnapshot<Enabled>[] {
-    return this.snapshot;
+    return this.#snapshot;
   }
 
   async loadAll(): Promise<void> {
@@ -79,15 +79,15 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       (await this.installed()).map((plugin) => ['error' in plugin ? plugin.id : plugin.manifest.id, plugin]),
     );
 
-    for (const id of new Set([...this.entries.keys(), ...plugins.keys()])) {
-      await this.sync(id, plugins.get(id));
+    for (const id of new Set([...this.#entries.keys(), ...plugins.keys()])) {
+      await this.#sync(id, plugins.get(id));
     }
-    await this.settle();
+    await this.#settle();
   }
 
   async load(id: string): Promise<void> {
-    await this.sync(id, await this.installed(id));
-    await this.settle();
+    await this.#sync(id, await this.installed(id));
+    await this.#settle();
   }
 
   /**
@@ -100,25 +100,25 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    */
   protected abstract installed(id: string): Promise<Installed | InvalidPlugin | undefined>;
 
-  private async settle(): Promise<void> {
-    for (const [id, unsatisfied] of resolve(this.entries, {
+  async #settle(): Promise<void> {
+    for (const [id, unsatisfied] of resolve(this.#entries, {
       part: this.part,
       version: this.version,
       target: this.target,
     }).unsatisfied) {
-      const state = this.entries.get(id)?.state;
+      const state = this.#entries.get(id)?.state;
       if (state?.status === 'enabled' && state.running !== undefined) {
         await this.disable(id, unsatisfied);
       }
     }
-    this.notify();
+    this.#notify();
   }
 
-  private async sync(id: string, plugin: Installed | InvalidPlugin | undefined): Promise<void> {
+  async #sync(id: string, plugin: Installed | InvalidPlugin | undefined): Promise<void> {
     if (plugin === undefined) {
       // Disables before deleting the entry so that no enable is queued after the disable.
       const disabled = this.disable(id);
-      this.entries.delete(id);
+      this.#entries.delete(id);
       await disabled;
       return;
     }
@@ -129,9 +129,9 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       this.onLoad(id, plugin);
     }
 
-    const entry = this.entries.get(id);
+    const entry = this.#entries.get(id);
     if (entry === undefined) {
-      this.entries.set(id, {
+      this.#entries.set(id, {
         plugin,
         state: { status: !('error' in plugin) && plugin.enabled ? 'enabled' : 'disabled' },
         pending: Promise.resolve(),
@@ -150,12 +150,12 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * Enables every plugin flagged as enabled.
    */
   async enableAll(host: Host): Promise<void> {
-    const { graph, modified } = resolve(this.entries, { part: this.part, version: this.version, target: this.target });
+    const { graph, modified } = resolve(this.#entries, { part: this.part, version: this.version, target: this.target });
     if (modified) {
-      this.notify();
+      this.#notify();
     }
 
-    for (const [id, { plugin, state }] of this.entries) {
+    for (const [id, { plugin, state }] of this.#entries) {
       if (!plugin.enabled) {
         continue;
       }
@@ -163,13 +163,13 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       if ('error' in plugin) {
         console.error(`Plugin ${id} failed to load: ${plugin.error}`);
       } else if (state.status === 'incompatible') {
-        console.error(`Plugin ${id} cannot be enabled: ${this.reason(plugin.manifest, state.unsatisfied)}`);
+        console.error(`Plugin ${id} cannot be enabled: ${this.#reason(plugin.manifest, state.unsatisfied)}`);
       }
     }
 
     for (const id of graph.overallOrder()) {
-      if (this.entries.get(id)?.plugin.enabled) {
-        await this.start(id, host);
+      if (this.#entries.get(id)?.plugin.enabled) {
+        await this.#start(id, host);
       }
     }
   }
@@ -180,38 +180,38 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * Plugins flagged as enabled that depend on it are enabled after it.
    */
   async enable(id: string, host: Host): Promise<void> {
-    const entry = this.entries.get(id);
+    const entry = this.#entries.get(id);
     if (entry === undefined || 'error' in entry.plugin) {
       return;
     }
 
-    const { graph, unsatisfied, modified } = resolve(this.entries, {
+    const { graph, unsatisfied, modified } = resolve(this.#entries, {
       part: this.part,
       version: this.version,
       target: this.target,
     });
     if (modified) {
-      this.notify();
+      this.#notify();
     }
 
     const reason = unsatisfied.get(id);
     if (reason !== undefined) {
-      console.error(`Plugin ${id} cannot be enabled: ${this.reason(entry.plugin.manifest, reason)}`);
+      console.error(`Plugin ${id} cannot be enabled: ${this.#reason(entry.plugin.manifest, reason)}`);
       return;
     }
 
     const waiting = graph
       .dependantsOf(id)
-      .filter((other) => this.entries.get(other)?.plugin.enabled)
+      .filter((other) => this.#entries.get(other)?.plugin.enabled)
       .toReversed();
 
     for (const other of [...graph.dependenciesOf(id), id, ...waiting]) {
-      await this.start(other, host);
+      await this.#start(other, host);
     }
   }
 
-  private async start(id: string, host: Host): Promise<void> {
-    const entry = this.entries.get(id);
+  async #start(id: string, host: Host): Promise<void> {
+    const entry = this.#entries.get(id);
     if (entry === undefined) {
       return;
     }
@@ -220,7 +220,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       .then(async () => {
         const { plugin } = entry;
         if (
-          this.disposed ||
+          this.#disposed ||
           'error' in plugin ||
           entry.state.status === 'incompatible' ||
           (entry.state.status === 'enabled' && entry.state.running !== undefined)
@@ -229,22 +229,22 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         }
 
         for (const dependency of Object.keys(plugin.manifest[this.part]?.dependencies ?? {})) {
-          await this.entries.get(dependency)?.pending;
+          await this.#entries.get(dependency)?.pending;
           // Looked up again as dependency may have been uninstalled.
-          const other = this.entries.get(dependency);
+          const other = this.#entries.get(dependency);
 
           if (other === undefined || 'error' in other.plugin || other.state.status !== 'enabled') {
             const unsatisfied = { dependency, cause: other === undefined ? 'missing' : 'incompatible' } as const;
             entry.state = { status: 'incompatible', unsatisfied };
-            console.error(`Plugin ${id} cannot be enabled: ${this.reason(plugin.manifest, unsatisfied)}`);
-            this.notify();
+            console.error(`Plugin ${id} cannot be enabled: ${this.#reason(plugin.manifest, unsatisfied)}`);
+            this.#notify();
             return;
           }
         }
 
         if (entry.state.status !== 'enabled') {
           entry.state = { status: 'enabled' };
-          this.notify();
+          this.#notify();
         }
 
         if (plugin.url === undefined) {
@@ -258,12 +258,12 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           // This technically leaks memory but there isn't a way to manually free stale modules. Vite dev server does
           // the same thing so it should be fine.
           const module: { default?: (info: PluginInfo) => Plugin } = await import(
-            /* @vite-ignore */ `${plugin.url}#${++PluginResolver.imports}`
+            /* @vite-ignore */ `${plugin.url}#${++PluginResolver.#imports}`
           );
           if (typeof module.default !== 'function') {
             console.error(`Plugin ${id} failed to load: ${plugin.url} has no default function`);
             entry.state = { status: 'failed' };
-            this.notify();
+            this.#notify();
             return;
           }
 
@@ -282,7 +282,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         } catch (error) {
           console.error(`Plugin ${id} failed to enable`, error);
           entry.state = { status: 'failed' };
-          this.notify();
+          this.#notify();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
@@ -309,7 +309,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
     }
   }
 
-  private reason(manifest: Manifest, unsatisfied: Unsatisfied): string {
+  #reason(manifest: Manifest, unsatisfied: Unsatisfied): string {
     if ('elsewise' in unsatisfied) {
       return `needs Elsewise ${unsatisfied.elsewise}`;
     }
@@ -328,7 +328,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       return `depends on ${dependency}, which is not installed`;
     }
 
-    const other = this.entries.get(dependency);
+    const other = this.#entries.get(dependency);
     const range = manifest[this.part]?.dependencies?.[dependency] ?? '*';
     if (other === undefined) {
       return `depends on ${dependency}, which is missing`;
@@ -346,12 +346,12 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * An enable called right after waits for the plugin to be disabled.
    */
   async disableAll(): Promise<void> {
-    const graph = dependencyGraph(this.entries, this.part);
+    const graph = dependencyGraph(this.#entries, this.part);
     const order = graph.overallOrder().toReversed();
-    const rest = [...this.entries.keys()].filter((id) => !graph.hasNode(id)).toSorted((a, b) => b.localeCompare(a));
+    const rest = [...this.#entries.keys()].filter((id) => !graph.hasNode(id)).toSorted((a, b) => b.localeCompare(a));
     let after = Promise.resolve();
     for (const id of [...order, ...rest]) {
-      after = this.stop(id, undefined, after);
+      after = this.#stop(id, undefined, after);
     }
     await after;
   }
@@ -362,12 +362,12 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * The plugin is marked incompatible if `unsatisfied` is given.
    */
   async disable(id: string, unsatisfied?: Unsatisfied): Promise<void> {
-    if (!this.entries.has(id)) {
+    if (!this.#entries.has(id)) {
       return;
     }
 
     let after = Promise.resolve();
-    const graph = dependencyGraph(this.entries, this.part);
+    const graph = dependencyGraph(this.#entries, this.part);
     if (graph.hasNode(id)) {
       const dependants = new Set(graph.dependantsOf(id));
       for (const other of graph.overallOrder().toReversed()) {
@@ -375,22 +375,22 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           continue;
         }
 
-        const entry = this.entries.get(other);
+        const entry = this.#entries.get(other);
         if (entry?.plugin.enabled && !('error' in entry.plugin)) {
           const dependency = Object.keys(entry.plugin.manifest[this.part]?.dependencies ?? {}).find(
             (candidate) => candidate === id || dependants.has(candidate),
           );
-          after = this.stop(other, { dependency: dependency ?? id, cause: 'incompatible' }, after);
+          after = this.#stop(other, { dependency: dependency ?? id, cause: 'incompatible' }, after);
         } else {
-          after = this.stop(other, undefined, after);
+          after = this.#stop(other, undefined, after);
         }
       }
     }
-    await this.stop(id, unsatisfied, after);
+    await this.#stop(id, unsatisfied, after);
   }
 
-  private stop(id: string, unsatisfied?: Unsatisfied, after: Promise<void> = Promise.resolve()): Promise<void> {
-    const entry = this.entries.get(id);
+  #stop(id: string, unsatisfied?: Unsatisfied, after: Promise<void> = Promise.resolve()): Promise<void> {
+    const entry = this.#entries.get(id);
     if (entry === undefined) {
       return after;
     }
@@ -410,18 +410,18 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         }
         if (unsatisfied !== undefined) {
           entry.state = { status: 'incompatible', unsatisfied };
-          this.notify();
+          this.#notify();
         } else if (entry.state.status !== 'disabled' && entry.state.status !== 'incompatible') {
           entry.state = { status: 'disabled' };
-          this.notify();
+          this.#notify();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
     return entry.pending;
   }
 
-  private notify() {
-    this.snapshot = [...this.entries]
+  #notify() {
+    this.#snapshot = [...this.#entries]
       .toSorted(([a], [b]) => a.localeCompare(b))
       .map(([id, { plugin, state }]): PluginSnapshot<Enabled> => {
         if ('error' in plugin) {
@@ -438,7 +438,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         }
       });
 
-    for (const listener of this.listeners) {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {
@@ -448,7 +448,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   }
 
   async dispose(): Promise<void> {
-    this.disposed = true;
+    this.#disposed = true;
     await this.disableAll();
   }
 
@@ -458,9 +458,9 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   protected abstract describe(plugin: Installed, snapshot: EnabledSnapshot): Enabled;
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 }

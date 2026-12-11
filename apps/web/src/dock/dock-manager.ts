@@ -21,27 +21,33 @@ import { addPanel, movePanel } from './placement';
  * A workspace's dock, read from its dockview.
  */
 export class DockManager implements Dock {
-  private readonly disposables: DockviewIDisposable[];
-  private readonly store: DockStore;
-  private readonly closing = new Map<string, Promise<boolean>>();
-  private grid: SerializedDockview['grid'];
-  private changed = false;
-  private disposed = false;
-  private resolved: Workspace | null = null;
+  readonly #disposables: DockviewIDisposable[];
+  readonly #store: DockStore;
+  readonly #closing = new Map<string, Promise<boolean>>();
+  #grid: SerializedDockview['grid'];
+  #changed = false;
+  #disposed = false;
+  #resolved: Workspace | null = null;
+  readonly workspaceId: WorkspaceId;
+  readonly #dockview: DockviewApi;
+  readonly #application: ApplicationManager;
 
   constructor(
-    readonly workspaceId: WorkspaceId,
-    private readonly dockview: DockviewApi,
-    private readonly application: ApplicationManager,
+    workspaceId: WorkspaceId,
+    dockview: DockviewApi,
+    application: ApplicationManager,
     onOpen: (panel: Panel) => void,
     onClose: (panel: Panel) => void,
     onChange: () => void,
   ) {
-    this.store = new DockStore(workspaceId, dockview);
-    this.grid = dockview.toJSON().grid;
-    this.disposables = [
+    this.workspaceId = workspaceId;
+    this.#dockview = dockview;
+    this.#application = application;
+    this.#store = new DockStore(workspaceId, dockview);
+    this.#grid = dockview.toJSON().grid;
+    this.#disposables = [
       dockview.onDidAddPanel((added) => {
-        this.update();
+        this.#update();
         if (this.panels.some((panel) => panel.tab && panel.type !== 'placeholder')) {
           dockview.getPanel('placeholder')?.api.close();
         }
@@ -52,8 +58,8 @@ export class DockManager implements Dock {
       }),
       dockview.onDidRemovePanel((removed) => {
         const panel = this.get(removed.id);
-        this.grid = dockview.toJSON().grid;
-        this.update();
+        this.#grid = dockview.toJSON().grid;
+        this.#update();
         // The placeholder takes the place of the last tab panel.
         if (!this.panels.some((panel) => panel.tab)) {
           dockview.addPanel({
@@ -69,29 +75,29 @@ export class DockManager implements Dock {
           onClose(panel);
         }
       }),
-      dockview.onDidRemoveGroup((removed) => this.restoreSizes(removed.id)),
+      dockview.onDidRemoveGroup((removed) => this.#restoreSizes(removed.id)),
       dockview.onDidMovePanel((moved) => {
-        this.restoreSizes(moved.panel.group.id);
-        this.update();
+        this.#restoreSizes(moved.panel.group.id);
+        this.#update();
       }),
-      dockview.onDidActivePanelChange(() => this.update()),
+      dockview.onDidActivePanelChange(() => this.#update()),
       // Dockview reports every change as a layout change, after its other events. A resize is one too.
       dockview.onDidLayoutChange(() => {
-        this.grid = dockview.toJSON().grid;
-        this.update();
-        if (this.changed) {
-          this.changed = false;
+        this.#grid = dockview.toJSON().grid;
+        this.#update();
+        if (this.#changed) {
+          this.#changed = false;
           onChange();
         }
       }),
-      { dispose: application.settings.onFrontendChange(() => this.update()) },
+      { dispose: application.settings.onFrontendChange(() => this.#update()) },
     ];
-    this.update();
+    this.#update();
   }
 
   // TODO: Disclaimer: This method is AI generated. It is throwaway code until we have proper sizing on removal working
   //  in upstream. Drop once dockview can give the space of a group that leaves a row or column to a neighbour.
-  private restoreSizes(left: string) {
+  #restoreSizes(left: string) {
     type Node = SerializedDockview['grid']['root'];
     const leaves = (node: Node): string[] => (Array.isArray(node.data) ? node.data.flatMap(leaves) : [node.data.id]);
     // The children of the innermost row or column that has all of the groups.
@@ -109,8 +115,8 @@ export class DockManager implements Dock {
       }
     };
 
-    const was = find(this.grid, [left]);
-    this.grid = this.dockview.toJSON().grid;
+    const was = find(this.#grid, [left]);
+    this.#grid = this.#dockview.toJSON().grid;
 
     const index = was.children.findIndex((node) => !Array.isArray(node.data) && node.data.id === left);
     const freed = was.children[index]?.size ?? 0;
@@ -122,7 +128,7 @@ export class DockManager implements Dock {
 
     // The group is still among them when it only changed its place.
     const now = find(
-      this.grid,
+      this.#grid,
       stayed.flatMap((node) => leaves(node).slice(0, 1)),
     );
     const current = stayed.map((node) => now.children.find((child) => leaves(child).includes(leaves(node)[0] ?? '')));
@@ -155,7 +161,7 @@ export class DockManager implements Dock {
       }
 
       const extent = ((node.size ?? 0) + (node === taker ? freed : 0)) * scale;
-      this.dockview.getGroup(spans.data.id)?.api.setSize(was.row ? { width: extent } : { height: extent });
+      this.#dockview.getGroup(spans.data.id)?.api.setSize(was.row ? { width: extent } : { height: extent });
     }
   }
 
@@ -167,7 +173,7 @@ export class DockManager implements Dock {
     let panel = this.panels.find((open) => open.type === 'file' && open.relativePath === relativePath) ?? null;
     if (panel === null) {
       const added = addPanel(
-        this.dockview,
+        this.#dockview,
         this.panels,
         {
           id: `file:${crypto.randomUUID()}`,
@@ -202,14 +208,14 @@ export class DockManager implements Dock {
       return null;
     }
 
-    const session = await this.application.terminals.store.add(this.workspaceId, options);
-    if (this.disposed) {
-      await this.application.terminals.delete(session.id);
+    const session = await this.#application.terminals.store.add(this.workspaceId, options);
+    if (this.#disposed) {
+      await this.#application.terminals.delete(session.id);
       return null;
     }
 
     const added = addPanel(
-      this.dockview,
+      this.#dockview,
       this.panels,
       {
         id: `terminal:${session.id.session}`,
@@ -225,7 +231,7 @@ export class DockManager implements Dock {
     );
     const panel = added && this.get(added.id);
     if (panel?.type !== 'terminal') {
-      await this.application.terminals.delete(session.id);
+      await this.#application.terminals.delete(session.id);
       return null;
     }
 
@@ -238,13 +244,13 @@ export class DockManager implements Dock {
   }
 
   addPanel(type: CustomPanel['type'], placement: Placement, activate = true): CustomPanel | null {
-    const source = this.application.docks.panelSources.find((other) => other.id === type);
+    const source = this.#application.docks.panelSources.find((other) => other.id === type);
     if (source === undefined) {
       return null;
     }
 
     const open = addPanel(
-      this.dockview,
+      this.#dockview,
       this.panels,
       {
         id: `custom:${crypto.randomUUID()}`,
@@ -273,7 +279,7 @@ export class DockManager implements Dock {
 
   move(panel: Panel, placement: Placement, activate = true): void {
     const active = activate ? panel : this.activePanel;
-    if (!movePanel(this.dockview, this.panels, panel, placement)) {
+    if (!movePanel(this.#dockview, this.panels, panel, placement)) {
       return;
     }
 
@@ -295,19 +301,19 @@ export class DockManager implements Dock {
           (other) => other.type === 'file' && other.id !== panel.id && other.relativePath === path,
         );
         if (replaced !== undefined) {
-          this.closeWithSuccessor(replaced);
+          this.#closeWithSuccessor(replaced);
         }
 
-        this.dockview.getPanel(panel.id)?.api.updateParameters({ path });
+        this.#dockview.getPanel(panel.id)?.api.updateParameters({ path });
       }
     }
 
-    this.application.files.move(this.workspaceId, source, destination);
-    this.update();
+    this.#application.files.move(this.workspaceId, source, destination);
+    this.#update();
   }
 
   activate(panel: Panel): void {
-    const open = this.dockview.getPanel(panel.id);
+    const open = this.#dockview.getPanel(panel.id);
     if (open === undefined) {
       return;
     }
@@ -316,26 +322,26 @@ export class DockManager implements Dock {
     const active = this.activePanel?.id === panel.id;
     open.group.api.setVisible(true);
     open.api.setActive();
-    this.update();
+    this.#update();
     if (active) {
-      this.application.docks.requestPanelFocus(panel.id);
+      this.#application.docks.requestPanelFocus(panel.id);
     }
   }
 
   show(panel: Panel): void {
-    const open = this.dockview.getPanel(panel.id);
+    const open = this.#dockview.getPanel(panel.id);
     if (open === undefined) {
       return;
     }
 
     open.group.api.setVisible(true);
     open.group.model.openPanel(open, { skipSetGroupActive: true });
-    this.update();
+    this.#update();
   }
 
   hide(panel: Panel): void {
-    this.dockview.getPanel(panel.id)?.group.api.setVisible(false);
-    this.update();
+    this.#dockview.getPanel(panel.id)?.group.api.setVisible(false);
+    this.#update();
   }
 
   /**
@@ -344,11 +350,11 @@ export class DockManager implements Dock {
    */
   close(panel: Panel, force = false): Promise<boolean> {
     if (force) {
-      this.closeWithSuccessor(panel);
+      this.#closeWithSuccessor(panel);
       return Promise.resolve(true);
     }
 
-    let closing = this.closing.get(panel.id);
+    let closing = this.#closing.get(panel.id);
     if (closing === undefined) {
       closing = (async () => {
         const open = this.get(panel.id);
@@ -359,11 +365,11 @@ export class DockManager implements Dock {
 
           let allowed: boolean;
           if (isCustomPanel(open)) {
-            const source = this.application.docks.panelSources.find((other) => other.id === open.type);
-            allowed = (await source?.close?.(this.application, this, open)) ?? true;
+            const source = this.#application.docks.panelSources.find((other) => other.id === open.type);
+            allowed = (await source?.close?.(this.#application, this, open)) ?? true;
           } else {
-            const component = this.application.docks.panelComponents.find((other) => other.type === open.type);
-            allowed = (await component?.close?.(this.application, this, open)) ?? true;
+            const component = this.#application.docks.panelComponents.find((other) => other.type === open.type);
+            allowed = (await component?.close?.(this.#application, this, open)) ?? true;
           }
 
           if (!allowed) {
@@ -371,10 +377,10 @@ export class DockManager implements Dock {
           }
         }
 
-        this.closeWithSuccessor(panel);
+        this.#closeWithSuccessor(panel);
         return true;
-      })().finally(() => this.closing.delete(panel.id));
-      this.closing.set(panel.id, closing);
+      })().finally(() => this.#closing.delete(panel.id));
+      this.#closing.set(panel.id, closing);
     }
     return closing;
   }
@@ -383,7 +389,7 @@ export class DockManager implements Dock {
    * Closes the custom panels whose source was not added.
    */
   closeSourcelessPanels() {
-    const sources = this.application.docks.panelSources.map((source) => source.id);
+    const sources = this.#application.docks.panelSources.map((source) => source.id);
     this.closeCustomPanels(
       this.panels.filter((panel) => isCustomPanel(panel) && !sources.includes(panel.type)).map((panel) => panel.type),
     );
@@ -395,13 +401,13 @@ export class DockManager implements Dock {
   closeCustomPanels(sources: readonly string[]) {
     for (const panel of this.panels) {
       if (sources.includes(panel.type)) {
-        this.closeWithSuccessor(panel);
+        this.#closeWithSuccessor(panel);
       }
     }
   }
 
-  private closeWithSuccessor(panel: Panel) {
-    const activation = this.application.settings.frontend.workspace.closeActivation;
+  #closeWithSuccessor(panel: Panel) {
+    const activation = this.#application.settings.frontend.workspace.closeActivation;
     const tabs = this.groups.find((group) => group.shown?.id === panel.id)?.panels;
     if (tabs !== undefined && activation !== 'recent') {
       const index = tabs.findIndex((tab) => tab.id === panel.id);
@@ -415,24 +421,24 @@ export class DockManager implements Dock {
       }
     }
 
-    this.dockview.getPanel(panel.id)?.api.close();
-    this.update();
+    this.#dockview.getPanel(panel.id)?.api.close();
+    this.#update();
   }
 
-  private update() {
+  #update() {
     const before = this.activePanel?.id;
-    if (this.store.update()) {
-      this.changed = true;
+    if (this.#store.update()) {
+      this.#changed = true;
     }
 
     const files = this.panels.filter(
       (panel): panel is FilePanel => panel.type === 'file' && panel.relativePath !== undefined,
     );
-    const names = this.application.settings.frontend.workspace.uniqueTabNames
+    const names = this.#application.settings.frontend.workspace.uniqueTabNames
       ? uniqueFileNames(files.map((file) => file.relativePath))
       : null;
     for (const { id, relativePath } of files) {
-      const open = this.dockview.getPanel(id);
+      const open = this.#dockview.getPanel(id);
       const title = names?.get(relativePath) ?? relativePath.slice(relativePath.lastIndexOf('/') + 1);
       if (open !== undefined && open.title !== title) {
         open.api.setTitle(title);
@@ -441,45 +447,45 @@ export class DockManager implements Dock {
 
     const active = this.activePanel;
     if (active !== null && active.id !== before) {
-      this.application.docks.requestPanelFocus(active.id);
+      this.#application.docks.requestPanelFocus(active.id);
     }
   }
 
   get workspace(): Workspace {
-    const active = this.application.projects.workspaces.active;
+    const active = this.#application.projects.workspaces.active;
     if (sameWorkspace(active?.id, this.workspaceId)) {
-      this.resolved = active;
+      this.#resolved = active;
     }
 
-    if (this.resolved === null) {
+    if (this.#resolved === null) {
       throw new Error('The workspace of the dock is not loaded');
     }
-    return this.resolved;
+    return this.#resolved;
   }
 
   get activePanel(): Panel | null {
-    return this.store.snapshot.activePanel;
+    return this.#store.snapshot.activePanel;
   }
 
   get activeTabPanel(): Panel | null {
-    return this.store.snapshot.activeTabPanel;
+    return this.#store.snapshot.activeTabPanel;
   }
 
   get panels(): readonly Panel[] {
-    return this.store.snapshot.panels;
+    return this.#store.snapshot.panels;
   }
 
   get groups(): readonly Group[] {
-    return this.store.snapshot.groups;
+    return this.#store.snapshot.groups;
   }
 
   get layout(): Layout | null {
-    return this.store.snapshot.layout;
+    return this.#store.snapshot.layout;
   }
 
   dispose() {
-    this.disposed = true;
-    for (const disposable of this.disposables) {
+    this.#disposed = true;
+    for (const disposable of this.#disposables) {
       disposable.dispose();
     }
   }

@@ -25,12 +25,12 @@ export class FileHandleStore {
    * Asks what to do with a file that could not be saved before its panel closes.
    */
   readonly closeDialog = createDialogHandle<CloseFileRequest>();
-  private resolveCloseDialog: ((action: 'overwrite' | 'discard' | 'cancel') => void) | null = null;
-  private readonly handles = new KeyedMap<readonly [WorkspaceId, string], FileHandle>(
+  #resolveCloseDialog: ((action: 'overwrite' | 'discard' | 'cancel') => void) | null = null;
+  readonly #handles = new KeyedMap<readonly [WorkspaceId, string], FileHandle>(
     ([{ daemon, project, workspace }, relativePath]) => [daemon, project, workspace, relativePath],
   );
-  private readonly references = new Map<FileHandle, number>();
-  private readonly changeListeners = new Set<() => void>();
+  readonly #references = new Map<FileHandle, number>();
+  readonly #changeListeners = new Set<() => void>();
 
   /**
    * Opens the close dialog for `file`.
@@ -38,9 +38,9 @@ export class FileHandleStore {
    * If the dialog is already open for another file, that one is closed with `cancel` first.
    */
   openCloseDialog(file: FileHandle, failure: string | null): Promise<'overwrite' | 'discard' | 'cancel'> {
-    this.resolveCloseDialog?.('cancel');
+    this.#resolveCloseDialog?.('cancel');
     return new Promise((resolve) => {
-      this.resolveCloseDialog = resolve;
+      this.#resolveCloseDialog = resolve;
       this.closeDialog.openWithPayload({ file, failure });
     });
   }
@@ -49,12 +49,12 @@ export class FileHandleStore {
    * Closes the close dialog with `action`. Does nothing if it is not open.
    */
   closeCloseDialog(action: 'overwrite' | 'discard' | 'cancel') {
-    const resolve = this.resolveCloseDialog;
+    const resolve = this.#resolveCloseDialog;
     if (resolve === null) {
       return;
     }
 
-    this.resolveCloseDialog = null;
+    this.#resolveCloseDialog = null;
     resolve(action);
     this.closeDialog.close();
   }
@@ -63,7 +63,7 @@ export class FileHandleStore {
    * Returns the handle of the file at `relativePath` in `workspace`, or null if the file is not open.
    */
   get(workspace: WorkspaceId, relativePath: string): FileHandle | null {
-    return this.handles.get([workspace, relativePath]) ?? null;
+    return this.#handles.get([workspace, relativePath]) ?? null;
   }
 
   /**
@@ -73,11 +73,11 @@ export class FileHandleStore {
     let handle = this.get(workspace, relativePath);
     if (handle === null) {
       handle = new FileHandle(fs, root, relativePath);
-      this.handles.set([workspace, relativePath], handle);
+      this.#handles.set([workspace, relativePath], handle);
     }
 
-    this.references.set(handle, (this.references.get(handle) ?? 0) + 1);
-    this.notify();
+    this.#references.set(handle, (this.#references.get(handle) ?? 0) + 1);
+    this.#notify();
     return handle;
   }
 
@@ -85,18 +85,18 @@ export class FileHandleStore {
    * Closes `handle` in `workspace`, which is disposed after all references are released.
    */
   close(workspace: WorkspaceId, handle: FileHandle) {
-    const references = (this.references.get(handle) ?? 0) - 1;
+    const references = (this.#references.get(handle) ?? 0) - 1;
     if (references > 0) {
-      this.references.set(handle, references);
+      this.#references.set(handle, references);
       return;
     }
 
-    this.references.delete(handle);
+    this.#references.delete(handle);
     handle.dispose();
     if (this.get(workspace, handle.relativePath) === handle) {
-      this.handles.delete([workspace, handle.relativePath]);
+      this.#handles.delete([workspace, handle.relativePath]);
     }
-    this.notify();
+    this.#notify();
   }
 
   /**
@@ -104,23 +104,23 @@ export class FileHandleStore {
    * the destination.
    */
   move(workspace: WorkspaceId, source: string, destination: string) {
-    const moved = [...this.handles].filter(
+    const moved = [...this.#handles].filter(
       ([[other, path]]) =>
         sameWorkspace(other, workspace) && (path === source || (source.endsWith('/') && path.startsWith(source))),
     );
 
     for (const [key] of moved) {
-      this.handles.delete(key);
+      this.#handles.delete(key);
     }
 
     for (const [[, path], handle] of moved) {
       const relativePath = destination + path.slice(source.length);
-      this.handles.set([workspace, relativePath], handle);
+      this.#handles.set([workspace, relativePath], handle);
       handle.move(relativePath);
     }
 
     if (moved.length > 0) {
-      this.notify();
+      this.#notify();
     }
   }
 
@@ -130,12 +130,12 @@ export class FileHandleStore {
    * To stop, call the returned function.
    */
   onChange(listener: () => void): () => void {
-    this.changeListeners.add(listener);
-    return () => this.changeListeners.delete(listener);
+    this.#changeListeners.add(listener);
+    return () => this.#changeListeners.delete(listener);
   }
 
-  private notify(): void {
-    for (const listener of this.changeListeners) {
+  #notify(): void {
+    for (const listener of this.#changeListeners) {
       listener();
     }
   }

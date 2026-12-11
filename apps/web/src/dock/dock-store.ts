@@ -17,17 +17,18 @@ export class DockStore {
   /**
    * The ids of the open panels that were active, from the latest.
    */
-  private recent: string[] = [];
+  #recent: string[] = [];
+  readonly #workspace: WorkspaceId;
+  readonly #dockview: DockviewApi;
 
-  constructor(
-    private readonly workspace: WorkspaceId,
-    private readonly dockview: DockviewApi,
-  ) {
-    this.snapshot = this.map();
+  constructor(workspace: WorkspaceId, dockview: DockviewApi) {
+    this.#workspace = workspace;
+    this.#dockview = dockview;
+    this.snapshot = this.#map();
   }
 
   update(): boolean {
-    const snapshot = this.map();
+    const snapshot = this.#map();
     if (JSON.stringify(snapshot) === JSON.stringify(this.snapshot)) {
       return false;
     }
@@ -36,24 +37,24 @@ export class DockStore {
     return true;
   }
 
-  private map(): DockSnapshot {
+  #map(): DockSnapshot {
     const open = new Map<string, Panel>();
-    for (const panel of this.dockview.panels) {
-      const mapped = this.mapPanel(panel);
+    for (const panel of this.#dockview.panels) {
+      const mapped = this.#mapPanel(panel);
       if (mapped !== null) {
         open.set(panel.id, mapped);
       }
     }
 
-    const active = this.dockview.activePanel?.id;
-    this.recent = [
+    const active = this.#dockview.activePanel?.id;
+    this.#recent = [
       ...(active !== undefined && open.has(active) ? [active] : []),
-      ...this.recent.filter((id) => id !== active && open.has(id)),
+      ...this.#recent.filter((id) => id !== active && open.has(id)),
     ];
 
     const groups: Group[] = [];
-    const grid = this.dockview.toJSON().grid;
-    const layout = this.mapLayout(
+    const grid = this.#dockview.toJSON().grid;
+    const layout = this.#mapLayout(
       grid.root,
       grid.orientation === Orientation.HORIZONTAL ? 'row' : 'column',
       open,
@@ -61,7 +62,7 @@ export class DockStore {
     );
     const panels = groups.flatMap((group) => group.panels);
     const shown = groups.flatMap((group) => (group.shown === null ? [] : [group.shown]));
-    const recent = this.recent.flatMap((id) => open.get(id) ?? []);
+    const recent = this.#recent.flatMap((id) => open.get(id) ?? []);
     const tabs = (candidates: readonly Panel[]) => candidates.filter((panel) => panel.tab);
 
     return {
@@ -73,7 +74,7 @@ export class DockStore {
     };
   }
 
-  private mapPanel(panel: IDockviewPanel): Panel | null {
+  #mapPanel(panel: IDockviewPanel): Panel | null {
     switch (panel.view.contentComponent) {
       case 'placeholder':
         return { id: panel.id, type: 'placeholder', tab: true, closable: false };
@@ -85,7 +86,7 @@ export class DockStore {
           type: 'terminal',
           tab: true,
           closable: true,
-          session: { ...this.workspace, session: panel.params?.session },
+          session: { ...this.#workspace, session: panel.params?.session },
           closeConfirmation: panel.params?.closeConfirmation === true,
         };
       case 'fileTree':
@@ -102,7 +103,7 @@ export class DockStore {
     }
   }
 
-  private mapLayout(
+  #mapLayout(
     node: SerializedDockview['grid']['root'],
     direction: 'row' | 'column',
     open: ReadonlyMap<string, Panel>,
@@ -114,7 +115,7 @@ export class DockStore {
         return null;
       }
 
-      const visible = this.dockview.getGroup(node.data.id)?.api.isVisible ?? true;
+      const visible = this.#dockview.getGroup(node.data.id)?.api.isVisible ?? true;
       const group = { panels, shown: visible ? (open.get(node.data.activeView ?? '') ?? null) : null };
       groups.push(group);
       return group;
@@ -122,7 +123,7 @@ export class DockStore {
 
     // Dockview keeps branches with one child, and branches in the direction of their parent.
     const children = node.data.flatMap((child) => {
-      const layout = this.mapLayout(child, direction === 'row' ? 'column' : 'row', open, groups);
+      const layout = this.#mapLayout(child, direction === 'row' ? 'column' : 'row', open, groups);
       if (layout === null) {
         return [];
       }

@@ -265,20 +265,18 @@ export const DEFAULT_COMMANDS: readonly Command[] = [
  */
 export class CommandManager implements Commands {
   readonly keymap: ApplicationKeymap;
-  private readonly listeners = new Set<() => void>();
-  private addedGroups: ReadonlyArray<ReadonlyArray<CommandGroup>> = [];
-  private currentGroups: ReadonlyMap<string, CommandGroup> = new Map();
-  private addedCommands: ReadonlyArray<ReadonlyArray<Command>> = [];
-  private currentCommands: ReadonlyMap<string, Command> = new Map();
-  private currentSelected: Keymap;
+  readonly #listeners = new Set<() => void>();
+  #addedGroups: ReadonlyArray<ReadonlyArray<CommandGroup>> = [];
+  #currentGroups: ReadonlyMap<string, CommandGroup> = new Map();
+  #addedCommands: ReadonlyArray<ReadonlyArray<Command>> = [];
+  #currentCommands: ReadonlyMap<string, Command> = new Map();
+  #currentSelected: Keymap;
+  readonly #application: ApplicationManager;
 
-  constructor(
-    private readonly application: ApplicationManager,
-    selected: Keymap,
-    platform?: Platform,
-  ) {
+  constructor(application: ApplicationManager, selected: Keymap, platform?: Platform) {
+    this.#application = application;
     this.keymap = new ApplicationKeymap(platform);
-    this.currentSelected = selected;
+    this.#currentSelected = selected;
     this.addGroups(APPLICATION_SCOPE, DEFAULT_GROUPS);
     this.add(APPLICATION_SCOPE, DEFAULT_COMMANDS);
   }
@@ -287,26 +285,26 @@ export class CommandManager implements Commands {
    * The groups by id, in order of addition.
    */
   get groups(): ReadonlyMap<string, CommandGroup> {
-    return this.currentGroups;
+    return this.#currentGroups;
   }
 
   /**
    * The commands by id.
    */
   get commands(): ReadonlyMap<string, Command> {
-    return this.currentCommands;
+    return this.#currentCommands;
   }
 
   /**
    * The selected keymap, whose entries replace the commands' default keys.
    */
   get selected(): Keymap {
-    return this.currentSelected;
+    return this.#currentSelected;
   }
 
   set selected(keymap: Keymap) {
-    this.currentSelected = keymap;
-    this.update();
+    this.#currentSelected = keymap;
+    this.#update();
   }
 
   onKeymapChange(listener: (keymap: ActiveKeymap) => void): Disposable {
@@ -330,7 +328,7 @@ export class CommandManager implements Commands {
       return;
     }
 
-    const ids = new Set(this.currentGroups.keys());
+    const ids = new Set(this.#currentGroups.keys());
     const added = groups.filter((group) => {
       if (ids.has(group.id)) {
         console.warn(`Command group ${group.id} already exists`);
@@ -345,12 +343,12 @@ export class CommandManager implements Commands {
       ids.add(group.id);
       return true;
     });
-    this.addedGroups = [...this.addedGroups, added];
-    this.update();
+    this.#addedGroups = [...this.#addedGroups, added];
+    this.#update();
     scope.add(() => {
       // A group is added after the one it is in, so one pass in that order reaches every nested group.
       const removed = new Set(added.map((group) => group.id));
-      this.addedGroups = this.addedGroups.map((other) =>
+      this.#addedGroups = this.#addedGroups.map((other) =>
         other.filter((group) => {
           if (group.in !== undefined && removed.has(group.in)) {
             removed.add(group.id);
@@ -358,8 +356,8 @@ export class CommandManager implements Commands {
           return !removed.has(group.id);
         }),
       );
-      this.addedCommands = this.addedCommands.map((other) => other.filter((command) => !removed.has(command.group)));
-      this.update();
+      this.#addedCommands = this.#addedCommands.map((other) => other.filter((command) => !removed.has(command.group)));
+      this.#update();
     });
   }
 
@@ -368,14 +366,14 @@ export class CommandManager implements Commands {
       return;
     }
 
-    const ids = new Set(this.currentCommands.keys());
+    const ids = new Set(this.#currentCommands.keys());
     const added = commands.filter((command) => {
       if (ids.has(command.id)) {
         console.warn(`Command ${command.id} already exists`);
         return false;
       }
 
-      if (!this.currentGroups.has(command.group)) {
+      if (!this.#currentGroups.has(command.group)) {
         console.warn(`Command ${command.id} is in unknown group ${command.group}`);
         return false;
       }
@@ -383,34 +381,34 @@ export class CommandManager implements Commands {
       ids.add(command.id);
       return true;
     });
-    this.addedCommands = [...this.addedCommands, added];
-    this.update();
+    this.#addedCommands = [...this.#addedCommands, added];
+    this.#update();
     scope.add(() => {
       // By command rather than addition, since removing a group may have thinned the addition already.
-      this.addedCommands = this.addedCommands.map((other) => other.filter((command) => !added.includes(command)));
-      this.update();
+      this.#addedCommands = this.#addedCommands.map((other) => other.filter((command) => !added.includes(command)));
+      this.#update();
     });
   }
 
-  private update() {
+  #update() {
     const groups = new Map<string, CommandGroup>();
-    for (const group of this.addedGroups.flat()) {
+    for (const group of this.#addedGroups.flat()) {
       groups.set(group.id, group);
     }
-    this.currentGroups = groups;
+    this.#currentGroups = groups;
 
     const commands = new Map<string, Command>();
-    for (const command of this.addedCommands.flat()) {
+    for (const command of this.#addedCommands.flat()) {
       commands.set(command.id, command);
     }
 
-    this.keymap.update(this.currentSelected, commands.values());
-    this.currentCommands = commands;
-    this.notify();
+    this.keymap.update(this.#currentSelected, commands.values());
+    this.#currentCommands = commands;
+    this.#notify();
   }
 
   run(id: string, target?: Project | Workspace | EditorView | TerminalView | FileTreeSelection | Panel): boolean {
-    const command = this.currentCommands.get(id);
+    const command = this.#currentCommands.get(id);
     if (command === undefined) {
       console.warn(`Unknown command ${id}`);
       return false;
@@ -427,11 +425,11 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        if (command.enabled?.(this.application, target) === false) {
+        if (command.enabled?.(this.#application, target) === false) {
           return false;
         }
 
-        return command.run(this.application, target);
+        return command.run(this.#application, target);
       }
 
       if (command.scope === 'workspace') {
@@ -440,16 +438,16 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const workspace = target ?? this.application.projects.workspaces.active;
+        const workspace = target ?? this.#application.projects.workspaces.active;
         if (workspace === null) {
           return false;
         }
 
-        if (command.enabled?.(this.application, workspace) === false) {
+        if (command.enabled?.(this.#application, workspace) === false) {
           return false;
         }
 
-        return command.run(this.application, workspace);
+        return command.run(this.#application, workspace);
       }
 
       if (command.scope === 'editor') {
@@ -458,16 +456,16 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const editor = target ?? this.application.editor.active;
+        const editor = target ?? this.#application.editor.active;
         if (editor === null) {
           return false;
         }
 
-        if (command.enabled?.(this.application, editor) === false) {
+        if (command.enabled?.(this.#application, editor) === false) {
           return false;
         }
 
-        return command.run(this.application, editor);
+        return command.run(this.#application, editor);
       }
 
       if (command.scope === 'terminal') {
@@ -476,16 +474,16 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const terminal = target ?? this.application.terminals.active;
+        const terminal = target ?? this.#application.terminals.active;
         if (terminal === null) {
           return false;
         }
 
-        if (command.enabled?.(this.application, terminal) === false) {
+        if (command.enabled?.(this.#application, terminal) === false) {
           return false;
         }
 
-        return command.run(this.application, terminal);
+        return command.run(this.#application, terminal);
       }
 
       if (command.scope === 'fileTree') {
@@ -498,11 +496,11 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        if (command.enabled?.(this.application, target) === false) {
+        if (command.enabled?.(this.#application, target) === false) {
           return false;
         }
 
-        return command.run(this.application, target);
+        return command.run(this.#application, target);
       }
 
       if (command.scope === 'panel') {
@@ -511,23 +509,23 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const panel = target ?? this.application.docks.active?.activePanel ?? null;
+        const panel = target ?? this.#application.docks.active?.activePanel ?? null;
         if (panel === null) {
           return false;
         }
 
-        if (command.enabled?.(this.application, panel) === false) {
+        if (command.enabled?.(this.#application, panel) === false) {
           return false;
         }
 
-        return command.run(this.application, panel);
+        return command.run(this.#application, panel);
       }
 
-      if (command.enabled?.(this.application) === false) {
+      if (command.enabled?.(this.#application) === false) {
         return false;
       }
 
-      return command.run(this.application);
+      return command.run(this.#application);
     } catch (error) {
       console.error(`Command ${command.label} failed`, error);
       return true;
@@ -535,14 +533,14 @@ export class CommandManager implements Commands {
   }
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {

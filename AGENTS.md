@@ -15,6 +15,9 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   it out.
 - **Write a doc comment over three lines**, even a single sentence: `/**`, then ` * The text.`, then ` */`. Never
   `/** The text. */` on one line.
+- **Make a private member `#x`.** Never `private x`. Only a constructor is `private`, since it cannot be `#`.
+  `protected` stays for what a subclass uses. Declare a field in the class body, never as a constructor parameter
+  property.
 - **Name reads and writes the same way everywhere.**
   * A read is named after what it returns: `settings.frontend`, `projects.layout()`. No `get` or `load` prefix.
   * `get(id)` and `list()` are only for an object named after the thing: `plugins.get(id)`.

@@ -38,14 +38,16 @@ function terminalsQuery(workspace: WorkspaceId) {
  */
 export class SessionStore {
   readonly sessions = new KeyedMap<TerminalSessionId, TerminalSession>(keyOf);
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonStore;
 
-  constructor(
-    private readonly client: QueryClient,
-    private readonly daemons: DaemonStore,
-  ) {}
+  constructor(client: QueryClient, daemons: DaemonStore) {
+    this.#client = client;
+    this.#daemons = daemons;
+  }
 
   async add(id: WorkspaceId, options: TerminalOptions = {}): Promise<TerminalSession> {
-    const daemon = await this.daemons.get(id.daemon);
+    const daemon = await this.#daemons.get(id.daemon);
     const { terminal } = await daemon.terminals.createTerminal({
       workspaceId: id.workspace,
       name: options.name,
@@ -59,7 +61,7 @@ export class SessionStore {
       throw new Error('The daemon sent no terminal.');
     }
 
-    const session = this.mapSession(id, terminal);
+    const session = this.#mapSession(id, terminal);
     this.sessions.set(session.id, session);
     return session;
   }
@@ -70,31 +72,31 @@ export class SessionStore {
       return existing;
     }
 
-    const terminals = await this.client.fetchQuery({ ...terminalsQuery(id), staleTime: 0 });
+    const terminals = await this.#client.fetchQuery({ ...terminalsQuery(id), staleTime: 0 });
     const message = terminals.find((terminal) => terminal.id === id.session);
     if (message === undefined) {
       return null;
     }
 
-    const session = this.mapSession(id, message);
+    const session = this.#mapSession(id, message);
     this.sessions.set(id, session);
     return session;
   }
 
   async rename(session: TerminalSessionId, name: string): Promise<TerminalSession> {
-    const daemon = await this.daemons.get(session.daemon);
+    const daemon = await this.#daemons.get(session.daemon);
     const { terminal } = await daemon.terminals.updateTerminal({ terminalId: session.session, name });
     if (terminal === undefined) {
       throw new Error('The daemon sent no terminal.');
     }
 
-    const renamed = this.mapSession(session, terminal);
+    const renamed = this.#mapSession(session, terminal);
     this.sessions.set(session, renamed);
     return renamed;
   }
 
   async delete(session: TerminalSessionId): Promise<void> {
-    const daemon = await this.daemons.get(session.daemon);
+    const daemon = await this.#daemons.get(session.daemon);
     const { failures } = await daemon.terminals.deleteTerminals({ terminalIds: [session.session] });
     const failure = failures.find((failure) => failure.reason !== DeleteReason.NOT_FOUND);
     if (failure) {
@@ -103,7 +105,7 @@ export class SessionStore {
     this.sessions.delete(session);
   }
 
-  private mapSession(workspace: WorkspaceId, message: TerminalMessage): TerminalSession {
+  #mapSession(workspace: WorkspaceId, message: TerminalMessage): TerminalSession {
     const exit = message.state.case === 'exited' ? message.state.value.exit?.cause : undefined;
     return {
       id: { daemon: workspace.daemon, project: workspace.project, workspace: workspace.workspace, session: message.id },

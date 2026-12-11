@@ -36,48 +36,50 @@ const DEFAULT_PANEL_MENU_GROUPS: readonly PanelMenuGroup[] = [
  */
 export class DocksManager implements Docks {
   active: DockManager | null = null;
-  private readonly openListeners = new Set<(dock: Dock, panel: Panel) => void>();
-  private readonly closeListeners = new Set<(dock: Dock, panel: Panel) => void>();
-  private readonly changeListeners = new Set<(dock: Dock | null) => void>();
-  private readonly sourceListeners = new Set<() => void>();
-  private currentSources: readonly CustomPanelSource[] = [];
-  private pendingPanelSources = true;
-  private readonly menuListeners = new Set<() => void>();
-  private readonly menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
+  readonly #openListeners = new Set<(dock: Dock, panel: Panel) => void>();
+  readonly #closeListeners = new Set<(dock: Dock, panel: Panel) => void>();
+  readonly #changeListeners = new Set<(dock: Dock | null) => void>();
+  readonly #sourceListeners = new Set<() => void>();
+  #currentSources: readonly CustomPanelSource[] = [];
+  #pendingPanelSources = true;
+  readonly #menuListeners = new Set<() => void>();
+  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
     DEFAULT_PANEL_MENU_GROUPS,
-    () => this.notify(this.menuListeners),
+    () => this.#notify(this.#menuListeners),
     'Panel menu',
   );
-  private readonly contextMenuListeners = new Set<() => void>();
-  private readonly contextMenus = new GroupSet(
+  readonly #contextMenuListeners = new Set<() => void>();
+  readonly #contextMenus = new GroupSet(
     DEFAULT_CONTEXT_MENU,
-    () => this.notify(this.contextMenuListeners),
+    () => this.#notify(this.#contextMenuListeners),
     'Context menu',
   );
-  private attached: DockManager | null = null;
-  private addedComponents: readonly (readonly PanelComponent[])[] = [];
-  private currentComponents: readonly PanelComponent[] = [];
-  private readonly focusListeners = new Set<() => void>();
-  private currentFocusRequest: { readonly panel: string; readonly monotonic: number } | null = null;
+  #attached: DockManager | null = null;
+  #addedComponents: readonly (readonly PanelComponent[])[] = [];
+  #currentComponents: readonly PanelComponent[] = [];
+  readonly #focusListeners = new Set<() => void>();
+  #currentFocusRequest: { readonly panel: string; readonly monotonic: number } | null = null;
+  readonly #application: ApplicationManager;
 
-  constructor(private readonly application: ApplicationManager) {
-    application.projects.workspaces.onActiveChange(() => this.update());
+  constructor(application: ApplicationManager) {
+    this.#application = application;
+    application.projects.workspaces.onActiveChange(() => this.#update());
   }
 
   /**
    * The panel components, in order of addition.
    */
   get panelComponents(): readonly PanelComponent[] {
-    return this.currentComponents;
+    return this.#currentComponents;
   }
 
   addPanelComponents(components: readonly PanelComponent[]): Disposable {
     const added = [...components];
-    this.addedComponents = [...this.addedComponents, added];
-    this.currentComponents = this.addedComponents.flat();
+    this.#addedComponents = [...this.#addedComponents, added];
+    this.#currentComponents = this.#addedComponents.flat();
     return () => {
-      this.addedComponents = this.addedComponents.filter((other) => other !== added);
-      this.currentComponents = this.addedComponents.flat();
+      this.#addedComponents = this.#addedComponents.filter((other) => other !== added);
+      this.#currentComponents = this.#addedComponents.flat();
     };
   }
 
@@ -85,7 +87,7 @@ export class DocksManager implements Docks {
    * The sources of custom panels, in order of addition.
    */
   get panelSources(): readonly CustomPanelSource[] {
-    return this.currentSources;
+    return this.#currentSources;
   }
 
   addPanelSources(scope: Scope, sources: readonly CustomPanelSource[]): void {
@@ -97,19 +99,19 @@ export class DocksManager implements Docks {
     for (const source of sources) {
       if (!source.id.startsWith('@') || !source.id.includes('/')) {
         console.warn(`Panel source ${source.id} is not namespaced`);
-      } else if ([...this.currentSources, ...added].some((other) => other.id === source.id)) {
+      } else if ([...this.#currentSources, ...added].some((other) => other.id === source.id)) {
         console.warn(`Panel source ${source.id} already exists`);
       } else {
         added.push(source);
       }
     }
 
-    this.currentSources = [...this.currentSources, ...added];
-    this.notify(this.sourceListeners);
+    this.#currentSources = [...this.#currentSources, ...added];
+    this.#notify(this.#sourceListeners);
     scope.add(() => {
-      this.currentSources = this.currentSources.filter((source) => !added.includes(source));
-      this.attached?.closeCustomPanels(added.map((source) => source.id));
-      this.notify(this.sourceListeners);
+      this.#currentSources = this.#currentSources.filter((source) => !added.includes(source));
+      this.#attached?.closeCustomPanels(added.map((source) => source.id));
+      this.#notify(this.#sourceListeners);
     });
   }
 
@@ -117,7 +119,7 @@ export class DocksManager implements Docks {
    * The panel menu's groups, one per id, in order of first addition.
    */
   get panelMenu(): readonly PanelMenuGroup[] {
-    return this.menu.groups;
+    return this.#menu.groups;
   }
 
   addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
@@ -125,14 +127,14 @@ export class DocksManager implements Docks {
       return;
     }
 
-    scope.add(this.menu.add(groups));
+    scope.add(this.#menu.add(groups));
   }
 
   /**
    * The context menu's groups, one per id, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -140,22 +142,22 @@ export class DocksManager implements Docks {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * The panel that was last asked to take the focus, with a count that tells one request from the next.
    */
   get focusRequest(): { readonly panel: string; readonly monotonic: number } | null {
-    return this.currentFocusRequest;
+    return this.#currentFocusRequest;
   }
 
   /**
    * Asks the panel with `id` to take the focus.
    */
   requestPanelFocus(id: string) {
-    this.currentFocusRequest = { panel: id, monotonic: (this.currentFocusRequest?.monotonic ?? 0) + 1 };
-    this.notify(this.focusListeners);
+    this.#currentFocusRequest = { panel: id, monotonic: (this.#currentFocusRequest?.monotonic ?? 0) + 1 };
+    this.#notify(this.#focusListeners);
   }
 
   /**
@@ -164,43 +166,43 @@ export class DocksManager implements Docks {
    * Returns its dock, which is not active until the workspace is.
    */
   attach(workspace: WorkspaceId, view: DockviewApi): DockManager {
-    this.attached?.dispose();
+    this.#attached?.dispose();
     const dock = new DockManager(
       workspace,
       view,
-      this.application,
+      this.#application,
       (panel) => {
         if (this.active === dock) {
-          this.notify(this.openListeners, dock, panel);
+          this.#notify(this.#openListeners, dock, panel);
         }
       },
       (panel) => {
         if (this.active === dock) {
-          this.notify(this.closeListeners, dock, panel);
+          this.#notify(this.#closeListeners, dock, panel);
         }
       },
       () => {
         if (this.active === dock) {
-          this.notify(this.changeListeners, dock);
+          this.#notify(this.#changeListeners, dock);
         }
       },
     );
-    this.attached = dock;
-    if (!this.pendingPanelSources) {
+    this.#attached = dock;
+    if (!this.#pendingPanelSources) {
       dock.closeSourcelessPanels();
     }
     if (dock.activePanel !== null) {
       this.requestPanelFocus(dock.activePanel.id);
     }
-    this.update();
+    this.#update();
     return dock;
   }
 
   detach(dock: DockManager) {
     dock.dispose();
-    if (this.attached === dock) {
-      this.attached = null;
-      this.update();
+    if (this.#attached === dock) {
+      this.#attached = null;
+      this.#update();
     }
   }
 
@@ -208,23 +210,23 @@ export class DocksManager implements Docks {
    * Points the file panels at or under `source` in `workspace` to `destination`.
    */
   moveFiles(workspace: WorkspaceId, source: string, destination: string) {
-    if (sameWorkspace(this.attached?.workspaceId, workspace)) {
-      this.attached?.moveFiles(source, destination);
+    if (sameWorkspace(this.#attached?.workspaceId, workspace)) {
+      this.#attached?.moveFiles(source, destination);
     }
   }
 
   // There is a slight gap between when the dock manager is attached and workspaces.active is updated.
-  private update() {
-    const dock = sameWorkspace(this.application.projects.workspaces.active?.id, this.attached?.workspaceId)
-      ? this.attached
+  #update() {
+    const dock = sameWorkspace(this.#application.projects.workspaces.active?.id, this.#attached?.workspaceId)
+      ? this.#attached
       : null;
     if (this.active !== dock) {
       this.active = dock;
-      this.notify(this.changeListeners, dock);
+      this.#notify(this.#changeListeners, dock);
     }
   }
 
-  private notify<T extends unknown[]>(listeners: Set<(...parameters: T) => void>, ...parameters: T) {
+  #notify<T extends unknown[]>(listeners: Set<(...parameters: T) => void>, ...parameters: T) {
     for (const listener of listeners) {
       try {
         listener(...parameters);
@@ -238,17 +240,17 @@ export class DocksManager implements Docks {
    * Closes the custom panels with unknown sources. Should be called after all sources are initially loaded.
    */
   closeSourcelessPanels() {
-    this.pendingPanelSources = false;
-    this.attached?.closeSourcelessPanels();
+    this.#pendingPanelSources = false;
+    this.#attached?.closeSourcelessPanels();
   }
 
   /**
    * Calls `listener` when a source of custom panels is added or removed.
    */
   onPanelSourcesChange(listener: () => void): Disposable {
-    this.sourceListeners.add(listener);
+    this.#sourceListeners.add(listener);
     return () => {
-      this.sourceListeners.delete(listener);
+      this.#sourceListeners.delete(listener);
     };
   }
 
@@ -256,9 +258,9 @@ export class DocksManager implements Docks {
    * Calls `listener` when the panel menu's groups change.
    */
   onPanelMenuChange(listener: () => void): Disposable {
-    this.menuListeners.add(listener);
+    this.#menuListeners.add(listener);
     return () => {
-      this.menuListeners.delete(listener);
+      this.#menuListeners.delete(listener);
     };
   }
 
@@ -266,9 +268,9 @@ export class DocksManager implements Docks {
    * Calls `listener` when the context menu's groups change.
    */
   onContextMenuChange(listener: () => void): Disposable {
-    this.contextMenuListeners.add(listener);
+    this.#contextMenuListeners.add(listener);
     return () => {
-      this.contextMenuListeners.delete(listener);
+      this.#contextMenuListeners.delete(listener);
     };
   }
 
@@ -276,9 +278,9 @@ export class DocksManager implements Docks {
    * Calls `listener` when a panel is asked to take the focus.
    */
   onFocusRequestChange(listener: () => void): Disposable {
-    this.focusListeners.add(listener);
+    this.#focusListeners.add(listener);
     return () => {
-      this.focusListeners.delete(listener);
+      this.#focusListeners.delete(listener);
     };
   }
 
@@ -286,9 +288,9 @@ export class DocksManager implements Docks {
    * Calls `listener` with each panel that opens, and its dock.
    */
   onPanelOpen(listener: (dock: Dock, panel: Panel) => void): Disposable {
-    this.openListeners.add(listener);
+    this.#openListeners.add(listener);
     return () => {
-      this.openListeners.delete(listener);
+      this.#openListeners.delete(listener);
     };
   }
 
@@ -296,9 +298,9 @@ export class DocksManager implements Docks {
    * Calls `listener` with each panel that closes, and its dock.
    */
   onPanelClose(listener: (dock: Dock, panel: Panel) => void): Disposable {
-    this.closeListeners.add(listener);
+    this.#closeListeners.add(listener);
     return () => {
-      this.closeListeners.delete(listener);
+      this.#closeListeners.delete(listener);
     };
   }
 
@@ -306,9 +308,9 @@ export class DocksManager implements Docks {
    * Calls `listener` with the active dock when another becomes active or it changes.
    */
   onChange(listener: (dock: Dock | null) => void): Disposable {
-    this.changeListeners.add(listener);
+    this.#changeListeners.add(listener);
     return () => {
-      this.changeListeners.delete(listener);
+      this.#changeListeners.delete(listener);
     };
   }
 }

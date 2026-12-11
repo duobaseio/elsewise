@@ -19,24 +19,34 @@ import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal
  * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
  */
 export class Daemon {
-  private readonly settingsListeners = new Set<() => void>();
-  private current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
+  readonly #settingsListeners = new Set<() => void>();
+  #current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
+  readonly fileSystem: Client<typeof FileSystemService>;
+  readonly git: Client<typeof GitService>;
+  readonly projects: Client<typeof ProjectService>;
+  readonly settingsService: Client<typeof SettingsService>;
+  readonly terminals: Client<typeof TerminalService>;
 
   constructor(
-    readonly fileSystem: Client<typeof FileSystemService>,
-    readonly git: Client<typeof GitService>,
-    readonly projects: Client<typeof ProjectService>,
-    readonly settingsService: Client<typeof SettingsService>,
-    readonly terminals: Client<typeof TerminalService>,
+    fileSystem: Client<typeof FileSystemService>,
+    git: Client<typeof GitService>,
+    projects: Client<typeof ProjectService>,
+    settingsService: Client<typeof SettingsService>,
+    terminals: Client<typeof TerminalService>,
   ) {
-    void this.watchSettings();
+    this.fileSystem = fileSystem;
+    this.git = git;
+    this.projects = projects;
+    this.settingsService = settingsService;
+    this.terminals = terminals;
+    void this.#watchSettings();
   }
 
-  private async watchSettings(): Promise<void> {
+  async #watchSettings(): Promise<void> {
     try {
       for await (const { settings } of this.settingsService.watchSettings({})) {
-        this.current = DaemonSettings.parse(JSON.parse(settings));
-        for (const listener of this.settingsListeners) {
+        this.#current = DaemonSettings.parse(JSON.parse(settings));
+        for (const listener of this.#settingsListeners) {
           listener();
         }
       }
@@ -49,7 +59,7 @@ export class Daemon {
    * The daemon's settings, the defaults until they arrive.
    */
   get settings(): DaemonSettings {
-    return this.current;
+    return this.#current;
   }
 
   /**
@@ -81,7 +91,7 @@ export class Daemon {
    * Applies `updates` to `plugin`'s settings on the daemon.
    */
   async updatePluginSettings(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
-    await this.settingsService.updatePluginSettings({ pluginId: plugin, updates: this.encode(updates) });
+    await this.settingsService.updatePluginSettings({ pluginId: plugin, updates: this.#encode(updates) });
   }
 
   /**
@@ -109,7 +119,7 @@ export class Daemon {
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,
-      updates: this.encode(updates),
+      updates: this.#encode(updates),
     });
   }
 
@@ -119,11 +129,11 @@ export class Daemon {
    * To stop, call the returned function.
    */
   onSettingsChange(listener: () => void): () => void {
-    this.settingsListeners.add(listener);
-    return () => this.settingsListeners.delete(listener);
+    this.#settingsListeners.add(listener);
+    return () => this.#settingsListeners.delete(listener);
   }
 
-  private encode(updates: readonly SettingUpdate[]): MessageInitShape<typeof SettingUpdateSchema>[] {
+  #encode(updates: readonly SettingUpdate[]): MessageInitShape<typeof SettingUpdateSchema>[] {
     return updates.map(({ path, value }) => ({
       path: [...path],
       value: value === undefined ? { case: 'unset', value: {} } : { case: 'json', value: JSON.stringify(value) },

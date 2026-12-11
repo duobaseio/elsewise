@@ -94,11 +94,11 @@ export class Repo {
  * A repository in a temporary directory of its own, with the machine's git configuration kept out.
  */
 export class TestRepo extends Repo {
-  private readonly nativeDirectory: string;
+  readonly #nativeDirectory: string;
 
   private constructor(nativeDirectory: string) {
     super(path.join(nativeDirectory, 'repo'));
-    this.nativeDirectory = nativeDirectory;
+    this.#nativeDirectory = nativeDirectory;
   }
 
   /**
@@ -117,6 +117,6 @@ export class TestRepo extends Repo {
    */
   remove(): Promise<void> {
     // Windows may report EBUSY briefly.
-    return fs.rm(this.nativeDirectory, { recursive: true, force: true, maxRetries: 10 });
+    return fs.rm(this.#nativeDirectory, { recursive: true, force: true, maxRetries: 10 });
   }
 }
