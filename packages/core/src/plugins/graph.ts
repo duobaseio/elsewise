@@ -1,6 +1,7 @@
 import type { Manifest } from '@elsewise/plugin';
 import { DepGraph, DepGraphCycleError } from 'dependency-graph';
 import { satisfies } from 'semver';
+import { isEqual } from '../equal';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 
 /**
@@ -70,7 +71,7 @@ export function resolve<Installed extends InstalledPlugin, Running>(
     if (reason !== undefined) {
       // A running plugin is disabled through its dependency instead.
       const running = state.status === 'enabled' && state.running !== undefined;
-      const same = state.status === 'incompatible' && JSON.stringify(state.unsatisfied) === JSON.stringify(reason);
+      const same = state.status === 'incompatible' && isEqual(state.unsatisfied, reason);
       if (!running && !same) {
         entry.state = { status: 'incompatible', unsatisfied: reason };
         modified = true;

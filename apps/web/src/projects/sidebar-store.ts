@@ -27,30 +27,30 @@ export class SidebarStore {
   readonly newWorkspaceDialog = createDialogHandle<NewWorkspaceDraft>();
   readonly importWorkspaceDialog = createDialogHandle<ImportWorkspaceDraft>();
   readonly deleteWorkspaceDialog = createDialogHandle<WorkspaceId>();
-  private readonly listeners = new Set<() => void>();
-  private currentRenaming: ProjectId | WorkspaceId | null = null;
+  readonly #listeners = new Set<() => void>();
+  #currentRenaming: ProjectId | WorkspaceId | null = null;
 
   /**
    * The project or workspace whose name is edited in its row, or null.
    */
   get renaming(): ProjectId | WorkspaceId | null {
-    return this.currentRenaming;
+    return this.#currentRenaming;
   }
 
   set renaming(id: ProjectId | WorkspaceId | null) {
-    this.currentRenaming = id;
-    this.notify();
+    this.#currentRenaming = id;
+    this.#notify();
   }
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       listener();
     }
   }

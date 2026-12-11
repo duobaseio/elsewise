@@ -7,15 +7,15 @@ import { SortedSet } from '@/collections/sorted-set';
  * The sources that files can be diffed against as plugins see them.
  */
 export class DiffManager implements Diffs {
-  private readonly listeners = new Set<() => void>();
-  private readonly added = new SortedSet<DiffSource>('Diff source', () => this.notify());
+  readonly #listeners = new Set<() => void>();
+  readonly #added = new SortedSet<DiffSource>('Diff source', () => this.#notify());
 
   list(): readonly DiffSource[] {
-    return this.added.items;
+    return this.#added.items;
   }
 
   get(id: string): DiffSource | null {
-    return this.added.items.find((source) => source.id === id) ?? null;
+    return this.#added.items.find((source) => source.id === id) ?? null;
   }
 
   addSources(scope: Scope, sources: readonly DiffSource[]): void {
@@ -23,21 +23,21 @@ export class DiffManager implements Diffs {
       return;
     }
 
-    scope.add(this.added.add(sources));
+    scope.add(this.#added.add(sources));
   }
 
   /**
    * Calls `listener` when sources are added or removed.
    */
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {

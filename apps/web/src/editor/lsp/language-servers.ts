@@ -30,17 +30,19 @@ import { serverSignatureHelp } from '@/editor/lsp/signature-help';
  * The known and running language servers.
  */
 export class LanguageServers {
-  private readonly instances = new Map<LanguageServer, Map<string, LanguageServerInstance>>();
-  private readonly unsubscribe: Disposable;
+  readonly #instances = new Map<LanguageServer, Map<string, LanguageServerInstance>>();
+  readonly #unsubscribe: Disposable;
+  readonly #editor: EditorManager;
 
-  constructor(private readonly editor: EditorManager) {
-    this.unsubscribe = editor.onChange(() => {
-      for (const [server, roots] of this.instances) {
+  constructor(editor: EditorManager) {
+    this.#editor = editor;
+    this.#unsubscribe = editor.onChange(() => {
+      for (const [server, roots] of this.#instances) {
         if (!editor.languages.servers.includes(server)) {
           for (const running of roots.values()) {
             running.stop();
           }
-          this.instances.delete(server);
+          this.#instances.delete(server);
         }
       }
     });
@@ -52,7 +54,7 @@ export class LanguageServers {
    * `language` is CodeMirror's name for the language, e.g. `TypeScript`.
    */
   find(language: string): LanguageServer | undefined {
-    return this.editor.languages.servers.find((server) => Object.hasOwn(server.languages, language));
+    return this.#editor.languages.servers.find((server) => Object.hasOwn(server.languages, language));
   }
 
   /**
@@ -66,10 +68,10 @@ export class LanguageServers {
       return undefined;
     }
 
-    let roots = this.instances.get(server);
+    let roots = this.#instances.get(server);
     if (roots === undefined) {
       roots = new Map();
-      this.instances.set(server, roots);
+      this.#instances.set(server, roots);
     }
 
     let instance = roots.get(root.href);
@@ -87,20 +89,20 @@ export class LanguageServers {
    * Calls `listener` when what plugins have added changes.
    */
   onChange(listener: () => void): Disposable {
-    return this.editor.onChange(listener);
+    return this.#editor.onChange(listener);
   }
 
   /**
    * Stops every server.
    */
   dispose(): void {
-    this.unsubscribe();
-    for (const roots of this.instances.values()) {
+    this.#unsubscribe();
+    for (const roots of this.#instances.values()) {
       for (const instance of roots.values()) {
         instance.stop();
       }
     }
-    this.instances.clear();
+    this.#instances.clear();
   }
 }
 
@@ -134,17 +136,18 @@ export class LanguageServerInstance {
    * The server's client, which stays the same when the server is restarted.
    */
   readonly client: LSPClient;
-  private transport: LanguageServerTransport | undefined;
-  private starting = false;
-  private stopped = false;
+  #transport: LanguageServerTransport | undefined;
+  #starting = false;
+  #stopped = false;
+  readonly #server: LanguageServer;
+  readonly #root: URL;
 
   /**
    * Creates `server` at `root`, without starting it.
    */
-  constructor(
-    private readonly server: LanguageServer,
-    private readonly root: URL,
-  ) {
+  constructor(server: LanguageServer, root: URL) {
+    this.#server = server;
+    this.#root = root;
     this.client = new LSPClient({
       rootUri: serverUri(root),
       initializationOptions: server.initializationOptions,
@@ -188,31 +191,31 @@ export class LanguageServerInstance {
    * Starts the server, unless it is running, already starting or was stopped.
    */
   async start(): Promise<void> {
-    if (this.transport !== undefined || this.starting || this.stopped) {
+    if (this.#transport !== undefined || this.#starting || this.#stopped) {
       return;
     }
 
-    this.starting = true;
+    this.#starting = true;
     try {
-      const transport = await this.server.start(this.root);
-      if (this.stopped) {
+      const transport = await this.#server.start(this.#root);
+      if (this.#stopped) {
         transport.close();
         return;
       }
 
-      this.transport = transport;
-      this.transport.onClose(() => {
-        this.transport = undefined;
+      this.#transport = transport;
+      this.#transport.onClose(() => {
+        this.#transport = undefined;
         this.client.disconnect();
-        if (!this.stopped) {
-          toast.add({ type: 'warning', title: `${this.server.name} stopped` });
+        if (!this.#stopped) {
+          toast.add({ type: 'warning', title: `${this.#server.name} stopped` });
         }
       });
 
       // The plugin's handlers take precedence over Elsewise's.
       const requests = new Map<string, (client: LSPClient, params: never) => unknown>([
         ...REQUESTS,
-        ...Object.entries(this.server.requestHandlers ?? {}),
+        ...Object.entries(this.#server.requestHandlers ?? {}),
       ]);
       const handlers = new Map<(message: string) => void, Disposable>();
       this.client.connect({
@@ -232,7 +235,7 @@ export class LanguageServerInstance {
                     reply = { error: { code: ErrorCodes.InternalError, message: (error as Error).message } };
                   }
 
-                  if (this.transport === transport) {
+                  if (this.#transport === transport) {
                     transport.send(JSON.stringify({ jsonrpc: '2.0', id, ...reply }));
                   }
                 })();
@@ -249,23 +252,27 @@ export class LanguageServerInstance {
       });
       this.client.initializing.then(
         () => {
-          this.server.connect?.(this.client);
+          this.#server.connect?.(this.client);
           pullAllDiagnostics(this.client);
         },
         (error) => {
-          console.error(`Language server ${this.server.name} failed to initialize`, error);
+          console.error(`Language server ${this.#server.name} failed to initialize`, error);
           toast.add({
             type: 'error',
-            title: `${this.server.name} failed to initialize`,
+            title: `${this.#server.name} failed to initialize`,
             description: (error as Error).message,
           });
         },
       );
     } catch (error) {
-      console.error(`Language server ${this.server.name} failed to start`, error);
-      toast.add({ type: 'error', title: `${this.server.name} failed to start`, description: (error as Error).message });
+      console.error(`Language server ${this.#server.name} failed to start`, error);
+      toast.add({
+        type: 'error',
+        title: `${this.#server.name} failed to start`,
+        description: (error as Error).message,
+      });
     } finally {
-      this.starting = false;
+      this.#starting = false;
     }
   }
 
@@ -273,9 +280,9 @@ export class LanguageServerInstance {
    * Stops the server.
    */
   stop(): void {
-    this.stopped = true;
-    this.transport?.close();
-    this.transport = undefined;
+    this.#stopped = true;
+    this.#transport?.close();
+    this.#transport = undefined;
     this.client.disconnect();
   }
 }

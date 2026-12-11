@@ -1,6 +1,7 @@
 import { type Extension, Prec, StateEffect, StateField } from '@codemirror/state';
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
+import { by } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -193,7 +194,7 @@ export async function actionsAt(
   );
   const sources = view.state
     .languageDataAt<EditorActionSource>('actions', from)
-    .toSorted((a, b) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || 0);
+    .toSorted(by(({ order }) => order ?? Number.POSITIVE_INFINITY));
 
   const results = await Promise.allSettled(
     sources.map((source) => {

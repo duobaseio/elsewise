@@ -124,12 +124,31 @@ export function SplitLayout({
       },
     });
 
+    // We manually sync each side's scroll. This is done before merge view's own update listener, which vertically pads
+    // the side that needs to be updated. It is fucking hacky but using the in-built MergeView is even worse since
+    // there's so many broken things that we can't patch.
+    let baseTop = 0;
+    let targetTop = 0;
+
+    const scroll = EditorView.updateListener.of(({ viewportChanged, geometryChanged }) => {
+      switch (true) {
+        case !viewportChanged && !geometryChanged:
+          break;
+        case merge.a.scrollDOM.scrollTop !== baseTop:
+          sync(merge.a, merge.b);
+          break;
+        case merge.b.scrollDOM.scrollTop !== targetTop:
+          sync(merge.b, merge.a);
+          break;
+      }
+    });
+
     const previous =
       session.current?.source === target.source.type && session.current.code === target.code ? session.current : null;
     session.current = null;
 
     const merge = new MergeView({
-      a: { doc: base.code, extensions: [baseExtensions.core, extensions, contextMenu, drawDiffs()] },
+      a: { doc: base.code, extensions: [baseExtensions.core, extensions, contextMenu, scroll, drawDiffs()] },
       b: {
         doc: previous?.doc ?? target.code,
         selection: previous?.selection,
@@ -137,6 +156,7 @@ export function SplitLayout({
           targetExtensions.core,
           extensions,
           contextMenu,
+          scroll,
           drawDiffs(),
           target.source.type === 'workingTree' ? Prec.highest(revertGutter(revert.buttons)) : [],
           sessionHistory(previous),
@@ -164,23 +184,20 @@ export function SplitLayout({
         return;
       }
 
-      const offset = other.scrollDOM.getBoundingClientRect().top - view.scrollDOM.getBoundingClientRect().top;
       const before = other.scrollDOM.scrollTop;
-      other.scrollDOM.scrollTop = view.scrollDOM.scrollTop + offset;
+      other.scrollDOM.scrollTop = view.scrollDOM.scrollTop;
       if (other.scrollDOM.scrollTop !== before) {
         leveled = other;
       }
+
+      baseTop = merge.a.scrollDOM.scrollTop;
+      targetTop = merge.b.scrollDOM.scrollTop;
 
       // Draws the rows scrolled to in this frame rather than the next, which would cause a blank band after a long jump.
       other.requestMeasure();
     };
     merge.a.scrollDOM.addEventListener('scroll', () => sync(merge.a, merge.b));
     merge.b.scrollDOM.addEventListener('scroll', () => sync(merge.b, merge.a));
-
-    // Re-sync on searchbar open/close.
-    const resized = new ResizeObserver(() => sync(merge.b, merge.a));
-    resized.observe(merge.a.scrollDOM);
-    resized.observe(merge.b.scrollDOM);
 
     // Captures wheel scroll.
     let wheeled: { view: EditorView; other: EditorView; top: number } | null = null;
@@ -222,7 +239,6 @@ export function SplitLayout({
     clicked.current = merge.b;
 
     return () => {
-      resized.disconnect();
       cancelAnimationFrame(frame);
       session.current = sessionOf(merge.b, target.source.type, target.code);
       editorManager.deactivate(merge.a);

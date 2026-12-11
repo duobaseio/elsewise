@@ -33,18 +33,21 @@ export function scroll(range: SelectionRange, view: EditorView): StateEffect<unk
 export function scrollbarsKeepFocus(): Extension {
   return ViewPlugin.fromClass(
     class {
-      constructor(private readonly view: EditorView) {
-        view.scrollDOM.addEventListener('mousedown', this.press);
+      readonly #view: EditorView;
+
+      constructor(view: EditorView) {
+        this.#view = view;
+        view.scrollDOM.addEventListener('mousedown', this.#press);
       }
 
       destroy() {
-        this.view.scrollDOM.removeEventListener('mousedown', this.press);
+        this.#view.scrollDOM.removeEventListener('mousedown', this.#press);
       }
 
       // Prevents the default of a press on a scrollbar, which is the part of the scroller outside its client box. The
       // scrollbar still scrolls, since the browser drives it before the event.
-      private readonly press = (event: MouseEvent) => {
-        const { scrollDOM } = this.view;
+      readonly #press = (event: MouseEvent) => {
+        const { scrollDOM } = this.#view;
         if (
           event.target === scrollDOM &&
           (event.offsetX >= scrollDOM.clientWidth || event.offsetY >= scrollDOM.clientHeight)
@@ -64,12 +67,15 @@ export function scrollbarsKeepFocus(): Extension {
 export function scrollKeepsPosition(): Extension {
   return ViewPlugin.fromClass(
     class {
-      private readonly sentinel: HTMLElement;
-      private readonly resized: ResizeObserver;
-      private position: { readonly top: number; readonly left: number } | null = null;
-      private pending = false;
+      readonly #sentinel: HTMLElement;
+      readonly #resized: ResizeObserver;
+      #position: { readonly top: number; readonly left: number } | null = null;
+      #pending = false;
+      readonly #view: EditorView;
 
-      constructor(private readonly view: EditorView) {
+      constructor(view: EditorView) {
+        this.#view = view;
+
         // Only a custom element is told when it enters the document.
         if (customElements.get('elsewise-attach-sentinel') === undefined) {
           customElements.define(
@@ -82,43 +88,43 @@ export function scrollKeepsPosition(): Extension {
           );
         }
 
-        this.sentinel = document.createElement('elsewise-attach-sentinel');
-        this.sentinel.hidden = true;
-        this.sentinel.addEventListener('connect', this.restore);
-        view.dom.append(this.sentinel);
-        view.scrollDOM.addEventListener('scroll', this.record);
+        this.#sentinel = document.createElement('elsewise-attach-sentinel');
+        this.#sentinel.hidden = true;
+        this.#sentinel.addEventListener('connect', this.#restore);
+        view.dom.append(this.#sentinel);
+        view.scrollDOM.addEventListener('scroll', this.#record);
         // The position cannot be restored until the editor is laid out.
-        this.resized = new ResizeObserver(() => {
-          if (this.pending) {
-            this.restore();
+        this.#resized = new ResizeObserver(() => {
+          if (this.#pending) {
+            this.#restore();
           }
         });
-        this.resized.observe(view.scrollDOM);
+        this.#resized.observe(view.scrollDOM);
       }
 
       destroy() {
-        this.resized.disconnect();
-        this.view.scrollDOM.removeEventListener('scroll', this.record);
-        this.sentinel.remove();
+        this.#resized.disconnect();
+        this.#view.scrollDOM.removeEventListener('scroll', this.#record);
+        this.#sentinel.remove();
       }
 
-      private readonly record = () => {
-        const { scrollDOM } = this.view;
-        if (scrollDOM.isConnected && !this.pending) {
-          this.position = { top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft };
+      readonly #record = () => {
+        const { scrollDOM } = this.#view;
+        if (scrollDOM.isConnected && !this.#pending) {
+          this.#position = { top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft };
         }
       };
 
-      private readonly restore = () => {
-        const { scrollDOM } = this.view;
-        if (this.position === null) {
+      readonly #restore = () => {
+        const { scrollDOM } = this.#view;
+        if (this.#position === null) {
           return;
         }
 
-        this.pending = scrollDOM.clientHeight === 0;
-        if (!this.pending) {
-          scrollDOM.scrollTop = this.position.top;
-          scrollDOM.scrollLeft = this.position.left;
+        this.#pending = scrollDOM.clientHeight === 0;
+        if (!this.#pending) {
+          scrollDOM.scrollTop = this.#position.top;
+          scrollDOM.scrollLeft = this.#position.left;
         }
       };
     },

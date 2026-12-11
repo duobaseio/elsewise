@@ -6,18 +6,21 @@ import type { EditorLanguages, LanguageServer, Scope } from '@elsewise/frontend-
  * The languages and their language servers as plugins see them.
  */
 export class LanguageManager implements EditorLanguages {
-  private addedLanguages: readonly (readonly LanguageDescription[])[] = [DEFAULT_LANGUAGES];
-  private currentLanguages: readonly LanguageDescription[] = DEFAULT_LANGUAGES;
-  private addedServers: readonly (readonly LanguageServer[])[] = [];
-  private currentServers: readonly LanguageServer[] = [];
+  #addedLanguages: readonly (readonly LanguageDescription[])[] = [DEFAULT_LANGUAGES];
+  #currentLanguages: readonly LanguageDescription[] = DEFAULT_LANGUAGES;
+  #addedServers: readonly (readonly LanguageServer[])[] = [];
+  #currentServers: readonly LanguageServer[] = [];
+  readonly #notify: () => void;
 
-  constructor(private readonly notify: () => void) {}
+  constructor(notify: () => void) {
+    this.#notify = notify;
+  }
 
   /**
    * The languages, sorted by most recently added, then the built-in ones.
    */
   get languages(): readonly LanguageDescription[] {
-    return this.currentLanguages;
+    return this.#currentLanguages;
   }
 
   add(scope: Scope, languages: readonly LanguageDescription[]): void {
@@ -26,13 +29,13 @@ export class LanguageManager implements EditorLanguages {
     }
 
     const added = [...languages];
-    this.addedLanguages = [added, ...this.addedLanguages];
-    this.currentLanguages = this.addedLanguages.flat();
-    this.notify();
+    this.#addedLanguages = [added, ...this.#addedLanguages];
+    this.#currentLanguages = this.#addedLanguages.flat();
+    this.#notify();
     scope.add(() => {
-      this.addedLanguages = this.addedLanguages.filter((other) => other !== added);
-      this.currentLanguages = this.addedLanguages.flat();
-      this.notify();
+      this.#addedLanguages = this.#addedLanguages.filter((other) => other !== added);
+      this.#currentLanguages = this.#addedLanguages.flat();
+      this.#notify();
     });
   }
 
@@ -40,7 +43,7 @@ export class LanguageManager implements EditorLanguages {
    * The language servers, sorted by most recently added.
    */
   get servers(): readonly LanguageServer[] {
-    return this.currentServers;
+    return this.#currentServers;
   }
 
   addServers(scope: Scope, servers: readonly LanguageServer[]): void {
@@ -49,13 +52,13 @@ export class LanguageManager implements EditorLanguages {
     }
 
     const added = [...servers];
-    this.addedServers = [added, ...this.addedServers];
-    this.currentServers = this.addedServers.flat();
-    this.notify();
+    this.#addedServers = [added, ...this.#addedServers];
+    this.#currentServers = this.#addedServers.flat();
+    this.#notify();
     scope.add(() => {
-      this.addedServers = this.addedServers.filter((other) => other !== added);
-      this.currentServers = this.addedServers.flat();
-      this.notify();
+      this.#addedServers = this.#addedServers.filter((other) => other !== added);
+      this.#currentServers = this.#addedServers.flat();
+      this.#notify();
     });
   }
 }

@@ -45,22 +45,23 @@ export class TerminalManager implements Terminals {
    * Asks whether to close a terminal whose program runs.
    */
   readonly closeDialog = createDialogHandle<TerminalSession>();
-  private resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
-  private readonly listeners = new Set<() => void>();
-  private readonly openListeners = new Set<(view: TerminalView) => void>();
-  private readonly closeListeners = new Set<(view: TerminalView) => void>();
-  private readonly sessionListeners = new Set<(view: TerminalView) => void>();
-  private readonly entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
-  private readonly opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
-  private addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
-  private current: TerminalSessionId | null = null;
-  private currentRenaming: TerminalSessionId | null = null;
-  private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
+  #resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
+  readonly #listeners = new Set<() => void>();
+  readonly #openListeners = new Set<(view: TerminalView) => void>();
+  readonly #closeListeners = new Set<(view: TerminalView) => void>();
+  readonly #sessionListeners = new Set<(view: TerminalView) => void>();
+  readonly #entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
+  readonly #opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
+  #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
+  #current: TerminalSessionId | null = null;
+  #currentRenaming: TerminalSessionId | null = null;
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonStore;
 
-  constructor(
-    private readonly client: QueryClient,
-    private readonly daemons: DaemonStore,
-  ) {
+  constructor(client: QueryClient, daemons: DaemonStore) {
+    this.#client = client;
+    this.#daemons = daemons;
     this.store = new SessionStore(client, daemons);
   }
 
@@ -70,9 +71,9 @@ export class TerminalManager implements Terminals {
    * If the dialog is already open for another terminal, that one is closed unconfirmed first.
    */
   openCloseDialog(session: TerminalSession): Promise<boolean> {
-    this.resolveCloseDialog?.(false);
+    this.#resolveCloseDialog?.(false);
     return new Promise((resolve) => {
-      this.resolveCloseDialog = resolve;
+      this.#resolveCloseDialog = resolve;
       this.closeDialog.openWithPayload(session);
     });
   }
@@ -81,80 +82,80 @@ export class TerminalManager implements Terminals {
    * Closes the close dialog, `confirmed` or not. Does nothing if it is not open.
    */
   closeCloseDialog(confirmed: boolean) {
-    const resolve = this.resolveCloseDialog;
+    const resolve = this.#resolveCloseDialog;
     if (resolve === null) {
       return;
     }
 
-    this.resolveCloseDialog = null;
+    this.#resolveCloseDialog = null;
     resolve(confirmed);
     this.closeDialog.close();
   }
 
   get active(): TerminalView | null {
-    return this.current === null ? null : this.get(this.current);
+    return this.#current === null ? null : this.get(this.#current);
   }
 
   list(): readonly TerminalView[] {
-    return [...this.entries.values()].flatMap((entry) => {
-      const view = this.view(entry);
+    return [...this.#entries.values()].flatMap((entry) => {
+      const view = this.#view(entry);
       return view === null ? [] : [view];
     });
   }
 
   get(session: TerminalSessionId): TerminalView | null {
-    const entry = this.entries.get(session);
-    return entry === undefined ? null : this.view(entry);
+    const entry = this.#entries.get(session);
+    return entry === undefined ? null : this.#view(entry);
   }
 
   open(id: TerminalSessionId): Promise<TerminalView | null> {
-    let opening = this.opening.get(id);
+    let opening = this.#opening.get(id);
     if (opening === undefined) {
       const pending: Promise<TerminalEntry | null> = this.store.get(id).then(
         (session) => {
           // The terminal was deleted while its session was being fetched.
-          if (this.opening.get(id) !== pending) {
+          if (this.#opening.get(id) !== pending) {
             this.store.sessions.delete(id);
             return null;
           }
 
           if (session === null) {
-            this.opening.delete(id);
+            this.#opening.delete(id);
             return null;
           }
 
           // Unicode11Addon and LigaturesAddon both reach proposed API.
           const xterm = new XTerm({ allowProposedApi: true });
           const entry: TerminalEntry = { id, xterm, addons: new Map(), shown: false };
-          this.entries.set(id, entry);
+          this.#entries.set(id, entry);
           const rendered = entry.xterm.onRender(() => {
             rendered.dispose();
             entry.shown = true;
-            this.loadAddons(entry);
-            void this.attach(entry);
+            this.#loadAddons(entry);
+            void this.#attach(entry);
           });
 
-          this.notifyOf(this.openListeners, { session, terminal: entry.xterm });
-          this.notify();
+          this.#notifyOf(this.#openListeners, { session, terminal: entry.xterm });
+          this.#notify();
           return entry;
         },
         (error: unknown) => {
-          this.opening.delete(id);
+          this.#opening.delete(id);
           throw error;
         },
       );
       opening = pending;
-      this.opening.set(id, pending);
+      this.#opening.set(id, pending);
     }
-    return opening.then((entry) => (entry === null ? null : this.view(entry)));
+    return opening.then((entry) => (entry === null ? null : this.#view(entry)));
   }
 
   async rename(id: TerminalSessionId, name: string): Promise<void> {
     const session = await this.store.rename(id, name);
-    const entry = this.entries.get(id);
+    const entry = this.#entries.get(id);
     if (entry !== undefined) {
-      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
-      this.notify();
+      this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+      this.#notify();
     }
   }
 
@@ -162,24 +163,24 @@ export class TerminalManager implements Terminals {
     const session = this.store.sessions.get(id);
     await this.store.delete(id);
 
-    const entry = this.entries.get(id);
-    this.entries.delete(id);
-    this.opening.delete(id);
+    const entry = this.#entries.get(id);
+    this.#entries.delete(id);
+    this.#opening.delete(id);
     if (entry !== undefined) {
       entry.xterm.dispose();
       if (session !== undefined) {
-        this.notifyOf(this.closeListeners, { session, terminal: entry.xterm });
+        this.#notifyOf(this.#closeListeners, { session, terminal: entry.xterm });
       }
     }
-    this.notify();
+    this.#notify();
   }
 
-  private async attach(entry: TerminalEntry) {
+  async #attach(entry: TerminalEntry) {
     let daemon: Daemon;
     try {
-      daemon = await this.daemons.get(entry.id.daemon);
+      daemon = await this.#daemons.get(entry.id.daemon);
     } catch (error) {
-      if (this.entries.get(entry.id) === entry) {
+      if (this.#entries.get(entry.id) === entry) {
         entry.xterm.write(`\x1b[2m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`);
       }
       return;
@@ -187,12 +188,12 @@ export class TerminalManager implements Terminals {
 
     let settings: UserProjectSettings = {};
     try {
-      settings = await this.client.query(userProjectSettingsQuery(entry.id));
+      settings = await this.#client.query(userProjectSettingsQuery(entry.id));
     } catch (error) {
       console.error('Loading the user project settings failed', error);
     }
 
-    if (this.entries.get(entry.id) !== entry) {
+    if (this.#entries.get(entry.id) !== entry) {
       return;
     }
 
@@ -201,23 +202,23 @@ export class TerminalManager implements Terminals {
         daemon.terminals,
         entry.id.session,
         settings.terminal,
-        () => this.onStart(entry),
-        (exit) => void this.onExit(entry, exit),
+        () => this.#onStart(entry),
+        (exit) => void this.#onExit(entry, exit),
       ),
     );
   }
 
-  private onStart(entry: TerminalEntry) {
+  #onStart(entry: TerminalEntry) {
     const started = this.store.sessions.get(entry.id);
     if (started !== undefined) {
       const session: TerminalSession = { ...started, state: 'running', exit: null };
       this.store.sessions.set(session.id, session);
-      this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
-      this.notify();
+      this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+      this.#notify();
     }
   }
 
-  private async onExit(entry: TerminalEntry, exit: TerminalExit) {
+  async #onExit(entry: TerminalEntry, exit: TerminalExit) {
     const exited = this.store.sessions.get(entry.id);
     if (exited === undefined) {
       return;
@@ -225,8 +226,8 @@ export class TerminalManager implements Terminals {
 
     const session: TerminalSession = { ...exited, state: 'exited', exit };
     this.store.sessions.set(session.id, session);
-    this.notifyOf(this.sessionListeners, { session, terminal: entry.xterm });
-    this.notify();
+    this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+    this.#notify();
 
     // Close terminal if login shell, keep program since the output is usually relevant.
     if (session.program === '') {
@@ -240,20 +241,20 @@ export class TerminalManager implements Terminals {
     }
 
     const added = [...addons];
-    this.addedAddons = [...this.addedAddons, added];
-    for (const entry of this.entries.values()) {
-      this.loadAddons(entry);
+    this.#addedAddons = [...this.#addedAddons, added];
+    for (const entry of this.#entries.values()) {
+      this.#loadAddons(entry);
     }
 
     scope.add(() => {
-      this.addedAddons = this.addedAddons.filter((other) => other !== added);
-      const kept = new Set(this.addedAddons.flat());
+      this.#addedAddons = this.#addedAddons.filter((other) => other !== added);
+      const kept = new Set(this.#addedAddons.flat());
       for (const factory of added) {
         if (kept.has(factory)) {
           continue;
         }
 
-        for (const entry of this.entries.values()) {
+        for (const entry of this.#entries.values()) {
           entry.addons.get(factory)?.dispose();
           entry.addons.delete(factory);
         }
@@ -266,23 +267,23 @@ export class TerminalManager implements Terminals {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   /**
    * Makes `session`'s terminal the active terminal.
    */
   activate(session: TerminalSessionId): void {
-    if (this.current?.daemon !== session.daemon || this.current.session !== session.session) {
-      this.current = session;
-      this.notify();
+    if (this.#current?.daemon !== session.daemon || this.#current.session !== session.session) {
+      this.#current = session;
+      this.#notify();
     }
   }
 
@@ -290,9 +291,9 @@ export class TerminalManager implements Terminals {
    * Makes the active terminal null if it is `session`'s.
    */
   deactivate(session: TerminalSessionId): void {
-    if (this.current?.daemon === session.daemon && this.current.session === session.session) {
-      this.current = null;
-      this.notify();
+    if (this.#current?.daemon === session.daemon && this.#current.session === session.session) {
+      this.#current = null;
+      this.#notify();
     }
   }
 
@@ -300,21 +301,21 @@ export class TerminalManager implements Terminals {
    * The session whose name is edited in its panel's header.
    */
   get renaming(): TerminalSessionId | null {
-    return this.currentRenaming;
+    return this.#currentRenaming;
   }
 
   set renaming(renaming: TerminalSessionId | null) {
-    this.currentRenaming = renaming;
-    this.notify();
+    this.#currentRenaming = renaming;
+    this.#notify();
   }
 
   /**
    * Calls `listener` with each terminal that opens.
    */
   onOpen(listener: (view: TerminalView) => void): Disposable {
-    this.openListeners.add(listener);
+    this.#openListeners.add(listener);
     return () => {
-      this.openListeners.delete(listener);
+      this.#openListeners.delete(listener);
     };
   }
 
@@ -322,9 +323,9 @@ export class TerminalManager implements Terminals {
    * Calls `listener` with each terminal that closes.
    */
   onClose(listener: (view: TerminalView) => void): Disposable {
-    this.closeListeners.add(listener);
+    this.#closeListeners.add(listener);
     return () => {
-      this.closeListeners.delete(listener);
+      this.#closeListeners.delete(listener);
     };
   }
 
@@ -332,26 +333,26 @@ export class TerminalManager implements Terminals {
    * Calls `listener` with each terminal whose session changes.
    */
   onSessionChange(listener: (view: TerminalView) => void): Disposable {
-    this.sessionListeners.add(listener);
+    this.#sessionListeners.add(listener);
     return () => {
-      this.sessionListeners.delete(listener);
+      this.#sessionListeners.delete(listener);
     };
   }
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private loadAddons(entry: TerminalEntry) {
-    const view = this.view(entry);
+  #loadAddons(entry: TerminalEntry) {
+    const view = this.#view(entry);
     if (!entry.shown || view === null) {
       return;
     }
 
-    for (const factory of this.addedAddons.flat()) {
+    for (const factory of this.#addedAddons.flat()) {
       if (!entry.addons.has(factory)) {
         entry.addons.set(factory, null);
         try {
@@ -367,12 +368,12 @@ export class TerminalManager implements Terminals {
     }
   }
 
-  private view(entry: TerminalEntry): TerminalView | null {
+  #view(entry: TerminalEntry): TerminalView | null {
     const session = this.store.sessions.get(entry.id);
     return session === undefined ? null : { session, terminal: entry.xterm };
   }
 
-  private notifyOf(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
+  #notifyOf(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
     for (const listener of listeners) {
       try {
         listener(view);
@@ -382,8 +383,8 @@ export class TerminalManager implements Terminals {
     }
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {
@@ -391,17 +392,6 @@ export class TerminalManager implements Terminals {
       }
     }
   }
-}
-
-export function sameSession(a: TerminalSessionId | undefined, b: TerminalSessionId | undefined): boolean {
-  return (
-    a !== undefined &&
-    b !== undefined &&
-    a.daemon === b.daemon &&
-    a.project === b.project &&
-    a.workspace === b.workspace &&
-    a.session === b.session
-  );
 }
 
 export function useTerminalManager(): TerminalManager;

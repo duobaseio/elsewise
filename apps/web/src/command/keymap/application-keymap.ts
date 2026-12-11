@@ -6,9 +6,9 @@ import { normalizeKey } from '@/command/keymap/keys';
  * The active keymap.
  */
 export class ApplicationKeymap implements ActiveKeymap {
-  private currentName = '';
-  private currentCommands: ReadonlyMap<string, readonly Key[]> = new Map();
-  private currentKeys: Readonly<Record<Command['scope'], ReadonlyMap<string, readonly string[]>>> = {
+  #currentName = '';
+  #currentCommands: ReadonlyMap<string, readonly Key[]> = new Map();
+  #currentKeys: Readonly<Record<Command['scope'], ReadonlyMap<string, readonly string[]>>> = {
     application: new Map(),
     project: new Map(),
     workspace: new Map(),
@@ -17,18 +17,21 @@ export class ApplicationKeymap implements ActiveKeymap {
     fileTree: new Map(),
     panel: new Map(),
   };
+  readonly #platform: Platform;
 
-  constructor(private readonly platform: Platform = PLATFORM) {}
+  constructor(platform: Platform = PLATFORM) {
+    this.#platform = platform;
+  }
 
   get name(): string {
-    return this.currentName;
+    return this.#currentName;
   }
 
   /**
    * The commands and their keys as written.
    */
   get commands(): ReadonlyMap<string, readonly Key[]> {
-    return this.currentCommands;
+    return this.#currentCommands;
   }
 
   /**
@@ -36,7 +39,7 @@ export class ApplicationKeymap implements ActiveKeymap {
    * first.
    */
   get keys(): Readonly<Record<Command['scope'], ReadonlyMap<string, readonly string[]>>> {
-    return this.currentKeys;
+    return this.#currentKeys;
   }
 
   /**
@@ -57,12 +60,12 @@ export class ApplicationKeymap implements ActiveKeymap {
       const entry = Object.hasOwn(keymap.keys, command.id) ? keymap.keys[command.id] : undefined;
       const own: string[] = [];
       for (const binding of entry ?? command.defaultKeys ?? []) {
-        const key = typeof binding === 'string' ? binding : (binding[this.platform] ?? binding.key);
+        const key = typeof binding === 'string' ? binding : (binding[this.#platform] ?? binding.key);
         if (key === undefined) {
           continue;
         }
 
-        const normalized = normalizeKey(key, this.platform);
+        const normalized = normalizeKey(key, this.#platform);
         if (normalized === null) {
           console.warn(`Invalid key ${key} of command ${command.id}`);
           continue;
@@ -81,19 +84,19 @@ export class ApplicationKeymap implements ActiveKeymap {
     }
 
     // Keeps the commands when nothing changed, so that their identity tells whether they did.
-    const previous = this.currentCommands;
+    const previous = this.#currentCommands;
     if (
-      this.currentName !== keymap.name ||
+      this.#currentName !== keymap.name ||
       previous.size !== written.size ||
       [...written].some(([command, after]) => {
         const before = previous.get(command);
         return before?.length !== after.length || before.some((key, i) => key !== after[i]);
       })
     ) {
-      this.currentName = keymap.name;
-      this.currentCommands = written;
+      this.#currentName = keymap.name;
+      this.#currentCommands = written;
     }
 
-    this.currentKeys = keys;
+    this.#currentKeys = keys;
   }
 }

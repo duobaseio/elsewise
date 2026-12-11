@@ -25,24 +25,29 @@ export function userProjectSettingsQuery(project: ProjectId | undefined) {
  * The project settings of each watched workspace.
  */
 export class ProjectSettingsStore {
-  private readonly settings = new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [
+  readonly #settings = new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [
     daemon,
     project,
     workspace,
   ]);
-  private readonly watches = new KeyedMap<WorkspaceId, { count: number; abort: AbortController }>(
+  readonly #watches = new KeyedMap<WorkspaceId, { count: number; abort: AbortController }>(
     ({ daemon, project, workspace }) => [daemon, project, workspace],
   );
-  private readonly changeListeners = new Set<() => void>();
+  readonly #changeListeners = new Set<() => void>();
+  readonly #daemon: (
+    id: string,
+  ) => Promise<{ readonly settingsService: Pick<Client<typeof SettingsService>, 'watchProjectSettings'> }>;
 
   /**
    * `daemon` returns the daemon with an id once it has connected.
    */
   constructor(
-    private readonly daemon: (
+    daemon: (
       id: string,
     ) => Promise<{ readonly settingsService: Pick<Client<typeof SettingsService>, 'watchProjectSettings'> }>,
-  ) {}
+  ) {
+    this.#daemon = daemon;
+  }
 
   /**
    * Watches the project settings of `workspace` and keeps them up to date.
@@ -50,12 +55,12 @@ export class ProjectSettingsStore {
    * Returns a function that stops. The project settings are forgotten once every watch of `workspace` has stopped.
    */
   watch(workspace: WorkspaceId): () => void {
-    const existing = this.watches.get(workspace);
+    const existing = this.#watches.get(workspace);
     const watch = existing ?? { count: 0, abort: new AbortController() };
     watch.count++;
     if (existing === undefined) {
-      this.watches.set(workspace, watch);
-      void this.watchSettings(workspace, watch.abort.signal);
+      this.#watches.set(workspace, watch);
+      void this.#watchSettings(workspace, watch.abort.signal);
     }
 
     let stopped = false;
@@ -68,17 +73,17 @@ export class ProjectSettingsStore {
       watch.count--;
       if (watch.count === 0) {
         watch.abort.abort();
-        this.watches.delete(workspace);
-        if (this.settings.delete(workspace)) {
-          this.notify();
+        this.#watches.delete(workspace);
+        if (this.#settings.delete(workspace)) {
+          this.#notify();
         }
       }
     };
   }
 
-  private async watchSettings(workspace: WorkspaceId, signal: AbortSignal): Promise<void> {
+  async #watchSettings(workspace: WorkspaceId, signal: AbortSignal): Promise<void> {
     try {
-      const { settingsService } = await this.daemon(workspace.daemon);
+      const { settingsService } = await this.#daemon(workspace.daemon);
       for await (const { settings } of settingsService.watchProjectSettings(
         { projectId: workspace.project, workspaceId: workspace.workspace },
         { signal },
@@ -87,8 +92,8 @@ export class ProjectSettingsStore {
           break;
         }
 
-        this.settings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
-        this.notify();
+        this.#settings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
+        this.#notify();
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -101,7 +106,7 @@ export class ProjectSettingsStore {
    * Returns the project settings of `workspace`, or `undefined` if it is not watched or has none yet.
    */
   get(workspace: WorkspaceId): ProjectSettings | undefined {
-    return this.settings.get(workspace);
+    return this.#settings.get(workspace);
   }
 
   /**
@@ -110,12 +115,12 @@ export class ProjectSettingsStore {
    * To stop, call the returned function.
    */
   onChange(listener: () => void): () => void {
-    this.changeListeners.add(listener);
-    return () => this.changeListeners.delete(listener);
+    this.#changeListeners.add(listener);
+    return () => this.#changeListeners.delete(listener);
   }
 
-  private notify(): void {
-    for (const listener of this.changeListeners) {
+  #notify(): void {
+    for (const listener of this.#changeListeners) {
       listener();
     }
   }

@@ -1,4 +1,5 @@
 import type { Disposable } from '@elsewise/frontend-plugin';
+import { byOrderThenId } from '@/collections/order';
 
 /**
  * A set of items, keyed by id and sorted by `order`, then `id`, in ascending order.
@@ -6,44 +7,43 @@ import type { Disposable } from '@elsewise/frontend-plugin';
  * Items without `order` are last.
  */
 export class SortedSet<T extends { readonly id: string; readonly order?: number }> {
-  private added: readonly (readonly T[])[] = [];
-  private current: readonly T[] = [];
+  #added: readonly (readonly T[])[] = [];
+  #current: readonly T[] = [];
+  readonly #kind: string;
+  readonly #onChange: () => void;
 
-  constructor(
-    private readonly kind: string,
-    private readonly onChange: () => void,
-  ) {}
+  constructor(kind: string, onChange: () => void) {
+    this.#kind = kind;
+    this.#onChange = onChange;
+  }
 
   get items(): readonly T[] {
-    return this.current;
+    return this.#current;
   }
 
   add(items: readonly T[]): Disposable {
     const added = [...items];
-    this.added = [...this.added, added];
-    this.update();
+    this.#added = [...this.#added, added];
+    this.#update();
     return () => {
-      this.added = this.added.filter((other) => other !== added);
-      this.update();
+      this.#added = this.#added.filter((other) => other !== added);
+      this.#update();
     };
   }
 
-  private update() {
+  #update() {
     const ids = new Set<string>();
     const items: T[] = [];
-    for (const item of this.added.flat()) {
+    for (const item of this.#added.flat()) {
       if (ids.has(item.id)) {
-        console.warn(`${this.kind} ${item.id} was already added`);
+        console.warn(`${this.#kind} ${item.id} was already added`);
         continue;
       }
 
       ids.add(item.id);
       items.push(item);
     }
-    this.current = items.sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
-    this.onChange();
+    this.#current = items.sort(byOrderThenId);
+    this.#onChange();
   }
 }

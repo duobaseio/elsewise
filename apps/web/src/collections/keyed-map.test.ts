@@ -6,6 +6,17 @@ function sessions() {
   return new KeyedMap<{ daemon: string; session: string; name?: string }, number>((id) => [id.daemon, id.session]);
 }
 
+describe('constructor', () => {
+  test('starts with entries', () => {
+    const map = new KeyedMap<{ daemon: string; session: string }, number>(
+      (id) => [id.daemon, id.session],
+      [[{ daemon: 'local', session: 'tokyo' }, 1]],
+    );
+
+    expect(map.get({ daemon: 'local', session: 'tokyo' })).toBe(1);
+  });
+});
+
 describe('get', () => {
   test('finds equal key', () => {
     const map = sessions().set({ daemon: 'local', session: 'tokyo' }, 1);

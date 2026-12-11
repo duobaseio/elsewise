@@ -2,6 +2,7 @@ import { DEFAULT_WORKSPACE_STATE } from '@elsewise/bridge';
 import { FileTree, type FileTreeModel, useFileTree } from '@elsewise/components/components/file-tree';
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { isEqual } from '@elsewise/core';
 import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
@@ -15,7 +16,7 @@ import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
-import { sameWorkspace, useWorkspace } from '@/projects/workspace-manager';
+import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';
 
@@ -41,7 +42,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
   const menu = useFileTreeManager((manager) => manager.contextMenu);
   const clipboard = useFileTreeManager((manager) => manager.clipboard);
   const cutPaths =
-    clipboard?.cut && sameWorkspace(clipboard.workspace, { daemon, project, workspace: workspaceId })
+    clipboard?.cut && isEqual(clipboard.workspace, { daemon, project, workspace: workspaceId })
       ? clipboard.paths
       : undefined;
   const clicked = useRef<string | null>(null);
@@ -56,7 +57,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
 
   const renaming = useFileTreeManager((manager) => manager.renaming);
   useEffect(() => {
-    if (renaming !== null && sameWorkspace(renaming.workspace, { daemon, project, workspace: workspaceId })) {
+    if (renaming !== null && isEqual(renaming.workspace, { daemon, project, workspace: workspaceId })) {
       fileTree.renaming = null;
       model.startRenaming(renaming.path);
     }

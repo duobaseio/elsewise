@@ -368,11 +368,13 @@ function stop(view: EditorView, refocus: boolean): void {
  * The field the new name is typed in, in place of the symbol.
  */
 class Field extends WidgetType {
-  constructor(
-    private readonly value: string,
-    readonly classes: string,
-  ) {
+  readonly #value: string;
+  readonly classes: string;
+
+  constructor(value: string, classes: string) {
     super();
+    this.#value = value;
+    this.classes = classes;
   }
 
   // Keeps the input, and its focus, while the name is typed.
@@ -386,7 +388,7 @@ class Field extends WidgetType {
     dom.contentEditable = 'false';
     const input = dom.appendChild(document.createElement('input'));
     input.className = this.classes;
-    input.value = this.value;
+    input.value = this.#value;
     input.spellcheck = false;
     input.ariaLabel = 'New name';
 
@@ -431,21 +433,25 @@ class Field extends WidgetType {
  * Another occurrence of the symbol, showing the typed name.
  */
 class Occurrence extends WidgetType {
-  constructor(
-    private readonly text: string,
-    private readonly classes: string,
-  ) {
+  readonly #text: string;
+  readonly #classes: string;
+
+  constructor(text: string, classes: string) {
     super();
+    this.#text = text;
+    this.#classes = classes;
   }
 
   override eq(other: Occurrence): boolean {
-    return other.text === this.text && other.classes === this.classes;
+    return other.#text === this.#text && other.#classes === this.#classes;
   }
 
   toDOM(): HTMLElement {
     const dom = document.createElement('span');
     dom.className = 'cm-lsp-rename-occurrence';
-    dom.appendChild(Object.assign(document.createElement('span'), { className: this.classes, textContent: this.text }));
+    dom.appendChild(
+      Object.assign(document.createElement('span'), { className: this.#classes, textContent: this.#text }),
+    );
     return dom;
   }
 }

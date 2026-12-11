@@ -10,11 +10,24 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   says what replaces it: `// TODO: Bind through a terminal command once commands have a terminal scope.`
 - **Never throw inside a `try` that its own `catch` receives.** A `try` wraps only the call that can fail. What the
   code throws itself goes before or after the block, where it does not pass through the `catch`.
+- **Compare values with `isEqual` from `@elsewise/core`.** It compares objects, arrays, maps, sets and bytes by what
+  they hold. Never compare `JSON.stringify` output or write a `sameX` function.
+  * `isEqual(undefined, undefined)` is `true`. Check for `undefined` first where two missing values must differ.
+- **Sort with the comparators from `@elsewise/core`.** `by` compares items by what its selector returns, `chain` tries
+  each comparator until one tells the items apart, and `descending` reverses one:
+  `groups.sort(chain(by(({ order }) => order ?? Number.POSITIVE_INFINITY), by(({ id }) => id, text)))`.
+  * `by` compares numbers by value and strings by code unit. Pass `text` for strings the user reads.
+  * Destructure in the selector: `by(({ root }) => root)`, never `by((root) => root.root)`.
+  * Never write `a < b ? -1 : 1`, which is never 0, or subtract values that may both be infinite, which is `NaN`.
+  * A bare `.sort()` on strings and a comparator over one number, `(a, b) => a.from - b.from`, stay as they are.
 - **Leave code that reads on its own uncommented.** Never add a comment that restates what the code beneath it does.
   A comment is for what the code cannot show: why it is this way, or what breaks when it changes. When unsure, leave
   it out.
 - **Write a doc comment over three lines**, even a single sentence: `/**`, then ` * The text.`, then ` */`. Never
   `/** The text. */` on one line.
+- **Make a private member `#x`.** Never `private x`. Only a constructor is `private`, since it cannot be `#`.
+  `protected` stays for what a subclass uses. Declare a field in the class body, never as a constructor parameter
+  property.
 - **Name reads and writes the same way everywhere.**
   * A read is named after what it returns: `settings.frontend`, `projects.layout()`. No `get` or `load` prefix.
   * `get(id)` and `list()` are only for an object named after the thing: `plugins.get(id)`.

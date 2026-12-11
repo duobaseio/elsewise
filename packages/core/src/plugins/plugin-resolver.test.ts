@@ -10,7 +10,7 @@ interface TestPlugin extends Lifecycle<object> {
 // A resolver over the plugins `source` returns, for a host that provides nothing but `ping`, which calls the plugins'
 // `onPing` listener.
 class TestResolver extends PluginResolver<InstalledPlugin, object, TestPlugin, EnabledSnapshot> {
-  private readonly pings = new Set<() => void>();
+  readonly #pings = new Set<() => void>();
 
   protected readonly part = 'frontend';
   version: string | undefined;
@@ -25,14 +25,14 @@ class TestResolver extends PluginResolver<InstalledPlugin, object, TestPlugin, E
 
   protected onEnable(_scope: Scope, listeners: Scope, id: string, plugin: TestPlugin) {
     const ping = () => this.call(id, 'onPing', () => plugin.onPing?.());
-    this.pings.add(ping);
+    this.#pings.add(ping);
     listeners.add(() => {
-      this.pings.delete(ping);
+      this.#pings.delete(ping);
     });
   }
 
   ping() {
-    for (const ping of this.pings) {
+    for (const ping of this.#pings) {
       ping();
     }
   }

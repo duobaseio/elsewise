@@ -24,6 +24,7 @@ import {
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
+import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
 import { isCustomPanel } from '@/dock/dock-store';
 import { usePanelMenu, usePanelSources } from '@/dock/docks-manager';
 
@@ -150,12 +151,7 @@ function resolvePanelMenu(
   path: readonly string[],
 ): PanelMenuEntries[] {
   const groups: PanelMenuEntries[] = [];
-  const sorted = menu
-    .filter((group) => group.in === path.at(-1))
-    .sort(
-      (a, b) =>
-        (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-    );
+  const sorted = menu.filter((group) => group.in === path.at(-1)).sort(byOrderThenId);
 
   for (const group of sorted) {
     const entries: PanelMenuEntries['entries'][number][] = [];
@@ -200,7 +196,7 @@ function resolvePanelMenu(
     }
 
     if (entries.length > 0) {
-      entries.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+      entries.sort(byOrderThenLabel);
       groups.push({ id: group.id, entries });
     }
   }

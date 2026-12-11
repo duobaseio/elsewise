@@ -26,20 +26,38 @@ export class ApplicationManager implements Application {
   readonly files = new FileHandleStore();
   readonly git = new GitStatusStore();
   readonly docks: DocksManager;
+  readonly appearance: AppearanceManager;
+  readonly router: AnyRouter;
+  readonly settings: SettingsManager;
+  readonly daemons: DaemonStore;
+  readonly projects: ProjectManager;
+  readonly diffs: DiffManager;
+  readonly editor: EditorManager;
+  readonly terminals: TerminalManager;
+  readonly fileTree: FileTreeManager;
 
   constructor(
-    readonly appearance: AppearanceManager,
-    readonly router: AnyRouter,
-    readonly settings: SettingsManager,
-    readonly daemons: DaemonStore,
-    readonly projects: ProjectManager,
-    readonly diffs: DiffManager,
-    readonly editor: EditorManager,
-    readonly terminals: TerminalManager,
-    readonly fileTree: FileTreeManager,
+    appearance: AppearanceManager,
+    router: AnyRouter,
+    settings: SettingsManager,
+    daemons: DaemonStore,
+    projects: ProjectManager,
+    diffs: DiffManager,
+    editor: EditorManager,
+    terminals: TerminalManager,
+    fileTree: FileTreeManager,
     selected: Keymap,
     platform?: Platform,
   ) {
+    this.appearance = appearance;
+    this.router = router;
+    this.settings = settings;
+    this.daemons = daemons;
+    this.projects = projects;
+    this.diffs = diffs;
+    this.editor = editor;
+    this.terminals = terminals;
+    this.fileTree = fileTree;
     this.docks = new DocksManager(this);
     this.commands = new CommandManager(this, selected, platform);
   }

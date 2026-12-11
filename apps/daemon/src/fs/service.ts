@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
+import { by } from '@elsewise/core';
 import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { DirectoryWatcher } from '../directory-watcher';
@@ -231,7 +232,7 @@ export class FileSystemServiceImpl implements ServiceImpl<typeof FileSystemServi
         mode: mode === 'notify' ? RootMode.NOTIFY : RootMode.POLL,
         ...(reason && { reason: reason === 'watch-limit' ? RootReason.WATCH_LIMIT : RootReason.OTHER }),
       }))
-      .sort((a, b) => (a.root < b.root ? -1 : 1));
+      .sort(by(({ root }) => root));
   }
 
   #checkReadLimit(size: number): void {

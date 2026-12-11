@@ -51,67 +51,73 @@ interface StatusEntry {
  * The workspaces as plugins see them.
  */
 export class WorkspaceManager implements Workspaces {
-  private readonly listeners = new Set<() => void>();
-  private readonly activeListeners = new Set<(workspace: Workspace | null) => void>();
-  private readonly statuses = new Set<StatusEntry>();
-  private readonly addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () =>
-    this.notify(),
-  );
-  private readonly contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.notify(), 'Context menu');
-  private shown: WorkspaceId | null = null;
-  private lastActive: Workspace | null = null;
-  private routing = 0;
+  readonly #listeners = new Set<() => void>();
+  readonly #activeListeners = new Set<(workspace: Workspace | null) => void>();
+  readonly #statuses = new Set<StatusEntry>();
+  readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () => this.#notify());
+  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.#notify(), 'Context menu');
+  #shown: WorkspaceId | null = null;
+  #lastActive: Workspace | null = null;
+  #routing = 0;
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonStore;
+  readonly #router: AnyRouter;
+  readonly #states: WorkspaceStateStore;
 
   constructor(
-    private readonly client: QueryClient,
-    private readonly daemons: DaemonStore,
-    private readonly router: AnyRouter,
-    private readonly states = new WorkspaceStateStore(undefined),
+    client: QueryClient,
+    daemons: DaemonStore,
+    router: AnyRouter,
+    states = new WorkspaceStateStore(undefined),
   ) {
-    router.subscribe('onResolved', () => void this.onNavigate());
+    this.#client = client;
+    this.#daemons = daemons;
+    this.#router = router;
+    this.#states = states;
+    router.subscribe('onResolved', () => void this.#onNavigate());
     client.getQueryCache().subscribe((event) => {
       if (event.type === 'updated') {
-        this.notifyActive();
+        this.#notifyActive();
       }
     });
-    void this.onNavigate();
+    void this.#onNavigate();
   }
 
   // Shows the workspace in the URL once its project's workspaces load.
-  private async onNavigate() {
-    const id = routed(this.router);
+  async #onNavigate() {
+    const id = routed(this.#router);
 
     // Navigating back to shown workspace cancels currently loading navigation.
-    const routing = ++this.routing;
-    if (id === null ? this.shown === null : shown(this.shown, id)) {
+    const routing = ++this.#routing;
+    if (id === null ? this.#shown === null : shown(this.#shown, id)) {
       return;
     }
 
     if (id) {
-      await this.client
+      await this.#client
         .query({ ...workspacesQuery(id.daemon, id.project), staleTime: 'static' })
         .catch(() => undefined);
     }
 
-    if (routing !== this.routing) {
+    if (routing !== this.#routing) {
       return;
     }
 
-    this.shown = id;
-    for (const entry of this.statuses) {
+    this.#shown = id;
+    for (const entry of this.#statuses) {
       if (id && contains(id, entry.workspace) && entry.status === 'complete') {
         entry.status = 'idle';
       }
     }
 
-    this.notify();
-    this.notifyActive();
+    this.#notify();
+    this.#notifyActive();
   }
 
   get active(): Workspace | null {
-    const shown = this.shown;
+    const shown = this.#shown;
     const message = shown
-      ? this.client
+      ? this.#client
           .getQueryData(workspacesQuery(shown.daemon, shown.project).queryKey)
           ?.find((workspace) => workspace.id === shown.workspace)
       : undefined;
@@ -120,18 +126,18 @@ export class WorkspaceManager implements Workspaces {
   }
 
   async list(project: ProjectId): Promise<readonly Workspace[]> {
-    const workspaces = await this.client.query(workspacesQuery(project.daemon, project.project));
+    const workspaces = await this.#client.query(workspacesQuery(project.daemon, project.project));
     return workspaces.map((workspace) => mapWorkspace(project.daemon, workspace));
   }
 
   async get(workspace: WorkspaceId): Promise<Workspace | null> {
-    const workspaces = await this.client.query(workspacesQuery(workspace.daemon, workspace.project));
+    const workspaces = await this.#client.query(workspacesQuery(workspace.daemon, workspace.project));
     const message = workspaces.find((candidate) => candidate.id === workspace.workspace);
     return message === undefined ? null : mapWorkspace(workspace.daemon, message);
   }
 
   async add(project: ProjectId, workspace: NewWorkspace | ExistingWorkspace): Promise<Workspace> {
-    const daemon = await this.daemons.get(project.daemon);
+    const daemon = await this.#daemons.get(project.daemon);
     const { workspace: added } = await daemon.projects.createWorkspace({
       projectId: project.project,
       source:
@@ -140,19 +146,19 @@ export class WorkspaceManager implements Workspaces {
           : { case: 'existing', value: { name: workspace.name, absolutePath: workspace.absolutePath } },
     });
 
-    await this.client.invalidateQueries(workspacesQuery(project.daemon, project.project));
+    await this.#client.invalidateQueries(workspacesQuery(project.daemon, project.project));
     return mapWorkspace(project.daemon, added);
   }
 
   async rename(workspace: WorkspaceId, name: string): Promise<Workspace> {
     const query = workspacesQuery(workspace.daemon, workspace.project);
-    const previous = this.client.getQueryData(query.queryKey);
-    this.client.setQueryData(query.queryKey, (workspaces) =>
+    const previous = this.#client.getQueryData(query.queryKey);
+    this.#client.setQueryData(query.queryKey, (workspaces) =>
       workspaces?.map((other) => (other.id === workspace.workspace ? { ...other, name } : other)),
     );
 
     try {
-      const daemon = await this.daemons.get(workspace.daemon);
+      const daemon = await this.#daemons.get(workspace.daemon);
       const updated = await daemon.projects.updateWorkspace({
         projectId: workspace.project,
         workspaceId: workspace.workspace,
@@ -160,15 +166,15 @@ export class WorkspaceManager implements Workspaces {
       });
       return mapWorkspace(workspace.daemon, updated.workspace);
     } catch (error) {
-      this.client.setQueryData(query.queryKey, previous);
+      this.#client.setQueryData(query.queryKey, previous);
       throw error;
     } finally {
-      await this.client.invalidateQueries(query);
+      await this.#client.invalidateQueries(query);
     }
   }
 
   async delete(workspace: WorkspaceId, { deleteFiles = false, deleteBranch = false } = {}): Promise<void> {
-    const workspaces = await this.client.query({
+    const workspaces = await this.#client.query({
       ...workspacesQuery(workspace.daemon, workspace.project),
       staleTime: 'static',
     });
@@ -181,7 +187,7 @@ export class WorkspaceManager implements Workspaces {
       throw new Error('Deleting the branch requires deleting the files.');
     }
 
-    const daemon = await this.daemons.get(workspace.daemon);
+    const daemon = await this.#daemons.get(workspace.daemon);
     const { failures } = await daemon.projects.deleteWorkspaces({
       projectId: workspace.project,
       workspaceIds: [workspace.workspace],
@@ -196,36 +202,36 @@ export class WorkspaceManager implements Workspaces {
       workspace,
       main ? DEFAULT_ROUTES.workspace(workspace.daemon, workspace.project, main.id) : DEFAULT_ROUTES.home,
     );
-    await this.states.delete(workspace);
+    await this.#states.delete(workspace);
 
-    updateProjectLayout(this.client, workspace.daemon).removeWorkspace(workspace.project, workspace.workspace);
+    updateProjectLayout(this.#client, workspace.daemon).removeWorkspace(workspace.project, workspace.workspace);
 
-    await this.client.invalidateQueries(workspacesQuery(workspace.daemon, workspace.project));
+    await this.#client.invalidateQueries(workspacesQuery(workspace.daemon, workspace.project));
   }
 
   async close(id: ProjectId | WorkspaceId, to: string): Promise<void> {
     // Checks the URL, since `shown` only updates once the workspaces load.
-    const workspace = routed(this.router);
+    const workspace = routed(this.#router);
     if (workspace && contains(id, workspace)) {
-      await this.router.navigate({ to });
+      await this.#router.navigate({ to });
     }
 
     let removed = false;
-    for (const entry of this.statuses) {
+    for (const entry of this.#statuses) {
       if (contains(id, entry.workspace)) {
-        this.statuses.delete(entry);
+        this.#statuses.delete(entry);
         removed = true;
       }
     }
     if (removed) {
-      this.notify();
+      this.#notify();
     }
   }
 
   status(workspace: WorkspaceId): WorkspaceAggregateStatus {
     let running = false;
     let complete = false;
-    for (const entry of this.statuses) {
+    for (const entry of this.#statuses) {
       if (!contains(workspace, entry.workspace)) {
         continue;
       }
@@ -244,22 +250,22 @@ export class WorkspaceManager implements Workspaces {
   addStatus(workspace: WorkspaceId, status: WorkspaceStatus): WorkspaceStatusHandle {
     const entry: StatusEntry = {
       workspace,
-      status: status === 'complete' && shown(this.shown, workspace) ? 'idle' : status,
+      status: status === 'complete' && shown(this.#shown, workspace) ? 'idle' : status,
     };
-    this.statuses.add(entry);
-    this.notify();
+    this.#statuses.add(entry);
+    this.#notify();
 
     return {
       set: (status) => {
-        const next = status === 'complete' && shown(this.shown, workspace) ? 'idle' : status;
-        if (this.statuses.has(entry) && entry.status !== next) {
+        const next = status === 'complete' && shown(this.#shown, workspace) ? 'idle' : status;
+        if (this.#statuses.has(entry) && entry.status !== next) {
           entry.status = next;
-          this.notify();
+          this.#notify();
         }
       },
       dispose: () => {
-        if (this.statuses.delete(entry)) {
-          this.notify();
+        if (this.#statuses.delete(entry)) {
+          this.#notify();
         }
       },
     };
@@ -267,7 +273,7 @@ export class WorkspaceManager implements Workspaces {
 
   resetStatus(workspace: WorkspaceId): void {
     let changed = false;
-    for (const entry of this.statuses) {
+    for (const entry of this.#statuses) {
       if (contains(workspace, entry.workspace) && entry.status === 'complete') {
         entry.status = 'idle';
         changed = true;
@@ -275,7 +281,7 @@ export class WorkspaceManager implements Workspaces {
     }
 
     if (changed) {
-      this.notify();
+      this.#notify();
     }
   }
 
@@ -283,7 +289,7 @@ export class WorkspaceManager implements Workspaces {
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly WorkspaceSidebarItem[] {
-    return this.addedSidebarItems.items;
+    return this.#addedSidebarItems.items;
   }
 
   addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void {
@@ -291,14 +297,14 @@ export class WorkspaceManager implements Workspaces {
       return;
     }
 
-    scope.add(this.addedSidebarItems.add(items));
+    scope.add(this.#addedSidebarItems.add(items));
   }
 
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -306,16 +312,16 @@ export class WorkspaceManager implements Workspaces {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * Calls `listener` with the workspace shown when another is shown or it changes.
    */
   onActiveChange(listener: (workspace: Workspace | null) => void): Disposable {
-    this.activeListeners.add(listener);
+    this.#activeListeners.add(listener);
     return () => {
-      this.activeListeners.delete(listener);
+      this.#activeListeners.delete(listener);
     };
   }
 
@@ -323,20 +329,20 @@ export class WorkspaceManager implements Workspaces {
    * Calls `listener` when a workspace's status changes, or sidebar items or context menu groups are added or removed.
    */
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notifyActive() {
+  #notifyActive() {
     const active = this.active;
-    if (same(active, this.lastActive)) {
+    if (same(active, this.#lastActive)) {
       return;
     }
 
-    this.lastActive = active;
-    for (const listener of this.activeListeners) {
+    this.#lastActive = active;
+    for (const listener of this.#activeListeners) {
       try {
         listener(active);
       } catch (error) {
@@ -345,8 +351,8 @@ export class WorkspaceManager implements Workspaces {
     }
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {
@@ -354,16 +360,6 @@ export class WorkspaceManager implements Workspaces {
       }
     }
   }
-}
-
-export function sameWorkspace(a: WorkspaceId | undefined, b: WorkspaceId | undefined): boolean {
-  return (
-    a !== undefined &&
-    b !== undefined &&
-    a.daemon === b.daemon &&
-    a.project === b.project &&
-    a.workspace === b.workspace
-  );
 }
 
 // Returns the workspace in the URL.

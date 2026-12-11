@@ -1,6 +1,7 @@
 import { type Extension, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { isEqual } from '@elsewise/core';
 import {
   BundledKeymap,
   DEFAULT_COMMANDS,
@@ -15,6 +16,7 @@ import {
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import { useMemo, useReducer, useRef } from 'react';
+import { KeyedMap } from '@/collections/keyed-map';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
@@ -74,12 +76,15 @@ interface Changes {
  */
 type History = Omit<Changes, 'keys'> & { keymap: KeymapId };
 
-const BUNDLED_KEYMAPS: readonly LoadedKeymap[] = Object.entries(
-  import.meta.glob<unknown>('./bundled/*.json', { eager: true, import: 'default' }),
-).map(([path, content]) => ({
-  id: { source: 'elsewise', id: BundledKeymap.parse(path.slice('./bundled/'.length, -'.json'.length)) },
-  keymap: Keymap.parse(content),
-}));
+const BUNDLED_KEYMAPS: ReadonlyMap<KeymapId, Keymap> = new KeyedMap(
+  keyOf,
+  Object.entries(import.meta.glob<unknown>('./bundled/*.json', { eager: true, import: 'default' })).map(
+    ([path, content]): [KeymapId, Keymap] => [
+      { source: 'elsewise', id: BundledKeymap.parse(path.slice('./bundled/'.length, -'.json'.length)) },
+      Keymap.parse(content),
+    ],
+  ),
+);
 
 const ELSEWISE: LoadedKeymap = { id: DEFAULT_FRONTEND_SETTINGS.keymap, keymap: Keymap.parse(elsewise) };
 
@@ -113,26 +118,28 @@ export function useSelectedKeymap(): LoadedKeymap {
 /**
  * Returns Elsewise's keymaps, then the user's and the enabled plugins', leaving out the ones that could not be read.
  */
-export function useLoadedKeymaps(): readonly LoadedKeymap[] {
+export function useLoadedKeymaps(): ReadonlyMap<KeymapId, Keymap> {
   const plugins = usePluginStore((store) => store.plugins);
   const user = useSuspenseQuery(userKeymapsQuery).data;
 
-  return useMemo(
-    () => [
-      ...BUNDLED_KEYMAPS,
-      ...user.flatMap((entry): LoadedKeymap[] =>
-        'error' in entry ? [] : [{ id: { source: 'user', id: entry.id }, keymap: entry.keymap }],
-      ),
-      ...plugins.flatMap((plugin) =>
-        plugin.status === 'enabled'
-          ? plugin.keymaps.map(
-              ({ id, keymap }): LoadedKeymap => ({ id: { source: 'plugin', plugin: plugin.id, id }, keymap }),
-            )
-          : [],
-      ),
-    ],
-    [plugins, user],
-  );
+  return useMemo(() => {
+    const keymaps = new KeyedMap(keyOf, BUNDLED_KEYMAPS);
+
+    for (const entry of user) {
+      if (!('error' in entry)) {
+        keymaps.set({ source: 'user', id: entry.id }, entry.keymap);
+      }
+    }
+
+    for (const plugin of plugins) {
+      if (plugin.status === 'enabled') {
+        for (const { id, keymap } of plugin.keymaps) {
+          keymaps.set({ source: 'plugin', plugin: plugin.id, id }, keymap);
+        }
+      }
+    }
+    return keymaps;
+  }, [plugins, user]);
 }
 
 /**
@@ -150,7 +157,7 @@ export function useUpdateKeymap(): KeymapChanges {
   const [, rerender] = useReducer((count: number) => count + 1, 0);
 
   // The history starts over when another keymap is selected, other than the copy an edit selects.
-  if (!sameKeymap(history.current.keymap, selected)) {
+  if (!isEqual(history.current.keymap, selected)) {
     history.current = { keymap: selected, past: [], future: [] };
   }
 
@@ -162,7 +169,7 @@ export function useUpdateKeymap(): KeymapChanges {
         : undefined;
     const keymap = user !== undefined && 'keymap' in user ? user.keymap : resolveKeymap(keymaps, id).keymap;
 
-    const { past, future } = sameKeymap(history.current.keymap, id) ? history.current : { past: [], future: [] };
+    const { past, future } = isEqual(history.current.keymap, id) ? history.current : { past: [], future: [] };
     const next = change({ keys: keymap.keys, past, future });
     if (next === undefined) {
       return;
@@ -203,8 +210,9 @@ export function useUpdateKeymap(): KeymapChanges {
 /**
  * Resolves the `id`'s keymap, falling back to Elsewise's if it is not among `keymaps`.
  */
-export function resolveKeymap(keymaps: readonly LoadedKeymap[], id: KeymapId): LoadedKeymap {
-  return keymaps.find((other) => sameKeymap(other.id, id)) ?? ELSEWISE;
+export function resolveKeymap(keymaps: ReadonlyMap<KeymapId, Keymap>, id: KeymapId): LoadedKeymap {
+  const keymap = keymaps.get(id);
+  return keymap === undefined ? ELSEWISE : { id, keymap };
 }
 
 /**
@@ -300,10 +308,8 @@ function useSaveKeymap(): (id: string, keymap: Keymap) => void {
   return (id, keymap) => mutate({ id, keymap });
 }
 
-export function sameKeymap(a: KeymapId, b: KeymapId): boolean {
-  return a.source === 'plugin'
-    ? b.source === 'plugin' && a.plugin === b.plugin && a.id === b.id
-    : b.source === a.source && a.id === b.id;
+function keyOf(id: KeymapId): readonly unknown[] {
+  return id.source === 'plugin' ? [id.source, id.plugin, id.id] : [id.source, id.id];
 }
 
 /**

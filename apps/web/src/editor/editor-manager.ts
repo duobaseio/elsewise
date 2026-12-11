@@ -30,33 +30,36 @@ export const COMMANDS = Facet.define<Commands, Commands | null>({ combine: (valu
  * The code editor as plugins see it.
  */
 export class EditorManager implements Editor {
-  readonly languages = new LanguageManager(() => this.notify());
-  private readonly listeners = new Set<() => void>();
-  private current: EditorView | null = null;
-  private addedExtensions: readonly (readonly (Extension | ((document: EditorDocument) => Extension))[])[] = [];
-  private currentExtensions: readonly (Extension | ((document: EditorDocument) => Extension))[] = [];
-  private readonly diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
+  readonly languages = new LanguageManager(() => this.#notify());
+  readonly #listeners = new Set<() => void>();
+  #current: EditorView | null = null;
+  #addedExtensions: readonly (readonly (Extension | ((document: EditorDocument) => Extension))[])[] = [];
+  #currentExtensions: readonly (Extension | ((document: EditorDocument) => Extension))[] = [];
+  readonly #diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
     DEFAULT_DIFF_MENU,
-    () => this.notify(),
+    () => this.#notify(),
     'Diff menu',
   );
-  private readonly contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.notify(), 'Context menu');
-  private addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
-  private currentToolbarItems: readonly EditorToolbarItem[] = [];
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  #addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
+  #currentToolbarItems: readonly EditorToolbarItem[] = [];
+  readonly #diffs: DiffManager;
 
-  constructor(private readonly diffs: DiffManager) {}
+  constructor(diffs: DiffManager) {
+    this.#diffs = diffs;
+  }
 
   get active(): EditorView | null {
-    return this.current;
+    return this.#current;
   }
 
   /**
    * Makes `view` the active editor.
    */
   activate(view: EditorView): void {
-    if (this.current !== view) {
-      this.current = view;
-      this.notify();
+    if (this.#current !== view) {
+      this.#current = view;
+      this.#notify();
     }
   }
 
@@ -64,9 +67,9 @@ export class EditorManager implements Editor {
    * Makes the active editor null if it is `view`.
    */
   deactivate(view: EditorView): void {
-    if (this.current === view) {
-      this.current = null;
-      this.notify();
+    if (this.#current === view) {
+      this.#current = null;
+      this.#notify();
     }
   }
 
@@ -76,13 +79,13 @@ export class EditorManager implements Editor {
 
   setDiff(view: EditorView, id: string | null): void {
     const diff = view.state.facet(EDITOR_DIFF);
-    if (diff !== null && (id === null || this.diffs.get(id) !== null)) {
+    if (diff !== null && (id === null || this.#diffs.get(id) !== null)) {
       diff.source = id;
     }
   }
 
   get extensions(): readonly (Extension | ((document: EditorDocument) => Extension))[] {
-    return this.currentExtensions;
+    return this.#currentExtensions;
   }
 
   addExtensions(scope: Scope, extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): void {
@@ -91,13 +94,13 @@ export class EditorManager implements Editor {
     }
 
     const added = [...extensions];
-    this.addedExtensions = [...this.addedExtensions, added];
-    this.currentExtensions = this.addedExtensions.flat();
-    this.notify();
+    this.#addedExtensions = [...this.#addedExtensions, added];
+    this.#currentExtensions = this.#addedExtensions.flat();
+    this.#notify();
     scope.add(() => {
-      this.addedExtensions = this.addedExtensions.filter((other) => other !== added);
-      this.currentExtensions = this.addedExtensions.flat();
-      this.notify();
+      this.#addedExtensions = this.#addedExtensions.filter((other) => other !== added);
+      this.#currentExtensions = this.#addedExtensions.flat();
+      this.#notify();
     });
   }
 
@@ -105,7 +108,7 @@ export class EditorManager implements Editor {
    * The diff menu's groups, one per id, in order of first addition.
    */
   get diffMenu(): readonly DropdownMenuGroup[] {
-    return this.diffMenus.groups;
+    return this.#diffMenus.groups;
   }
 
   addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
@@ -113,14 +116,14 @@ export class EditorManager implements Editor {
       return;
     }
 
-    scope.add(this.diffMenus.add(groups));
+    scope.add(this.#diffMenus.add(groups));
   }
 
   /**
    * The context menu's deduplicated groups, one per id, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -128,14 +131,14 @@ export class EditorManager implements Editor {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * The toolbar items that plugins added, in order of addition.
    */
   get toolbarItems(): readonly EditorToolbarItem[] {
-    return this.currentToolbarItems;
+    return this.#currentToolbarItems;
   }
 
   addToolbarItems(scope: Scope, items: readonly EditorToolbarItem[]): void {
@@ -144,13 +147,13 @@ export class EditorManager implements Editor {
     }
 
     const added = [...items];
-    this.addedToolbarItems = [...this.addedToolbarItems, added];
-    this.currentToolbarItems = this.addedToolbarItems.flat();
-    this.notify();
+    this.#addedToolbarItems = [...this.#addedToolbarItems, added];
+    this.#currentToolbarItems = this.#addedToolbarItems.flat();
+    this.#notify();
     scope.add(() => {
-      this.addedToolbarItems = this.addedToolbarItems.filter((other) => other !== added);
-      this.currentToolbarItems = this.addedToolbarItems.flat();
-      this.notify();
+      this.#addedToolbarItems = this.#addedToolbarItems.filter((other) => other !== added);
+      this.#currentToolbarItems = this.#addedToolbarItems.flat();
+      this.#notify();
     });
   }
 
@@ -158,14 +161,14 @@ export class EditorManager implements Editor {
    * Calls `listener` when something is added or removed, or the active editor changes.
    */
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {

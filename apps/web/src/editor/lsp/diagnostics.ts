@@ -117,19 +117,22 @@ export function pullAllDiagnostics(client: LSPClient): void {
  * Syncs an editor's document after an edit, so a server pushes its new diagnostics, and asks a server that pulls.
  */
 class DiagnosticsSyncer implements PluginValue {
-  private timeout: ReturnType<typeof setTimeout> | undefined;
-  private pending: DocumentDiagnosticParams | undefined;
-  private resultId: string | undefined;
+  #timeout: ReturnType<typeof setTimeout> | undefined;
+  #pending: DocumentDiagnosticParams | undefined;
+  #resultId: string | undefined;
+  readonly #view: EditorView;
 
-  constructor(private readonly view: EditorView) {
+  constructor(view: EditorView) {
+    this.#view = view;
+
     void this.pull();
   }
 
   update(update: ViewUpdate): void {
     if (update.docChanged) {
-      clearTimeout(this.timeout);
-      this.timeout = setTimeout(() => {
-        LSPPlugin.get(this.view)?.client.sync();
+      clearTimeout(this.#timeout);
+      this.#timeout = setTimeout(() => {
+        LSPPlugin.get(this.#view)?.client.sync();
         void this.pull();
       }, DELAY);
     }
@@ -139,46 +142,46 @@ class DiagnosticsSyncer implements PluginValue {
    * Asks the server for the diagnostics, cancelling the previous request, unless it pushes them instead.
    */
   async pull(): Promise<void> {
-    const plugin = LSPPlugin.get(this.view);
+    const plugin = LSPPlugin.get(this.#view);
     const file = plugin?.client.workspace.getFile(plugin.uri);
     if (!plugin?.client.serverCapabilities?.diagnosticProvider || file == null) {
       return;
     }
 
     plugin.client.sync();
-    if (this.pending !== undefined) {
-      plugin.client.cancelRequest(this.pending);
+    if (this.#pending !== undefined) {
+      plugin.client.cancelRequest(this.#pending);
     }
 
     const parameters: DocumentDiagnosticParams = {
       textDocument: { uri: plugin.uri },
-      previousResultId: this.resultId,
+      previousResultId: this.#resultId,
     };
     const version = file.version;
-    this.pending = parameters;
+    this.#pending = parameters;
     try {
       const report = await plugin.client.request<DocumentDiagnosticParams, DocumentDiagnosticReport>(
         'textDocument/diagnostic',
         parameters,
       );
 
-      if (this.pending !== parameters) {
+      if (this.#pending !== parameters) {
         return;
       }
-      this.pending = undefined;
+      this.#pending = undefined;
 
       // New file version will sync & pull instead.
       if (file.version !== version) {
         return;
       }
 
-      this.resultId = report.resultId;
+      this.#resultId = report.resultId;
       if (report.kind === 'full') {
-        replaceDiagnostics(this.view, plugin, report.items);
+        replaceDiagnostics(this.#view, plugin, report.items);
       }
     } catch (error) {
-      if (this.pending === parameters) {
-        this.pending = undefined;
+      if (this.#pending === parameters) {
+        this.#pending = undefined;
       }
 
       const { code } = error as ResponseError<unknown>;
@@ -189,8 +192,8 @@ class DiagnosticsSyncer implements PluginValue {
   }
 
   destroy(): void {
-    clearTimeout(this.timeout);
-    this.pending = undefined;
+    clearTimeout(this.#timeout);
+    this.#pending = undefined;
   }
 }
 

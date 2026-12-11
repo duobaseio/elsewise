@@ -1,5 +1,6 @@
 import { type Extension, Facet } from '@codemirror/state';
 import { type EditorView, keymap, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { by, chain, text } from '@elsewise/core';
 import type { EditorDiagnostic } from '@elsewise/frontend-plugin';
 import { diagnostics, SEVERITIES } from '@/editor/diagnostics';
 import { diagnosticsSection } from '@/editor/hover';
@@ -74,30 +75,33 @@ const painter = ViewPlugin.fromClass(
      * The tooltip for the markers under the pointer, if shown.
      */
     tooltip: HTMLElement | null = null;
-    private readonly cache = new Map<ScrollbarMarkerSource, PositionedMarker[] | null>();
-    private moved = true;
-    private positioned: PositionedMarker[] = [];
+    readonly #cache = new Map<ScrollbarMarkerSource, PositionedMarker[] | null>();
+    #moved = true;
+    #positioned: PositionedMarker[] = [];
     /**
      * The messages the tooltip shows, which the pointer resting on the same markers keeps.
      */
-    private shown: string | null = null;
-    private hiding: ReturnType<typeof setTimeout> | undefined;
+    #shown: string | null = null;
+    #hiding: ReturnType<typeof setTimeout> | undefined;
     /**
      * Whether the pointer is over the tooltip, which keeps it.
      */
-    private over = false;
-    private readonly measure: { read: () => Layout; write: (layout: Layout) => void };
+    #over = false;
+    readonly #measure: { read: () => Layout; write: (layout: Layout) => void };
+    readonly #view: EditorView;
 
-    constructor(private readonly view: EditorView) {
+    constructor(view: EditorView) {
+      this.#view = view;
+
       this.dom = view.dom.appendChild(document.createElement('div'));
       this.dom.className = 'cm-scrollbar-markers';
-      this.dom.addEventListener('mousemove', this.point);
-      this.dom.addEventListener('mouseleave', this.leave);
+      this.dom.addEventListener('mousemove', this.#point);
+      this.dom.addEventListener('mouseleave', this.#leave);
       // Prevents clicking a marker from causing the highlight to be unfocused.
       this.dom.addEventListener('mousedown', (event) => event.preventDefault());
-      this.dom.addEventListener('click', this.click);
-      this.measure = { read: () => this.layout(), write: (layout) => this.draw(layout) };
-      view.requestMeasure(this.measure);
+      this.dom.addEventListener('click', this.#click);
+      this.#measure = { read: () => this.#layout(), write: (layout) => this.#draw(layout) };
+      view.requestMeasure(this.#measure);
     }
 
     update(update: ViewUpdate) {
@@ -106,13 +110,13 @@ const painter = ViewPlugin.fromClass(
 
       const sources = update.state.facet(scrollbarMarkerSources);
       if (sources !== update.startState.facet(scrollbarMarkerSources)) {
-        this.cache.clear();
+        this.#cache.clear();
         stale = true;
       }
 
       for (const source of sources) {
-        if (!this.cache.has(source) || source.update(update)) {
-          this.cache.set(source, null);
+        if (!this.#cache.has(source) || source.update(update)) {
+          this.#cache.set(source, null);
           stale = true;
         }
       }
@@ -122,11 +126,11 @@ const painter = ViewPlugin.fromClass(
       }
 
       if (moved) {
-        this.moved = true;
+        this.#moved = true;
       }
 
       if (moved || stale) {
-        update.view.requestMeasure(this.measure);
+        update.view.requestMeasure(this.#measure);
       }
     }
 
@@ -139,30 +143,30 @@ const painter = ViewPlugin.fromClass(
      * Hides the tooltip.
      */
     hide() {
-      clearTimeout(this.hiding);
+      clearTimeout(this.#hiding);
       this.tooltip?.remove();
       this.tooltip = null;
-      this.shown = null;
-      this.over = false;
+      this.#shown = null;
+      this.#over = false;
     }
 
     // Jumps to the nearest marker, unfolding it if folded.
-    private readonly click = (event: MouseEvent) => {
+    readonly #click = (event: MouseEvent) => {
       const y = event.clientY - this.dom.getBoundingClientRect().top;
-      const nearest = this.at(y)[0];
+      const nearest = this.#at(y)[0];
       if (nearest === undefined) {
         return;
       }
 
-      jump(this.view, nearest.marker);
-      this.view.focus();
+      jump(this.#view, nearest.marker);
+      this.#view.focus();
       this.hide();
       // Keeps the jump from being read as a click in the code.
       event.stopPropagation();
     };
 
-    private layout(): Layout {
-      const { view } = this;
+    #layout(): Layout {
+      const view = this.#view;
       const { scrollDOM } = view;
       const sources = view.state.facet(scrollbarMarkerSources);
       const height = scrollDOM.clientHeight;
@@ -177,22 +181,22 @@ const painter = ViewPlugin.fromClass(
 
       const positioned: PositionedMarker[] = [];
       for (const source of sources) {
-        const cached = this.cache.get(source);
+        const cached = this.#cache.get(source);
         const placed = cached
-          ? this.moved
+          ? this.#moved
             ? cached.map(({ marker }) => position(marker))
             : cached
           : source.markers(view).map(position);
-        this.cache.set(source, placed);
+        this.#cache.set(source, placed);
         positioned.push(...placed);
       }
-      this.moved = false;
+      this.#moved = false;
       return { top: scrollDOM.offsetTop, height, positioned };
     }
 
     // Draws the markers, by kind from the lowest layer up, with adjacent markers of a kind merged into one element.
-    private draw({ top, height, positioned }: Layout) {
-      this.positioned = positioned;
+    #draw({ top, height, positioned }: Layout) {
+      this.#positioned = positioned;
       this.dom.style.top = `${top}px`;
       this.dom.style.height = `${height}px`;
       this.dom.replaceChildren();
@@ -218,45 +222,49 @@ const painter = ViewPlugin.fromClass(
       }
     }
 
-    private readonly point = (event: MouseEvent) => {
-      clearTimeout(this.hiding);
+    readonly #point = (event: MouseEvent) => {
+      clearTimeout(this.#hiding);
       const y = event.clientY - this.dom.getBoundingClientRect().top;
-      const near = this.at(y);
+      const near = this.#at(y);
       // Dropping duplicate messages, highest severity first.
-      const seen = new Set<string>();
-      const diagnostics = near
-        .flatMap(({ marker }) => marker.diagnostic ?? [])
-        .filter((diagnostic) => !seen.has(diagnostic.message) && seen.add(diagnostic.message))
-        .sort(
-          (a, b) =>
-            SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || a.message.localeCompare(b.message),
-        );
+      const unique = new Map<string, EditorDiagnostic>();
+      for (const { marker } of near) {
+        if (marker.diagnostic !== undefined && !unique.has(marker.diagnostic.message)) {
+          unique.set(marker.diagnostic.message, marker.diagnostic);
+        }
+      }
+      const diagnostics = [...unique.values()].sort(
+        chain(
+          by(({ severity }) => SEVERITIES.indexOf(severity)),
+          by(({ message }) => message, text),
+        ),
+      );
       const shown = diagnostics.map(({ message }) => message).join('\n');
       if (diagnostics.length === 0) {
         this.hide();
         return;
       }
-      if (shown === this.shown) {
+      if (shown === this.#shown) {
         return;
       }
-      this.shown = shown;
+      this.#shown = shown;
 
       const anchor = near[0];
-      void diagnosticsSection(this.view, diagnostics).then((dom) => {
-        if (dom === null || this.shown !== shown) {
+      void diagnosticsSection(this.#view, diagnostics).then((dom) => {
+        if (dom === null || this.#shown !== shown) {
           return;
         }
         this.tooltip?.remove();
-        const tooltip = this.view.dom.appendChild(document.createElement('div'));
+        const tooltip = this.#view.dom.appendChild(document.createElement('div'));
         tooltip.className = 'cm-tooltip cm-tooltip-hover cm-scrollbar-marker-tooltip';
         tooltip.appendChild(dom).classList.add('cm-tooltip-section');
         tooltip.addEventListener('mouseenter', () => {
-          this.over = true;
-          clearTimeout(this.hiding);
+          this.#over = true;
+          clearTimeout(this.#hiding);
         });
         tooltip.addEventListener('mouseleave', () => {
-          this.over = false;
-          this.leave();
+          this.#over = false;
+          this.#leave();
         });
         // A fix or the actions take over from the tooltip.
         tooltip.addEventListener('click', (event) => {
@@ -268,23 +276,23 @@ const painter = ViewPlugin.fromClass(
 
         // Centred on the marker, within the editor.
         const middle = this.dom.offsetTop + (anchor.top + anchor.bottom) / 2;
-        const room = this.view.dom.clientHeight - tooltip.offsetHeight;
+        const room = this.#view.dom.clientHeight - tooltip.offsetHeight;
         tooltip.style.top = `${Math.max(0, Math.min(middle - tooltip.offsetHeight / 2, room))}px`;
       });
     };
 
     // Hides the tooltip shortly after the pointer leaves a marker, unless it reached the tooltip.
-    private readonly leave = () => {
-      clearTimeout(this.hiding);
-      this.hiding = setTimeout(() => {
-        if (!this.over) {
+    readonly #leave = () => {
+      clearTimeout(this.#hiding);
+      this.#hiding = setTimeout(() => {
+        if (!this.#over) {
           this.hide();
         }
       }, 150);
     };
 
-    private at(y: number): PositionedMarker[] {
-      return this.positioned
+    #at(y: number): PositionedMarker[] {
+      return this.#positioned
         .filter(
           (marker) => y >= marker.top - SCROLLBAR_MARKER_TOLERANCE && y <= marker.bottom + SCROLLBAR_MARKER_TOLERANCE,
         )

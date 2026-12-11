@@ -57,57 +57,58 @@ export const EDITOR_SAVE: EditorCommand = {
 };
 
 class FileHandlePlugin {
-  private readonly disposables: (() => void)[];
-  private disk: { readonly code: string; readonly doc: Text };
-  private toastId: string | undefined;
+  readonly #disposables: (() => void)[];
+  #disk: { readonly code: string; readonly doc: Text };
+  #toastId: string | undefined;
+  readonly #view: EditorView;
+  readonly #file: FileHandle;
 
-  constructor(
-    private readonly view: EditorView,
-    private readonly file: FileHandle,
-  ) {
+  constructor(view: EditorView, file: FileHandle) {
+    this.#view = view;
+    this.#file = file;
     const code = file.state.type === 'text' ? file.state.content : '';
-    this.disk = { code, doc: this.view.state.toText(code) };
-    this.disposables = [file.onChange(() => this.refresh()), file.onDiskChange(() => this.reload())];
-    this.updateDocument();
+    this.#disk = { code, doc: this.#view.state.toText(code) };
+    this.#disposables = [file.onChange(() => this.#refresh()), file.onDiskChange(() => this.#reload())];
+    this.#updateDocument();
   }
 
-  private refresh(): void {
-    if (this.file.state.type === 'text' && this.file.state.content !== this.disk.code) {
-      const code = this.file.state.content;
-      this.disk = { code, doc: this.view.state.toText(code) };
-      this.updateDocument();
+  #refresh(): void {
+    if (this.#file.state.type === 'text' && this.#file.state.content !== this.#disk.code) {
+      const code = this.#file.state.content;
+      this.#disk = { code, doc: this.#view.state.toText(code) };
+      this.#updateDocument();
     }
   }
 
-  private reload(): void {
-    if (this.file.state.type !== 'text') {
+  #reload(): void {
+    if (this.#file.state.type !== 'text') {
       return;
     }
 
-    const clean = this.view.state.doc.eq(this.disk.doc);
-    const code = this.file.state.content;
-    this.disk = { code, doc: this.view.state.toText(code) };
+    const clean = this.#view.state.doc.eq(this.#disk.doc);
+    const code = this.#file.state.content;
+    this.#disk = { code, doc: this.#view.state.toText(code) };
     if (clean) {
-      this.replace(this.disk.doc);
+      this.#replace(this.#disk.doc);
       return;
     }
 
-    this.updateDocument();
+    this.#updateDocument();
     // TODO: This UX can be improved.
-    if (this.toastId !== undefined) {
-      toast.close(this.toastId);
+    if (this.#toastId !== undefined) {
+      toast.close(this.#toastId);
     }
-    this.toastId = toast.add({
+    this.#toastId = toast.add({
       type: 'warning',
-      title: `${this.file.relativePath} changed on disk`,
+      title: `${this.#file.relativePath} changed on disk`,
       description: 'Your unsaved changes are kept.',
-      actionProps: { children: 'Reload', onClick: () => this.replace(this.disk.doc) },
+      actionProps: { children: 'Reload', onClick: () => this.#replace(this.#disk.doc) },
     });
   }
 
   // Replaces the document with `doc`, changing only what differs so that the selection and scroll stay where they are.
-  private replace(doc: Text): void {
-    const current = this.view.state.doc.toString();
+  #replace(doc: Text): void {
+    const current = this.#view.state.doc.toString();
     const next = doc.toString();
     let start = 0;
     while (start < current.length && start < next.length && current[start] === next[start]) {
@@ -130,7 +131,7 @@ class FileHandlePlugin {
       end--;
     }
 
-    this.view.dispatch({
+    this.#view.dispatch({
       changes: { from: start, to: current.length - end, insert: doc.slice(start, next.length - end) },
       annotations: Transaction.addToHistory.of(false),
     });
@@ -138,22 +139,22 @@ class FileHandlePlugin {
 
   update(update: ViewUpdate): void {
     if (update.docChanged) {
-      this.updateDocument();
+      this.#updateDocument();
     }
   }
 
   destroy(): void {
-    this.file.document = null;
-    for (const dispose of this.disposables) {
+    this.#file.document = null;
+    for (const dispose of this.#disposables) {
       dispose();
     }
-    if (this.toastId !== undefined) {
-      toast.close(this.toastId);
+    if (this.#toastId !== undefined) {
+      toast.close(this.#toastId);
     }
   }
 
-  private updateDocument(): void {
+  #updateDocument(): void {
     // Lines are joined with the view's line separator, which they were split by, so the file's line endings are kept.
-    this.file.document = this.view.state.doc.eq(this.disk.doc) ? null : () => this.view.state.sliceDoc();
+    this.#file.document = this.#view.state.doc.eq(this.#disk.doc) ? null : () => this.#view.state.sliceDoc();
   }
 }

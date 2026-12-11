@@ -3,6 +3,7 @@ import { type LSPClientExtension, LSPPlugin } from '@codemirror/lsp-client';
 import { EditorSelection, type EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view';
 import { FileIcon } from '@elsewise/components/components/file-icon';
+import { by, chain, text } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS, DEFAULT_COMMANDS, DEFAULT_KEYS, type EditorCommand } from '@elsewise/frontend-plugin';
 import { highlightTree } from '@lezer/highlight';
 import { createElement } from 'react';
@@ -164,12 +165,13 @@ export const EDITOR_FIND_USAGES: EditorCommand = {
             };
           })
           .sort(
-            (a, b) =>
-              Number(a.uri !== lsp.uri) - Number(b.uri !== lsp.uri) ||
-              a.file.localeCompare(b.file) ||
-              a.uri.localeCompare(b.uri) ||
-              a.line - b.line ||
-              (a.range?.from ?? 0) - (b.range?.from ?? 0),
+            chain(
+              by(({ uri }) => Number(uri !== lsp.uri)),
+              by(({ file }) => file, text),
+              by(({ uri }) => uri, text),
+              by(({ line }) => line),
+              by(({ range }) => range?.from ?? 0),
+            ),
           );
 
         const current = found.findIndex(

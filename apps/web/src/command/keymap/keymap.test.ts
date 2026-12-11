@@ -57,17 +57,17 @@ function plugin(id: string, keymaps: InstalledFrontendPlugin['keymaps'], enabled
   };
 }
 
-// Returns what `useLoadedKeymaps` returns with `plugins` installed and the user's `keymaps`, leaving out Elsewise's.
-async function keymaps(
+// Returns what `useLoadedKeymaps` returns with `plugins` installed and the user's `keymaps`.
+async function loaded(
   plugins: readonly (InstalledFrontendPlugin | InvalidPlugin)[],
   user: InstalledFrontendPlugin['keymaps'] = [],
-): Promise<readonly LoadedKeymap[]> {
+): Promise<ReadonlyMap<KeymapId, Keymap>> {
   // The store reads the plugins through the bridge, which Node lacks.
   vi.stubGlobal('window', {});
   const store = await pluginStore(plugins);
   const client = new QueryClient();
   client.setQueryData(userKeymapsQuery.queryKey, user);
-  const result: { current?: readonly LoadedKeymap[] } = {};
+  const result: { current?: ReadonlyMap<KeymapId, Keymap> } = {};
   renderToString(
     createElement(
       QueryClientProvider,
@@ -75,7 +75,15 @@ async function keymaps(
       createElement(PluginStoreContext, { value: store }, createElement(Probe, { use: useLoadedKeymaps, result })),
     ),
   );
-  return (result.current ?? []).filter(({ id }) => id.source !== 'elsewise');
+  return result.current ?? new Map();
+}
+
+// Returns the loaded keymaps' entries, leaving out Elsewise's.
+async function keymaps(
+  plugins: readonly (InstalledFrontendPlugin | InvalidPlugin)[],
+  user: InstalledFrontendPlugin['keymaps'] = [],
+): Promise<readonly (readonly [KeymapId, Keymap])[]> {
+  return [...(await loaded(plugins, user))].filter(([id]) => id.source !== 'elsewise');
 }
 
 // Returns what `use` returns with `selected` selected, `plugins` installed and the user's `keymaps`, and the client and
@@ -152,22 +160,29 @@ function command(id: string, run: () => boolean, enabled = true): ApplicationCom
 }
 
 describe('resolveKeymap', () => {
-  test('finds keymap by id', () => {
-    expect(resolveKeymap([ELSEWISE, ECLIPSE], ECLIPSE.id)).toBe(ECLIPSE);
-    expect(resolveKeymap([ELSEWISE, ECLIPSE], ELSEWISE.id)).toBe(ELSEWISE);
+  test('finds keymap by id', async () => {
+    const keymaps = await loaded([plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])]);
+
+    expect(resolveKeymap(keymaps, ECLIPSE.id)).toEqual(ECLIPSE);
+    expect(resolveKeymap(keymaps, ELSEWISE.id)).toEqual(ELSEWISE);
   });
 
-  test('distinguishes plugins with same keymap name', () => {
+  test('distinguishes plugins with same keymap name', async () => {
     const other: LoadedKeymap = {
       id: { source: 'plugin', plugin: '@other/plugin', id: 'Eclipse' },
-      keymap: { name: 'Eclipse', keys: {} },
+      keymap: { name: 'Eclipse', keys: { '@example/rename': ['Ctrl-k'] } },
     };
+    const keymaps = await loaded([
+      plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }]),
+      plugin('@other/plugin', [{ id: 'Eclipse', keymap: other.keymap }]),
+    ]);
 
-    expect(resolveKeymap([ECLIPSE, other], other.id)).toBe(other);
+    expect(resolveKeymap(keymaps, other.id)).toEqual(other);
+    expect(resolveKeymap(keymaps, ECLIPSE.id)).toEqual(ECLIPSE);
   });
 
-  test('falls back to Elsewise', () => {
-    expect(resolveKeymap([ELSEWISE], ECLIPSE.id)).toEqual(ELSEWISE);
+  test('falls back to Elsewise', async () => {
+    expect(resolveKeymap(await loaded([]), ECLIPSE.id)).toEqual(ELSEWISE);
   });
 });
 
@@ -397,7 +412,10 @@ describe('useLoadedKeymaps', () => {
         [plugin('@example/plugin', [{ id: 'Eclipse', keymap: ECLIPSE.keymap }])],
         [{ id: 'mine', keymap: ECLIPSE.keymap }],
       ),
-    ).toEqual([{ id: { source: 'user', id: 'mine' }, keymap: ECLIPSE.keymap }, ECLIPSE]);
+    ).toEqual([
+      [{ source: 'user', id: 'mine' }, ECLIPSE.keymap],
+      [ECLIPSE.id, ECLIPSE.keymap],
+    ]);
   });
 
   test('skips disabled plugin', async () => {

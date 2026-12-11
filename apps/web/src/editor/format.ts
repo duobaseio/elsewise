@@ -2,6 +2,7 @@ import { diff } from '@codemirror/merge';
 import { ChangeSet, type EditorState, StateEffect, StateField } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
+import { by, chain } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -83,7 +84,12 @@ export const EDITOR_FORMAT: EditorCommand = {
 
         // Keeps the first of overlapping changes. Two selections can both change the code between them.
         const kept: typeof changes = [];
-        for (const change of changes.sort((a, b) => a.from - b.from || a.to - b.to)) {
+        for (const change of changes.sort(
+          chain(
+            by(({ from }) => from),
+            by(({ to }) => to),
+          ),
+        )) {
           const last = kept.at(-1);
           if (!last || change.from > last.to || (change.from === last.to && change.from !== last.from)) {
             kept.push(change);
@@ -113,5 +119,5 @@ function find(view: EditorView): {
 function formatters(state: EditorState): readonly EditorFormatter[] {
   return state
     .languageDataAt<EditorFormatter>('formatter', 0)
-    .toSorted((a, b) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || 0);
+    .toSorted(by(({ order }) => order ?? Number.POSITIVE_INFINITY));
 }

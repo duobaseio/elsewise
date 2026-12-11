@@ -24,6 +24,7 @@ import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
+import { byOrderThenId } from '@/collections/order';
 import { SortedSet } from '@/collections/sorted-set';
 import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
@@ -53,48 +54,54 @@ export function projectsQuery(daemonId: string) {
  */
 export class ProjectManager implements Projects {
   readonly workspaces: WorkspaceManager;
-  private readonly listeners = new Set<() => void>();
-  private readonly addedIcons = new SortedSet<ProjectIcon>('Project icon', () => this.notify());
-  private readonly addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item', () => this.notify());
-  private readonly contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, () => this.notify(), 'Context menu');
-  private readonly addedSources = new SortedSet<ProjectSource>('Project source', () => this.notify());
-  private readonly sourceMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
+  readonly #listeners = new Set<() => void>();
+  readonly #addedIcons = new SortedSet<ProjectIcon>('Project icon', () => this.#notify());
+  readonly #addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item', () => this.#notify());
+  readonly #contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, () => this.#notify(), 'Context menu');
+  readonly #addedSources = new SortedSet<ProjectSource>('Project source', () => this.#notify());
+  readonly #sourceMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
     DEFAULT_SOURCE_MENU,
-    () => this.notify(),
+    () => this.#notify(),
     'Source menu',
   );
-  private repositorySources: readonly (readonly RepositorySource[])[] = [];
+  #repositorySources: readonly (readonly RepositorySource[])[] = [];
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonStore;
+  readonly #states: WorkspaceStateStore;
 
   constructor(
-    private readonly client: QueryClient,
-    private readonly daemons: DaemonStore,
+    client: QueryClient,
+    daemons: DaemonStore,
     router: AnyRouter,
-    private readonly states = new WorkspaceStateStore(undefined),
+    states = new WorkspaceStateStore(undefined),
   ) {
+    this.#client = client;
+    this.#daemons = daemons;
+    this.#states = states;
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
-    this.addedSources.add(DEFAULT_SOURCES);
+    this.#addedSources.add(DEFAULT_SOURCES);
   }
 
   async list(daemonId: string): Promise<readonly Project[]> {
-    const projects = await this.client.query(projectsQuery(daemonId));
+    const projects = await this.#client.query(projectsQuery(daemonId));
     return projects.map((project) => mapProject(daemonId, project));
   }
 
   async get(project: ProjectId): Promise<Project | null> {
-    const projects = await this.client.query(projectsQuery(project.daemon));
+    const projects = await this.#client.query(projectsQuery(project.daemon));
     const message = projects.find((candidate) => candidate.id === project.project);
     return message === undefined ? null : mapProject(project.daemon, message);
   }
 
   async add(daemonId: string, project: NewProject | ExistingProject): Promise<Project> {
-    const daemon = await this.daemons.get(daemonId);
+    const daemon = await this.#daemons.get(daemonId);
     const { project: added } = await daemon.projects.createProject({
       source:
         project.type === 'new'
           ? { case: 'new', value: { name: project.name, absolutePath: project.absolutePath } }
           : { case: 'existing', value: { name: project.name, absolutePath: project.absolutePath } },
     });
-    await this.client.invalidateQueries({ queryKey: projectsQuery(daemonId).queryKey, exact: true });
+    await this.#client.invalidateQueries({ queryKey: projectsQuery(daemonId).queryKey, exact: true });
     return mapProject(daemonId, added);
   }
 
@@ -103,13 +110,13 @@ export class ProjectManager implements Projects {
     clone: ProjectClone,
     { onProgress, signal }: { onProgress?: (progress: CloneProgress) => void; signal?: AbortSignal } = {},
   ): Promise<Project> {
-    const daemon = await this.daemons.get(daemonId);
+    const daemon = await this.#daemons.get(daemonId);
     const request = { url: clone.url, name: clone.name, absolutePath: clone.absolutePath };
     for await (const { event } of daemon.projects.cloneProject(request, { signal })) {
       if (event.case === 'progress') {
         onProgress?.(mapProgress(event.value));
       } else if (event.case === 'project') {
-        await this.client.invalidateQueries({ queryKey: projectsQuery(daemonId).queryKey, exact: true });
+        await this.#client.invalidateQueries({ queryKey: projectsQuery(daemonId).queryKey, exact: true });
         return mapProject(daemonId, event.value);
       }
     }
@@ -119,43 +126,43 @@ export class ProjectManager implements Projects {
 
   async rename(project: ProjectId, name: string): Promise<Project> {
     const { queryKey } = projectsQuery(project.daemon);
-    const previous = this.client.getQueryData(queryKey);
-    this.client.setQueryData(queryKey, (projects) =>
+    const previous = this.#client.getQueryData(queryKey);
+    this.#client.setQueryData(queryKey, (projects) =>
       projects?.map((other) => (other.id === project.project ? { ...other, name } : other)),
     );
 
     try {
-      const daemon = await this.daemons.get(project.daemon);
+      const daemon = await this.#daemons.get(project.daemon);
       const updated = await daemon.projects.updateProject({ projectId: project.project, name });
       return mapProject(project.daemon, updated.project);
     } catch (error) {
-      this.client.setQueryData(queryKey, previous);
+      this.#client.setQueryData(queryKey, previous);
       throw error;
     } finally {
-      await this.client.invalidateQueries({ queryKey, exact: true });
+      await this.#client.invalidateQueries({ queryKey, exact: true });
     }
   }
 
   async delete(project: ProjectId, { deleteFiles = false } = {}): Promise<void> {
-    const daemon = await this.daemons.get(project.daemon);
+    const daemon = await this.#daemons.get(project.daemon);
     const { failures } = await daemon.projects.deleteProjects({ projectIds: [project.project], deleteFiles });
     if (failures[0]) {
       throw new Error(failures[0].message);
     }
 
     await this.workspaces.close(project, DEFAULT_ROUTES.home);
-    await this.states.delete(project);
+    await this.#states.delete(project);
     try {
       await window.bridge?.settings?.deleteUserProject(project);
     } catch (error) {
       console.error('Deleting the user project settings failed', error);
     }
 
-    updateProjectLayout(this.client, project.daemon).removeProject(project.project);
+    updateProjectLayout(this.#client, project.daemon).removeProject(project.project);
 
-    this.client.removeQueries({ queryKey: userProjectSettingsQuery(project).queryKey });
-    this.client.removeQueries({ queryKey: workspacesQuery(project.daemon, project.project).queryKey });
-    await this.client.invalidateQueries({
+    this.#client.removeQueries({ queryKey: userProjectSettingsQuery(project).queryKey });
+    this.#client.removeQueries({ queryKey: workspacesQuery(project.daemon, project.project).queryKey });
+    await this.#client.invalidateQueries({
       queryKey: projectsQuery(project.daemon).queryKey,
       exact: true,
     });
@@ -165,7 +172,7 @@ export class ProjectManager implements Projects {
    * The icons that plugins added, in the order they are tried.
    */
   get icons(): readonly ProjectIcon[] {
-    return this.addedIcons.items;
+    return this.#addedIcons.items;
   }
 
   addIcons(scope: Scope, icons: readonly ProjectIcon[]): void {
@@ -173,14 +180,14 @@ export class ProjectManager implements Projects {
       return;
     }
 
-    scope.add(this.addedIcons.add(icons));
+    scope.add(this.#addedIcons.add(icons));
   }
 
   /**
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly ProjectSidebarItem[] {
-    return this.addedSidebarItems.items;
+    return this.#addedSidebarItems.items;
   }
 
   addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void {
@@ -188,14 +195,14 @@ export class ProjectManager implements Projects {
       return;
     }
 
-    scope.add(this.addedSidebarItems.add(items));
+    scope.add(this.#addedSidebarItems.add(items));
   }
 
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.contextMenus.groups;
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -203,14 +210,14 @@ export class ProjectManager implements Projects {
       return;
     }
 
-    scope.add(this.contextMenus.add(groups));
+    scope.add(this.#contextMenus.add(groups));
   }
 
   /**
    * The sources, one per id, by id.
    */
   get sources(): readonly ProjectSource[] {
-    return this.addedSources.items;
+    return this.#addedSources.items;
   }
 
   addSources(scope: Scope, sources: readonly ProjectSource[]): void {
@@ -218,14 +225,14 @@ export class ProjectManager implements Projects {
       return;
     }
 
-    scope.add(this.addedSources.add(sources));
+    scope.add(this.#addedSources.add(sources));
   }
 
   /**
    * The source menu's groups, one per id, in order of first addition.
    */
   get sourceMenu(): readonly DropdownMenuGroup[] {
-    return this.sourceMenus.groups;
+    return this.#sourceMenus.groups;
   }
 
   addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
@@ -233,7 +240,7 @@ export class ProjectManager implements Projects {
       return;
     }
 
-    scope.add(this.sourceMenus.add(groups));
+    scope.add(this.#sourceMenus.add(groups));
   }
 
   addRepositorySources(scope: Scope, sources: readonly RepositorySource[]): void {
@@ -242,9 +249,9 @@ export class ProjectManager implements Projects {
     }
 
     const added = [...sources];
-    this.repositorySources = [...this.repositorySources, added];
+    this.#repositorySources = [...this.#repositorySources, added];
     scope.add(() => {
-      this.repositorySources = this.repositorySources.filter((other) => other !== added);
+      this.#repositorySources = this.#repositorySources.filter((other) => other !== added);
     });
   }
 
@@ -253,7 +260,7 @@ export class ProjectManager implements Projects {
    */
   async searchRepositories(query: string, options: { signal: AbortSignal }): Promise<readonly RepositoryGroup[]> {
     const found = await Promise.all(
-      this.repositorySources.flat().map((source) =>
+      this.#repositorySources.flat().map((source) =>
         source(query, options).catch((error: unknown) => {
           console.warn('Repository source failed', error);
           return [];
@@ -272,23 +279,18 @@ export class ProjectManager implements Projects {
       });
     }
 
-    return [...merged.values()]
-      .filter((group) => group.items.length > 0)
-      .sort(
-        (a, b) =>
-          (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.id.localeCompare(b.id),
-      );
+    return [...merged.values()].filter((group) => group.items.length > 0).sort(byOrderThenId);
   }
 
   onChange(listener: () => void): Disposable {
-    this.listeners.add(listener);
+    this.#listeners.add(listener);
     return () => {
-      this.listeners.delete(listener);
+      this.#listeners.delete(listener);
     };
   }
 
-  private notify() {
-    for (const listener of this.listeners) {
+  #notify() {
+    for (const listener of this.#listeners) {
       try {
         listener();
       } catch (error) {

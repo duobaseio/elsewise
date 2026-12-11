@@ -13,23 +13,23 @@ interface Group<T> {
  * Each group's items are also in order of addition. Groups with the same id are merged.
  */
 export class GroupSet<T> {
-  private added: readonly (readonly Group<T>[])[];
-  private current: readonly Group<T>[];
+  #added: readonly (readonly Group<T>[])[];
+  #current: readonly Group<T>[];
+  readonly #notify: () => void;
+  readonly #name: string;
 
-  constructor(
-    defaults: readonly Group<T>[],
-    private readonly notify: () => void,
-    private readonly name: string,
-  ) {
-    this.added = [defaults];
-    this.current = this.merge(this.added.flat());
+  constructor(defaults: readonly Group<T>[], notify: () => void, name: string) {
+    this.#notify = notify;
+    this.#name = name;
+    this.#added = [defaults];
+    this.#current = this.#merge(this.#added.flat());
   }
 
   /**
    * The groups, one per id, in order of first addition.
    */
   get groups(): readonly Group<T>[] {
-    return this.current;
+    return this.#current;
   }
 
   /**
@@ -37,19 +37,19 @@ export class GroupSet<T> {
    */
   add(groups: readonly Group<T>[]): Disposable {
     const added = [...groups];
-    this.added = [...this.added, added];
-    this.current = this.merge(this.added.flat());
-    this.notify();
+    this.#added = [...this.#added, added];
+    this.#current = this.#merge(this.#added.flat());
+    this.#notify();
     return () => {
-      this.added = this.added.filter((other) => other !== added);
-      this.current = this.merge(this.added.flat());
-      this.notify();
+      this.#added = this.#added.filter((other) => other !== added);
+      this.#current = this.#merge(this.#added.flat());
+      this.#notify();
     };
   }
 
   // Merges the groups that share an id. Their items stay in order of addition, and `order` and `in` come from the first
   // group that sets them.
-  private merge(groups: readonly Group<T>[]): Group<T>[] {
+  #merge(groups: readonly Group<T>[]): Group<T>[] {
     const merged = new Map<string, { order?: number; in?: string; items: T[] }>();
     for (const group of groups) {
       const existing = merged.get(group.id);
@@ -66,7 +66,7 @@ export class GroupSet<T> {
         if (existing.order === undefined) {
           existing.order = group.order;
         } else if (existing.order !== group.order) {
-          console.warn(`${this.name} group ${group.id} already has order ${existing.order}, ignoring ${group.order}`);
+          console.warn(`${this.#name} group ${group.id} already has order ${existing.order}, ignoring ${group.order}`);
         }
       }
 
@@ -74,7 +74,7 @@ export class GroupSet<T> {
         if (existing.in === undefined) {
           existing.in = group.in;
         } else if (existing.in !== group.in) {
-          console.warn(`${this.name} group ${group.id} is already in ${existing.in}, ignoring ${group.in}`);
+          console.warn(`${this.#name} group ${group.id} is already in ${existing.in}, ignoring ${group.in}`);
         }
       }
 

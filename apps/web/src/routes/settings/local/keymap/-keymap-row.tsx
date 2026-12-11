@@ -33,6 +33,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { Row } from '@elsewise/components/components/settings';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { isEqual } from '@elsewise/core';
 import {
   DEFAULT_FRONTEND_SETTINGS,
   type Keymap,
@@ -41,7 +42,6 @@ import {
 } from '@elsewise/frontend-plugin';
 import { Fragment, type Ref, type RefObject, useMemo, useRef, useState } from 'react';
 import {
-  sameKeymap,
   useCopyKeymap,
   useDeleteKeymap,
   useLoadedKeymaps,
@@ -140,8 +140,8 @@ export function KeymapSelect({
   const selected = useMemo(() => {
     const items = groups.flatMap((group) => group.items);
     return (
-      items.find((item) => sameKeymap(item.value, keymap)) ??
-      items.find((item) => sameKeymap(item.value, DEFAULT_FRONTEND_SETTINGS.keymap)) ??
+      items.find((item) => isEqual(item.value, keymap)) ??
+      items.find((item) => isEqual(item.value, DEFAULT_FRONTEND_SETTINGS.keymap)) ??
       null
     );
   }, [groups, keymap]);
@@ -149,7 +149,7 @@ export function KeymapSelect({
   return (
     <Combobox
       autoHighlight
-      isItemEqualToValue={(item: KeymapItem, value: KeymapItem) => sameKeymap(item.value, value.value)}
+      isItemEqualToValue={(item: KeymapItem, value: KeymapItem) => isEqual(item.value, value.value)}
       items={groups}
       onValueChange={(item: KeymapItem | null) => {
         if (item !== null) {
@@ -274,7 +274,7 @@ function useKeymapGroups(): readonly KeymapGroup[] {
 
   return useMemo(() => {
     const groups = new Map<string, { label: string | null; value: string; items: KeymapItem[] }>();
-    for (const { id, keymap } of keymaps) {
+    for (const [id, keymap] of keymaps) {
       const key = id.source === 'plugin' ? `plugin/${id.plugin}` : id.source;
       let group = groups.get(key);
       if (group === undefined) {

@@ -1,4 +1,5 @@
 import { toast } from '@elsewise/components/components/toast';
+import { isEqual } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -9,7 +10,6 @@ import {
 import type { ApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
 import { FILE_MANAGER } from '@/projects/commands';
-import { sameWorkspace } from '@/projects/workspace-manager';
 
 export const FILE_TREE_NEW_FILE: FileTreeCommand = {
   scope: 'fileTree',
@@ -100,9 +100,7 @@ export const FILE_TREE_PASTE: FileTreeCommand = {
   label: 'Paste…',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.paste,
   enabled: ({ fileTree }: ApplicationManager, { workspace, relativePaths }) =>
-    relativePaths.length <= 1 &&
-    fileTree.clipboard !== null &&
-    sameWorkspace(fileTree.clipboard.workspace, workspace.id),
+    relativePaths.length <= 1 && fileTree.clipboard !== null && isEqual(fileTree.clipboard.workspace, workspace.id),
   run: ({ fileTree }: ApplicationManager, { workspace, relativePaths: [path] }) => {
     if (fileTree.clipboard !== null) {
       fileTree.pasteDialog.openWithPayload({ workspace, folder: folderOf(path), clipboard: fileTree.clipboard });
@@ -118,7 +116,7 @@ export const FILE_TREE_CANCEL_CUT: FileTreeCommand = {
   label: 'Cancel cut',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.cancelCut,
   enabled: ({ fileTree }: ApplicationManager, { workspace }) =>
-    fileTree.clipboard?.cut === true && sameWorkspace(fileTree.clipboard.workspace, workspace.id),
+    fileTree.clipboard?.cut === true && isEqual(fileTree.clipboard.workspace, workspace.id),
   run: ({ fileTree }: ApplicationManager) => {
     fileTree.clipboard = null;
     return true;
@@ -165,7 +163,7 @@ export const FILE_TREE_OPEN_FILE: FileTreeCommand = {
   run: ({ docks }: ApplicationManager, { workspace, relativePaths }) => {
     const dock = docks.active;
     const files = relativePaths.filter((path) => !path.endsWith('/'));
-    if (dock === null || !sameWorkspace(dock.workspaceId, workspace.id) || files.length === 0) {
+    if (dock === null || !isEqual(dock.workspaceId, workspace.id) || files.length === 0) {
       return false;
     }
 

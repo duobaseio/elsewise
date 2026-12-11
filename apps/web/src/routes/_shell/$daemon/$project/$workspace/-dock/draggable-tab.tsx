@@ -14,7 +14,7 @@ export function DraggableTab({ api }: { api: DockviewPanelApi }) {
     return null;
   }
 
-  // Dockview replaces the tab element on every move.
+  // Dockview replaces the tab element on every move across a group/tab index inside a group.
   return <DraggableTabRegistration api={api} key={monotonic} />;
 }
 

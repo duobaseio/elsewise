@@ -9,11 +9,11 @@ import {
   DialogTitle,
 } from '@elsewise/components/components/dialog';
 import { toast } from '@elsewise/components/components/toast';
+import { isEqual } from '@elsewise/core';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
 import { useMutation } from '@tanstack/react-query';
 import { useApplicationManager } from '@/application-context';
 import { daemonQuery } from '@/daemon/daemon-store';
-import { sameWorkspace } from '@/projects/workspace-manager';
 
 export function DeleteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();
@@ -31,7 +31,7 @@ export function DeleteEntriesDialog() {
       });
 
       const dock = docks.active;
-      const open = dock !== null && sameWorkspace(dock.workspaceId, workspace.id) ? dock.panels : [];
+      const open = dock !== null && isEqual(dock.workspaceId, workspace.id) ? dock.panels : [];
 
       for (const path of outermost) {
         const failure = failures.find((other) => other.relativePath === path.replace(/\/$/, ''));

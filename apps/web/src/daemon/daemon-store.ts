@@ -16,13 +16,17 @@ export const LOCAL_DAEMON_ID = 'local';
  * The daemons.
  */
 export class DaemonStore {
-  constructor(private readonly client: QueryClient) {}
+  readonly #client: QueryClient;
+
+  constructor(client: QueryClient) {
+    this.#client = client;
+  }
 
   /**
    * Returns the daemon with `id`.
    */
   get(id: string): Promise<Daemon> {
-    return this.client.query(daemonQuery(id));
+    return this.#client.query(daemonQuery(id));
   }
 }
 
