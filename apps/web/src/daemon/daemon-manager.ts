@@ -1,13 +1,15 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
+  type Daemon,
   DaemonSettings,
   DEFAULT_DAEMON_SETTINGS,
   type Json,
   type PluginId,
   ProjectSettings,
+  type Scope,
   type SettingUpdate,
 } from '@elsewise/frontend-plugin';
-import type { Client } from '@elsewise/transport';
+import type { Client, RequesterStream } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -18,7 +20,7 @@ import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal
 /**
  * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
  */
-export class Daemon {
+export class DaemonManager implements Daemon {
   readonly #settingsListeners = new Set<() => void>();
   #current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
   readonly fileSystem: Client<typeof FileSystemService>;
@@ -26,6 +28,7 @@ export class Daemon {
   readonly projects: Client<typeof ProjectService>;
   readonly settingsService: Client<typeof SettingsService>;
   readonly terminals: Client<typeof TerminalService>;
+  readonly #open: (id: string) => RequesterStream;
 
   constructor(
     fileSystem: Client<typeof FileSystemService>,
@@ -33,13 +36,25 @@ export class Daemon {
     projects: Client<typeof ProjectService>,
     settingsService: Client<typeof SettingsService>,
     terminals: Client<typeof TerminalService>,
+    open: (id: string) => RequesterStream,
   ) {
     this.fileSystem = fileSystem;
     this.git = git;
     this.projects = projects;
     this.settingsService = settingsService;
     this.terminals = terminals;
+    this.#open = open;
     void this.#watchSettings();
+  }
+
+  open(scope: Scope, id: string): RequesterStream {
+    // TODO: Open on the new channel once the app reconnects to the daemon. Until then this throws `Code.UNAVAILABLE`
+    // once the channel has closed, where the contract has the stream end with it.
+    const stream = this.#open(`${scope.id}/${id}`);
+    const child = scope.child();
+    child.add(() => stream.cancel());
+    void stream.finished.then(() => child.dispose());
+    return stream;
   }
 
   async #watchSettings(): Promise<void> {

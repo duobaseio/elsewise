@@ -1,7 +1,9 @@
+import { registerHooks } from 'node:module';
 import { DaemonSettings } from '@elsewise/daemon-plugin';
-import { Channel, createClient, IpcWire } from '@elsewise/transport';
+import { Channel, Code, createClient, IpcWire, TransportError } from '@elsewise/transport';
 import { dataDirectory } from '../directories';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import { TRANSPORT } from '../global';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
 import { SettingsManager } from './settings-manager';
@@ -10,6 +12,17 @@ const [root, closeTimeout] = process.argv.slice(2);
 if (root === undefined || closeTimeout === undefined) {
   throw new Error('plugin host: no data directory or close timeout');
 }
+
+const transport =
+  TRANSPORT === undefined ? import.meta.resolve('@elsewise/transport') : new URL(TRANSPORT, import.meta.url).href;
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return specifier === '@elsewise/transport'
+      ? { url: transport, shortCircuit: true }
+      : nextResolve(specifier, context);
+  },
+});
 
 const plugins = new PluginStore(dataDirectory(root));
 let running = true;
@@ -31,6 +44,22 @@ if (!process.connected) {
 const channel = new Channel(new IpcWire(process));
 const client = createClient(channel, SettingsService);
 
+const { promise: started, resolve: start } = Promise.withResolvers<DaemonManager>();
+
+channel.handlePrefix('@', async (stream) => {
+  const manager = await started;
+  const id = stream.method.split('/', 2).join('/');
+  if (
+    !plugins.plugins.some(
+      (plugin) => plugin.id === id && plugin.status === 'enabled' && plugin.manifest.daemon !== undefined,
+    )
+  ) {
+    throw new TransportError(Code.UNIMPLEMENTED, `unimplemented method: ${stream.method}`);
+  }
+
+  await manager.serve(stream);
+});
+
 let daemon: DaemonManager | undefined;
 try {
   for await (const response of client.watchSettings({})) {
@@ -49,7 +78,9 @@ try {
       }
 
       if (running) {
-        void plugins.enableAll(daemon);
+        const manager = daemon;
+        void plugins.enableAll(manager).finally(() => manager.ready());
+        start(manager);
       }
       continue;
     }

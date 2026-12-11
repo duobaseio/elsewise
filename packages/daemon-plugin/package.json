@@ -21,7 +21,8 @@
     "check": "biome check"
   },
   "dependencies": {
-    "@elsewise/plugin": "workspace:*"
+    "@elsewise/plugin": "workspace:*",
+    "@elsewise/transport": "workspace:*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",

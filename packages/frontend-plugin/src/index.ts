@@ -17,6 +17,7 @@ export {
   type SettingUpdate,
   Shell,
 } from '@elsewise/plugin';
+export type { RequesterStream } from '@elsewise/transport';
 export type {
   ActiveKeymap,
   ApplicationCommand,
@@ -43,6 +44,7 @@ export {
   DEFAULT_TERMINAL_CONTEXT_MENU,
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
+export type { Daemon, Daemons } from './daemon';
 export {
   DEFAULT_DIFF_SOURCES,
   type DiffContent,

@@ -1,7 +1,8 @@
 import { create } from '@bufbuild/protobuf';
-import type { Client } from '@elsewise/transport';
-import { describe, expect, test, vi } from 'vitest';
-import { Daemon } from '@/daemon/daemon';
+import { PluginScope } from '@elsewise/core';
+import type { Client, RequesterStream } from '@elsewise/transport';
+import { describe, expect, type Mock, test, vi } from 'vitest';
+import { DaemonManager } from '@/daemon/daemon-manager';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -26,17 +27,68 @@ function daemon(stored = '') {
       create(GetProjectSettingsResponseSchema, { settings: '{"fileTree":{"hidden":["dist/"]},"junk":1}' }),
     ),
   };
+  const streams: { id: string; cancel: Mock<() => void>; finish: () => void }[] = [];
   return {
     settings,
-    daemon: new Daemon(
+    streams,
+    daemon: new DaemonManager(
       {} as Client<typeof FileSystemService>,
       {} as Client<typeof GitService>,
       {} as Client<typeof ProjectService>,
       settings as unknown as Client<typeof SettingsService>,
       {} as Client<typeof TerminalService>,
+      (id) => {
+        const { promise: finished, resolve: finish } = Promise.withResolvers<void>();
+        const cancel = vi.fn();
+        streams.push({ id, cancel, finish });
+        return { cancel, finished } as unknown as RequesterStream;
+      },
     ),
   };
 }
+
+describe('open', () => {
+  test('opens id under scope id', () => {
+    const { daemon: manager, streams } = daemon();
+
+    manager.open(new PluginScope('@acme/hello'), 'search');
+
+    expect(streams.map(({ id }) => id)).toEqual(['@acme/hello/search']);
+  });
+
+  test('cancels stream on scope dispose', async () => {
+    const { daemon: manager, streams } = daemon();
+    const scope = new PluginScope('@acme/hello');
+    manager.open(scope, 'search');
+    expect(streams[0]?.cancel).not.toHaveBeenCalled();
+
+    await scope.dispose();
+
+    expect(streams[0]?.cancel).toHaveBeenCalledOnce();
+  });
+
+  test('cancels stream for disposed scope', async () => {
+    const { daemon: manager, streams } = daemon();
+    const scope = new PluginScope('@acme/hello');
+    await scope.dispose();
+
+    manager.open(scope, 'search');
+
+    await vi.waitFor(() => expect(streams[0]?.cancel).toHaveBeenCalledOnce());
+  });
+
+  test('keeps other stream open when one finishes', async () => {
+    const { daemon: manager, streams } = daemon();
+    const scope = new PluginScope('@acme/hello');
+    manager.open(scope, 'search');
+    manager.open(scope, 'index');
+
+    streams[0]?.finish();
+    await vi.waitFor(() => expect(streams[0]?.cancel).toHaveBeenCalledOnce());
+
+    expect(streams[1]?.cancel).not.toHaveBeenCalled();
+  });
+});
 
 describe('projectSettings', () => {
   test('returns settings schema reads by workspace', async () => {

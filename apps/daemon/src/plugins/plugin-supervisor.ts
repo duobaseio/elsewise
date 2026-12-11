@@ -1,6 +1,6 @@
 import { type ChildProcess, fork } from 'node:child_process';
 import type { DaemonSettings } from '@elsewise/daemon-plugin';
-import { Channel, IpcWire } from '@elsewise/transport';
+import { Channel, Code, IpcWire, type ResponderStream, TransportError } from '@elsewise/transport';
 import type { DataDirectory } from '../directories';
 
 export interface PluginHostOptions {
@@ -69,6 +69,32 @@ export class PluginSupervisor {
       console.error(`Plugin host exited with ${code ?? signal}, restarting`);
       this.#restart = setTimeout(() => this.start(), restartDelay * 2 ** (this.#crashes.length - 1));
     });
+  }
+
+  /**
+   * Passes `incoming` on to the plugin host: opens a stream to the same method there and copies the messages both
+   * ways, unread.
+   *
+   * Throws `Code.UNAVAILABLE` if the plugin host is not running.
+   */
+  async forward(incoming: ResponderStream): Promise<void> {
+    const channel = this.#host?.channel;
+    if (channel === undefined) {
+      throw new TransportError(Code.UNAVAILABLE, 'The plugin host is not running');
+    }
+
+    const outgoing = channel.open(incoming.method);
+    incoming.signal.addEventListener('abort', () => outgoing.cancel(), { once: true });
+    void (async () => {
+      for await (const message of incoming.requests) {
+        await outgoing.send(message);
+      }
+      outgoing.close();
+    })().catch(() => outgoing.cancel());
+
+    for await (const message of outgoing.responses) {
+      await incoming.send(message);
+    }
   }
 
   /**

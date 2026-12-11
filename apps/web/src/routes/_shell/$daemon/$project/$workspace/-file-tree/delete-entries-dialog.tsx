@@ -13,7 +13,7 @@ import { isEqual } from '@elsewise/core';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
 import { useMutation } from '@tanstack/react-query';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon/daemon-store';
+import { daemonQuery } from '@/daemon/daemons-manager';
 
 export function DeleteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();

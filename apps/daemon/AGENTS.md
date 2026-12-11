@@ -59,6 +59,11 @@ esbuild, beside `node_modules/`, the production dependencies installed by `pnpm 
 on. The bundles import those as they are published, so a native addon, or a package that starts a file by path the way
 `@lydell/node-pty` does, needs nothing from the build script. The tree is hoisted, so it holds no links into a store.
 
+The build also writes `transport.mjs`, `@elsewise/transport` as a module of its own, and splits what the entry points
+share into `chunk-*.mjs`, so the daemon and the plugin host import that one copy of the transport. The plugin host
+resolves a plugin's import of `@elsewise/transport` to it with a resolve hook. Run through tsx, the hook resolves to the
+module the specifier names.
+
 ## Plugins
 
 The plugins' daemon parts run in the plugin host, a process of its own, so a plugin that hangs or crashes leaves the
@@ -76,6 +81,12 @@ client gets; the daemon mints even stream ids here too. The host calls `WatchSet
 the first settings arrive, so a plugin never sees defaults. Each later response replaces `Daemon.settings.daemon` and
 calls the enabled plugins' `onDaemonSettingsChange`. A host whose watch fails disables its plugins and exits with 1,
 which the supervisor counts as a crash.
+
+A stream whose method starts with `@` is a plugin's own, from its frontend part to its daemon part. The daemon passes
+it from a client's channel on to the host unread, and ends it with `UNAVAILABLE` while no host runs. The host passes
+it to the handler a plugin added with `Daemon.handle`. While the plugins are being enabled, it holds a stream that has
+no handler yet until one is added, and ends it with `UNIMPLEMENTED` once they all are. A stream for a plugin that is
+not enabled, or has no daemon part, ends with `UNIMPLEMENTED` at once.
 
 ## Terminals
 

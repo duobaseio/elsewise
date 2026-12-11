@@ -9,8 +9,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { expect, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { Daemon } from '@/daemon/daemon';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
@@ -118,7 +118,7 @@ export async function mount(
         }
       },
     },
-  } as unknown as Daemon;
+  } as unknown as DaemonManager;
 
   const client = new QueryClient();
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);

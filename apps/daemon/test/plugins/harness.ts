@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { RequesterStream } from '@elsewise/transport';
 import { SettingsService } from '../../src/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { Harness } from '../harness';
 
@@ -20,7 +21,8 @@ export class PluginHostHarness extends Harness<typeof SettingsService> {
   }
 
   /**
-   * Installs an enabled plugin whose daemon part's main module is `code`. The plugin host loads it at its next start.
+   * Installs an enabled plugin whose daemon part's main module is `code`, beside the plugins already installed. The
+   * plugin host loads it at its next start.
    */
   async install(id: string, code: string): Promise<void> {
     const folder = path.join(this.data.plugins, id);
@@ -30,7 +32,20 @@ export class PluginHostHarness extends Harness<typeof SettingsService> {
       JSON.stringify({ id, name: id, version: '1.0.0', elsewise: '*', frontend: {}, daemon: {} }),
     );
     await fs.writeFile(path.join(folder, 'daemon', 'main.js'), code);
-    await fs.writeFile(this.data.pluginsManifest, JSON.stringify([{ id, enabled: true }]));
+    const installed: { id: string }[] = JSON.parse(
+      await fs.readFile(this.data.pluginsManifest, 'utf8').catch(() => '[]'),
+    );
+    await fs.writeFile(
+      this.data.pluginsManifest,
+      JSON.stringify([...installed.filter((plugin) => plugin.id !== id), { id, enabled: true }]),
+    );
+  }
+
+  /**
+   * Opens a stream to `method` on the daemon.
+   */
+  open(method: string): RequesterStream {
+    return this.channel.open(method);
   }
 
   /**

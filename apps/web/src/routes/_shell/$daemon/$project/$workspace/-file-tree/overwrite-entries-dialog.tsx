@@ -16,7 +16,7 @@ import type { Workspace } from '@elsewise/frontend-plugin';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon/daemon-store';
+import { daemonQuery } from '@/daemon/daemons-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 
 interface Overwrite {

@@ -6,8 +6,8 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
   CreateDirectoryResponseSchema,
   WriteFileResponseSchema,
@@ -31,7 +31,7 @@ async function open(
   theme: 'light' | 'dark',
   kind: 'file' | 'folder',
   folder: string,
-  writeFile: Daemon['fileSystem']['writeFile'] = async () => create(WriteFileResponseSchema),
+  writeFile: DaemonManager['fileSystem']['writeFile'] = async () => create(WriteFileResponseSchema),
 ) {
   // The dialog is portalled to the body, outside any sheet's brightness, so the page takes it as the app does.
   document.documentElement.dataset.brightness = theme;
@@ -40,10 +40,10 @@ async function open(
   });
   await page.viewport(560, 360);
   const client = new QueryClient();
-  const daemons = new DaemonStore(client);
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { writeFile, createDirectory: async () => create(CreateDirectoryResponseSchema) },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>

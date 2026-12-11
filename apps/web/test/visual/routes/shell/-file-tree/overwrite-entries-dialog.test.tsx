@@ -4,7 +4,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { PasteEntry } from '@/fs/paste';
 import { OverwriteEntriesDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/overwrite-entries-dialog';
 import { builtInApplication } from '../../../../commands';

@@ -6,8 +6,8 @@ import { expect, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { WatchSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import {
   type AttachTerminalRequestSchema,
@@ -63,15 +63,16 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
       yield create(WatchSettingsResponseSchema, { settings: JSON.stringify(await promise) });
     }
   };
-  const daemons = new DaemonStore(client);
+  const daemons = new DaemonsManager(client);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
-    new Daemon(
+    new DaemonManager(
       undefined as never,
       undefined as never,
       undefined as never,
       { watchSettings } as never,
       { createTerminal, attachTerminal } as never,
+      undefined as never,
     ),
   );
   const terminals = new TerminalManager(client, daemons);
@@ -130,7 +131,7 @@ export async function rightClick(
 
 // A daemon's terminals, whose attach records what the client sends and responds with what `respond` is given, or fails
 // with what `fail` is given.
-export function terminals(overrides: Partial<Daemon['terminals']> = {}) {
+export function terminals(overrides: Partial<DaemonManager['terminals']> = {}) {
   const sent: MessageInitShape<typeof AttachTerminalRequestSchema>[] = [];
   const pending: AttachTerminalResponse[] = [];
   let failure: Error | undefined;
@@ -170,7 +171,7 @@ export function terminals(overrides: Partial<Daemon['terminals']> = {}) {
     ),
     attachTerminal,
     ...overrides,
-  } as unknown as Daemon['terminals'];
+  } as unknown as DaemonManager['terminals'];
   return {
     client,
     sent,

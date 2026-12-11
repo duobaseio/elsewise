@@ -102,6 +102,8 @@ message Fragment {
 message Open {
   // The rpc the stream carries, as a fully qualified name: "elsewise.daemon.v1.FileService/ReadFile".
   //
+  // A name that starts with "@" denotes a plugin stream, e.g. "@<organization>/<plugin>/<method>".
+  //
   // A method the responder does not implement ends the stream with CODE_UNIMPLEMENTED.
   string method = 1;
 }
