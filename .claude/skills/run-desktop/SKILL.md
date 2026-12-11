@@ -68,6 +68,7 @@ shares no projects, settings or state with the developer's own Elsewise, and bot
 | `wait <selector>` | Waits up to 10 s for an element. |
 | `hold <from> -> <to> [@across,down]` | Presses the mouse on `from` and moves it over `to` in steps, without releasing. `@0.5,0.9` aims that far across and down `to`. |
 | `drop` | Releases the mouse. |
+| `wheel <selector> <deltaY> [times]` | Turns the mouse wheel over the middle of the element. |
 | `tabs` | Prints each dock tab strip: the title and position of every tab. |
 | `frames <n> [command] :: <js>` | Runs the command, then samples the expression on each of the next `n` animation frames. |
 

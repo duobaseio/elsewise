@@ -169,6 +169,18 @@ async function serve() {
       return `holding ${from} over ${to}`;
     },
 
+    // Turns the mouse wheel over the middle of an element: `wheel <selector> <deltaY> [times]`.
+    async wheel(args) {
+      const [, selector, deltaY, times = '1'] = /^(.*?)\s+(-?\d+)(?:\s+(\d+))?$/.exec(args) ?? [];
+      const at = await point(selector, 0.5, 0.5);
+      await page.mouse.move(at.x, at.y);
+      for (let turn = 0; turn < Number(times); turn++) {
+        await page.mouse.wheel(0, Number(deltaY));
+        await page.waitForTimeout(16);
+      }
+      return `wheeled ${selector} by ${deltaY} x ${times}`;
+    },
+
     async drop() {
       await page.mouse.up();
       return 'dropped';

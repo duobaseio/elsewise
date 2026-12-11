@@ -68,6 +68,8 @@ async function mount(props: Partial<SplitLayoutProps>, editor = new EditorManage
       (view) => new Promise<void>((resolve) => view.requestMeasure({ read: () => resolve() })),
     ),
   );
+  // Leaves the frame. A scroll written inside it is seen by the merge view's first measure before its scroll event.
+  await new Promise((resolve) => setTimeout(resolve));
 
   return {
     base: side('a'),
