@@ -145,7 +145,7 @@ export function DiffHeader({ view, base, target, diff }: DiffHeaderProps) {
                   >
                     <Icon name={icon} />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">{control.label}</TooltipContent>
+                  <TooltipContent>{control.label}</TooltipContent>
                 </Tooltip>
               )
             );

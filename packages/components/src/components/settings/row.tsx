@@ -81,7 +81,7 @@ export function Row({
             {help !== undefined && (
               <>
                 {description !== undefined && ' '}
-                <Tooltip>
+                <Tooltip type="description">
                   <TooltipTrigger
                     aria-label="Help"
                     className="inline-flex align-middle text-text-3 hover:text-text-2"

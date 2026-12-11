@@ -206,6 +206,40 @@ export class SettingsManager implements Settings {
     });
   }
 
+  async resolvedFrontend(workspace: WorkspaceId): Promise<FrontendSettings> {
+    const [project, user] = await Promise.all([
+      this.project(workspace),
+      this.userProject({ daemon: workspace.daemon, project: workspace.project }),
+    ]);
+    const frontend = this.frontend;
+    const languages = { ...frontend.editor.languages };
+
+    for (const [name, values] of Object.entries(user.editor?.languages ?? {})) {
+      languages[name] = { ...languages[name], ...values };
+    }
+
+    return this.freeze({
+      ...frontend,
+      editor: {
+        ...frontend.editor,
+        tabSize: user.editor?.tabSize ?? frontend.editor.tabSize,
+        visualGuides: user.editor?.visualGuides ?? frontend.editor.visualGuides,
+        languages,
+      },
+      fileTree: {
+        ...frontend.fileTree,
+        hidden: user.fileTree?.hidden ?? project.fileTree?.hidden ?? frontend.fileTree.hidden,
+      },
+      workspace: {
+        ...frontend.workspace,
+        defaultBranchPrefix:
+          user.workspace?.defaultBranchPrefix ??
+          project.workspace?.defaultBranchPrefix ??
+          frontend.workspace.defaultBranchPrefix,
+      },
+    });
+  }
+
   async project(workspace: WorkspaceId): Promise<ProjectSettings> {
     const daemon = await this.daemons.get(workspace.daemon);
     return daemon.projectSettings(workspace.project, workspace.workspace);

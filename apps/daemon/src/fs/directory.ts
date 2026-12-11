@@ -10,6 +10,7 @@ import {
   type DirectoryListingSchema,
 } from '../gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { errnoOf } from './error';
+import { toProtocolPath } from './path';
 
 /**
  * Lists a directory.
@@ -27,11 +28,20 @@ export async function listDirectory(
 
   const entries = await Promise.all(
     kept.map(async ({ name, child }) => {
-      if (!child.isSymbolicLink()) {
-        return { name, type: typeOf(child), symlink: false };
+      if (child.isSymbolicLink()) {
+        const link = path.join(absoluteNativePath, name);
+        const [followed, target] = await Promise.all([
+          fs.stat(link).catch(() => undefined),
+          fs.readlink(link).catch(() => link),
+        ]);
+        return {
+          name,
+          type: typeOf(followed),
+          targetAbsolutePath: toProtocolPath(path.resolve(absoluteNativePath, target)),
+        };
       }
-      const followed = await fs.stat(path.join(absoluteNativePath, name)).catch(() => undefined);
-      return { name, type: followed ? typeOf(followed) : DirectoryListing_Entry_Type.OTHER, symlink: true };
+
+      return { name, type: typeOf(child), targetAbsolutePath: '' };
     }),
   );
 
@@ -45,11 +55,11 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-function typeOf(entry: Dirent<Buffer> | Stats): DirectoryListing_Entry_Type {
-  if (entry.isDirectory()) {
+function typeOf(entry: Dirent<Buffer> | Stats | undefined): DirectoryListing_Entry_Type {
+  if (entry?.isDirectory()) {
     return DirectoryListing_Entry_Type.DIRECTORY;
   }
-  return entry.isFile() ? DirectoryListing_Entry_Type.FILE : DirectoryListing_Entry_Type.OTHER;
+  return entry?.isFile() ? DirectoryListing_Entry_Type.FILE : DirectoryListing_Entry_Type.OTHER;
 }
 
 /**

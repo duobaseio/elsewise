@@ -86,6 +86,7 @@ describe('Editor', () => {
     ['Line numbers', 'lineNumbers'],
     ['Line wrapping', 'lineWrapping'],
     ['Completion documentation', 'completionDocumentation'],
+    ['Hover above', 'hoverAbove'],
     ['Highlight usages', 'highlightUsages'],
     ['Scrollbar markers', 'scrollbarMarkers'],
   ] as const)('toggles %s', async (label, key) => {
@@ -112,9 +113,18 @@ describe('Editor', () => {
     }
   });
 
+  test('saves hover delay', async () => {
+    const { save } = await mount();
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Hover delay (ms)' }), '500');
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withEditor({ hoverDelay: 500 }));
+  });
+
   test('saves diff layout', async () => {
     const { save } = await mount();
-    await userEvent.click(page.getByRole('combobox', { name: 'Diff layout' }));
+    await userEvent.click(page.getByRole('combobox', { name: 'Default diff layout' }));
     await userEvent.click(page.getByRole('option', { name: 'Unified' }));
 
     await expect.poll(() => save.mock.calls.length).toBe(1);

@@ -6,6 +6,7 @@ import {
   type FrontendSettings,
   type LocalSettingsPanel,
   type RemoteSettingsPanel,
+  type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -404,6 +405,42 @@ describe('plugin settings', () => {
 
     expect(daemon.pluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
     expect(daemon.updatePluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w', updates]]);
+  });
+});
+
+describe('resolvedFrontend', () => {
+  const WORKSPACE = { daemon: 'local', project: 'p', workspace: 'w' };
+
+  // Returns settings over a connected `local` daemon and a bridge, and the daemon.
+  function stored(user: UserProjectSettings) {
+    const daemon = { projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })) };
+    const client = new QueryClient();
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
+    vi.stubGlobal('window', { bridge: { settings: { userProject: vi.fn(async () => user) } } });
+    return { daemon, settings: new SettingsManager(new DaemonStore(client)) };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('takes user project setting over project', async () => {
+    const { settings } = stored({ fileTree: { hidden: ['dist/'] } });
+
+    expect((await settings.resolvedFrontend(WORKSPACE)).fileTree.hidden).toEqual(['dist/']);
+  });
+
+  test('takes project setting over frontend', async () => {
+    const { settings } = stored({});
+
+    expect((await settings.resolvedFrontend(WORKSPACE)).fileTree.hidden).toEqual(['out/']);
+  });
+
+  test('rejects for unknown workspace', async () => {
+    const { daemon, settings } = stored({});
+    daemon.projectSettings.mockRejectedValue(new Error('Workspace w does not exist'));
+
+    await expect(settings.resolvedFrontend(WORKSPACE)).rejects.toThrow('Workspace w does not exist');
   });
 });
 

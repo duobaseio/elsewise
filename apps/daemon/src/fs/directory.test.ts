@@ -14,6 +14,7 @@ import {
   refuseExisting,
   refuseMove,
 } from './directory';
+import { toProtocolPath } from './path';
 
 let root: string;
 
@@ -34,9 +35,9 @@ describe('listDirectory', () => {
 
     await expect(listDirectory(root, 10)).resolves.toEqual({
       entries: [
-        { name: 'C', type: Type.FILE, symlink: false },
-        { name: 'a', type: Type.FILE, symlink: false },
-        { name: 'b', type: Type.DIRECTORY, symlink: false },
+        { name: 'C', type: Type.FILE, targetAbsolutePath: '' },
+        { name: 'a', type: Type.FILE, targetAbsolutePath: '' },
+        { name: 'b', type: Type.DIRECTORY, targetAbsolutePath: '' },
       ],
       truncated: 0,
       skipped: 0,
@@ -53,11 +54,47 @@ describe('listDirectory', () => {
     const { entries } = await listDirectory(root, 10);
 
     expect(entries).toEqual([
-      { name: 'dir', type: Type.DIRECTORY, symlink: false },
-      { name: 'file', type: Type.FILE, symlink: false },
-      { name: 'to-dir', type: Type.DIRECTORY, symlink: true },
-      { name: 'to-file', type: Type.FILE, symlink: true },
-      { name: 'to-missing', type: Type.OTHER, symlink: true },
+      { name: 'dir', type: Type.DIRECTORY, targetAbsolutePath: '' },
+      { name: 'file', type: Type.FILE, targetAbsolutePath: '' },
+      { name: 'to-dir', type: Type.DIRECTORY, targetAbsolutePath: toProtocolPath(path.join(root, 'dir')) },
+      { name: 'to-file', type: Type.FILE, targetAbsolutePath: toProtocolPath(path.join(root, 'file')) },
+      { name: 'to-missing', type: Type.OTHER, targetAbsolutePath: toProtocolPath(path.join(root, 'missing')) },
+    ]);
+  });
+
+  test('names symbolic link by what its own link names, unfollowed', async () => {
+    await fs.mkdir(path.join(root, 'dir'));
+    await fs.writeFile(path.join(root, 'dir', 'file'), '');
+    await fs.symlink(path.join('dir', 'file'), path.join(root, 'first'));
+    await fs.symlink('first', path.join(root, 'second'));
+
+    const { entries } = await listDirectory(root, 10);
+
+    expect(entries?.map((entry) => entry.targetAbsolutePath)).toEqual([
+      '',
+      toProtocolPath(path.join(root, 'dir', 'file')),
+      toProtocolPath(path.join(root, 'first')),
+    ]);
+  });
+
+  test('names broken symbolic link by what its own link names', async () => {
+    await fs.symlink(path.join('gone', 'file'), path.join(root, 'broken'));
+
+    const { entries } = await listDirectory(root, 10);
+
+    expect(entries).toEqual([
+      { name: 'broken', type: Type.OTHER, targetAbsolutePath: toProtocolPath(path.join(root, 'gone', 'file')) },
+    ]);
+  });
+
+  test('names symbolic link deleted while listing by its own path', async () => {
+    await fs.symlink('gone', path.join(root, 'link'));
+    vi.spyOn(fs, 'readlink').mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
+
+    const { entries } = await listDirectory(root, 10);
+
+    expect(entries).toEqual([
+      { name: 'link', type: Type.OTHER, targetAbsolutePath: toProtocolPath(path.join(root, 'link')) },
     ]);
   });
 
@@ -85,7 +122,7 @@ describe('listDirectory', () => {
     }
 
     await expect(listDirectory(root, 10)).resolves.toEqual({
-      entries: [{ name: 'ok', type: Type.FILE, symlink: false }],
+      entries: [{ name: 'ok', type: Type.FILE, targetAbsolutePath: '' }],
       truncated: 0,
       skipped: 1,
     });

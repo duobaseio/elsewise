@@ -61,7 +61,7 @@ Goldens are per-platform and only macOS is blessed.
 ## Constraints
 
 - **Letterforms cap at three characters.** The tile is a 16px box, and the type steps down by length to fit: 1–2
-  characters at 8.5px, 3 at 5.75px (`LETTER_SIZE` in `file-icon.tsx`). Each step is set by the widest mark at that
+  characters at 8.5px, 3 at 5.75px (`LETTER_SIZE` in `letter-icon.tsx`). Each step is set by the widest mark at that
   length, `MK` and `HAM`, so a wider entry shrinks every letterform of that length. Check a new mark against those two;
   an overflow fails nothing, it just spills past the tile's border.
 - **A glyph is drawn in its tint.** The emitter gives each `slug` asset's root `id="glyph"`, and `file-icon.tsx` draws

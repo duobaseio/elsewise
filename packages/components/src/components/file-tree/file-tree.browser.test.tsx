@@ -331,6 +331,195 @@ test('cleared cut paths restore names', async () => {
   );
 });
 
+function arrows(shadowRoot: ShadowRoot) {
+  return [...shadowRoot.querySelectorAll<HTMLElement>('[data-type="item"]')].flatMap((item) =>
+    item.querySelector('[data-item-section="decoration"] use[href="#ew-symlink"]') === null
+      ? []
+      : [item.dataset.itemPath],
+  );
+}
+
+test('symbolic links carry arrow', async () => {
+  const { model, shadowRoot } = await mount();
+
+  model.current?.setSymlinks(
+    new Map([
+      ['README.md', '/else/README.md'],
+      ['vendor/', '/else/vendor'],
+    ]),
+  );
+
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toEqual(['vendor/', 'README.md']));
+});
+
+test('hovering arrow shows target in tooltip', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+  const arrow = row(shadowRoot, 'README.md').querySelector('[data-item-section="decoration"] svg') as Element;
+
+  await userEvent.hover(arrow);
+
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe('/else/README.md'),
+  );
+  expect(arrow.closest('span')?.hasAttribute('title')).toBe(false);
+  expect(getComputedStyle(document.querySelector('[data-slot="tooltip-content"]') as Element).whiteSpace).toBe(
+    'nowrap',
+  );
+
+  await userEvent.hover(row(shadowRoot, 'vendor/'));
+
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull());
+});
+
+async function openTooltip(model: { current: FileTreeModel | null }, shadowRoot: ShadowRoot) {
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+  await userEvent.hover(row(shadowRoot, 'README.md').querySelector('[data-item-section="decoration"] svg') as Element);
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
+}
+
+test('closes tooltip once symbolic links change', async () => {
+  const { model, shadowRoot } = await mount();
+  await openTooltip(model, shadowRoot);
+
+  model.current?.setSymlinks(new Map());
+
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull());
+});
+
+test('closes tooltip once rows change', async () => {
+  const { model, shadowRoot } = await mount();
+  await openTooltip(model, shadowRoot);
+
+  model.current?.add('added/');
+
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull());
+});
+
+test('closes tooltip on wheel', async () => {
+  const { model, shadowRoot } = await mount();
+  await openTooltip(model, shadowRoot);
+
+  row(shadowRoot, 'README.md').dispatchEvent(new WheelEvent('wheel', { bubbles: true, composed: true, deltaY: 48 }));
+
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull());
+});
+
+test('closes tooltip on key press', async () => {
+  const { model, shadowRoot } = await mount();
+  await openTooltip(model, shadowRoot);
+
+  row(shadowRoot, 'README.md').dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, composed: true, key: 'ArrowDown' }),
+  );
+
+  await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull());
+});
+
+test('hovering name of symbolic link shows no tooltip', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+
+  await userEvent.hover(
+    row(shadowRoot, 'README.md').querySelector('[data-item-section="content"] > :first-child') as Element,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+});
+
+test('hovering space beside arrow shows no tooltip', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+  const lane = row(shadowRoot, 'README.md').querySelector('[data-item-section="decoration"]') as Element;
+  expect(lane.getBoundingClientRect().width).toBeGreaterThan(40);
+
+  await userEvent.hover(lane, { position: { x: 4, y: 12 } });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+});
+
+test('arrow follows moved symbolic link', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toEqual(['README.md']));
+
+  model.current?.move('README.md', 'LINK.md');
+
+  await vi.waitFor(() => expect(row(shadowRoot, 'LINK.md')).toBeDefined());
+  expect(arrows(shadowRoot)).toEqual(['LINK.md']);
+  expect(model.current?.symlinks()).toEqual(new Map([['LINK.md', '/else/README.md']]));
+});
+
+test('arrows follow symbolic links under moved folder', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(
+    new Map([
+      ['daemon/', '/else/daemon'],
+      ['daemon/Cargo.toml', '/else/Cargo.toml'],
+      ['README.md', '/else/README.md'],
+    ]),
+  );
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(3));
+
+  model.current?.move('daemon/', 'moved/');
+
+  await vi.waitFor(() => expect(row(shadowRoot, 'moved/')).toBeDefined());
+  expect(model.current?.symlinks()).toEqual(
+    new Map([
+      ['moved/', '/else/daemon'],
+      ['moved/Cargo.toml', '/else/Cargo.toml'],
+      ['README.md', '/else/README.md'],
+    ]),
+  );
+  expect(arrows(shadowRoot)).toContain('moved/');
+});
+
+test('symbolic links set again replace arrows', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+
+  model.current?.setSymlinks(new Map([['daemon/sibling.rs', '/else/sibling.rs']]));
+
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toEqual(['daemon/sibling.rs']));
+});
+
+test('arrow sits between name and git badge', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(new Map([['daemon/Cargo.toml', '/else/Cargo.toml']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+
+  const item = row(shadowRoot, 'daemon/Cargo.toml');
+  const name = item.querySelector('[data-item-section="content"] > :first-child')?.getBoundingClientRect();
+  const arrow = item.querySelector('[data-item-section="decoration"] svg')?.getBoundingClientRect();
+  const git = item.querySelector('[data-item-section="git"]')?.getBoundingClientRect();
+  expect(arrow?.left).toBeGreaterThanOrEqual(name?.right ?? Number.NaN);
+  expect(arrow?.right).toBeLessThanOrEqual(git?.left ?? Number.NaN);
+});
+
+test('arrow keeps muted ink beside coloured name', async () => {
+  const { model, shadowRoot } = await mount();
+  model.current?.setSymlinks(
+    new Map([
+      ['README.md', '/else/README.md'],
+      ['daemon/Cargo.toml', '/else/Cargo.toml'],
+    ]),
+  );
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(2));
+
+  const ink = (path: string, section: string) =>
+    getComputedStyle(row(shadowRoot, path).querySelector(`[data-item-section="${section}"]`) as Element).color;
+  expect(ink('daemon/Cargo.toml', 'decoration')).toBe(ink('README.md', 'decoration'));
+  expect(ink('daemon/Cargo.toml', 'decoration')).toBe(ink('README.md', 'icon'));
+  expect(ink('daemon/Cargo.toml', 'decoration')).not.toBe(ink('daemon/Cargo.toml', 'content'));
+});
+
 test('selection never colours the icon', async () => {
   const { shadowRoot } = await mount({ initialSelectedPaths: ['daemon/'] });
   expect(row(shadowRoot, 'daemon/').dataset.itemSelected).toBe('true');
@@ -412,6 +601,20 @@ test('dropping onto a closed folder moves into it and keeps it closed', async ()
     true,
     false,
   ]);
+});
+
+test('ignores drop onto itself in folder', async () => {
+  const onDropComplete = vi.fn();
+  const { shadowRoot } = await mount({ onDropComplete });
+
+  drag('dragstart', row(shadowRoot, 'daemon/sibling.rs'));
+  await vi.waitFor(() => expect(row(shadowRoot, 'daemon/sibling.rs').dataset.itemDragging).toBe('true'));
+  drag('dragover', row(shadowRoot, 'daemon/sibling.rs'));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  drag('drop', row(shadowRoot, 'daemon/sibling.rs'));
+
+  await vi.waitFor(() => expect(row(shadowRoot, 'daemon/sibling.rs').dataset.itemDragging).toBeUndefined());
+  expect(onDropComplete).not.toHaveBeenCalled();
 });
 
 test('drops onto empty space into root', async () => {

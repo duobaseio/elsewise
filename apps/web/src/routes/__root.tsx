@@ -1,4 +1,5 @@
 import { Toaster } from '@elsewise/components/components/toast';
+import { TooltipProvider } from '@elsewise/components/components/tooltip';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
@@ -112,9 +113,14 @@ function RootComponent() {
   return (
     <ApplicationManagerContext value={application}>
       <LanguageServersContext value={languageServers}>
-        <Toaster>
-          <Outlet />
-        </Toaster>
+        <TooltipProvider
+          labelDelay={frontend.appearance.labelTooltipDelay}
+          descriptionDelay={frontend.appearance.descriptionTooltipDelay}
+        >
+          <Toaster>
+            <Outlet />
+          </Toaster>
+        </TooltipProvider>
       </LanguageServersContext>
     </ApplicationManagerContext>
   );

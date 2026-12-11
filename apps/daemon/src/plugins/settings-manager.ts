@@ -51,6 +51,19 @@ export class SettingsManager implements Settings {
     };
   }
 
+  async resolvedDaemon(project: string, workspace: string): Promise<DaemonSettings> {
+    const settings = await this.project(project, workspace);
+    const daemon = this.daemon;
+
+    return {
+      ...daemon,
+      fileSystem: {
+        ...daemon.fileSystem,
+        exclusions: settings.fileSystem?.exclusions ?? daemon.fileSystem.exclusions,
+      },
+    };
+  }
+
   async project(project: string, workspace: string): Promise<ProjectSettings> {
     const { settings } = await this.client.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));

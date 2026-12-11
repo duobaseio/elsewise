@@ -80,6 +80,80 @@ const USAGES: readonly (readonly Token[])[] = [
   ],
 ];
 
+// The pointer rests on `iter`.
+const HOVERED: readonly (readonly Token[])[] = [
+  [
+    ['fn', 'declarationKeyword'],
+    [' '],
+    ['total', 'function'],
+    ['(', 'bracket'],
+    ['items', 'parameter'],
+    [': '],
+    ['&', 'operator'],
+    ['[', 'bracket'],
+    ['u32', 'type'],
+    [']', 'bracket'],
+    [')', 'bracket'],
+    [' '],
+    ['->', 'operator'],
+    [' '],
+    ['u32', 'type'],
+    [' '],
+    ['{', 'bracket'],
+  ],
+  [
+    ['    '],
+    ['let', 'declarationKeyword'],
+    [' '],
+    ['mut', 'modifier'],
+    [' '],
+    ['sum', 'variable'],
+    [' '],
+    ['=', 'operator'],
+    [' '],
+    ['0', 'number'],
+    [';', 'punctuation'],
+  ],
+  [
+    ['    '],
+    ['let', 'declarationKeyword'],
+    [' '],
+    ['mut', 'modifier'],
+    [' '],
+    ['count', 'variable'],
+    [' '],
+    ['=', 'operator'],
+    [' '],
+    ['0', 'number'],
+    [';', 'punctuation'],
+  ],
+  [
+    ['    '],
+    ['items', 'parameter'],
+    ['.', 'punctuation'],
+    ['iter', 'method'],
+    ['()', 'bracket'],
+    ['.', 'punctuation'],
+    ['for_each', 'method'],
+    ['(', 'bracket'],
+    ['|', 'operator'],
+    ['price', 'parameter'],
+    ['|', 'operator'],
+    [' '],
+    ['{', 'bracket'],
+  ],
+  [['        '], ['sum', 'variable'], [' '], ['+=', 'operator'], [' '], ['price', 'parameter'], [';', 'punctuation']],
+  [['        '], ['count', 'variable'], [' '], ['+=', 'operator'], [' '], ['1', 'number'], [';', 'punctuation']],
+  [['    '], ['}', 'bracket'], [')', 'bracket'], [';', 'punctuation']],
+  [['    '], ['sum', 'variable'], [' '], ['/', 'operator'], [' '], ['count', 'variable']],
+  [['}', 'bracket']],
+];
+
+/**
+ * The line of `HOVERED` that the pointer is on.
+ */
+const HOVERED_LINE = 3;
+
 // Searching for `price`, with the caret on `sum`.
 const MARKED: readonly (readonly Token[])[] = [
   [
@@ -200,27 +274,44 @@ export function CompletionDocumentationHelp({ enabled, children }: { enabled: bo
             </li>
           ))}
         </ul>
-        {enabled && (
-          <div
-            className="min-w-0 flex-1 rounded-lg px-3 py-2 font-sans text-xs shadow-md ring-1 ring-foreground/10"
-            style={{ backgroundColor: editor.tooltipBackground }}
-          >
-            <div className="font-mono text-code">
-              <Tokens
-                tokens={[
-                  ['fn', 'declarationKeyword'],
-                  [' '],
-                  ['iter', 'function'],
-                  ['(', 'bracket'],
-                  ['&', 'operator'],
-                  ['self', 'self'],
-                  [')', 'bracket'],
-                ]}
-              />
-            </div>
-            <p className="mt-1 text-text-2">Returns an iterator over the slice.</p>
-          </div>
-        )}
+        {enabled && <Documentation className="min-w-0 flex-1" />}
+      </div>
+    </Illustration>
+  );
+}
+
+export function HoverAboveHelp({ enabled }: { enabled: boolean }) {
+  const { editor } = useActiveTheme();
+  return (
+    <Illustration>
+      <div className="relative py-2">
+        <Code lines={HOVERED} />
+        {/* Against the pointer's line, starting at the word under the pointer. */}
+        <div
+          className="absolute"
+          style={{
+            left: 'calc(12px + 10ch)',
+            ...(enabled
+              ? { bottom: `calc(0.5rem + ${HOVERED.length - HOVERED_LINE}lh)` }
+              : { top: `calc(0.5rem + ${HOVERED_LINE + 1}lh)` }),
+          }}
+        >
+          <Documentation />
+        </div>
+        {/* The pointer, with its tip on the word. */}
+        <svg
+          aria-hidden
+          className="absolute"
+          fill={editor.foreground}
+          height="18"
+          stroke={editor.background}
+          strokeLinejoin="round"
+          style={{ left: 'calc(12px + 12ch)', top: `calc(0.5rem + ${HOVERED_LINE + 0.5}lh)` }}
+          viewBox="0 0 12 18"
+          width="12"
+        >
+          <path d="M1 1v14l3.5-3.5L7 17l2.2-1-2.4-5.4h4.7z" />
+        </svg>
       </div>
     </Illustration>
   );
@@ -268,9 +359,37 @@ export function ScrollbarMarkersHelp({ enabled, children }: { enabled: boolean; 
 }
 
 /**
- * An illustration of the editor, in its theme, filling the tooltip above a note.
+ * The documentation of `iter`, as the editor's tooltips show it.
  */
-function Illustration({ note, children }: { note: ReactNode; children: ReactNode }) {
+function Documentation({ className }: { className?: string }) {
+  const { editor } = useActiveTheme();
+  return (
+    <div
+      className={cn('rounded-lg px-3 py-2 font-sans text-xs shadow-md ring-1 ring-foreground/10', className)}
+      style={{ backgroundColor: editor.tooltipBackground }}
+    >
+      <div className="font-mono text-code">
+        <Tokens
+          tokens={[
+            ['fn', 'declarationKeyword'],
+            [' '],
+            ['iter', 'function'],
+            ['(', 'bracket'],
+            ['&', 'operator'],
+            ['self', 'self'],
+            [')', 'bracket'],
+          ]}
+        />
+      </div>
+      <p className="mt-1 text-text-2">Returns an iterator over the slice.</p>
+    </div>
+  );
+}
+
+/**
+ * An illustration of the editor, in its theme, filling the tooltip above an optional note.
+ */
+function Illustration({ note, children }: { note?: ReactNode; children: ReactNode }) {
   const { editor } = useActiveTheme();
   return (
     <HelpIllustration
@@ -283,7 +402,7 @@ function Illustration({ note, children }: { note: ReactNode; children: ReactNode
   );
 }
 
-function Code({ lines, active, hidden }: { lines: readonly (readonly Token[])[]; active: number; hidden?: Marker }) {
+function Code({ lines, active, hidden }: { lines: readonly (readonly Token[])[]; active?: number; hidden?: Marker }) {
   const { editor } = useActiveTheme();
   return lines.map((tokens, i) => (
     <div

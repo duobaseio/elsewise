@@ -54,7 +54,6 @@ async function lookUp(view: EditorView, pos: number): Promise<Tooltip | null> {
   return {
     pos: result.range ? plugin.fromPosition(result.range.start) : pos,
     end: result.range ? plugin.fromPosition(result.range.end) : pos,
-    above: true,
     create: () => ({ dom }),
   };
 }

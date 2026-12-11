@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../src/components/tooltip';
+import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '../../src/components/tooltip';
 
 import { Sheet, THEMES } from '../sheet';
 
@@ -31,7 +31,7 @@ function TooltipSheet({ theme }: { theme: 'light' | 'dark' }) {
 
   return (
     <Sheet theme={theme}>
-      <TooltipProvider>
+      <TooltipGroup>
         <div ref={setContainer}>
           <div className="grid grid-cols-2">
             {SIDES.map((side) => (
@@ -53,7 +53,7 @@ function TooltipSheet({ theme }: { theme: 'light' | 'dark' }) {
             ))}
           </div>
         </div>
-      </TooltipProvider>
+      </TooltipGroup>
     </Sheet>
   );
 }

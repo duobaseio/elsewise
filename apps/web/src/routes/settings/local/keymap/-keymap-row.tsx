@@ -219,7 +219,7 @@ export function KeymapActions({
           >
             <Icon name="configure" />
           </TooltipTrigger>
-          <TooltipContent side="bottom">Keymap actions</TooltipContent>
+          <TooltipContent>Keymap actions</TooltipContent>
         </Tooltip>
 
         <DropdownMenuContent align="end" finalFocus={() => !confirming && (field.current ?? true)}>

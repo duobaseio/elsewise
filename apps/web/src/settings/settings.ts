@@ -31,6 +31,8 @@ export const OPEN_SETTINGS: ApplicationCommand = {
   },
 };
 
+// TODO: All these should go through the settings manager.
+
 /**
  * The application's settings.
  */

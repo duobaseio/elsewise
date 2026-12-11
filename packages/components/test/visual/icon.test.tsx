@@ -45,6 +45,7 @@ const ROLES = Object.keys({
   'main-workspace': true,
   missing: true,
   broken: true,
+  symlink: true,
 } as const satisfies Record<IconName, true>) as readonly IconName[];
 
 const PROPS: readonly { key: string; label: string; render: ReactNode }[] = [

@@ -17,6 +17,7 @@ import {
   type EditorNavigationSource,
 } from '@elsewise/frontend-plugin';
 import { tags } from '@lezer/highlight';
+import { hoverAbove } from '@/editor/hover';
 import { hint } from '@/editor/tooltip';
 
 // TODO: verify this. I wrote this late at night with AI assistance and I'm too tired to check all this.
@@ -40,24 +41,27 @@ const URL_SOURCE: EditorNavigationSource = {
  *
  * Hovering over a URL shows the key in a tooltip, and holding the key shows the navigation under the pointer as a link.
  */
-export function navigation(): Extension {
+export function navigation(delay?: number): Extension {
   return [
     // Puts the underlines inside the syntax highlighting, which they take their color from.
     Prec.highest([URLS, NAVIGATION]),
     EditorState.languageData.of(() => [{ navigation: URL_SOURCE }]),
-    hoverTooltip((view, pos, side) => {
-      const link = view.plugin(URLS)?.linkAt(side < 0 ? pos - 1 : pos);
-      if (link == null) {
-        return null;
-      }
+    hoverTooltip(
+      (view, pos, side) => {
+        const link = view.plugin(URLS)?.linkAt(side < 0 ? pos - 1 : pos);
+        if (link == null) {
+          return null;
+        }
 
-      return {
-        pos: link.from,
-        end: link.to,
-        above: true,
-        create: () => ({ dom: hint('cm-link-hint', [['Mod-Click', 'open in browser']]) }),
-      };
-    }),
+        return {
+          pos: link.from,
+          end: link.to,
+          above: view.state.facet(hoverAbove),
+          create: () => ({ dom: hint('cm-link-hint', [['Mod-Click', 'open in browser']]) }),
+        };
+      },
+      { hoverTime: delay },
+    ),
     EditorView.theme({
       '.cm-link': { textDecoration: 'underline' },
       '.cm-link-active': { textDecoration: 'underline', cursor: 'pointer' },

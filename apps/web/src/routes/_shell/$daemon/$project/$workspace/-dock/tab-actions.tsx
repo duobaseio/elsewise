@@ -12,7 +12,7 @@ import {
 } from '@elsewise/components/components/dropdown-menu';
 import { Icon } from '@elsewise/components/components/icon';
 import { toast } from '@elsewise/components/components/toast';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
 import {
@@ -56,12 +56,12 @@ export function TabActions(props: IDockviewHeaderActionsProps) {
   }
 
   return (
-    <TooltipProvider>
+    <TooltipGroup>
       <div className="flex h-full gap-0.5 pt-[3px] pr-0.5 pb-1">
         <AddTabAction {...props} />
         <OverflowTabsAction {...props} />
       </div>
-    </TooltipProvider>
+    </TooltipGroup>
   );
 }
 
@@ -121,7 +121,7 @@ function AddTabAction(props: IDockviewHeaderActionsProps) {
         <TooltipTrigger onClick={() => only !== undefined && add(only)} render={button}>
           <Icon className="size-3" name="add" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">New tab</TooltipContent>
+        <TooltipContent>New tab</TooltipContent>
       </Tooltip>
     );
   }
@@ -132,7 +132,7 @@ function AddTabAction(props: IDockviewHeaderActionsProps) {
         <TooltipTrigger render={<DropdownMenuTrigger render={button} />}>
           <Icon className="size-3" name="add" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">New tab</TooltipContent>
+        <TooltipContent>New tab</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start">
         <PanelMenuGroups groups={groups} onAdd={add} />
@@ -326,7 +326,7 @@ function OverflowTabsAction(props: IDockviewHeaderActionsProps) {
         >
           <Icon className="size-3" name="expand" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">Show hidden tabs</TooltipContent>
+        <TooltipContent>Show hidden tabs</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
         {overflow.map((id) => {

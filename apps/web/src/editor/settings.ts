@@ -4,6 +4,7 @@ import { EditorView, lineNumbers } from '@codemirror/view';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { useMemo } from 'react';
 import { completionDocumentation } from '@/editor/completion';
+import { hoverAbove } from '@/editor/hover';
 import { highlightUsages } from '@/editor/lsp/highlights';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { visualGuides } from '@/editor/visual-guides';
@@ -22,6 +23,7 @@ export function useSettingsExtension(workspace: WorkspaceId | undefined, languag
   const lineWrapping = useFrontendSettings(workspace, (settings) => settings.editor.lineWrapping);
   const guides = useEditorSettings(workspace, language, 'visualGuides');
   const documentation = useFrontendSettings(workspace, (settings) => settings.editor.completionDocumentation);
+  const above = useFrontendSettings(workspace, (settings) => settings.editor.hoverAbove);
   const usages = useFrontendSettings(workspace, (settings) => settings.editor.highlightUsages);
   const showScrollbarMarkers = useFrontendSettings(workspace, (settings) => settings.editor.scrollbarMarkers);
 
@@ -35,9 +37,10 @@ export function useSettingsExtension(workspace: WorkspaceId | undefined, languag
       lineWrapping ? EditorView.lineWrapping : [],
       visualGuides(guides),
       completionDocumentation.of(documentation),
+      hoverAbove.of(above),
       highlightUsages.of(usages),
       showScrollbarMarkers ? scrollbarMarkers() : [],
     ],
-    [tabSize, indent, showLineNumbers, lineWrapping, guides, documentation, usages, showScrollbarMarkers],
+    [tabSize, indent, showLineNumbers, lineWrapping, guides, documentation, above, usages, showScrollbarMarkers],
   );
 }

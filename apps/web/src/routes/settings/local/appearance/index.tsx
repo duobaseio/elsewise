@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Separator } from '@elsewise/components/components/separator';
-import { Page, Row } from '@elsewise/components/components/settings';
+import { IntInput, Page, Row } from '@elsewise/components/components/settings';
 import {
   type Brightness,
   DEFAULT_ROUTES,
@@ -22,6 +22,14 @@ export const APPEARANCE_TERMS = {
   lineHeight: { label: 'Line height', keywords: ['line spacing', 'leading', 'ui font'] },
   ligatures: { label: 'Ligatures', keywords: ['font', 'glyphs', 'typography'] },
   displayFont: { label: 'Display font', keywords: ['heading', 'title', 'serif', 'typeface'] },
+  labelTooltipDelay: {
+    label: 'Label tooltip delay (ms)',
+    keywords: ['tooltip', 'hover', 'hint', 'icon', 'button', 'wait', 'time', 'milliseconds'],
+  },
+  descriptionTooltipDelay: {
+    label: 'Description tooltip delay (ms)',
+    keywords: ['tooltip', 'hover', 'hint', 'tab', 'path', 'details', 'wait', 'time', 'milliseconds'],
+  },
 } as const satisfies Record<keyof FrontendSettings['appearance'] | 'lineHeight' | 'ligatures', SettingsSearchTerm>;
 
 const BRIGHTNESS: Record<Brightness, string> = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -110,6 +118,36 @@ export function Appearance() {
           stack={displayFontStack}
           label={APPEARANCE_TERMS.displayFont.label}
           onChange={(displayFont) => set({ displayFont })}
+        />
+      </Row>
+
+      <Separator />
+
+      <Row
+        id="labelTooltipDelay"
+        label={APPEARANCE_TERMS.labelTooltipDelay.label}
+        description="The time to wait before a tooltip appears."
+      >
+        <IntInput
+          label={APPEARANCE_TERMS.labelTooltipDelay.label}
+          min={1}
+          max={10000}
+          value={appearance.labelTooltipDelay}
+          onChange={(labelTooltipDelay) => set({ labelTooltipDelay })}
+        />
+      </Row>
+
+      <Row
+        id="descriptionTooltipDelay"
+        label={APPEARANCE_TERMS.descriptionTooltipDelay.label}
+        description="The time to wait before a tooltip with further details appears."
+      >
+        <IntInput
+          label={APPEARANCE_TERMS.descriptionTooltipDelay.label}
+          min={1}
+          max={10000}
+          value={appearance.descriptionTooltipDelay}
+          onChange={(descriptionTooltipDelay) => set({ descriptionTooltipDelay })}
         />
       </Row>
     </Page>

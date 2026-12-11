@@ -85,6 +85,30 @@ describe('onDaemonChange', () => {
   });
 });
 
+describe('resolvedDaemon', () => {
+  test('takes project setting over daemon', async () => {
+    const service = client();
+    service.getProjectSettings.mockResolvedValue(
+      create(GetProjectSettingsResponseSchema, { settings: '{"fileSystem":{"exclusions":["dist/"]}}' }),
+    );
+    const settings = await manager(service).resolvedDaemon('p', 'w');
+
+    expect(settings.fileSystem.exclusions).toEqual(['dist/']);
+    expect(service.getProjectSettings.mock.calls).toEqual([[{ projectId: 'p', workspaceId: 'w' }]]);
+  });
+
+  test('keeps daemon setting project lacks', async () => {
+    expect(await manager(client()).resolvedDaemon('p', 'w')).toEqual(DEFAULT_DAEMON_SETTINGS);
+  });
+
+  test('rejects for unknown workspace', async () => {
+    const service = client();
+    service.getProjectSettings.mockRejectedValue(new Error('Workspace w does not exist'));
+
+    await expect(manager(service).resolvedDaemon('p', 'w')).rejects.toThrow('Workspace w does not exist');
+  });
+});
+
 describe('project', () => {
   test('returns settings schema reads by workspace', async () => {
     const service = client();

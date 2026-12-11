@@ -35,4 +35,34 @@ describe('FrontendSettings', () => {
   test('falls back for invalid close activation', () => {
     expect(FrontendSettings.parse({ workspace: { closeActivation: 'up' } }).workspace.closeActivation).toBe('left');
   });
+
+  test('delays tooltips and hover by default', () => {
+    const { appearance, editor } = FrontendSettings.parse({});
+
+    expect(appearance.labelTooltipDelay).toBe(300);
+    expect(appearance.descriptionTooltipDelay).toBe(600);
+    expect(editor.hoverDelay).toBe(300);
+  });
+
+  test.each([1, 10000])('keeps delay of %s', (delay) => {
+    const { appearance, editor } = FrontendSettings.parse({
+      appearance: { labelTooltipDelay: delay, descriptionTooltipDelay: delay },
+      editor: { hoverDelay: delay },
+    });
+
+    expect(appearance.labelTooltipDelay).toBe(delay);
+    expect(appearance.descriptionTooltipDelay).toBe(delay);
+    expect(editor.hoverDelay).toBe(delay);
+  });
+
+  test.each([0, 10001, 1.5, '300'])('falls back for delay of %s', (delay) => {
+    const { appearance, editor } = FrontendSettings.parse({
+      appearance: { labelTooltipDelay: delay, descriptionTooltipDelay: delay },
+      editor: { hoverDelay: delay },
+    });
+
+    expect(appearance.labelTooltipDelay).toBe(300);
+    expect(appearance.descriptionTooltipDelay).toBe(600);
+    expect(editor.hoverDelay).toBe(300);
+  });
 });

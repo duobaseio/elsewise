@@ -5,7 +5,7 @@ import type { EditorActionSource, EditorDiagnostic } from '@elsewise/frontend-pl
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { diagnostics } from '@/editor/diagnostics';
 import { COMMANDS } from '@/editor/editor-manager';
-import { closeHoverOnClick, EDITOR_SHOW_HOVER, hover } from '@/editor/hover';
+import { closeHoverOnClick, EDITOR_SHOW_HOVER, hover, hoverAbove } from '@/editor/hover';
 import { commandsExtension } from '../../test/commands';
 
 const DOC = 'let channel = attach(1);';
@@ -259,6 +259,26 @@ describe('hover', () => {
     await vi.waitFor(() => expect(names(tooltip)).toEqual(['diagnostics', 'first', 'second']));
   });
 
+  test('shows below code, unless set', async () => {
+    const view = open([DIAGNOSTIC], section('docs'));
+    view.dom.style.marginTop = '200px';
+
+    point(view, DIAGNOSTIC.from + 1);
+    const tooltip = await opened(view);
+
+    expect(tooltip.getBoundingClientRect().top).toBeGreaterThanOrEqual(view.coordsAtPos(DIAGNOSTIC.from)?.bottom ?? 0);
+  });
+
+  test('shows above code when set', async () => {
+    const view = open([DIAGNOSTIC], [section('docs'), hoverAbove.of(true)]);
+    view.dom.style.marginTop = '200px';
+
+    point(view, DIAGNOSTIC.from + 1);
+    const tooltip = await opened(view);
+
+    expect(tooltip.getBoundingClientRect().bottom).toBeLessThanOrEqual(view.coordsAtPos(DIAGNOSTIC.from)?.top ?? 0);
+  });
+
   test('closes on click, until pointer moves', async () => {
     const view = open([DIAGNOSTIC], closeHoverOnClick.of(true));
     point(view, DIAGNOSTIC.from + 1);
@@ -293,6 +313,21 @@ describe('hover', () => {
     expect(view.dom.querySelector('.cm-tooltip-hover')).toBeNull();
     expect(close()).toBe(false);
   });
+
+  test('waits out delay', async () => {
+    const view = new EditorView({
+      state: EditorState.create({ doc: DOC, extensions: [diagnostics, hover(1200), commandsExtension()] }),
+      parent: document.body,
+    });
+    view.dispatch(setDiagnostics(view.state, [DIAGNOSTIC]));
+    views.push(view);
+
+    point(view, DIAGNOSTIC.from + 1);
+    await rest();
+    expect(view.dom.querySelector('.cm-tooltip-hover')).toBeNull();
+
+    await opened(view);
+  });
 });
 
 describe('EDITOR_SHOW_HOVER', () => {
@@ -309,6 +344,15 @@ describe('EDITOR_SHOW_HOVER', () => {
     const tooltip = await show(view, DIAGNOSTIC.to);
 
     expect(tooltip.querySelector('.cm-diagnosticMessage')?.textContent).toBe('cannot find attach');
+  });
+
+  test('shows above code when set', async () => {
+    const view = open([DIAGNOSTIC], hoverAbove.of(true));
+    view.dom.style.marginTop = '200px';
+
+    const tooltip = await show(view, DIAGNOSTIC.to);
+
+    expect(tooltip.getBoundingClientRect().bottom).toBeLessThanOrEqual(view.coordsAtPos(DIAGNOSTIC.from)?.top ?? 0);
   });
 
   test('opens after click closed hover', async () => {

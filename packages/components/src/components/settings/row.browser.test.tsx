@@ -2,17 +2,17 @@ import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Input } from '../input';
-import { TooltipProvider } from '../tooltip';
+import { TooltipGroup } from '../tooltip';
 import { Row } from './row';
 
 describe('Row', () => {
   test('undims focused input while inherited', async () => {
     await render(
-      <TooltipProvider>
+      <TooltipGroup>
         <Row id="tabSize" inherited label="Tab width">
           <Input aria-label="Tab width" defaultValue="4" />
         </Row>
-      </TooltipProvider>,
+      </TooltipGroup>,
     );
     const input = page.getByRole('textbox', { name: 'Tab width' });
     const inherited = getComputedStyle(input.element()).color;
@@ -26,11 +26,11 @@ describe('Row', () => {
 
   test('centers reset on control, hint below', async () => {
     await render(
-      <TooltipProvider>
+      <TooltipGroup>
         <Row hint="Type a column and press Enter." id="guides" label="Visual guides" onReset={() => {}}>
           <Input aria-label="Add guide" className="h-7 w-60" />
         </Row>
-      </TooltipProvider>,
+      </TooltipGroup>,
     );
     const reset = page.getByRole('button', { name: 'Reset Visual guides' }).element().getBoundingClientRect();
     const control = page.getByRole('textbox', { name: 'Add guide' }).element().getBoundingClientRect();

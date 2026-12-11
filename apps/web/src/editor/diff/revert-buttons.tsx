@@ -1,6 +1,6 @@
 import { Button } from '@elsewise/components/components/button';
 import { Icon, type IconName } from '@elsewise/components/components/icon';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -39,7 +39,7 @@ export function useRevertButtons(icon: IconName): { buttons: RevertButtons; port
   );
 
   const portal = (
-    <TooltipProvider>
+    <TooltipGroup>
       {[...reverts].map(([dom, { key, action }]) =>
         createPortal(
           <Tooltip>
@@ -63,13 +63,13 @@ export function useRevertButtons(icon: IconName): { buttons: RevertButtons; port
             >
               <Icon name={icon} className="size-3.5" />
             </TooltipTrigger>
-            <TooltipContent side="bottom">Revert change</TooltipContent>
+            <TooltipContent>Revert change</TooltipContent>
           </Tooltip>,
           dom,
           String(key),
         ),
       )}
-    </TooltipProvider>
+    </TooltipGroup>
   );
 
   return { buttons, portal };

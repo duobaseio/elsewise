@@ -137,6 +137,18 @@ describe('Appearance', () => {
     expect(save).toHaveBeenCalledWith(withAppearance({ displayFont: 'InterVariable' }));
   });
 
+  test.each([
+    ['Label tooltip delay (ms)', 'labelTooltipDelay'],
+    ['Description tooltip delay (ms)', 'descriptionTooltipDelay'],
+  ] as const)('saves %s', async (label, key) => {
+    const save = await mount();
+
+    await userEvent.fill(page.getByRole('textbox', { name: label }), '500');
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withAppearance({ [key]: 500 }));
+  });
+
   test('washes highlighted row only', async () => {
     await mount(DEFAULT_FRONTEND_SETTINGS, 'ligatures');
 

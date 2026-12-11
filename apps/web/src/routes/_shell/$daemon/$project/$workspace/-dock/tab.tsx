@@ -33,6 +33,7 @@ export function Tab(props: IDockviewPanelHeaderProps) {
           <component.header api={props.api} params={props.params} />
         ) : (
           <Tooltip
+            type="description"
             open={tooltip.open}
             onOpenChange={(open, details) => {
               if (!open) {
@@ -67,7 +68,6 @@ export function Tab(props: IDockviewPanelHeaderProps) {
               }}
               render={
                 <TooltipTrigger
-                  delay={600}
                   render={
                     <div
                       onPointerDownCapture={() => {
@@ -92,8 +92,6 @@ export function Tab(props: IDockviewPanelHeaderProps) {
             </CommandContextMenu>
             <TooltipContent
               className="max-w-none"
-              side="bottom"
-              align="start"
               anchor={() => trigger.current?.closest('.dv-tab') ?? trigger.current}
             >
               {tooltip.content}

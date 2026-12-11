@@ -97,7 +97,7 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
               )}
             </AnimatePresence>
           </TooltipTrigger>
-          <TooltipContent side="bottom">{summary || 'No diagnostics'}</TooltipContent>
+          <TooltipContent>{summary || 'No diagnostics'}</TooltipContent>
         </Tooltip>
         {(
           [
@@ -123,7 +123,7 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
             >
               <Icon name={icon} />
             </TooltipTrigger>
-            <TooltipContent side="bottom">
+            <TooltipContent>
               {label}
               {keys[icon] && <Kbd binding={keys[icon]} />}
             </TooltipContent>

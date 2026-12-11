@@ -5,9 +5,16 @@ import type { DaemonSettings, Json, PluginId, ProjectSettings, SettingUpdate } f
  */
 export interface Settings {
   /**
-   * The daemon's unresolved settings, i.e. without merging a project's settings.
+   * The daemon's unresolved settings, i.e. without merging a project's settings. See {@link resolvedDaemon}.
    */
   readonly daemon: DaemonSettings;
+
+  /**
+   * Returns the resolved daemon settings for `workspace` in `project` that merge the daemon and project settings.
+   *
+   * Throws an error if `workspace` does not exist.
+   */
+  resolvedDaemon(project: string, workspace: string): Promise<DaemonSettings>;
 
   /**
    * Returns the project settings of `workspace` in `project`.

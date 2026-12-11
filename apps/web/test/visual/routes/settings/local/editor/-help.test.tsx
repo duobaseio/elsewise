@@ -8,6 +8,7 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import {
   CompletionDocumentationHelp,
   HighlightUsagesHelp,
+  HoverAboveHelp,
   ScrollbarMarkersHelp,
 } from '@/routes/settings/local/editor/-help';
 import { frontendSettingsQuery } from '@/settings/settings';
@@ -23,6 +24,7 @@ const HELPS: Record<string, (enabled: boolean) => ReactNode> = {
   'highlight-usages-help': (enabled) => (
     <HighlightUsagesHelp enabled={enabled}>Requires a language server.</HighlightUsagesHelp>
   ),
+  'hover-above-help': (enabled) => <HoverAboveHelp enabled={enabled} />,
   'scrollbar-markers-help': (enabled) => (
     <ScrollbarMarkersHelp enabled={enabled}>Diagnostics may require a language server.</ScrollbarMarkersHelp>
   ),
@@ -52,7 +54,7 @@ test.each(
       </PluginStoreContext>
     </QueryClientProvider>,
   );
-  await expect.element(page.getByText(/language server/)).toBeVisible();
+  await expect.element(page.getByTestId('sheet')).toBeVisible();
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`${name}${enabled ? '' : '-disabled'}-${theme}`);
 });

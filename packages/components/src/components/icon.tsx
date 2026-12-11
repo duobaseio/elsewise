@@ -2,6 +2,7 @@
 
 import {
   ArrowSquareOutIcon,
+  ArrowUpRightIcon,
   ArrowUUpLeftIcon,
   CaretDoubleRightIcon,
   CaretDownIcon,
@@ -80,6 +81,7 @@ const DEFAULT_ICONS = {
   'main-workspace': HouseSimpleIcon,
   missing: FolderSimpleDashedIcon,
   broken: LinkBreakIcon,
+  symlink: ArrowUpRightIcon,
 } as const satisfies Record<string, ComponentType<ComponentProps<'svg'>>>;
 
 export type IconName = keyof typeof DEFAULT_ICONS;

@@ -24,7 +24,7 @@ export function SearchOption({
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -43,7 +43,7 @@ export function SearchAction({
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side="bottom">
+      <TooltipContent>
         {label}
         {hint && <Kbd binding={hint} />}
       </TooltipContent>

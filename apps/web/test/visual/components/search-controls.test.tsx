@@ -57,12 +57,12 @@ test.each(THEMES)('search action tooltip (%s)', async (theme) => {
   });
   render(
     <div
-      className="flex justify-center bg-background p-2 font-sans"
+      className="flex bg-background p-2 font-sans"
       data-brightness={theme}
       data-testid="sheet"
       style={{ width: 240, height: 72 }}
     >
-      <TooltipProvider delay={0}>
+      <TooltipProvider labelDelay={0}>
         <SearchAction className="text-muted-foreground hover:text-foreground" hint="Shift-Enter" label="Previous match">
           <Icon name="previous" />
         </SearchAction>
