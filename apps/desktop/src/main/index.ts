@@ -47,6 +47,10 @@ app.whenReady().then(() => {
   installMenu();
   watchUserThemesAndKeymaps();
 
+  if (!app.isPackaged) {
+    app.dock?.setIcon(path.join(__dirname, '../../build/icon.mac.png'));
+  }
+
   createWindow(devBackground);
 
   app.on('activate', () => {

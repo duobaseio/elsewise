@@ -1,3 +1,12 @@
+<br>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/elsewise-dark-full-borderless.svg">
+    <img src="brand/elsewise-light-full-borderless.svg" alt="Elsewise" width="320">
+  </picture>
+</p>
+<br>
+
 # Elsewise
 
 A cross-platform **agentic development environment (ADE)**.
