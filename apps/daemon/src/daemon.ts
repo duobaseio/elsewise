@@ -110,7 +110,12 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   plugins?.start();
 
   return {
-    register,
+    register(channel) {
+      register(channel);
+      if (plugins !== undefined) {
+        channel.handlePrefix('@', (stream) => plugins.forward(stream));
+      }
+    },
     async close() {
       try {
         await plugins?.close();

@@ -11,8 +11,8 @@ import { StrictMode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager } from '@/projects/project-manager';
@@ -32,7 +32,7 @@ test('reattaches dock when effects rerun', async () => {
       watchDirectories: () => ({ send: async () => {}, close() {}, cancel() {}, responses: (async function* () {})() }),
     },
     git: { watchStatus: async function* () {} },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   client.setQueryData(workspacesQuery(WORKSPACE.daemon, WORKSPACE.project).queryKey, [
     create(WorkspaceSchema, { projectId: WORKSPACE.project, id: WORKSPACE.workspace, name: 'w' }),
   ]);
@@ -51,7 +51,7 @@ test('reattaches dock when effects rerun', async () => {
   });
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonStore(client), router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents: DEFAULT_PANEL_COMPONENTS,
   });
 

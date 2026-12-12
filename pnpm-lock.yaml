@@ -511,6 +511,9 @@ importers:
       '@elsewise/plugin':
         specifier: workspace:*
         version: link:../plugin
+      '@elsewise/transport':
+        specifier: workspace:*
+        version: link:../transport/ts
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.7
@@ -545,6 +548,9 @@ importers:
       '@elsewise/plugin':
         specifier: workspace:*
         version: link:../plugin
+      '@elsewise/transport':
+        specifier: workspace:*
+        version: link:../transport/ts
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5

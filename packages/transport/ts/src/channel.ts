@@ -424,6 +424,7 @@ export class Channel {
   readonly #requesters = new Map<bigint, Requester>();
   readonly #responders = new Map<bigint, Responder>();
   readonly #handlers = new Map<string, StreamHandler>();
+  readonly #prefixHandlers = new Map<string, StreamHandler>();
   /**
    * The queues with frames waiting.
    */
@@ -464,6 +465,17 @@ export class Channel {
    */
   handle(method: string, handler: StreamHandler): void {
     this.#handlers.set(method, handler);
+  }
+
+  /**
+   * Registers the handler serving every method name that starts with `prefix` and has no handler of its own, for
+   * streams the peer opens.
+   *
+   * If a method name starts with more than one registered prefix, e.g. `@` and `@example/`, the handler of the prefix
+   * registered first serves it.
+   */
+  handlePrefix(prefix: string, handler: StreamHandler): void {
+    this.#prefixHandlers.set(prefix, handler);
   }
 
   /**
@@ -612,7 +624,16 @@ export class Channel {
       return;
     }
 
-    const handler = this.#handlers.get(method);
+    let handler = this.#handlers.get(method);
+    if (!handler) {
+      for (const [prefix, prefixHandler] of this.#prefixHandlers) {
+        if (method.startsWith(prefix)) {
+          handler = prefixHandler;
+          break;
+        }
+      }
+    }
+
     if (!handler) {
       this.#streamlessOutbound.push({
         kind: {

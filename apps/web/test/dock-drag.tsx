@@ -4,7 +4,7 @@ import { expect, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
@@ -28,7 +28,7 @@ export async function mount(theme?: 'light' | 'dark') {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonStore(client), router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents: COMPONENTS,
   });
   await showWorkspace(router);

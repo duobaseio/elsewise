@@ -227,6 +227,39 @@ describe('channel', () => {
       });
     });
 
+    test('a prefix handler serves a method with its prefix', async () => {
+      const { front, daemon } = pair();
+      daemon.handlePrefix('@', async (stream) => {
+        await stream.send(encode(stream.method));
+      });
+      const stream = front.open('@example/plugin/search');
+      stream.close();
+      expect(await collect(stream.responses)).toEqual(['@example/plugin/search']);
+    });
+
+    test('a handler for the method wins over a prefix handler', async () => {
+      const { front, daemon } = pair();
+      daemon.handlePrefix('@', async (stream) => {
+        await stream.send(encode('prefix'));
+      });
+      daemon.handle('@example/plugin/search', async (stream) => {
+        await stream.send(encode('method'));
+      });
+      const stream = front.open('@example/plugin/search');
+      stream.close();
+      expect(await collect(stream.responses)).toEqual(['method']);
+    });
+
+    test('a method without the prefix ends the stream with CODE_UNIMPLEMENTED', async () => {
+      const { front, daemon } = pair();
+      daemon.handlePrefix('@', async () => {});
+      const stream = front.open('svc/Nope');
+      stream.close();
+      await expect(collect(stream.responses)).rejects.toMatchObject({
+        code: Code.UNIMPLEMENTED,
+      });
+    });
+
     test('a handler throwing a TransportError surfaces its code and message', async () => {
       const { front, daemon } = pair();
       daemon.handle('svc/Fail', async () => {

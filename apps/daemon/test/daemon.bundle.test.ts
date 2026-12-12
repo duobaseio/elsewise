@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
-import { Channel, createClient, IpcWire, serve, WebSocketWire } from '@elsewise/transport';
+import { Channel, Code, createClient, IpcWire, serve, WebSocketWire } from '@elsewise/transport';
 import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test } from 'vitest';
 import { toProtocolPath } from '../src/fs/path';
 import {
@@ -87,6 +87,19 @@ describe('plugin host', () => {
     const folder = path.join(root, 'data', 'plugins', '@test/a', 'daemon');
 
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
+  });
+
+  test("ends stream with plugin's transport error", async () => {
+    const folder = path.join(root, 'data', 'plugins', '@test/a', 'daemon');
+    await expect.poll(() => fs.readdir(folder)).toContain('enabled');
+
+    const stream = channel.open('@test/a/find');
+    stream.close();
+
+    await expect(collect(stream.responses).ended).rejects.toMatchObject({
+      code: Code.NOT_FOUND,
+      message: 'no such symbol',
+    });
   });
 
   test('disables plugins on disconnect', async () => {
@@ -211,7 +224,8 @@ function forkHost(data: string, closeTimeout: string): ChildProcess {
   return host;
 }
 
-// Installs a plugin that writes `enabled` and `disabled` beside its main module.
+// Installs a plugin that writes `enabled` and `disabled` beside its main module, and handles `find` by throwing the
+// transport's not found error.
 async function installPlugin(data: string): Promise<void> {
   const plugin = path.join(data, 'plugins', '@test/a');
   await fs.mkdir(path.join(plugin, 'daemon'), { recursive: true });
@@ -223,8 +237,12 @@ async function installPlugin(data: string): Promise<void> {
     path.join(plugin, 'daemon', 'main.js'),
     `
 import fs from 'node:fs';
+import { Code, TransportError } from '@elsewise/transport';
 export default () => ({
-  onEnable(scope) {
+  onEnable(scope, daemon) {
+    daemon.handle(scope, 'find', async () => {
+      throw new TransportError(Code.NOT_FOUND, 'no such symbol');
+    });
     fs.writeFileSync(new URL('./enabled', import.meta.url), '');
     scope.add(() => fs.writeFileSync(new URL('./disabled', import.meta.url), ''));
   },

@@ -8,8 +8,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import {
   CopyEntriesResponseSchema,
@@ -40,9 +40,9 @@ afterEach(() => {
 });
 
 interface Fake {
-  copyEntries?: Daemon['fileSystem']['copyEntries'];
-  moveEntries?: Daemon['fileSystem']['moveEntries'];
-  move?: Daemon['git']['move'];
+  copyEntries?: DaemonManager['fileSystem']['copyEntries'];
+  moveEntries?: DaemonManager['fileSystem']['moveEntries'];
+  move?: DaemonManager['git']['move'];
 }
 
 // Renders the dialog over a daemon listing `FOLDERS`, and returns the application to open it with.
@@ -52,7 +52,7 @@ async function mount({
   move = async () => create(MoveResponseSchema),
 }: Fake = {}): Promise<ApplicationManager> {
   const client = new QueryClient();
-  const getDirectory: Daemon['fileSystem']['getDirectory'] = async ({ relativePath }) => {
+  const getDirectory: DaemonManager['fileSystem']['getDirectory'] = async ({ relativePath }) => {
     const names = FOLDERS[relativePath ?? ''];
     if (names === undefined) {
       throw new TransportError(Code.NOT_FOUND, 'missing');
@@ -66,11 +66,11 @@ async function mount({
       },
     });
   };
-  const daemons = new DaemonStore(client);
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries, moveEntries, getDirectory },
     git: { move },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   const application = builtInApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
@@ -90,7 +90,9 @@ function open(application: ApplicationManager, folder: string, clipboard: Omit<F
 
 describe('PasteEntriesDialog', () => {
   test('copies entry under new name, keeping clipboard', async () => {
-    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () => create(CopyEntriesResponseSchema));
+    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
+      create(CopyEntriesResponseSchema),
+    );
     const application = await mount({ copyEntries });
     open(application, 'src/', { cut: false, paths: ['README.md'] });
 
@@ -135,7 +137,7 @@ describe('PasteEntriesDialog', () => {
   });
 
   test('moves outermost entries through git, clearing clipboard', async () => {
-    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
     const application = await mount({ move });
     open(application, 'src/lib/', { cut: true, paths: ['docs/', 'docs/a.md', 'README.md'] });
 
@@ -160,7 +162,9 @@ describe('PasteEntriesDialog', () => {
   });
 
   test('moves through file system outside git', async () => {
-    const moveEntries = vi.fn<Daemon['fileSystem']['moveEntries']>(async () => create(MoveEntriesResponseSchema));
+    const moveEntries = vi.fn<DaemonManager['fileSystem']['moveEntries']>(async () =>
+      create(MoveEntriesResponseSchema),
+    );
     const application = await mount({ moveEntries });
     const workspace = { ...WORKSPACE, state: 'broken' as const };
     const clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['README.md'] };
@@ -181,7 +185,9 @@ describe('PasteEntriesDialog', () => {
   });
 
   test('refuses copy onto itself', async () => {
-    const copyEntries = vi.fn<Daemon['fileSystem']['copyEntries']>(async () => create(CopyEntriesResponseSchema));
+    const copyEntries = vi.fn<DaemonManager['fileSystem']['copyEntries']>(async () =>
+      create(CopyEntriesResponseSchema),
+    );
     const application = await mount({ copyEntries });
     open(application, '', { cut: false, paths: ['README.md'] });
 
@@ -192,7 +198,7 @@ describe('PasteEntriesDialog', () => {
   });
 
   test('refuses move into own folder', async () => {
-    const move = vi.fn<Daemon['git']['move']>(async () => create(MoveResponseSchema));
+    const move = vi.fn<DaemonManager['git']['move']>(async () => create(MoveResponseSchema));
     const application = await mount({ move });
     open(application, 'src/', { cut: true, paths: ['src/main.ts'] });
 
@@ -213,7 +219,7 @@ describe('PasteEntriesDialog', () => {
   });
 
   test('hands conflicts to overwrite dialog', async () => {
-    const move = vi.fn<Daemon['git']['move']>(async () =>
+    const move = vi.fn<DaemonManager['git']['move']>(async () =>
       create(MoveResponseSchema, {
         failures: [
           { relativePath: 'a.ts', reason: MoveReason.ALREADY_EXISTS },

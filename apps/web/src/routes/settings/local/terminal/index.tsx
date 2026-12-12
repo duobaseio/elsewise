@@ -16,7 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
+import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { Terminal as TerminalView } from '@/terminals/terminal';

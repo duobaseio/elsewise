@@ -12,6 +12,12 @@ export const PLUGIN_HOST: string =
   typeof DAEMON_PLUGIN_HOST === 'undefined' ? './plugins/plugin-host.ts' : DAEMON_PLUGIN_HOST;
 
 /**
+ * The transport's module, which the plugin host shares with the plugins, relative to the plugin host's module.
+ * Undefined when run through tsx, where it is the module `@elsewise/transport` resolves to.
+ */
+export const TRANSPORT: string | undefined = typeof DAEMON_TRANSPORT === 'undefined' ? undefined : DAEMON_TRANSPORT;
+
+/**
  * The platform the daemon runs on similar to the plugin's naming scheme (e.g. `linux-x64-musl`).
  */
 export const TARGET: string = `${process.platform}-${process.arch}${musl() ? '-musl' : ''}`;
@@ -34,3 +40,6 @@ declare const DAEMON_VERSION: string | undefined;
 
 // The plugin host's bundled module, defined by build.mjs. Undefined when run through tsx.
 declare const DAEMON_PLUGIN_HOST: string | undefined;
+
+// The transport's bundled module, defined by build.mjs. Undefined when run through tsx.
+declare const DAEMON_TRANSPORT: string | undefined;

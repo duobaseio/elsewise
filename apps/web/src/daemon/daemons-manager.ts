@@ -1,6 +1,7 @@
+import type { Daemons } from '@elsewise/frontend-plugin';
 import { Channel, createClient, WebSocketWire } from '@elsewise/transport';
 import { type QueryClient, queryOptions, useSuspenseQuery } from '@tanstack/react-query';
-import { Daemon } from '@/daemon/daemon';
+import { DaemonManager } from '@/daemon/daemon-manager';
 import { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -15,7 +16,7 @@ export const LOCAL_DAEMON_ID = 'local';
 /**
  * The daemons.
  */
-export class DaemonStore {
+export class DaemonsManager implements Daemons {
   readonly #client: QueryClient;
 
   constructor(client: QueryClient) {
@@ -25,7 +26,7 @@ export class DaemonStore {
   /**
    * Returns the daemon with `id`.
    */
-  get(id: string): Promise<Daemon> {
+  get(id: string): Promise<DaemonManager> {
     return this.#client.query(daemonQuery(id));
   }
 }
@@ -33,7 +34,7 @@ export class DaemonStore {
 /**
  * Returns the daemon with `id`, suspending until it has connected.
  */
-export function useDaemon(id: string): Daemon {
+export function useDaemon(id: string): DaemonManager {
   return useSuspenseQuery(daemonQuery(id)).data;
 }
 
@@ -43,7 +44,7 @@ export function useDaemon(id: string): Daemon {
 export function daemonQuery(id: string) {
   return queryOptions({
     queryKey: ['daemons', id],
-    queryFn: async (): Promise<Daemon> => {
+    queryFn: async (): Promise<DaemonManager> => {
       // TODO: Reconnect when the channel closes. Requires transport changes.
       // TODO: Connect to remote daemons once remotes exist.
       const bridge = id === LOCAL_DAEMON_ID ? window.bridge?.daemon : undefined;
@@ -54,12 +55,13 @@ export function daemonQuery(id: string) {
       const { port, token } = await bridge.connection();
       const socket = new WebSocket(`ws://127.0.0.1:${port}`, ['elsewise.daemon.v1', `elsewise.daemon.token.${token}`]);
       const channel = new Channel(await WebSocketWire.open(socket));
-      return new Daemon(
+      return new DaemonManager(
         createClient(channel, FileSystemService),
         createClient(channel, GitService),
         createClient(channel, ProjectService),
         createClient(channel, SettingsService),
         createClient(channel, TerminalService),
+        (id) => channel.open(id),
       );
     },
     staleTime: 'static',

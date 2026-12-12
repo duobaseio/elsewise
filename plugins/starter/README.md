@@ -89,6 +89,16 @@ import and links `daemon/node_modules` to `dist/daemon/node_modules`, so the bui
 `devDependencies` are for building only. If a dependency has native code, e.g. `@parcel/watcher`, list the platforms
 the part runs on in `daemon.targets`.
 
+The daemon provides `@elsewise/transport`, which `build` leaves out of `main.js`. Import `Code` and `TransportError`
+from it to end a stream with a code of your choice.
+
+### Streams
+
+The parts talk to each other over byte streams. The frontend part opens one with `daemon.open(scope, id)`, and the
+daemon part handles it with `daemon.handle(scope, id, handler)`. What the bytes hold is up to the plugin.
+
+The starter's "Greet" command opens `greet`, sends a name, and logs the greeting the daemon part sends back.
+
 ### Existing pnpm workspace
 
 To put the plugin in an existing pnpm workspace, delete its `pnpm-workspace.yaml` and `pnpm-lock.yaml`, and add the

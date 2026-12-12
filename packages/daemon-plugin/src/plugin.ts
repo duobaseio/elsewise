@@ -1,4 +1,5 @@
 import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { StreamHandler } from '@elsewise/transport';
 import type { Settings } from './settings';
 
 /**
@@ -53,4 +54,21 @@ export interface Daemon {
    * The settings.
    */
   readonly settings: Settings;
+
+  /**
+   * Handles the byte stream opened by the frontend part of the plugin. Omitted if the plugin already handles `id`.
+   *
+   * It is the plugin's responsibility to encode and decode the byte stream.
+   *
+   * ```ts
+   * daemon.handle(scope, 'search', async (stream) => {
+   *   for await (const request of stream.requests) {
+   *     await stream.send(search(request));
+   *   }
+   * });
+   * ```
+   *
+   * Disposing `scope` stops handling `id` and ends its streams with `Code.UNAVAILABLE`.
+   */
+  handle(scope: Scope, id: string, handler: StreamHandler): void;
 }

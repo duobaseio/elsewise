@@ -21,6 +21,7 @@ export const PEER_MODULES = [
   '@codemirror/view',
   '@elsewise/frontend-plugin',
   '@elsewise/components/',
+  '@elsewise/transport',
   '@lezer/common',
   '@lezer/highlight',
   'vscode-languageserver-protocol',

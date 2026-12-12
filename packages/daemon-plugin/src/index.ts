@@ -15,5 +15,6 @@ export {
   type Scope,
   type SettingUpdate,
 } from '@elsewise/plugin';
+export type { ResponderStream, StreamHandler } from '@elsewise/transport';
 export type { Daemon, Plugin } from './plugin';
 export type { Settings } from './settings';

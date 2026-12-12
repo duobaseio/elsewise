@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@elsewise/plugin": "workspace:*",
+    "@elsewise/transport": "workspace:*",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
