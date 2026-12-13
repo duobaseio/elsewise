@@ -70,6 +70,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
       undefined as never,
       undefined as never,
       undefined as never,
+      undefined as never,
       { watchSettings } as never,
       { createTerminal, attachTerminal } as never,
     ),

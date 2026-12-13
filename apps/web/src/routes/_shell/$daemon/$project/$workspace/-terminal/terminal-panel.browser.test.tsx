@@ -59,6 +59,7 @@ function setUp(program = '') {
       undefined as never,
       undefined as never,
       undefined as never,
+      undefined as never,
       { watchSettings: async function* () {} } as never,
       fake.client,
     ),

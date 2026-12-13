@@ -1,8 +1,10 @@
+import type { Daemons } from '@elsewise/frontend-plugin';
 import { Channel, createClient, WebSocketWire } from '@elsewise/transport';
 import { type QueryClient, queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
+import { PluginService } from '@/gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
@@ -15,7 +17,7 @@ export const LOCAL_DAEMON_ID = 'local';
 /**
  * The daemons.
  */
-export class DaemonsManager {
+export class DaemonsManager implements Daemons {
   readonly #client: QueryClient;
 
   constructor(client: QueryClient) {
@@ -57,6 +59,7 @@ export function daemonQuery(id: string) {
       return new DaemonManager(
         createClient(channel, FileSystemService),
         createClient(channel, GitService),
+        createClient(channel, PluginService),
         createClient(channel, ProjectService),
         createClient(channel, SettingsService),
         createClient(channel, TerminalService),

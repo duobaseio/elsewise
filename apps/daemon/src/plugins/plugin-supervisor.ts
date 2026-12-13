@@ -1,7 +1,8 @@
 import { type ChildProcess, fork } from 'node:child_process';
 import type { DaemonSettings } from '@elsewise/daemon-plugin';
-import { Channel, IpcWire } from '@elsewise/transport';
+import { Channel, type Client, createClient, IpcWire } from '@elsewise/transport';
 import type { DataDirectory } from '../directories';
+import { PluginService } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 
 export interface PluginHostOptions {
   /**
@@ -18,7 +19,14 @@ export class PluginSupervisor {
   readonly #options: PluginHostOptions;
   readonly #settings: () => DaemonSettings['plugins'];
   readonly #register: (channel: Channel) => void;
-  #host: { child: ChildProcess; channel: Channel | undefined; closeTimeout: number } | undefined;
+  #host:
+    | {
+        child: ChildProcess;
+        channel: Channel | undefined;
+        client: Client<typeof PluginService> | undefined;
+        closeTimeout: number;
+      }
+    | undefined;
   #crashes: number[] = [];
   #restart: ReturnType<typeof setTimeout> | undefined;
   #closed = false;
@@ -35,6 +43,13 @@ export class PluginSupervisor {
     this.#register = register;
   }
 
+  /**
+   * The plugin service the plugin host serves, undefined while the host is not running.
+   */
+  get client(): Client<typeof PluginService> | undefined {
+    return this.#host?.client;
+  }
+
   start(): void {
     const { closeTimeout, crashWindow, crashLimit, restartDelay } = this.#settings();
     const child = fork(this.#options.module, [this.#data.root, String(closeTimeout)], {
@@ -45,7 +60,9 @@ export class PluginSupervisor {
     if (channel !== undefined) {
       this.#register(channel);
     }
-    this.#host = { child, channel, closeTimeout };
+
+    const client = channel === undefined ? undefined : createClient(channel, PluginService);
+    this.#host = { child, channel, client, closeTimeout };
 
     child.once('error', (error) => {
       console.error('Plugin host failed', error);

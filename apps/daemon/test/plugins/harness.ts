@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { type Client, createClient } from '@elsewise/transport';
+import { PluginService } from '../../src/gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { SettingsService } from '../../src/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { Harness } from '../harness';
 
@@ -17,6 +19,13 @@ export class PluginHostHarness extends Harness<typeof SettingsService> {
    */
   static start(settings?: object): Promise<PluginHostHarness> {
     return PluginHostHarness.connect(SettingsService, { pluginHost: { module: PLUGIN_HOST }, settings });
+  }
+
+  /**
+   * A client of the plugin service that is connected to the daemon.
+   */
+  get plugins(): Client<typeof PluginService> {
+    return createClient(this.channel, PluginService);
   }
 
   /**

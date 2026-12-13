@@ -20,6 +20,7 @@ test.each(THEMES)('advanced (%s)', async (theme) => {
       undefined as never,
       undefined as never,
       undefined as never,
+      undefined as never,
       {
         watchSettings: async function* () {
           yield { settings: JSON.stringify(DEFAULT_DAEMON_SETTINGS) };

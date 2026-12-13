@@ -264,7 +264,7 @@ function fakeDaemon(
   const terminals = Object.fromEntries(
     TerminalService.methods.map((method) => [method.localName, unused]),
   ) as unknown as DaemonManager['terminals'];
-  return new DaemonManager(fileSystem, git, projectService, settings, terminals);
+  return new DaemonManager(fileSystem, git, undefined as never, projectService, settings, terminals);
 }
 
 interface DeletedWorkspace {

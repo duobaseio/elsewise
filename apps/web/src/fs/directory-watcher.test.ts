@@ -117,6 +117,7 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
         }
       }
     })(),
+    finished: new Promise<void>(() => {}),
   };
 
   const watcher = new DirectoryWatcher('/repo', model, call, restored, hidden);

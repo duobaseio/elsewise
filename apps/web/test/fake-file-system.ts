@@ -77,6 +77,7 @@ export function fakeFileSystem() {
           throw failure;
         }
       })(),
+      finished: new Promise<void>(() => {}),
     }),
   };
 

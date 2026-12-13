@@ -21,6 +21,7 @@ test.each(THEMES)('workspace (%s)', async (theme) => {
       undefined as never,
       undefined as never,
       undefined as never,
+      undefined as never,
       {
         watchSettings: async function* () {
           yield { settings: JSON.stringify(DEFAULT_DAEMON_SETTINGS) };

@@ -54,6 +54,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
       undefined as never,
       undefined as never,
       undefined as never,
+      undefined as never,
       {
         watchSettings: async function* () {
           yield { settings: JSON.stringify(daemonSettings) };

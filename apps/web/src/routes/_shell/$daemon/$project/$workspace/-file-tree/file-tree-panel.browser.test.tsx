@@ -99,6 +99,7 @@ function fakeDaemon(
           });
           await new Promise(() => {});
         })(),
+        finished: new Promise<void>(() => {}),
       }),
     },
     {
@@ -106,6 +107,7 @@ function fakeDaemon(
       ...git,
       watchStatus: async function* () {},
     },
+    undefined as never,
     {
       ...(unused(ProjectService) as unknown as DaemonManager['projects']),
       getWorkspaces: async () =>

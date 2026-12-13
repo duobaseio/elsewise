@@ -2,7 +2,29 @@ import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
 import type { Settings } from './settings';
 
 /**
- * An Elsewise plugin's daemon half, which runs in the daemon alongside a project's files and processes.
+ * Returns the payload sent in response to `payload`.
+ *
+ * `signal` is aborted when:
+ * * the frontend part cancels the call.
+ * * the frontend disconnects.
+ * * the handler's scope is disposed.
+ */
+export type CallHandler = (payload: Uint8Array, signal: AbortSignal) => Uint8Array | Promise<Uint8Array>;
+
+/**
+ * Returns the payloads to send to the frontend part.
+ *
+ * `payloads` ends once the frontend part half-closes the stream. The stream ends once the returned iterable ends.
+ *
+ * `signal` is aborted when:
+ * * the frontend part cancels the stream.
+ * * the frontend disconnects.
+ * * the handler's scope is disposed.
+ */
+export type StreamHandler = (payloads: AsyncIterable<Uint8Array>, signal: AbortSignal) => AsyncIterable<Uint8Array>;
+
+/**
+ * An Elsewise plugin's daemon part, which runs in the daemon alongside a project's files and processes.
  *
  * ## Creating a daemon plugin
  *
@@ -53,4 +75,43 @@ export interface Daemon {
    * The settings.
    */
   readonly settings: Settings;
+
+  /**
+   * Handles the calls the plugin's frontend part makes to `id`. All calls are automatically namespaced to the plugin's
+   * id. Ignored if the plugin already handles calls to `id`.
+   *
+   * It is the plugin's responsibility to encode and decode the payloads.
+   *
+   * ```ts
+   * daemon.handleCall(scope, 'count', async (payload) => {
+   *   const query = new TextDecoder().decode(payload);
+   *   return new TextEncoder().encode(String(await count(query)));
+   * });
+   * ```
+   *
+   * An error `handler` throws fails the call with the error's message.
+   *
+   * Disposing `scope` stops handling `id` and cancels its running calls.
+   */
+  handleCall(scope: Scope, id: string, handler: CallHandler): void;
+
+  /**
+   * Handles the streams the plugin's frontend part opens to `id`. All streams are automatically namespaced to the
+   * plugin's id. Ignored if the plugin already handles streams to `id`.
+   *
+   * It is the plugin's responsibility to encode and decode the payloads.
+   *
+   * ```ts
+   * daemon.handleStream(scope, 'search', async function* (payloads) {
+   *   for await (const payload of payloads) {
+   *     yield* search(payload);
+   *   }
+   * });
+   * ```
+   *
+   * An error `handler` throws fails the stream with the error's message.
+   *
+   * Disposing `scope` stops handling `id` and cancels its open streams.
+   */
+  handleStream(scope: Scope, id: string, handler: StreamHandler): void;
 }
