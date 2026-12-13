@@ -13,7 +13,7 @@ import { cn } from '@elsewise/components/lib/utils';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 

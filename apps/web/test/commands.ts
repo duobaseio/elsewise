@@ -9,7 +9,7 @@ import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManager } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
@@ -35,7 +35,7 @@ export function builtInApplication(
 ): ApplicationManager {
   const router = parts.router ?? memoryRouter();
   const client = new QueryClient();
-  const daemons = parts.daemons ?? new DaemonStore(client);
+  const daemons = parts.daemons ?? new DaemonsManager(client);
   const projects = parts.projects ?? new ProjectManager(client, daemons, router);
   const terminals = parts.terminals ?? new TerminalManager(client, daemons);
   const diffs = parts.diffs ?? new DiffManager();

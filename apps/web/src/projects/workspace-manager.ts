@@ -20,7 +20,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { SortedSet } from '@/collections/sorted-set';
-import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';
 import { updateProjectLayout } from '@/projects/layout';
@@ -60,13 +60,13 @@ export class WorkspaceManager implements Workspaces {
   #lastActive: Workspace | null = null;
   #routing = 0;
   readonly #client: QueryClient;
-  readonly #daemons: DaemonStore;
+  readonly #daemons: DaemonsManager;
   readonly #router: AnyRouter;
   readonly #states: WorkspaceStateStore;
 
   constructor(
     client: QueryClient,
-    daemons: DaemonStore,
+    daemons: DaemonsManager,
     router: AnyRouter,
     states = new WorkspaceStateStore(undefined),
   ) {

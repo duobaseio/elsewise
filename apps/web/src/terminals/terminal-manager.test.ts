@@ -3,8 +3,8 @@ import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { ContextMenuGroup, TerminalView, WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
   CreateTerminalResponseSchema,
   DeleteTerminalsResponseSchema,
@@ -26,7 +26,7 @@ function setUp(
 ) {
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
-  const daemons = new DaemonStore(client);
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery('local').queryKey, {
     terminals: {
       createTerminal: async () => create(CreateTerminalResponseSchema, { terminal }),
@@ -38,7 +38,7 @@ function setUp(
         create(UpdateTerminalResponseSchema, { terminal: { ...terminal, name } }),
       deleteTerminals,
     },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   return new TerminalManager(client, daemons);
 }
 

@@ -26,7 +26,7 @@ import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { byOrderThenId } from '@/collections/order';
 import { SortedSet } from '@/collections/sorted-set';
-import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { Project as ProjectMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_PROJECT_MENU } from '@/projects/default-context-menu';
@@ -66,12 +66,12 @@ export class ProjectManager implements Projects {
   );
   #repositorySources: readonly (readonly RepositorySource[])[] = [];
   readonly #client: QueryClient;
-  readonly #daemons: DaemonStore;
+  readonly #daemons: DaemonsManager;
   readonly #states: WorkspaceStateStore;
 
   constructor(
     client: QueryClient,
-    daemons: DaemonStore,
+    daemons: DaemonsManager,
     router: AnyRouter,
     states = new WorkspaceStateStore(undefined),
   ) {

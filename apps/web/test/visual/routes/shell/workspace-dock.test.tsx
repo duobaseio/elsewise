@@ -9,7 +9,7 @@ import '@/routes/_shell/dockview.css';
 
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { fileTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-file/file-header';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
@@ -27,7 +27,7 @@ async function mount(
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonStore(client), router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents: stubComponents({
       file: { tooltip: fileTooltip },
       fileTree: { header: FileTreeHeader },

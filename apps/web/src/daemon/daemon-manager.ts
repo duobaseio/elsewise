@@ -18,7 +18,7 @@ import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal
 /**
  * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
  */
-export class Daemon {
+export class DaemonManager {
   readonly #settingsListeners = new Set<() => void>();
   #current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
   readonly fileSystem: Client<typeof FileSystemService>;

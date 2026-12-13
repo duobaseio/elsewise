@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 import { onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
@@ -57,9 +57,9 @@ export async function mount(
         ],
       }),
     },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   const application = builtInApplication({
-    settings: new SettingsManager(new DaemonStore(client), [...Object.values(DEFAULT_PANELS), ...WORDS]),
+    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS]),
   });
   const router = createRouter({
     routeTree: createRootRoute({

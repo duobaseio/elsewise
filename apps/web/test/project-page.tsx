@@ -17,8 +17,8 @@ import { render } from 'vitest-browser-react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
 import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
-import type { Daemon } from '@/daemon/daemon';
-import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
@@ -69,7 +69,7 @@ export async function mount(
         ],
       }),
     },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({
     appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),

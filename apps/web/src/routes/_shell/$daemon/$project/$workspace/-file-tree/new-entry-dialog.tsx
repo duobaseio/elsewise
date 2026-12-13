@@ -14,7 +14,7 @@ import { Code, TransportError } from '@elsewise/transport';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { daemonQuery } from '@/daemon/daemon-store';
+import { daemonQuery } from '@/daemon/daemons-manager';
 
 interface NewEntry {
   readonly workspace: Workspace;

@@ -1,6 +1,6 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { describe, expect, test, vi } from 'vitest';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_MANAGER } from '@/projects/commands';
 import { ProjectManager } from '@/projects/project-manager';
 import { builtInApplication } from '../../test/commands';
@@ -27,7 +27,7 @@ async function applicationOf(shown: boolean, panelComponents: readonly PanelComp
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonStore(client), router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents,
   });
   if (shown) {

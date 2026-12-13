@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import type { Client } from '@elsewise/transport';
 import { describe, expect, test, vi } from 'vitest';
-import { Daemon } from '@/daemon/daemon';
+import { DaemonManager } from '@/daemon/daemon-manager';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -28,7 +28,7 @@ function daemon(stored = '') {
   };
   return {
     settings,
-    daemon: new Daemon(
+    daemon: new DaemonManager(
       {} as Client<typeof FileSystemService>,
       {} as Client<typeof GitService>,
       {} as Client<typeof ProjectService>,
