@@ -78,7 +78,7 @@ export const FrontendSettings = z.lazy(() =>
         /**
          * The milliseconds to wait before a description tooltip appears.
          */
-        descriptionTooltipDelay: z.int().min(1).max(10000).catch(600),
+        descriptionTooltipDelay: z.int().min(1).max(10000).catch(1000),
       }),
     ),
     /**
@@ -180,6 +180,10 @@ export const FrontendSettings = z.lazy(() =>
          * Whether the file tree draws a vertical line for each folder level.
          */
         indentGuides: z.boolean().catch(true),
+        /**
+         * Whether to show the path of a file or folder when hovered.
+         */
+        pathTooltips: z.boolean().catch(false),
         /**
          * The globs of the entries the file tree hides, matched against their paths relative to the workspace:
          * * A glob without a leading or inner `/`, e.g. `*.pyc` or `out/`, matches at any depth.

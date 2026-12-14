@@ -122,7 +122,7 @@ describe('customTooltip', () => {
 
     await userEvent.hover(page.getByText('Report header'));
 
-    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    await vi.waitFor(() => expect(error).toHaveBeenCalled(), { timeout: 3000 });
     expect(document.querySelectorAll('[data-slot="tooltip-content"]')).toHaveLength(0);
   });
 });

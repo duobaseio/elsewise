@@ -103,7 +103,7 @@ describe('Editor', () => {
     await userEvent.hover(document.querySelector('#completionDocumentation [data-slot="row-help"]') as Element);
 
     await expect
-      .poll(() => document.querySelector('[data-slot="tooltip-content"]')?.textContent)
+      .poll(() => document.querySelector('[data-slot="tooltip-content"]')?.textContent, { timeout: 3000 })
       .toContain('Documentation may require a language server.');
     const documentation = expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent);
     if (completionDocumentation) {

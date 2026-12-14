@@ -85,10 +85,35 @@ describe('FileTree', () => {
     await userEvent.hover(document.querySelector('#indentGuides [data-slot="row-help"]') as Element);
 
     await expect
-      .poll(() => document.querySelector('[data-slot="tooltip-content"] [data-indent-guides]'))
+      .poll(() => document.querySelector('[data-slot="tooltip-content"] [data-indent-guides]'), { timeout: 3000 })
       .not.toBeNull();
     const tree = document.querySelector('[data-slot="tooltip-content"] [data-indent-guides]');
     expect(tree?.getAttribute('data-indent-guides') !== 'false').toBe(indentGuides);
+  });
+
+  test('saves only path tooltips leaf', async () => {
+    const save = await mount();
+    const toggle = page.getByRole('switch', { name: 'Path tooltips' });
+    await expect.element(toggle).not.toBeChecked();
+
+    await userEvent.click(toggle);
+
+    await expect.element(toggle).toBeChecked();
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withFileTree({ pathTooltips: true }));
+  });
+
+  test.each([true, false])('help follows path tooltips (%s)', async (pathTooltips) => {
+    await mount(withFileTree({ pathTooltips }));
+
+    await userEvent.hover(document.querySelector('#pathTooltips [data-slot="row-help"]') as Element);
+
+    await expect
+      .poll(() => document.querySelector('[data-slot="tooltip-content"] file-tree-container'), { timeout: 3000 })
+      .not.toBeNull();
+    expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent?.includes('/home/elsewise')).toBe(
+      pathTooltips,
+    );
   });
 
   test('resets hidden files to defaults', async () => {

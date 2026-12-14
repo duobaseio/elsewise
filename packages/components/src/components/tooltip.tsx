@@ -10,7 +10,7 @@ import { cn } from '../lib/utils';
  */
 export type TooltipType = 'label' | 'description';
 
-const DEFAULT_DELAYS: Readonly<Record<TooltipType, number>> = { label: 300, description: 600 };
+const DEFAULT_DELAYS: Readonly<Record<TooltipType, number>> = { label: 300, description: 1000 };
 
 const TooltipDelaysContext = createContext(DEFAULT_DELAYS);
 const TooltipGroupContext = createContext(false);

@@ -13,6 +13,7 @@ import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runFileTreeKeys } from '@/command/keymap/keymap';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
@@ -35,6 +36,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
   const id = { daemon, project, workspace: workspaceId };
   const gitStatusBadges = useFrontendSettings(id, (settings) => settings.fileTree.gitStatusBadges);
   const indentGuides = useFrontendSettings(id, (settings) => settings.fileTree.indentGuides);
+  const pathTooltips = useFrontendSettings(id, (settings) => settings.fileTree.pathTooltips);
   const workspace = useWorkspace(id);
 
   const commands = useCommandManager();
@@ -179,6 +181,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
         gitStatusBadges={gitStatusBadges}
         indentGuides={indentGuides}
         dropTarget={dropTarget}
+        tooltip={pathTooltips && workspace !== undefined ? (path) => absolutePath(workspace, path) : undefined}
         aria-label="Files"
       />
     </CommandContextMenu>

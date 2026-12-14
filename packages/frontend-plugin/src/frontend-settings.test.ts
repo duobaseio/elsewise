@@ -40,7 +40,7 @@ describe('FrontendSettings', () => {
     const { appearance, editor } = FrontendSettings.parse({});
 
     expect(appearance.labelTooltipDelay).toBe(300);
-    expect(appearance.descriptionTooltipDelay).toBe(600);
+    expect(appearance.descriptionTooltipDelay).toBe(1000);
     expect(editor.hoverDelay).toBe(300);
   });
 
@@ -62,7 +62,7 @@ describe('FrontendSettings', () => {
     });
 
     expect(appearance.labelTooltipDelay).toBe(300);
-    expect(appearance.descriptionTooltipDelay).toBe(600);
+    expect(appearance.descriptionTooltipDelay).toBe(1000);
     expect(editor.hoverDelay).toBe(300);
   });
 });

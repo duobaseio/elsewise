@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { GitStatusBadgesHelp, IndentGuidesHelp } from '@/routes/settings/local/file-tree/-help';
+import { GitStatusBadgesHelp, IndentGuidesHelp, PathTooltipsHelp } from '@/routes/settings/local/file-tree/-help';
 
 import { THEMES } from '../../../../../sheet';
 
@@ -13,6 +13,8 @@ const HELPS: Record<string, ReactNode> = {
   ),
   'indent-guides-help': <IndentGuidesHelp enabled />,
   'indent-guides-help-disabled': <IndentGuidesHelp enabled={false} />,
+  'path-tooltips-help': <PathTooltipsHelp enabled />,
+  'path-tooltips-help-disabled': <PathTooltipsHelp enabled={false} />,
 };
 
 test.each(Object.keys(HELPS).flatMap((name) => THEMES.map((theme) => [name, theme] as const)))(

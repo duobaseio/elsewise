@@ -140,6 +140,7 @@ async function mount(
   git: Partial<DaemonManager['git']> = {},
   fileSystem: Partial<DaemonManager['fileSystem']> = {},
   daemon = LOCAL_DAEMON_ID,
+  settings = DEFAULT_FRONTEND_SETTINGS,
 ): Promise<ApplicationManager> {
   window.bridge = {
     window: {
@@ -156,7 +157,7 @@ async function mount(
   };
   const client = new QueryClient();
   client.setQueryData(daemonQuery(daemon).queryKey, fakeDaemon(git, fileSystem));
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
   const workspace = createRoute({
@@ -382,6 +383,20 @@ describe('FileTreePanel', () => {
     await userEvent.click(page.getByRole('menuitem', { name: 'Go to link target' }));
 
     expect(reveal).toHaveBeenCalledExactlyOnceWith(WORKSPACE, 'src/c.ts');
+  });
+
+  test('shows hovered row path with path tooltips', async () => {
+    await mount({}, {}, LOCAL_DAEMON_ID, {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      fileTree: { ...DEFAULT_FRONTEND_SETTINGS.fileTree, pathTooltips: true },
+    });
+    await expect.element(page.getByRole('treeitem', { name: 'src' })).toBeVisible();
+
+    await userEvent.hover(shadowRow('src/') as Element);
+
+    await expect
+      .poll(() => document.querySelector('[data-slot="tooltip-content"]')?.textContent, { timeout: 3000 })
+      .toBe('/elsewise/src');
   });
 
   test('renames through git', async () => {

@@ -93,7 +93,7 @@ test('description tooltip outwaits label tooltip', async () => {
   await userEvent.hover(first());
   await new Promise((resolve) => setTimeout(resolve, DELAYED));
   expect(tip('First tip').query()).toBeNull();
-  await expect.element(tip('First tip'), { timeout: DELAYED }).toBeVisible();
+  await expect.element(tip('First tip'), { timeout: 2000 }).toBeVisible();
 });
 
 test('inside a provider, a group still opens its second tooltip instantly', async () => {
