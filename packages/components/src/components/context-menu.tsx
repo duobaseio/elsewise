@@ -120,13 +120,16 @@ export function ContextMenuSubTrigger({
       data-slot="context-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.75 text-base outline-hidden select-none focus:bg-layer-hover focus:text-foreground data-inset:pl-7 data-popup-open:bg-layer-hover data-popup-open:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group/context-menu-sub-trigger flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.75 text-base outline-hidden select-none focus:bg-layer-hover focus:text-foreground data-inset:pl-7 data-popup-open:bg-layer-hover data-popup-open:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
-      <Icon name="submenu" className="ml-auto" />
+      <Icon
+        name="submenu"
+        className="ml-auto text-text-3 group-focus/context-menu-sub-trigger:text-text-2 group-data-popup-open/context-menu-sub-trigger:text-text-2"
+      />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }

@@ -13,6 +13,7 @@ import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runFileTreeKeys } from '@/command/keymap/keymap';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
@@ -29,12 +30,13 @@ const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 const EDGE_SCROLL_THRESHOLD = 40;
 const EDGE_SCROLL_SPEED = 18;
 
-export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
+export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
   const { daemon, project, workspace: workspaceId } = route.useParams();
   const client = useDaemon(daemon);
   const id = { daemon, project, workspace: workspaceId };
   const gitStatusBadges = useFrontendSettings(id, (settings) => settings.fileTree.gitStatusBadges);
   const indentGuides = useFrontendSettings(id, (settings) => settings.fileTree.indentGuides);
+  const pathTooltips = useFrontendSettings(id, (settings) => settings.fileTree.pathTooltips);
   const workspace = useWorkspace(id);
 
   const commands = useCommandManager();
@@ -48,7 +50,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
   const clicked = useRef<string | null>(null);
   const target = useRef<FileTreeSelection | null>(null);
 
-  const model = useWorkspaceTree({ daemon, project, workspace: workspaceId }, client, workspace);
+  const model = useWorkspaceTree({ daemon, project, workspace: workspaceId }, client, workspace, api.id);
   const dropFromPlatform = usePlatformDrop(model, client, workspace);
   const edgeScroll = useEdgeScroll(model);
   const [dropTarget, setDropTarget] = useState<string>();
@@ -79,7 +81,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
       return;
     }
 
-    commands.run(DEFAULT_COMMANDS.fileTree.open.file, { workspace, relativePaths: [path] });
+    commands.run(DEFAULT_COMMANDS.fileTree.open.file, { workspace, entries: [{ relativePath: path }] });
   };
 
   return (
@@ -103,7 +105,13 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
           }
         }
         clicked.current = path ?? null;
-        target.current = { workspace, relativePaths: [...paths] };
+        target.current = {
+          workspace,
+          entries: paths.map((relativePath) => ({
+            relativePath,
+            targetAbsolutePath: model.symlinks().get(relativePath),
+          })),
+        };
         return true;
       }}
       onClosed={() => {
@@ -119,7 +127,17 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
           onDoubleClick={open}
           onKeyDown={(event) => {
             if (workspace !== undefined) {
-              runFileTreeKeys(commands, { workspace, relativePaths: [...model.getSelectedPaths()] }, event.nativeEvent);
+              runFileTreeKeys(
+                commands,
+                {
+                  workspace,
+                  entries: model.getSelectedPaths().map((relativePath) => ({
+                    relativePath,
+                    targetAbsolutePath: model.symlinks().get(relativePath),
+                  })),
+                },
+                event.nativeEvent,
+              );
             }
           }}
           onDragOver={(event) => {
@@ -163,6 +181,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
         gitStatusBadges={gitStatusBadges}
         indentGuides={indentGuides}
         dropTarget={dropTarget}
+        tooltip={pathTooltips && workspace !== undefined ? (path) => absolutePath(workspace, path) : undefined}
         aria-label="Files"
       />
     </CommandContextMenu>
@@ -173,11 +192,13 @@ function useWorkspaceTree(
   { daemon, project, workspace: name }: WorkspaceId,
   client: DaemonManager,
   workspace: Workspace | undefined,
+  panel: string,
 ): FileTreeModel {
   const { docks, fileTree, git } = useApplicationManager();
   const store = useWorkspaceStateStore();
   const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
+  const [watcher, setWatcher] = useState<DirectoryWatcher | null>(null);
 
   const move = (model: FileTreeModel, paths: readonly string[], folder: string, moved: boolean) => {
     if (workspace === undefined) {
@@ -293,17 +314,45 @@ function useWorkspaceTree(
     const watcher = new DirectoryWatcher(
       root,
       model,
-      client.fileSystem.watchDirectories(),
+      client.fileSystem,
       store.get(id)?.fileTree ?? DEFAULT_WORKSPACE_STATE.fileTree,
       hidden,
     );
+    setWatcher(watcher);
     const unsubscribeFileSystem = model.subscribe(() => store.update(id, { fileTree: watcher.snapshot() }));
 
     return () => {
+      setWatcher(null);
       watcher.dispose();
       unsubscribeFileSystem();
     };
   }, [client, root, model, store, daemon, project, name, hidden]);
+
+  const revealing = useFileTreeManager((manager) => manager.revealing);
+  useEffect(() => {
+    if (revealing === null || watcher === null || !isEqual(revealing.workspace, { daemon, project, workspace: name })) {
+      return;
+    }
+
+    fileTree.revealing = null;
+    const shown = docks.active?.get(panel);
+    if (shown != null && revealing.focus) {
+      docks.active?.activate(shown);
+    } else if (shown != null) {
+      docks.active?.show(shown);
+    }
+
+    watcher.reveal(revealing.path).then((revealed) => {
+      if (revealed) {
+        for (const path of model.getSelectedPaths()) {
+          model.getItem(path)?.deselect();
+        }
+        model.getItem(revealing.path)?.select();
+        model.scrollToPath(revealing.path, { offset: 'center' });
+      }
+      revealing.resolve(revealed);
+    }, revealing.reject);
+  }, [revealing, watcher, fileTree, docks, model, panel, daemon, project, name]);
 
   useEffect(() => {
     const id = { daemon, project, workspace: name };

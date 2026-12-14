@@ -1,10 +1,12 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { FileTreeModel } from '@elsewise/components/components/file-tree';
 import { toast } from '@elsewise/components/components/toast';
-import type { BidiCall } from '@elsewise/transport';
+import type { BidiCall, Client } from '@elsewise/transport';
 import picomatch from 'picomatch';
 import {
+  type DirectoryListing,
   DirectoryListing_Entry_Type,
+  type FileSystemService,
   type WatchDirectoriesRequestSchema,
   type WatchDirectoriesResponse,
 } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
@@ -19,6 +21,10 @@ export interface DirectoryWatcherSnapshot {
   readonly selected: readonly string[];
 }
 
+interface PendingSnapshot extends DirectoryWatcherSnapshot {
+  readonly settled: PromiseWithResolvers<void>;
+}
+
 type Watcher = BidiCall<MessageInitShape<typeof WatchDirectoriesRequestSchema>, WatchDirectoriesResponse>;
 
 /**
@@ -29,25 +35,28 @@ type Watcher = BidiCall<MessageInitShape<typeof WatchDirectoriesRequestSchema>, 
 export class DirectoryWatcher {
   readonly #root: string;
   readonly #model: DirectoryWatcherModel;
+  readonly #fileSystem: Client<typeof FileSystemService>;
   readonly #watcher: Watcher;
   readonly #watched: Set<string>;
   readonly #hidden: (path: string) => boolean;
   readonly #listings = new Map<string, Set<string> | null>();
   readonly #symlinks = new Map<string, Map<string, string>>();
-  #pending: DirectoryWatcherSnapshot | undefined;
+  #pending: PendingSnapshot | undefined;
   readonly #unsubscribe: () => void;
   #disposed = false;
 
   constructor(
     root: string,
     model: DirectoryWatcherModel,
-    watcher: Watcher,
+    fileSystem: Client<typeof FileSystemService>,
     pending: DirectoryWatcherSnapshot,
     hidden: readonly string[],
   ) {
     this.#root = root;
     this.#model = model;
-    this.#watcher = watcher;
+    this.#model.resetPaths([]);
+    this.#fileSystem = fileSystem;
+    this.#watcher = fileSystem.watchDirectories();
     this.#watched = new Set(['', ...pending.expanded]);
     this.#hidden = picomatch(
       hidden.flatMap((pattern) => {
@@ -57,8 +66,7 @@ export class DirectoryWatcher {
       }),
       { dot: true, nonegate: true },
     );
-    this.#pending = pending;
-    this.#model.resetPaths([]);
+    this.#pending = { ...pending, settled: Promise.withResolvers() };
     this.#unsubscribe = model.onExpansion((path, expanded) => {
       if (expanded === this.#watched.has(path)) {
         return;
@@ -76,6 +84,23 @@ export class DirectoryWatcher {
     void this.#listen();
   }
 
+  async #listen(): Promise<void> {
+    try {
+      for await (const response of this.#watcher.responses) {
+        this.#apply(
+          response.relativePath === '' ? '' : `${response.relativePath}/`,
+          response.state.case === 'listing' ? response.state.value : null,
+        );
+      }
+    } catch (error) {
+      if (!this.#disposed) {
+        toast.add({ type: 'error', title: 'Watching files failed', description: (error as Error).message });
+      }
+    } finally {
+      this.#pending?.settled.resolve();
+    }
+  }
+
   /**
    * The open folders and the selected paths.
    */
@@ -86,41 +111,78 @@ export class DirectoryWatcher {
     };
   }
 
-  async #watch(): Promise<void> {
-    try {
-      await this.#watcher.send({
-        root: this.#root,
-        relativePaths: [...this.#watched].map((path) => path.slice(0, -1)),
-      });
-    } catch {
-      // `listen` reports the stream's failure.
+  /**
+   * Opens `path`'s folders at once, after the daemon has listed them. Returns whether `path` is in the file tree,
+   * which is left as it was if not.
+   */
+  async reveal(path: string): Promise<boolean> {
+    await this.#pending?.settled.promise;
+    if (this.#pending !== undefined) {
+      return false;
     }
-  }
 
-  async #listen(): Promise<void> {
-    try {
-      for await (const response of this.#watcher.responses) {
-        this.#apply(response);
+    const names = path.replace(/\/$/, '').split('/').slice(0, -1);
+    const folders = ['', ...names.map((_, index) => `${names.slice(0, index + 1).join('/')}/`)];
+    const responses = await Promise.allSettled(
+      folders.map((folder) => this.#fileSystem.getDirectory({ root: this.#root, relativePath: folder.slice(0, -1) })),
+    );
+    if (this.#disposed) {
+      return false;
+    }
+
+    const listings: [folder: string, listing: DirectoryListing][] = [];
+    for (const [index, folder] of folders.entries()) {
+      const response = responses[index];
+      if (response?.status !== 'fulfilled') {
+        throw response?.reason;
       }
-    } catch (error) {
-      if (!this.#disposed) {
-        toast.add({ type: 'error', title: 'Watching files failed', description: (error as Error).message });
+
+      const child = folders[index + 1] ?? path;
+      const listing = response.value.listing;
+      if (
+        listing === undefined ||
+        this.#hidden(child) ||
+        !listing.entries.some(
+          ({ name, type }) => `${folder}${name}${type === DirectoryListing_Entry_Type.DIRECTORY ? '/' : ''}` === child,
+        )
+      ) {
+        return false;
+      }
+      listings.push([folder, listing]);
+    }
+
+    const closed = folders.filter((folder) => !this.#watched.has(folder));
+    for (const folder of closed) {
+      this.#watched.add(folder);
+    }
+    if (closed.length > 0) {
+      void this.#watch();
+    }
+
+    for (const [folder, listing] of listings) {
+      this.#apply(folder, listing);
+    }
+
+    for (const folder of folders) {
+      const item = this.#model.getItem(folder);
+      if (item !== null && 'expand' in item) {
+        item.expand();
       }
     }
+    return true;
   }
 
   // TODO: Show that a folder has more children once the tree can show `truncated` and `skipped`.
-  #apply(response: WatchDirectoriesResponse): void {
-    const directory = response.relativePath === '' ? '' : `${response.relativePath}/`;
+  #apply(directory: string, listing: DirectoryListing | null): void {
     if (!this.#watched.has(directory)) {
       return;
     }
 
     let children: Set<string> | null = null;
     const symlinks = new Map<string, string>();
-    if (response.state.case === 'listing') {
+    if (listing !== null) {
       children = new Set();
-      for (const { name, type, targetAbsolutePath } of response.state.value.entries) {
+      for (const { name, type, targetAbsolutePath } of listing.entries) {
         const path = `${directory}${name}${type === DirectoryListing_Entry_Type.DIRECTORY ? '/' : ''}`;
         if (this.#hidden(path)) {
           continue;
@@ -140,6 +202,9 @@ export class DirectoryWatcher {
         const pending = this.#pending;
         this.#pending = undefined;
         this.#restore(pending);
+      }
+      if (this.#listings.get('') === null) {
+        this.#pending?.settled.resolve();
       }
 
       return;
@@ -195,7 +260,7 @@ export class DirectoryWatcher {
     }
   }
 
-  #restore(pending: DirectoryWatcherSnapshot): void {
+  #restore(pending: PendingSnapshot): void {
     const paths: string[] = [];
     const expanded = [''];
     for (const directory of expanded) {
@@ -225,6 +290,18 @@ export class DirectoryWatcher {
     for (const path of pending.selected) {
       this.#model.getItem(path)?.select();
     }
+    pending.settled.resolve();
+  }
+
+  async #watch(): Promise<void> {
+    try {
+      await this.#watcher.send({
+        root: this.#root,
+        relativePaths: [...this.#watched].map((path) => path.slice(0, -1)),
+      });
+    } catch {
+      // The loop over the responses reports the stream's failure.
+    }
   }
 
   #listedSymlinks(): Map<string, string> {
@@ -235,5 +312,6 @@ export class DirectoryWatcher {
     this.#disposed = true;
     this.#unsubscribe();
     this.#watcher.cancel();
+    this.#pending?.settled.resolve();
   }
 }

@@ -3,7 +3,12 @@ import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import { DEFAULT_COMMAND_GROUPS, DEFAULT_COMMANDS, DEFAULT_KEYS, type EditorCommand } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
+import type { ApplicationManager } from '@/application-manager';
+import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { absolutePath } from '@/fs/commands';
 import type { FileHandle } from '@/fs/file-handle';
+import { FILE_MANAGER } from '@/projects/commands';
+import { openTerminal } from '@/terminal/open-terminal';
 
 const EDITOR_FILE_HANDLE = Facet.define<FileHandle, FileHandle | null>({
   combine: (values) => values[0] ?? null,
@@ -53,6 +58,89 @@ export const EDITOR_SAVE: EditorCommand = {
       }
     });
     return true;
+  },
+};
+
+export const EDITOR_REVEAL_FILE_TREE: EditorCommand = {
+  scope: 'editor',
+  id: DEFAULT_COMMANDS.editor.file.revealFileTree,
+  group: DEFAULT_COMMAND_GROUPS.editor.navigate,
+  label: 'Reveal in file tree',
+  defaultKeys: DEFAULT_KEYS.editor.file.revealFileTree,
+  shown: (_, view) => view.state.facet(EDITOR_FILE_HANDLE) !== null,
+  enabled: (_, view) => view.state.facet(EDITOR_FILE_HANDLE) !== null,
+  run({ docks, fileTree }: ApplicationManager, view) {
+    const file = view.state.facet(EDITOR_FILE_HANDLE);
+    if (file === null || docks.active === null) {
+      return false;
+    }
+
+    const name = file.relativePath.slice(file.relativePath.lastIndexOf('/') + 1);
+    fileTree.reveal(docks.active.workspaceId, file.relativePath).then(
+      (revealed) => {
+        if (!revealed) {
+          toast.add({ type: 'error', title: `“${name}” is not shown in the file tree` });
+        }
+      },
+      (error: Error) => toast.add({ type: 'error', title: `Revealing “${name}” failed`, description: error.message }),
+    );
+    return true;
+  },
+};
+
+export const EDITOR_OPEN_FILE_MANAGER: EditorCommand = {
+  scope: 'editor',
+  id: DEFAULT_COMMANDS.editor.file.openFileManager,
+  group: DEFAULT_COMMAND_GROUPS.editor.navigate,
+  label: `Open in ${FILE_MANAGER}`,
+  defaultKeys: DEFAULT_KEYS.editor.file.openFileManager,
+  shown: ({ docks }, view) =>
+    view.state.facet(EDITOR_FILE_HANDLE) !== null &&
+    docks.active?.workspace.id.daemon === LOCAL_DAEMON_ID &&
+    docks.active.workspace.state !== 'missing' &&
+    window.bridge?.window?.showPath !== undefined,
+  enabled: ({ docks }, view) =>
+    view.state.facet(EDITOR_FILE_HANDLE) !== null &&
+    docks.active?.workspace.id.daemon === LOCAL_DAEMON_ID &&
+    docks.active.workspace.state !== 'missing' &&
+    window.bridge?.window?.showPath !== undefined,
+  run({ docks, platform }: ApplicationManager, view) {
+    const file = view.state.facet(EDITOR_FILE_HANDLE);
+    if (file === null || docks.active === null) {
+      return false;
+    }
+
+    void platform
+      .showPath(absolutePath(docks.active.workspace, file.relativePath))
+      .catch((error: Error) =>
+        toast.add({ type: 'error', title: `Opening ${FILE_MANAGER} failed`, description: error.message }),
+      );
+    return true;
+  },
+};
+
+export const EDITOR_OPEN_TERMINAL: EditorCommand = {
+  scope: 'editor',
+  id: DEFAULT_COMMANDS.editor.file.openTerminal,
+  group: DEFAULT_COMMAND_GROUPS.editor.navigate,
+  label: 'Open in terminal',
+  defaultKeys: DEFAULT_KEYS.editor.file.openTerminal,
+  shown: ({ docks }, view) =>
+    view.state.facet(EDITOR_FILE_HANDLE) !== null && docks.active?.workspace.state !== 'missing',
+  enabled: ({ docks }, view) =>
+    view.state.facet(EDITOR_FILE_HANDLE) !== null && docks.active?.workspace.state !== 'missing',
+  run(application: ApplicationManager, view) {
+    const file = view.state.facet(EDITOR_FILE_HANDLE);
+    return (
+      file !== null &&
+      openTerminal(
+        application,
+        file.relativePath,
+        application.docks.active?.panels.find(
+          (panel) => panel.type === 'file' && panel.relativePath === file.relativePath,
+        ),
+      )
+    );
   },
 };
 

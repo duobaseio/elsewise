@@ -26,7 +26,7 @@ import {
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { frontendSettingsQuery } from '@/settings/settings';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { stubComponents } from '../../../../../../../test/dock-stubs';
 import { SETTINGS, terminals } from '../../../../../../../test/terminal';

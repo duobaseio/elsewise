@@ -16,7 +16,7 @@ import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { DaemonsManager } from '@/daemon/daemons-manager';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { TerminalHeader, terminalTooltip } from './terminal-header';
 

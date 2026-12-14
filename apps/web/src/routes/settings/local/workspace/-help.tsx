@@ -20,7 +20,7 @@ export function TabTooltipsHelp({ enabled }: { enabled: boolean }) {
         ))}
       </div>
       {enabled && (
-        <div className="mt-1 ml-1 w-fit whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-sm shadow-md ring-1 ring-foreground/10">
+        <div className="mt-1 ml-1 w-fit whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-base shadow-md ring-1 ring-foreground/10">
           /home/elsewise/src/main.rs
         </div>
       )}

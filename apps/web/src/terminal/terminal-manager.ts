@@ -19,9 +19,9 @@ import { KeyedMap } from '@/collections/keyed-map';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
-import { DEFAULT_CONTEXT_MENU } from '@/terminals/context-menu/default-context-menu';
-import { SessionStore } from '@/terminals/session-store';
-import { TerminalAttachment } from '@/terminals/terminal-attachment';
+import { DEFAULT_CONTEXT_MENU } from '@/terminal/context-menu/default-context-menu';
+import { SessionStore } from '@/terminal/session-store';
+import { TerminalAttachment } from '@/terminal/terminal-attachment';
 
 type AddonFactory = (view: TerminalView) => ITerminalAddon | null;
 

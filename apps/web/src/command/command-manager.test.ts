@@ -27,7 +27,7 @@ import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { CreateTerminalResponseSchema } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication, EMPTY_KEYMAP } from '../../test/commands';
 
 const APPLICATION = DEFAULT_COMMAND_GROUPS.application.id;
@@ -439,7 +439,7 @@ describe('run', () => {
     const manager = commands();
     const run = vi.fn<FileTreeCommand['run']>(() => true);
     manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'fileTree', group: APPLICATION, run }]);
-    const selection: FileTreeSelection = { workspace: WORKSPACE, relativePaths: ['src/'] };
+    const selection: FileTreeSelection = { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] };
 
     expect(manager.run('c')).toBe(false);
     expect(run).not.toHaveBeenCalled();
@@ -497,7 +497,7 @@ describe('run', () => {
     expect(manager.run('project', WORKSPACE)).toBe(false);
     expect(manager.run('workspace', PROJECT)).toBe(false);
     expect(manager.run('editor', PROJECT)).toBe(false);
-    expect(manager.run('editor', { workspace: WORKSPACE, relativePaths: [] })).toBe(false);
+    expect(manager.run('editor', { workspace: WORKSPACE, entries: [] })).toBe(false);
     expect(manager.run('editor', { session: SESSION, terminal: new XTerm({ allowProposedApi: true }) })).toBe(false);
     expect(manager.run('terminal', view('a'))).toBe(false);
     expect(manager.run('fileTree', WORKSPACE)).toBe(false);

@@ -6,6 +6,7 @@ import { settleTree } from '../../../test/tree-harness';
 import { FileIconProvider, type FileIcons } from '../file-icon';
 import { FileTree, type FileTreeGitStatus, type FileTreeModel, type FileTreeOptions, useFileTree } from '../file-tree';
 import { IconProvider, type Icons } from '../icon';
+import { TooltipProvider } from '../tooltip';
 
 const PATHS = [
   'daemon/',
@@ -36,6 +37,7 @@ async function mount(
   gitStatusBadges?: boolean,
   indentGuides?: boolean,
   cutPaths?: readonly string[],
+  tooltip?: (path: string) => string | null,
 ) {
   const model: { current: FileTreeModel | null } = { current: null };
   const harness = (paths?: readonly string[]) => (
@@ -46,6 +48,7 @@ async function mount(
         gitStatusBadges={gitStatusBadges}
         indentGuides={indentGuides}
         cutPaths={paths}
+        tooltip={tooltip}
       />
     </div>
   );
@@ -66,12 +69,14 @@ function Harness({
   gitStatusBadges,
   indentGuides,
   cutPaths,
+  tooltip,
 }: {
   model: { current: FileTreeModel | null };
   options: Partial<FileTreeOptions>;
   gitStatusBadges?: boolean;
   indentGuides?: boolean;
   cutPaths?: readonly string[];
+  tooltip?: (path: string) => string | null;
 }) {
   model.current = useFileTree({
     initialExpandedPaths: ['daemon/', 'daemon/src/'],
@@ -80,13 +85,16 @@ function Harness({
     ...options,
   });
   return (
-    <FileTree
-      aria-label="Geometry"
-      cutPaths={cutPaths}
-      gitStatusBadges={gitStatusBadges}
-      indentGuides={indentGuides}
-      model={model.current}
-    />
+    <TooltipProvider descriptionDelay={100}>
+      <FileTree
+        aria-label="Geometry"
+        cutPaths={cutPaths}
+        gitStatusBadges={gitStatusBadges}
+        indentGuides={indentGuides}
+        model={model.current}
+        tooltip={tooltip}
+      />
+    </TooltipProvider>
   );
 }
 
@@ -429,6 +437,43 @@ test('hovering name of symbolic link shows no tooltip', async () => {
   await new Promise((resolve) => setTimeout(resolve, 500));
 
   expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+});
+
+test('hovering row shows its tooltip', async () => {
+  const { shadowRoot } = await mount({}, undefined, undefined, undefined, (path) => `/elsewise/${path}`);
+
+  await userEvent.hover(row(shadowRoot, 'README.md'));
+
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe('/elsewise/README.md'),
+  );
+
+  await userEvent.hover(row(shadowRoot, 'vendor/'));
+
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe('/elsewise/vendor/'),
+  );
+});
+
+test('hovering row without tooltip shows none', async () => {
+  const { shadowRoot } = await mount({}, undefined, undefined, undefined, () => null);
+
+  await userEvent.hover(row(shadowRoot, 'README.md'));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+});
+
+test('hovering arrow shows target over row tooltip', async () => {
+  const { model, shadowRoot } = await mount({}, undefined, undefined, undefined, (path) => `/elsewise/${path}`);
+  model.current?.setSymlinks(new Map([['README.md', '/else/README.md']]));
+  await vi.waitFor(() => expect(arrows(shadowRoot)).toHaveLength(1));
+
+  await userEvent.hover(row(shadowRoot, 'README.md').querySelector('[data-item-section="decoration"] svg') as Element);
+
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe('/else/README.md'),
+  );
 });
 
 test('hovering space beside arrow shows no tooltip', async () => {

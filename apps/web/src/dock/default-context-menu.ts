@@ -70,6 +70,23 @@ export const DEFAULT_CONTEXT_MENU: readonly ContextMenuGroup[] = [
     items: [{ order: open.items.openIn.order, label: 'Open in', submenu: open.items.openIn.id }],
   },
   {
+    id: open.items.openIn.groups.views.id,
+    order: open.items.openIn.groups.views.order,
+    in: open.items.openIn.id,
+    items: [
+      {
+        order: open.items.openIn.groups.views.items.fileTree,
+        label: 'File tree',
+        command: DEFAULT_COMMANDS.panel.file.revealFileTree,
+      },
+      {
+        order: open.items.openIn.groups.views.items.terminal,
+        label: 'Terminal',
+        command: DEFAULT_COMMANDS.panel.file.openTerminal,
+      },
+    ],
+  },
+  {
     id: open.items.openIn.groups.apps.id,
     order: open.items.openIn.groups.apps.order,
     in: open.items.openIn.id,

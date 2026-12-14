@@ -11,6 +11,7 @@ import type { ApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import { FILE_MANAGER } from '@/projects/commands';
+import { openTerminal } from '@/terminal/open-terminal';
 
 export const PANEL_CLOSE: PanelCommand = {
   scope: 'panel',
@@ -149,6 +150,32 @@ export const PANEL_FILE_COPY_RELATIVE_PATH: PanelCommand = {
   },
 };
 
+export const PANEL_FILE_REVEAL_FILE_TREE: PanelCommand = {
+  scope: 'panel',
+  id: DEFAULT_COMMANDS.panel.file.revealFileTree,
+  group: DEFAULT_COMMAND_GROUPS.panel.id,
+  label: 'Reveal in file tree',
+  defaultKeys: DEFAULT_KEYS.panel.file.revealFileTree,
+  shown: (_, panel) => panel.type === 'file',
+  enabled: (_, panel) => panel.type === 'file',
+  run: ({ docks, fileTree }: ApplicationManager, panel) => {
+    if (panel.type !== 'file' || docks.active === null) {
+      return false;
+    }
+
+    const name = panel.relativePath.slice(panel.relativePath.lastIndexOf('/') + 1);
+    fileTree.reveal(docks.active.workspaceId, panel.relativePath).then(
+      (revealed) => {
+        if (!revealed) {
+          toast.add({ type: 'error', title: `“${name}” is not shown in the file tree` });
+        }
+      },
+      (error: Error) => toast.add({ type: 'error', title: `Revealing “${name}” failed`, description: error.message }),
+    );
+    return true;
+  },
+};
+
 export const PANEL_FILE_OPEN_FILE_MANAGER: PanelCommand = {
   scope: 'panel',
   id: DEFAULT_COMMANDS.panel.file.openFileManager,
@@ -177,6 +204,18 @@ export const PANEL_FILE_OPEN_FILE_MANAGER: PanelCommand = {
       );
     return true;
   },
+};
+
+export const PANEL_FILE_OPEN_TERMINAL: PanelCommand = {
+  scope: 'panel',
+  id: DEFAULT_COMMANDS.panel.file.openTerminal,
+  group: DEFAULT_COMMAND_GROUPS.panel.id,
+  label: 'Open in terminal',
+  defaultKeys: DEFAULT_KEYS.panel.file.openTerminal,
+  shown: ({ docks }, panel) => panel.type === 'file' && docks.active?.workspace.state !== 'missing',
+  enabled: ({ docks }, panel) => panel.type === 'file' && docks.active?.workspace.state !== 'missing',
+  run: (application: ApplicationManager, panel) =>
+    panel.type === 'file' && openTerminal(application, panel.relativePath, panel),
 };
 
 export const PANEL_TERMINAL_RENAME: PanelCommand = {

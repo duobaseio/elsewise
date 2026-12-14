@@ -5,7 +5,7 @@ import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useEffect, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { Terminal } from '@/terminals/terminal';
+import { Terminal } from '@/terminal/terminal';
 
 import { usePanelFocus } from '../-dock/panel';
 

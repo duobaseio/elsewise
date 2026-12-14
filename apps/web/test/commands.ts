@@ -16,7 +16,7 @@ import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { FileTreeManager } from '@/fs/file-tree-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { SettingsManager } from '@/settings/settings-manager';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { STUB_COMPONENTS } from './dock-stubs';
 
 // A keymap without entries, so every command keeps its default keys.
@@ -48,7 +48,7 @@ export function builtInApplication(
     diffs,
     parts.editor ?? new EditorManager(diffs),
     terminals,
-    parts.fileTree ?? new FileTreeManager(),
+    parts.fileTree ?? new FileTreeManager(router, projects.workspaces),
     EMPTY_KEYMAP,
     platform,
   );

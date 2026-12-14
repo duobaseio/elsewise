@@ -34,6 +34,10 @@ export interface FileTreeProps {
    * The folder a drag targets, ending with `/`, or `''` for the root.
    */
   dropTarget?: string;
+  /**
+   * Returns the tooltip of the row at `path`, or `null` for none.
+   */
+  tooltip?: (path: string) => string | null;
   'aria-label'?: string;
 }
 
@@ -44,6 +48,7 @@ export function FileTree({
   gitStatusBadges = true,
   indentGuides = true,
   dropTarget,
+  tooltip,
   'aria-label': ariaLabel,
 }: FileTreeProps) {
   const icons = useIcons();
@@ -56,20 +61,20 @@ export function FileTree({
   const dragged = useRef<readonly string[] | null>(null);
   const [rootTarget, setRootTarget] = useState(false);
 
-  // TODO: Disclaimer: This symlink logic is AI generated and has not been thoroughly reviewed.
-  const [symlink, setSymlink] = useState<{ arrow: Element; target: string } | null>(null);
-  const hoveredSymlink = useRef<{ arrow: Element; path: string; target: string } | null>(null);
-  const symlinkDelay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // TODO: Disclaimer: This tooltip logic is AI generated and has not been thoroughly reviewed.
+  const [shown, setShown] = useState<{ anchor: Element; content: string } | null>(null);
+  const hovered = useRef<{ anchor: Element; path: string; content: string } | null>(null);
+  const tooltipDelay = useRef<ReturnType<typeof setTimeout>>(undefined);
   const delay = useTooltipDelay('description');
-  const closeSymlink = useCallback(() => {
-    hoveredSymlink.current = null;
-    clearTimeout(symlinkDelay.current);
-    setSymlink(null);
+  const closeTooltip = useCallback(() => {
+    hovered.current = null;
+    clearTimeout(tooltipDelay.current);
+    setShown(null);
   }, []);
-  useEffect(() => () => clearTimeout(symlinkDelay.current), []);
+  useEffect(() => () => clearTimeout(tooltipDelay.current), []);
   // A row's elements are reused for other rows, so the tooltip closes whenever the rows may have changed.
-  useEffect(() => model.subscribe(closeSymlink), [model, closeSymlink]);
-  useEffect(() => model.onSymlinksChange(closeSymlink), [model, closeSymlink]);
+  useEffect(() => model.subscribe(closeTooltip), [model, closeTooltip]);
+  useEffect(() => model.onSymlinksChange(closeTooltip), [model, closeTooltip]);
 
   useEffect(() => {
     const shadowRoot = wrapper.current?.firstElementChild?.shadowRoot;
@@ -115,31 +120,30 @@ export function FileTree({
       //  the tree once its row decorations can render a component.
       onPointerMove={(event) => {
         const path = event.nativeEvent.composedPath();
-        const hovered = path.find(
+        const arrow = path.find(
           (node) => node instanceof HTMLElement && node.parentElement?.dataset.itemSection === 'decoration',
         );
         const item = path.find((node) => node instanceof HTMLElement && node.dataset.itemPath !== undefined);
         const itemPath = item instanceof HTMLElement ? (item.dataset.itemPath ?? '') : '';
         const target = model.symlinks().get(itemPath);
-        const arrow = hovered instanceof HTMLElement && target !== undefined ? hovered : null;
-        const previous = hoveredSymlink.current;
-        if (
-          arrow === (previous?.arrow ?? null) &&
-          (previous === null || (previous.path === itemPath && previous.target === target))
-        ) {
+        const anchor = arrow instanceof HTMLElement && target !== undefined ? arrow : item;
+        const content = anchor === arrow ? target : tooltip?.(itemPath);
+        const previous = hovered.current;
+        const next = anchor instanceof HTMLElement && content != null ? { anchor, path: itemPath, content } : null;
+        if (next?.anchor === previous?.anchor && next?.path === previous?.path && next?.content === previous?.content) {
           return;
         }
 
-        closeSymlink();
-        if (arrow !== null && target !== undefined) {
-          hoveredSymlink.current = { arrow, path: itemPath, target };
-          symlinkDelay.current = setTimeout(() => setSymlink({ arrow, target }), delay);
+        closeTooltip();
+        if (next !== null) {
+          hovered.current = next;
+          tooltipDelay.current = setTimeout(() => setShown({ anchor: next.anchor, content: next.content }), delay);
         }
       }}
-      onPointerLeave={closeSymlink}
-      onPointerDown={closeSymlink}
-      onWheel={closeSymlink}
-      onKeyDown={closeSymlink}
+      onPointerLeave={closeTooltip}
+      onPointerDown={closeTooltip}
+      onWheel={closeTooltip}
+      onKeyDown={closeTooltip}
       onDragStart={(event) => {
         const paths = model.getSelectedPaths();
         dragged.current = event.nativeEvent.defaultPrevented
@@ -184,9 +188,9 @@ export function FileTree({
         data-drop-target={dropTarget === '' || rootTarget || undefined}
         data-flat={flat || undefined}
       />
-      <Tooltip type="description" open={symlink !== null}>
-        <TooltipContent anchor={symlink?.arrow} className="max-w-none whitespace-nowrap">
-          {symlink?.target}
+      <Tooltip type="description" open={shown !== null}>
+        <TooltipContent anchor={shown?.anchor} className="max-w-none whitespace-nowrap text-base">
+          {shown?.content}
         </TooltipContent>
       </Tooltip>
     </div>

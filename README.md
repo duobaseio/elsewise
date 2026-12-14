@@ -7,9 +7,7 @@
 </p>
 <br>
 
-# Elsewise
-
-A cross-platform **agentic development environment (ADE)**.
+A modular and bloat-free **agentic development environment (ADE)**.
 
 ## Prerequisites
 

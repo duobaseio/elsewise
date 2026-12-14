@@ -378,7 +378,7 @@ export function runFileTreeKeys(commands: CommandManager, selection: FileTreeSel
   if (
     event.defaultPrevented ||
     event.isComposing ||
-    selection.relativePaths.length === 0 ||
+    selection.entries.length === 0 ||
     (origin !== undefined && 'tagName' in origin && origin.tagName === 'INPUT')
   ) {
     return;

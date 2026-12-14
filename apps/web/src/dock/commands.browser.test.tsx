@@ -1,3 +1,4 @@
+import { toast } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Panel } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -12,6 +13,8 @@ import {
   PANEL_FILE_COPY_PATH,
   PANEL_FILE_COPY_RELATIVE_PATH,
   PANEL_FILE_OPEN_FILE_MANAGER,
+  PANEL_FILE_OPEN_TERMINAL,
+  PANEL_FILE_REVEAL_FILE_TREE,
   PANEL_HIDE,
   PANEL_SPLIT_MOVE_DOWN,
   PANEL_SPLIT_MOVE_RIGHT,
@@ -350,6 +353,62 @@ describe('PANEL_FILE_COPY_RELATIVE_PATH', () => {
   });
 });
 
+describe('PANEL_FILE_REVEAL_FILE_TREE', () => {
+  test('shows for file only', async () => {
+    const { application } = await mount();
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.shown?.(application, FILE)).toBe(true);
+    expect(PANEL_FILE_REVEAL_FILE_TREE.shown?.(application, TERMINAL)).toBe(false);
+  });
+
+  test('enables for file only', async () => {
+    const { application } = await mount();
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.enabled?.(application, FILE)).toBe(true);
+    expect(PANEL_FILE_REVEAL_FILE_TREE.enabled?.(application, TERMINAL)).toBe(false);
+  });
+
+  test('reveals file in file tree of its workspace', async () => {
+    const { application } = await mount();
+    const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE)).toBe(true);
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(WORKSPACE, FILE.relativePath);
+  });
+
+  test('reports file that file tree lacks', async () => {
+    const { application } = await mount();
+    vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(false);
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: '“$workspace.tsx” is not shown in the file tree',
+      }),
+    );
+  });
+
+  test('reports failed reveal', async () => {
+    const { application } = await mount();
+    vi.spyOn(application.fileTree, 'reveal').mockRejectedValue(new Error('unreachable'));
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: 'Revealing “$workspace.tsx” failed',
+        description: 'unreachable',
+      }),
+    );
+  });
+});
+
 describe('PANEL_FILE_OPEN_FILE_MANAGER', () => {
   test('shows and enables for local file with bridge only', () => {
     const { shown: isShown, enabled } = PANEL_FILE_OPEN_FILE_MANAGER;
@@ -373,6 +432,50 @@ describe('PANEL_FILE_OPEN_FILE_MANAGER', () => {
     expect(PANEL_FILE_OPEN_FILE_MANAGER.run(shown(), { ...FILE, relativePath: 'src/a.ts' })).toBe(true);
 
     expect(showPath).toHaveBeenCalledExactlyOnceWith('/p/w/src/a.ts');
+  });
+});
+
+describe('PANEL_FILE_OPEN_TERMINAL', () => {
+  test('shows and enables for file in present workspace only', () => {
+    const application = shown();
+    const missing = builtInApplication();
+    missing.docks.active = { workspace: { state: 'missing' } } as never;
+
+    for (const check of [PANEL_FILE_OPEN_TERMINAL.shown, PANEL_FILE_OPEN_TERMINAL.enabled]) {
+      expect(check?.(application, FILE)).toBe(true);
+      expect(check?.(application, TERMINAL)).toBe(false);
+      expect(check?.(missing, FILE)).toBe(false);
+    }
+  });
+
+  test('opens terminal in file folder as last tab of its group', async () => {
+    const { application, dock } = await mount();
+    const addTerminal = vi.spyOn(dock, 'addTerminal').mockResolvedValue(null);
+
+    const panel = { ...FILE, relativePath: 'src/lib/a.ts' };
+
+    expect(PANEL_FILE_OPEN_TERMINAL.run(application, panel)).toBe(true);
+
+    expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
+      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { tab: 'last', with: panel },
+    );
+  });
+
+  test('reports failed terminal', async () => {
+    const { application, dock } = await mount();
+    vi.spyOn(dock, 'addTerminal').mockRejectedValue(new Error('unreachable'));
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_OPEN_TERMINAL.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: 'Creating the terminal failed',
+        description: 'unreachable',
+      }),
+    );
   });
 });
 

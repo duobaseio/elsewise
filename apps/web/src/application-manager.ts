@@ -14,7 +14,7 @@ import { PlatformManager } from '@/platform-manager';
 import type { ProjectManager } from '@/projects/project-manager';
 import { SidebarStore } from '@/projects/sidebar-store';
 import type { SettingsManager } from '@/settings/settings-manager';
-import type { TerminalManager } from '@/terminals/terminal-manager';
+import type { TerminalManager } from '@/terminal/terminal-manager';
 
 /**
  * The application, which owns its parts and creates its commands.

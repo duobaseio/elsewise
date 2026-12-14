@@ -3,9 +3,9 @@ import { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { editorFile } from '@/editor/file';
+import { EDITOR_OPEN_FILE_MANAGER, EDITOR_OPEN_TERMINAL, EDITOR_REVEAL_FILE_TREE, editorFile } from '@/editor/file';
 import { FileHandle } from '@/fs/file-handle';
-import { builtInCommands, commandsExtension } from '../../test/commands';
+import { builtInApplication, builtInCommands, commandsExtension } from '../../test/commands';
 import { fakeFileSystem } from '../../test/fake-file-system';
 
 const SAVE = DEFAULT_COMMANDS.editor.file.save;
@@ -13,6 +13,7 @@ const SAVE = DEFAULT_COMMANDS.editor.file.save;
 const views: EditorView[] = [];
 
 afterEach(() => {
+  delete window.bridge;
   for (const view of views.splice(0)) {
     view.destroy();
   }
@@ -226,5 +227,106 @@ describe('EDITOR_SAVE', () => {
     commands.run(SAVE, view);
 
     await expect.poll(() => fake.writes).toEqual([{ relativePath: 'main.ts', content: 'let a;\r\n' }]);
+  });
+});
+
+const PANEL = { id: 'file:main', type: 'file', tab: true, closable: true, relativePath: 'src/main.ts' };
+
+// An editor of `src/main.ts` and one of no file, with an application whose shown dock is of a workspace at /p/w.
+function shown() {
+  const file = new FileHandle(fakeFileSystem().fileSystem, '/p/w', 'src/main.ts');
+  const view = new EditorView({ state: EditorState.create({ extensions: [editorFile(file)] }) });
+  const plain = new EditorView();
+  views.push(view, plain);
+
+  const application = builtInApplication();
+  const workspaceId = { daemon: 'local', project: 'p', workspace: 'w' };
+  const addTerminal = vi.fn().mockResolvedValue(null);
+  application.docks.active = {
+    workspaceId,
+    workspace: { id: workspaceId, name: 'w', state: 'ok', main: false, absolutePath: '/p/w' },
+    panels: [PANEL],
+    addTerminal,
+  } as never;
+  return { application, view, plain, workspaceId, addTerminal };
+}
+
+describe('EDITOR_REVEAL_FILE_TREE', () => {
+  test('shows and enables for editor of file only', () => {
+    const { application, view, plain } = shown();
+
+    for (const check of [EDITOR_REVEAL_FILE_TREE.shown, EDITOR_REVEAL_FILE_TREE.enabled]) {
+      expect(check?.(application, view)).toBe(true);
+      expect(check?.(application, plain)).toBe(false);
+    }
+  });
+
+  test('reveals file in file tree of its workspace', () => {
+    const { application, view, workspaceId } = shown();
+    const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
+
+    expect(EDITOR_REVEAL_FILE_TREE.run(application, view)).toBe(true);
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(workspaceId, 'src/main.ts');
+  });
+
+  test('reports file that file tree lacks', async () => {
+    const { application, view } = shown();
+    vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(false);
+    const add = vi.spyOn(toast, 'add');
+
+    EDITOR_REVEAL_FILE_TREE.run(application, view);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({ type: 'error', title: '“main.ts” is not shown in the file tree' }),
+    );
+  });
+});
+
+describe('EDITOR_OPEN_FILE_MANAGER', () => {
+  test('shows and enables for editor of file with bridge only', () => {
+    const { application, view, plain } = shown();
+    const { shown: isShown, enabled } = EDITOR_OPEN_FILE_MANAGER;
+
+    for (const check of [isShown, enabled]) {
+      expect(check?.(application, view)).toBe(false);
+    }
+
+    window.bridge = { window: { showPath: async () => {} } } as never;
+    for (const check of [isShown, enabled]) {
+      expect(check?.(application, view)).toBe(true);
+      expect(check?.(application, plain)).toBe(false);
+    }
+  });
+
+  test('shows file in file manager', () => {
+    const { application, view } = shown();
+    const showPath = vi.spyOn(application.platform, 'showPath').mockResolvedValue();
+
+    expect(EDITOR_OPEN_FILE_MANAGER.run(application, view)).toBe(true);
+
+    expect(showPath).toHaveBeenCalledExactlyOnceWith('/p/w/src/main.ts');
+  });
+});
+
+describe('EDITOR_OPEN_TERMINAL', () => {
+  test('shows and enables for editor of file only', () => {
+    const { application, view, plain } = shown();
+
+    for (const check of [EDITOR_OPEN_TERMINAL.shown, EDITOR_OPEN_TERMINAL.enabled]) {
+      expect(check?.(application, view)).toBe(true);
+      expect(check?.(application, plain)).toBe(false);
+    }
+  });
+
+  test('opens terminal in file folder as last tab of its group', () => {
+    const { application, view, addTerminal } = shown();
+
+    expect(EDITOR_OPEN_TERMINAL.run(application, view)).toBe(true);
+
+    expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
+      { cwd: 'src', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { tab: 'last', with: PANEL },
+    );
   });
 });

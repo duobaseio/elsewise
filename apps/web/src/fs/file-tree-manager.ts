@@ -1,24 +1,35 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
 import { isEqual } from '@elsewise/core';
-import type {
-  ContextMenuGroup,
-  Disposable,
-  FileTree,
-  FileTreeSelection,
-  Scope,
-  Workspace,
-  WorkspaceId,
+import {
+  type ContextMenuGroup,
+  DEFAULT_ROUTES,
+  type Disposable,
+  type FileTree,
+  type FileTreeSelection,
+  type Scope,
+  type Workspace,
+  type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import type { PasteEntry } from '@/fs/paste';
+import type { WorkspaceManager } from '@/projects/workspace-manager';
 
 export interface FileTreeClipboard {
   readonly cut: boolean;
   readonly workspace: WorkspaceId;
   readonly paths: readonly string[];
+}
+
+export interface FileTreeReveal {
+  readonly workspace: WorkspaceId;
+  readonly path: string;
+  readonly focus: boolean;
+  resolve(revealed: boolean): void;
+  reject(error: Error): void;
 }
 
 /**
@@ -46,8 +57,23 @@ export class FileTreeManager implements FileTree {
 
   readonly #listeners = new Set<() => void>();
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #router: AnyRouter;
+  readonly #workspaces: WorkspaceManager;
   #currentClipboard: FileTreeClipboard | null = null;
   #currentRenaming: { readonly workspace: WorkspaceId; readonly path: string } | null = null;
+  #currentRevealing: FileTreeReveal | null = null;
+
+  constructor(router: AnyRouter, workspaces: WorkspaceManager) {
+    this.#router = router;
+    this.#workspaces = workspaces;
+    workspaces.onActiveChange((active) => {
+      const revealing = this.#currentRevealing;
+      if (revealing !== null && !isEqual(active?.id, revealing.workspace)) {
+        this.revealing = null;
+        revealing.resolve(false);
+      }
+    });
+  }
 
   /**
    * The context menu's deduplicated groups, in order of first addition.
@@ -116,6 +142,38 @@ export class FileTreeManager implements FileTree {
   set renaming(renaming: { readonly workspace: WorkspaceId; readonly path: string } | null) {
     this.#currentRenaming = renaming;
     this.#notify();
+  }
+
+  /**
+   * The path that its workspace's file tree is to reveal, which the file tree takes and settles.
+   */
+  get revealing(): FileTreeReveal | null {
+    return this.#currentRevealing;
+  }
+
+  set revealing(revealing: FileTreeReveal | null) {
+    this.#currentRevealing = revealing;
+    this.#notify();
+  }
+
+  async reveal(workspace: WorkspaceId, relativePath: string, { focus = true } = {}): Promise<boolean> {
+    if ((await this.#workspaces.get(workspace)) === null) {
+      return false;
+    }
+
+    if (!isEqual(this.#workspaces.active?.id, workspace)) {
+      const to: string = DEFAULT_ROUTES.workspace(workspace.daemon, workspace.project, workspace.workspace);
+      await this.#router.navigate({ to });
+      const params: Record<string, unknown> = this.#router.state.matches.at(-1)?.params ?? {};
+      if (!isEqual({ daemon: params.daemon, project: params.project, workspace: params.workspace }, workspace)) {
+        return false;
+      }
+    }
+
+    this.#currentRevealing?.resolve(false);
+    return new Promise((resolve, reject) => {
+      this.revealing = { workspace, path: relativePath, focus, resolve, reject };
+    });
   }
 
   onChange(listener: () => void): Disposable {

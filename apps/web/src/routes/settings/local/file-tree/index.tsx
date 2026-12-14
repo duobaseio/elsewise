@@ -4,7 +4,7 @@ import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type SettingsSearchTe
 import { createFileRoute } from '@tanstack/react-router';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
-import { GitStatusBadgesHelp, IndentGuidesHelp } from './-help';
+import { GitStatusBadgesHelp, IndentGuidesHelp, PathTooltipsHelp } from './-help';
 
 export const Route = createFileRoute('/settings/local/file-tree/')({ component: FileTree });
 
@@ -14,6 +14,7 @@ export const FILE_TREE_TERMS = {
     keywords: ['file tree', 'letters', 'markers', 'decorations', 'modified', 'changed files', 'git'],
   },
   indentGuides: { label: 'Indent guides', keywords: ['file tree', 'indentation', 'lines', 'nesting', 'levels'] },
+  pathTooltips: { label: 'Path tooltips', keywords: ['file tree', 'tooltip', 'hover', 'path', 'location', 'hint'] },
   hidden: {
     label: 'Hidden files',
     keywords: ['file tree', 'exclude', 'ignore', 'globs', 'patterns', 'folders'],
@@ -50,6 +51,19 @@ export function FileTree() {
           aria-label={FILE_TREE_TERMS.indentGuides.label}
           checked={fileTree.indentGuides}
           onCheckedChange={(indentGuides) => set({ indentGuides })}
+        />
+      </Row>
+
+      <Row
+        id="pathTooltips"
+        label={FILE_TREE_TERMS.pathTooltips.label}
+        description="Show the path when hovering over a file or folder."
+        help={<PathTooltipsHelp enabled={fileTree.pathTooltips} />}
+      >
+        <Switch
+          aria-label={FILE_TREE_TERMS.pathTooltips.label}
+          checked={fileTree.pathTooltips}
+          onCheckedChange={(pathTooltips) => set({ pathTooltips })}
         />
       </Row>
 

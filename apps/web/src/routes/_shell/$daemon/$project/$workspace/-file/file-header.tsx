@@ -62,7 +62,7 @@ export function fileTooltip({ projects }: ApplicationManager, _dock: DockManager
 
   const workspace = projects.workspaces.active;
   return (
-    <span className="whitespace-nowrap">
+    <span className="whitespace-nowrap text-base">
       {workspace === null ? panel.relativePath : absolutePath(workspace, panel.relativePath)}
     </span>
   );

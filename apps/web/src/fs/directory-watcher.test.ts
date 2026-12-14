@@ -1,7 +1,10 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import type { Client } from '@elsewise/transport';
 import { describe, expect, test } from 'vitest';
 import {
   DirectoryListing_Entry_Type,
+  type FileSystemService,
+  GetDirectoryResponseSchema,
   type WatchDirectoriesRequestSchema,
   type WatchDirectoriesResponse,
   WatchDirectoriesResponseSchema,
@@ -17,6 +20,7 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
   const symlinks: Record<string, string>[] = [];
   let created: DirectoryWatcher | undefined;
   let expansion: ((path: string, expanded: boolean) => void) | undefined;
+  const expansions: string[] = [];
   const model = {
     batch: (operations) => {
       for (const operation of operations) {
@@ -72,10 +76,17 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
       return path.endsWith('/')
         ? {
             ...item,
-            collapse: () => expansion?.(path, false),
-            expand: () => expansion?.(path, true),
+            collapse: () => {
+              expanded.delete(path);
+              expansion?.(path, false);
+            },
+            expand: () => {
+              expansions.push(path);
+              expanded.add(path);
+              expansion?.(path, true);
+            },
             isDirectory: () => true as const,
-            isExpanded: () => false,
+            isExpanded: () => expanded.has(path),
             toggle: () => {},
           }
         : { ...item, isDirectory: () => false as const };
@@ -96,6 +107,7 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
   const pending: WatchDirectoriesResponse[] = [];
   let wake: (() => void) | undefined;
   let cancelled = false;
+  let failure: Error | undefined;
   const call = {
     send: async (request: MessageInitShape<typeof WatchDirectoriesRequestSchema>) => {
       sent.push(request);
@@ -107,6 +119,10 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
     },
     responses: (async function* () {
       while (!cancelled) {
+        if (failure !== undefined) {
+          throw failure;
+        }
+
         const next = pending.shift();
         if (next) {
           yield next;
@@ -120,7 +136,30 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
     finished: new Promise<void>(() => {}),
   };
 
-  const watcher = new DirectoryWatcher('/repo', model, call, restored, hidden);
+  const listable = new Map<string, readonly string[]>();
+  const listed: string[] = [];
+  const getDirectory: Client<typeof FileSystemService>['getDirectory'] = async ({ relativePath = '' }) => {
+    listed.push(relativePath);
+    const names = listable.get(relativePath);
+    if (names === undefined) {
+      throw new Error(`cannot list ${relativePath}`);
+    }
+    return create(GetDirectoryResponseSchema, {
+      listing: {
+        entries: names.map((name) => ({
+          name: name.replace(/\/$/, ''),
+          type: name.endsWith('/') ? DirectoryListing_Entry_Type.DIRECTORY : DirectoryListing_Entry_Type.FILE,
+        })),
+      },
+    });
+  };
+  const watcher = new DirectoryWatcher(
+    '/repo',
+    model,
+    { watchDirectories: () => call, getDirectory } as unknown as Client<typeof FileSystemService>,
+    restored,
+    hidden,
+  );
   created = watcher;
   return {
     watcher,
@@ -135,7 +174,23 @@ function fake(restored: DirectoryWatcherSnapshot = { expanded: [], selected: [] 
     snapshots: () => snapshots,
     symlinks: () => symlinks,
     cancelled: () => cancelled,
-    expand: (path: string, expanded: boolean) => expansion?.(path, expanded),
+    expansions: () => expansions,
+    fail(error: Error) {
+      failure = error;
+      wake?.();
+    },
+    listed,
+    list(directory: string, names: readonly string[]) {
+      listable.set(directory, names);
+    },
+    expand(path: string, open: boolean) {
+      if (open) {
+        expanded.add(path);
+      } else {
+        expanded.delete(path);
+      }
+      expansion?.(path, open);
+    },
     respond(response: WatchDirectoriesResponse) {
       pending.push(response);
       wake?.();
@@ -451,5 +506,153 @@ describe('DirectoryWatcher', () => {
     watcher.dispose();
 
     expect(cancelled()).toBe(true);
+  });
+});
+
+describe('reveal', () => {
+  test('lists folders at once and opens them', async () => {
+    const { watcher, respond, list, listed, sent, paths, expansions } = fake();
+    list('', ['src/']);
+    list('src', ['lib/']);
+    list('src/lib', ['a.ts']);
+    respond(listing('', ['src/']));
+
+    await expect(watcher.reveal('src/lib/a.ts')).resolves.toBe(true);
+
+    expect(listed).toEqual(['', 'src', 'src/lib']);
+    expect(paths()).toEqual(['src/', 'src/lib/', 'src/lib/a.ts']);
+    expect(expansions()).toEqual(['src/', 'src/lib/']);
+    expect(sent.map((request) => request.relativePaths)).toEqual([[''], ['', 'src', 'src/lib']]);
+  });
+
+  test('takes watched listing of revealed folder', async () => {
+    const { watcher, respond, list, paths } = fake();
+    list('', ['src/']);
+    list('src', ['a.ts']);
+    respond(listing('', ['src/']));
+    await watcher.reveal('src/a.ts');
+
+    respond(listing('src', ['a.ts']));
+    respond(listing('src', ['a.ts', 'b.ts']));
+
+    await expect.poll(paths).toEqual(['src/', 'src/a.ts', 'src/b.ts']);
+  });
+
+  test('adds path that open folder lacks', async () => {
+    const { watcher, respond, expand, list, paths } = fake();
+    list('', ['src/']);
+    list('src', ['a.ts', 'b.ts']);
+    respond(listing('', ['src/']));
+    await expect.poll(paths).toEqual(['src/']);
+    expand('src/', true);
+    respond(listing('src', ['a.ts']));
+    await expect.poll(paths).toEqual(['src/', 'src/a.ts']);
+
+    await expect(watcher.reveal('src/b.ts')).resolves.toBe(true);
+
+    expect(paths()).toEqual(['src/', 'src/a.ts', 'src/b.ts']);
+  });
+
+  test('waits for restore', async () => {
+    const { watcher, respond, list, listed } = fake({ expanded: ['src/'], selected: [] });
+    list('', ['src/']);
+    list('src', ['a.ts']);
+    const revealed = watcher.reveal('src/a.ts');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(listed).toEqual([]);
+
+    respond(listing('', ['src/']));
+    respond(listing('src', ['a.ts']));
+
+    await expect(revealed).resolves.toBe(true);
+  });
+
+  test('keeps folder closed', async () => {
+    const { watcher, respond, list, sent, expansions } = fake();
+    list('', ['src/']);
+    respond(listing('', ['src/']));
+
+    await expect(watcher.reveal('src/')).resolves.toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(expansions()).toEqual([]);
+  });
+
+  test('leaves tree as it was for missing path', async () => {
+    const { watcher, respond, list, sent, paths, expansions } = fake();
+    list('', ['src/']);
+    list('src', ['lib/', 'x.ts']);
+    list('src/lib', []);
+    respond(listing('', ['src/']));
+
+    await expect(watcher.reveal('src/lib/a.ts')).resolves.toBe(false);
+
+    expect(paths()).toEqual(['src/']);
+    expect(expansions()).toEqual([]);
+    expect(sent).toHaveLength(1);
+  });
+
+  test('returns false under missing folder', async () => {
+    const { watcher, respond, list } = fake();
+    list('', ['src/']);
+    respond(listing('', ['src/']));
+
+    await expect(watcher.reveal('gone/a.ts')).resolves.toBe(false);
+  });
+
+  test('returns false for hidden path', async () => {
+    const { watcher, respond, list } = fake(undefined, ['node_modules']);
+    list('', ['node_modules/', 'src/']);
+    list('node_modules', ['a/']);
+    list('node_modules/a', ['index.js']);
+    respond(listing('', ['node_modules/', 'src/']));
+
+    await expect(watcher.reveal('node_modules/a/index.js')).resolves.toBe(false);
+  });
+
+  test('throws for listed folder that cannot be listed', async () => {
+    const { watcher, respond, list } = fake();
+    list('', ['src/']);
+    respond(listing('', ['src/']));
+
+    await expect(watcher.reveal('src/a.ts')).rejects.toThrow('cannot list src');
+  });
+
+  test('returns false for unavailable root', async () => {
+    const { watcher, respond } = fake();
+    const revealed = watcher.reveal('a.ts');
+
+    respond(unavailable(''));
+
+    await expect(revealed).resolves.toBe(false);
+  });
+
+  test('reveals once unavailable root is listed', async () => {
+    const { watcher, respond, list, paths } = fake();
+    list('', ['a.ts']);
+    respond(unavailable(''));
+    await watcher.reveal('a.ts');
+
+    respond(listing('', ['a.ts']));
+    await expect.poll(paths).toEqual(['a.ts']);
+
+    await expect(watcher.reveal('a.ts')).resolves.toBe(true);
+  });
+
+  test('returns false once watching fails', async () => {
+    const { watcher, fail } = fake();
+    const revealed = watcher.reveal('a.ts');
+
+    fail(new Error('connection lost'));
+
+    await expect(revealed).resolves.toBe(false);
+  });
+
+  test('returns false on dispose', async () => {
+    const { watcher } = fake();
+    const revealed = watcher.reveal('a.ts');
+
+    watcher.dispose();
+
+    await expect(revealed).resolves.toBe(false);
   });
 });

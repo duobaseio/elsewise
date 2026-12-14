@@ -22,7 +22,7 @@ const SELECTION: FileTreeSelection = {
     main: false,
     absolutePath: '/elsewise',
   },
-  relativePaths: ['src/', 'src/main.ts', 'README.md'],
+  entries: [{ relativePath: 'src/' }, { relativePath: 'src/main.ts' }, { relativePath: 'README.md' }],
 };
 
 // Renders the dialog over a daemon whose deleteEntries is `deleteEntries`, and returns the application to open it with.
@@ -81,7 +81,7 @@ describe('DeleteEntriesDialog', () => {
 
   test('names single folder', async () => {
     const application = await mount(async () => create(DeleteEntriesResponseSchema));
-    application.fileTree.deleteDialog.openWithPayload({ ...SELECTION, relativePaths: ['src/'] });
+    application.fileTree.deleteDialog.openWithPayload({ ...SELECTION, entries: [{ relativePath: 'src/' }] });
 
     await expect.element(page.getByRole('heading', { name: 'Delete “src” folder?' })).toBeVisible();
     await expect
@@ -94,7 +94,7 @@ describe('DeleteEntriesDialog', () => {
       create(DeleteEntriesResponseSchema),
     );
     const application = await mount(deleteEntries);
-    application.fileTree.deleteDialog.openWithPayload({ ...SELECTION, relativePaths: ['README.md'] });
+    application.fileTree.deleteDialog.openWithPayload({ ...SELECTION, entries: [{ relativePath: 'README.md' }] });
 
     await expect.element(page.getByRole('heading', { name: 'Delete “README.md” file?' })).toBeVisible();
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }));

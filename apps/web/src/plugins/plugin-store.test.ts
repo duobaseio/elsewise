@@ -22,7 +22,7 @@ import {
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore } from '@/plugins/plugin-store';
 import { SettingsManager } from '@/settings/settings-manager';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE: WorkspaceId = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
