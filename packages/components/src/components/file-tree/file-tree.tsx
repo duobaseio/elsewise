@@ -185,7 +185,7 @@ export function FileTree({
         data-flat={flat || undefined}
       />
       <Tooltip type="description" open={symlink !== null}>
-        <TooltipContent anchor={symlink?.arrow} className="max-w-none whitespace-nowrap">
+        <TooltipContent anchor={symlink?.arrow} className="max-w-none whitespace-nowrap text-base">
           {symlink?.target}
         </TooltipContent>
       </Tooltip>
