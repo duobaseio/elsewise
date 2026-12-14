@@ -4,7 +4,7 @@ import { Kbd } from '@elsewise/components/components/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { DEFAULT_COMMANDS, type EditorToolbarProps } from '@elsewise/frontend-plugin';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useCommandManager } from '@/command/command-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { useFrontendSettings } from '@/settings/settings';
@@ -46,14 +46,19 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
     next: useCommandManager((commands) => commands.keymap.commands.get(DEFAULT_COMMANDS.editor.diagnostics.next)?.[0]),
   };
 
-  if (!shown) {
-    return null;
-  }
-
   const total = COUNTED.reduce((sum, severity) => sum + counts[severity], 0);
   const summary = COUNTED.filter((severity) => counts[severity] > 0)
     .map((severity) => `${counts[severity]} ${severity}${counts[severity] === 1 ? '' : 's'}`)
     .join(', ');
+  const tick = useRef<HTMLSpanElement>(null);
+  const counted = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Both resize the shown one.
+  useLayoutEffect(() => setWidth((total === 0 ? tick : counted).current?.offsetWidth), [summary, shown]);
+
+  if (!shown) {
+    return null;
+  }
 
   return (
     <MotionConfig
@@ -68,23 +73,32 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
         <Tooltip>
           <TooltipTrigger
             render={
-              <div
-                className="relative flex items-center px-1.5"
+              <motion.div
+                className="grid h-full items-center justify-end overflow-x-clip"
                 role="status"
                 aria-label={summary || 'No diagnostics'}
+                initial={false}
+                animate={{ width }}
               />
             }
           >
-            <AnimatePresence initial={false} mode="popLayout" anchorX="right">
+            <AnimatePresence initial={false}>
               {total === 0 ? (
-                <motion.span key="tick" {...PRESENCE} className="flex" data-slot="diagnostics-tick">
+                <motion.span
+                  key="tick"
+                  ref={tick}
+                  {...PRESENCE}
+                  className="col-start-1 row-start-1 flex justify-self-end px-1.5"
+                  data-slot="diagnostics-tick"
+                >
                   <Icon name="check" className="size-3 text-success" />
                 </motion.span>
               ) : (
                 <motion.span
                   key="counts"
+                  ref={counted}
                   {...PRESENCE}
-                  className="flex items-center gap-1.5"
+                  className="col-start-1 row-start-1 flex items-center gap-1.5 justify-self-end px-1.5"
                   data-slot="diagnostics-counts"
                 >
                   {COUNTED.filter((severity) => counts[severity] > 0).map((severity) => (

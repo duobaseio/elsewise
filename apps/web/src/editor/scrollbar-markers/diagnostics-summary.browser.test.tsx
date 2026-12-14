@@ -170,6 +170,29 @@ describe('DiagnosticsSummary', () => {
     await expect.element(page.getByRole('button', { name: 'Next diagnostic' })).toBeDisabled();
   });
 
+  test('narrows while counts leave, clipping them', async () => {
+    const view = await mount();
+    view.dispatch(setDiagnostics(view.state, [at(1), at(2, 'warning'), at(3, 'info')]));
+    await expect.element(page.getByRole('button', { name: 'Next diagnostic' })).toBeEnabled();
+    const wide = status().element().getBoundingClientRect().width;
+
+    view.dispatch(setDiagnostics(view.state, []));
+
+    await vi.waitFor(
+      () => {
+        const { width } = status().element().getBoundingClientRect();
+        expect(width).toBeLessThan(wide);
+        expect(part('counts')).not.toBeNull();
+      },
+      { interval: 4 },
+    );
+    expect(getComputedStyle(status().element()).overflowX).toBe('clip');
+    await vi.waitFor(() => expect(part('counts')).toBeNull());
+    const { left, right } = status().element().getBoundingClientRect();
+    const tick = (part('tick') as HTMLElement).getBoundingClientRect();
+    expect(tick.left - left).toBeCloseTo(right - tick.right, 0);
+  });
+
   test('steps through diagnostics, keeping editor focused', async () => {
     const view = await mount();
     view.dispatch(setDiagnostics(view.state, [at(10), at(20)]));
