@@ -1,11 +1,12 @@
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { describe, expect, test } from 'vitest';
-import { FileTreeManager } from '@/fs/file-tree-manager';
+import type { FileTreeManager } from '@/fs/file-tree-manager';
+import { builtInApplication } from '../../test/commands';
 
 const WORKSPACE: WorkspaceId = { daemon: 'local', project: 'p', workspace: 'w' };
 
 function copied(paths: readonly string[]): FileTreeManager {
-  const fileTree = new FileTreeManager();
+  const { fileTree } = builtInApplication();
   fileTree.clipboard = { cut: true, workspace: WORKSPACE, paths };
   return fileTree;
 }

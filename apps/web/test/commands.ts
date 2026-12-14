@@ -48,7 +48,7 @@ export function builtInApplication(
     diffs,
     parts.editor ?? new EditorManager(diffs),
     terminals,
-    parts.fileTree ?? new FileTreeManager(),
+    parts.fileTree ?? new FileTreeManager(router, projects.workspaces),
     EMPTY_KEYMAP,
     platform,
   );

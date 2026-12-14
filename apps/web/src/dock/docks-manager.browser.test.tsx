@@ -293,8 +293,14 @@ describe('addContextMenu', () => {
         items: [{ order: 10, label: 'Open in', submenu: '@elsewise/dock/context-menu/open/open-in' }],
       },
       {
-        id: '@elsewise/dock/context-menu/open/open-in/apps',
+        id: '@elsewise/dock/context-menu/open/open-in/views',
         order: 10,
+        in: '@elsewise/dock/context-menu/open/open-in',
+        items: [{ order: 10, label: 'File tree', command: '@elsewise/panel/file/reveal-file-tree' }],
+      },
+      {
+        id: '@elsewise/dock/context-menu/open/open-in/apps',
+        order: 20,
         in: '@elsewise/dock/context-menu/open/open-in',
         items: [{ order: 10, label: FILE_MANAGER, command: '@elsewise/panel/file/open-file-manager' }],
       },
@@ -306,10 +312,10 @@ describe('addContextMenu', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    expect(docks.contextMenu).toHaveLength(9);
+    expect(docks.contextMenu).toHaveLength(10);
     await scope.dispose();
 
-    expect(docks.contextMenu).toHaveLength(8);
+    expect(docks.contextMenu).toHaveLength(9);
   });
 });
 

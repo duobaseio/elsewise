@@ -204,6 +204,7 @@ export const DEFAULT_COMMANDS = {
     file: {
       copyPath: '@elsewise/panel/file/copy-path',
       copyRelativePath: '@elsewise/panel/file/copy-relative-path',
+      revealFileTree: '@elsewise/panel/file/reveal-file-tree',
       openFileManager: '@elsewise/panel/file/open-file-manager',
     },
     terminal: {
@@ -392,6 +393,7 @@ export const DEFAULT_KEYS: KeysOf<typeof DEFAULT_COMMANDS> = {
     file: {
       copyPath: ['Mod-Shift-c'],
       copyRelativePath: ['Mod-Shift-Alt-c'],
+      revealFileTree: [],
       openFileManager: [],
     },
     terminal: {

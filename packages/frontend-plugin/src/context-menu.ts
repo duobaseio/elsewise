@@ -212,9 +212,14 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
         id: '@elsewise/dock/context-menu/open/open-in',
         order: 10,
         groups: {
+          views: {
+            id: '@elsewise/dock/context-menu/open/open-in/views',
+            order: 10,
+            items: { fileTree: 10 },
+          },
           apps: {
             id: '@elsewise/dock/context-menu/open/open-in/apps',
-            order: 10,
+            order: 20,
             items: { fileManager: 10 },
           },
         },

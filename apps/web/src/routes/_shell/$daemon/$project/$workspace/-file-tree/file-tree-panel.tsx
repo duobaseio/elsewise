@@ -29,7 +29,7 @@ const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 const EDGE_SCROLL_THRESHOLD = 40;
 const EDGE_SCROLL_SPEED = 18;
 
-export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
+export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
   const { daemon, project, workspace: workspaceId } = route.useParams();
   const client = useDaemon(daemon);
   const id = { daemon, project, workspace: workspaceId };
@@ -48,7 +48,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
   const clicked = useRef<string | null>(null);
   const target = useRef<FileTreeSelection | null>(null);
 
-  const model = useWorkspaceTree({ daemon, project, workspace: workspaceId }, client, workspace);
+  const model = useWorkspaceTree({ daemon, project, workspace: workspaceId }, client, workspace, api.id);
   const dropFromPlatform = usePlatformDrop(model, client, workspace);
   const edgeScroll = useEdgeScroll(model);
   const [dropTarget, setDropTarget] = useState<string>();
@@ -173,11 +173,13 @@ function useWorkspaceTree(
   { daemon, project, workspace: name }: WorkspaceId,
   client: DaemonManager,
   workspace: Workspace | undefined,
+  panel: string,
 ): FileTreeModel {
   const { docks, fileTree, git } = useApplicationManager();
   const store = useWorkspaceStateStore();
   const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
+  const [watcher, setWatcher] = useState<DirectoryWatcher | null>(null);
 
   const move = (model: FileTreeModel, paths: readonly string[], folder: string, moved: boolean) => {
     if (workspace === undefined) {
@@ -293,17 +295,45 @@ function useWorkspaceTree(
     const watcher = new DirectoryWatcher(
       root,
       model,
-      client.fileSystem.watchDirectories(),
+      client.fileSystem,
       store.get(id)?.fileTree ?? DEFAULT_WORKSPACE_STATE.fileTree,
       hidden,
     );
+    setWatcher(watcher);
     const unsubscribeFileSystem = model.subscribe(() => store.update(id, { fileTree: watcher.snapshot() }));
 
     return () => {
+      setWatcher(null);
       watcher.dispose();
       unsubscribeFileSystem();
     };
   }, [client, root, model, store, daemon, project, name, hidden]);
+
+  const revealing = useFileTreeManager((manager) => manager.revealing);
+  useEffect(() => {
+    if (revealing === null || watcher === null || !isEqual(revealing.workspace, { daemon, project, workspace: name })) {
+      return;
+    }
+
+    fileTree.revealing = null;
+    const shown = docks.active?.get(panel);
+    if (shown != null && revealing.focus) {
+      docks.active?.activate(shown);
+    } else if (shown != null) {
+      docks.active?.show(shown);
+    }
+
+    watcher.reveal(revealing.path).then((revealed) => {
+      if (revealed) {
+        for (const path of model.getSelectedPaths()) {
+          model.getItem(path)?.deselect();
+        }
+        model.getItem(revealing.path)?.select();
+        model.scrollToPath(revealing.path, { offset: 'center' });
+      }
+      revealing.resolve(revealed);
+    }, revealing.reject);
+  }, [revealing, watcher, fileTree, docks, model, panel, daemon, project, name]);
 
   useEffect(() => {
     const id = { daemon, project, workspace: name };

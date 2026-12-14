@@ -149,6 +149,8 @@ describe('Tab', () => {
       'Split and move',
       '-',
       'Copy path',
+      '-',
+      'Open in',
     ]);
   });
 

@@ -75,7 +75,7 @@ function RootComponent() {
       diffs,
       new EditorManager(diffs),
       terminals,
-      new FileTreeManager(),
+      new FileTreeManager(router, projects.workspaces),
       keymap,
     );
 

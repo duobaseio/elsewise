@@ -1,3 +1,4 @@
+import { toast } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Panel } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -12,6 +13,7 @@ import {
   PANEL_FILE_COPY_PATH,
   PANEL_FILE_COPY_RELATIVE_PATH,
   PANEL_FILE_OPEN_FILE_MANAGER,
+  PANEL_FILE_REVEAL_FILE_TREE,
   PANEL_HIDE,
   PANEL_SPLIT_MOVE_DOWN,
   PANEL_SPLIT_MOVE_RIGHT,
@@ -347,6 +349,62 @@ describe('PANEL_FILE_COPY_RELATIVE_PATH', () => {
     expect(PANEL_FILE_COPY_RELATIVE_PATH.run(shown(), { ...FILE, relativePath: 'src/a.ts' })).toBe(true);
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith('src/a.ts');
+  });
+});
+
+describe('PANEL_FILE_REVEAL_FILE_TREE', () => {
+  test('shows for file only', async () => {
+    const { application } = await mount();
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.shown?.(application, FILE)).toBe(true);
+    expect(PANEL_FILE_REVEAL_FILE_TREE.shown?.(application, TERMINAL)).toBe(false);
+  });
+
+  test('enables for file only', async () => {
+    const { application } = await mount();
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.enabled?.(application, FILE)).toBe(true);
+    expect(PANEL_FILE_REVEAL_FILE_TREE.enabled?.(application, TERMINAL)).toBe(false);
+  });
+
+  test('reveals file in file tree of its workspace', async () => {
+    const { application } = await mount();
+    const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
+
+    expect(PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE)).toBe(true);
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(WORKSPACE, FILE.relativePath);
+  });
+
+  test('reports file that file tree lacks', async () => {
+    const { application } = await mount();
+    vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(false);
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: '“$workspace.tsx” is not shown in the file tree',
+      }),
+    );
+  });
+
+  test('reports failed reveal', async () => {
+    const { application } = await mount();
+    vi.spyOn(application.fileTree, 'reveal').mockRejectedValue(new Error('unreachable'));
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_REVEAL_FILE_TREE.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: 'Revealing “$workspace.tsx” failed',
+        description: 'unreachable',
+      }),
+    );
   });
 });
 
