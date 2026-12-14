@@ -11,6 +11,7 @@ import type { ApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import { FILE_MANAGER } from '@/projects/commands';
+import { openTerminal } from '@/terminal/open-terminal';
 
 export const PANEL_CLOSE: PanelCommand = {
   scope: 'panel',
@@ -203,6 +204,18 @@ export const PANEL_FILE_OPEN_FILE_MANAGER: PanelCommand = {
       );
     return true;
   },
+};
+
+export const PANEL_FILE_OPEN_TERMINAL: PanelCommand = {
+  scope: 'panel',
+  id: DEFAULT_COMMANDS.panel.file.openTerminal,
+  group: DEFAULT_COMMAND_GROUPS.panel.id,
+  label: 'Open in terminal',
+  defaultKeys: DEFAULT_KEYS.panel.file.openTerminal,
+  shown: ({ docks }, panel) => panel.type === 'file' && docks.active?.workspace.state !== 'missing',
+  enabled: ({ docks }, panel) => panel.type === 'file' && docks.active?.workspace.state !== 'missing',
+  run: (application: ApplicationManager, panel) =>
+    panel.type === 'file' && openTerminal(application, panel.relativePath, panel),
 };
 
 export const PANEL_TERMINAL_RENAME: PanelCommand = {

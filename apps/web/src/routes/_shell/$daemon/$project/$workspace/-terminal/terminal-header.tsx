@@ -12,7 +12,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import type { DockManager } from '@/dock/dock-manager';
-import { useTerminalManager } from '@/terminals/terminal-manager';
+import { useTerminalManager } from '@/terminal/terminal-manager';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 

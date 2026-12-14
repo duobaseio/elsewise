@@ -84,6 +84,28 @@ export const DEFAULT_EDITOR_CONTEXT_MENU = {
     },
   },
   refactor: { id: '@elsewise/editor/context-menu/refactor', order: 40, items: { rename: 10 } },
+  open: {
+    id: '@elsewise/editor/context-menu/open',
+    order: 50,
+    items: {
+      openIn: {
+        id: '@elsewise/editor/context-menu/open/open-in',
+        order: 10,
+        groups: {
+          views: {
+            id: '@elsewise/editor/context-menu/open/open-in/views',
+            order: 10,
+            items: { fileTree: 10, terminal: 20 },
+          },
+          apps: {
+            id: '@elsewise/editor/context-menu/open/open-in/apps',
+            order: 20,
+            items: { fileManager: 10 },
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 /**
@@ -150,9 +172,14 @@ export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
         id: '@elsewise/file-tree/context-menu/open/open-in',
         order: 20,
         groups: {
+          views: {
+            id: '@elsewise/file-tree/context-menu/open/open-in/views',
+            order: 10,
+            items: { terminal: 10 },
+          },
           apps: {
             id: '@elsewise/file-tree/context-menu/open/open-in/apps',
-            order: 10,
+            order: 20,
             items: { fileManager: 10 },
           },
         },
@@ -216,7 +243,7 @@ export const DEFAULT_DOCK_CONTEXT_MENU = {
           views: {
             id: '@elsewise/dock/context-menu/open/open-in/views',
             order: 10,
-            items: { fileTree: 10 },
+            items: { fileTree: 10, terminal: 20 },
           },
           apps: {
             id: '@elsewise/dock/context-menu/open/open-in/apps',

@@ -15,7 +15,7 @@ import { FileTreePanel } from '@/routes/_shell/$daemon/$project/$workspace/-file
 import { Placeholder, PlaceholderHeader } from '@/routes/_shell/$daemon/$project/$workspace/-placeholder/placeholder';
 import { TerminalHeader, terminalTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
 import { TerminalPanel } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-panel';
-import { closeTerminal } from '@/terminals/close-terminal';
+import { closeTerminal } from '@/terminal/close-terminal';
 import type { DockManager } from './dock-manager';
 
 export const DEFAULT_PANEL_COMPONENTS: readonly PanelComponent[] = [

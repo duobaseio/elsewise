@@ -79,6 +79,11 @@ export const DEFAULT_CONTEXT_MENU: readonly ContextMenuGroup[] = [
         label: 'File tree',
         command: DEFAULT_COMMANDS.panel.file.revealFileTree,
       },
+      {
+        order: open.items.openIn.groups.views.items.terminal,
+        label: 'Terminal',
+        command: DEFAULT_COMMANDS.panel.file.openTerminal,
+      },
     ],
   },
   {

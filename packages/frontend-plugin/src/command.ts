@@ -70,6 +70,9 @@ export const DEFAULT_COMMANDS = {
   editor: {
     file: {
       save: '@elsewise/editor/file/save',
+      revealFileTree: '@elsewise/editor/file/reveal-file-tree',
+      openFileManager: '@elsewise/editor/file/open-file-manager',
+      openTerminal: '@elsewise/editor/file/open-terminal',
     },
     clipboard: {
       cut: '@elsewise/editor/clipboard/cut',
@@ -187,6 +190,7 @@ export const DEFAULT_COMMANDS = {
       file: '@elsewise/file-tree/open/file',
       fileManager: '@elsewise/file-tree/open/file-manager',
       goToLinkTarget: '@elsewise/file-tree/open/go-to-link-target',
+      terminal: '@elsewise/file-tree/open/terminal',
     },
   },
   panel: {
@@ -207,6 +211,7 @@ export const DEFAULT_COMMANDS = {
       copyRelativePath: '@elsewise/panel/file/copy-relative-path',
       revealFileTree: '@elsewise/panel/file/reveal-file-tree',
       openFileManager: '@elsewise/panel/file/open-file-manager',
+      openTerminal: '@elsewise/panel/file/open-terminal',
     },
     terminal: {
       rename: '@elsewise/panel/terminal/rename',
@@ -259,6 +264,9 @@ export const DEFAULT_KEYS: KeysOf<typeof DEFAULT_COMMANDS> = {
   editor: {
     file: {
       save: ['Mod-s'],
+      revealFileTree: [],
+      openFileManager: [],
+      openTerminal: [],
     },
     clipboard: {
       cut: ['Mod-x', { windows: 'Shift-Delete', linux: 'Shift-Delete' }],
@@ -377,6 +385,7 @@ export const DEFAULT_KEYS: KeysOf<typeof DEFAULT_COMMANDS> = {
       file: ['Enter'],
       fileManager: [],
       goToLinkTarget: [],
+      terminal: [],
     },
   },
   panel: {
@@ -397,6 +406,7 @@ export const DEFAULT_KEYS: KeysOf<typeof DEFAULT_COMMANDS> = {
       copyRelativePath: ['Mod-Shift-Alt-c'],
       revealFileTree: [],
       openFileManager: [],
+      openTerminal: [],
     },
     terminal: {
       rename: [],

@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
-import { Terminal as TerminalView } from '@/terminals/terminal';
+import { Terminal as TerminalView } from '@/terminal/terminal';
 import { EnvironmentRow } from '../-environment-row';
 import { FontRows } from '../-font-rows';
 import { ThemeSelect } from '../-theme';

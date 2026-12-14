@@ -10,6 +10,7 @@ import {
 import type { ApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { FILE_MANAGER } from '@/projects/commands';
+import { openTerminal } from '@/terminal/open-terminal';
 
 export const FILE_TREE_NEW_FILE: FileTreeCommand = {
   scope: 'fileTree',
@@ -256,6 +257,20 @@ export const FILE_TREE_GO_TO_LINK_TARGET: FileTreeCommand = {
 /**
  * Returns the absolute path of `path`, relative to `workspace`, joined with the workspace's separator.
  */
+export const FILE_TREE_OPEN_TERMINAL: FileTreeCommand = {
+  scope: 'fileTree',
+  id: DEFAULT_COMMANDS.fileTree.open.terminal,
+  group: DEFAULT_COMMAND_GROUPS.fileTree.id,
+  label: 'Open in terminal',
+  defaultKeys: DEFAULT_KEYS.fileTree.open.terminal,
+  shown: (_, { workspace, entries }) => entries.length > 0 && workspace.state !== 'missing',
+  enabled: (_, { entries }) => entries.length === 1,
+  run: (application: ApplicationManager, { workspace, entries: [entry] }) =>
+    entry !== undefined &&
+    isEqual(application.docks.active?.workspaceId, workspace.id) &&
+    openTerminal(application, entry.relativePath, undefined),
+};
+
 export function absolutePath(workspace: Workspace, path: string): string {
   const separator = workspace.absolutePath.includes('\\') ? '\\' : '/';
   return [workspace.absolutePath.replace(/[\\/]$/, ''), ...path.split('/').filter((segment) => segment !== '')].join(

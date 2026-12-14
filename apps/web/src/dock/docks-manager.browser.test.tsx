@@ -296,7 +296,10 @@ describe('addContextMenu', () => {
         id: '@elsewise/dock/context-menu/open/open-in/views',
         order: 10,
         in: '@elsewise/dock/context-menu/open/open-in',
-        items: [{ order: 10, label: 'File tree', command: '@elsewise/panel/file/reveal-file-tree' }],
+        items: [
+          { order: 10, label: 'File tree', command: '@elsewise/panel/file/reveal-file-tree' },
+          { order: 20, label: 'Terminal', command: '@elsewise/panel/file/open-terminal' },
+        ],
       },
       {
         id: '@elsewise/dock/context-menu/open/open-in/apps',

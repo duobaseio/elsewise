@@ -12,6 +12,7 @@ import {
   FILE_TREE_NEW_FILE,
   FILE_TREE_NEW_FOLDER,
   FILE_TREE_OPEN_FILE_MANAGER,
+  FILE_TREE_OPEN_TERMINAL,
   FILE_TREE_PASTE,
   FILE_TREE_RENAME,
 } from '@/fs/commands';
@@ -483,5 +484,59 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
         description: 'unreachable',
       }),
     );
+  });
+});
+
+describe('FILE_TREE_OPEN_TERMINAL', () => {
+  test('shows for selection in present workspace only', () => {
+    const application = builtInApplication();
+    const { shown } = FILE_TREE_OPEN_TERMINAL;
+
+    expect(shown?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }] })).toBe(true);
+    expect(shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
+    expect(
+      shown?.(application, { workspace: { ...WORKSPACE, state: 'missing' }, entries: [{ relativePath: 'a' }] }),
+    ).toBe(false);
+  });
+
+  test('disables several paths', () => {
+    const application = builtInApplication();
+
+    expect(
+      FILE_TREE_OPEN_TERMINAL.enabled?.(application, {
+        workspace: WORKSPACE,
+        entries: [{ relativePath: 'a' }, { relativePath: 'b' }],
+      }),
+    ).toBe(false);
+  });
+
+  test('opens terminal along bottom in folder, or in file folder', () => {
+    const application = builtInApplication();
+    const addTerminal = vi.fn().mockResolvedValue(null);
+    application.docks.active = { workspaceId: WORKSPACE.id, panels: [], addTerminal } as never;
+
+    for (const relativePath of ['src/lib/', 'src/main.ts', 'main.ts']) {
+      expect(FILE_TREE_OPEN_TERMINAL.run(application, { workspace: WORKSPACE, entries: [{ relativePath }] })).toBe(
+        true,
+      );
+    }
+
+    expect(addTerminal.mock.calls.map(([options]) => options.cwd)).toEqual(['src/lib', 'src', '']);
+    expect(addTerminal.mock.calls.map(([, placement]) => placement)).toEqual(Array(3).fill({ edge: 'bottom' }));
+  });
+
+  test('returns false for workspace that is not shown', () => {
+    const application = builtInApplication();
+    const addTerminal = vi.fn().mockResolvedValue(null);
+    application.docks.active = {
+      workspaceId: { ...WORKSPACE.id, workspace: 'other' },
+      panels: [],
+      addTerminal,
+    } as never;
+
+    expect(
+      FILE_TREE_OPEN_TERMINAL.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] }),
+    ).toBe(false);
+    expect(addTerminal).not.toHaveBeenCalled();
   });
 });

@@ -41,6 +41,7 @@ import {
   PANEL_FILE_COPY_PATH,
   PANEL_FILE_COPY_RELATIVE_PATH,
   PANEL_FILE_OPEN_FILE_MANAGER,
+  PANEL_FILE_OPEN_TERMINAL,
   PANEL_FILE_REVEAL_FILE_TREE,
   PANEL_HIDE,
   PANEL_SPLIT_MOVE_DOWN,
@@ -98,7 +99,7 @@ import {
   EDITOR_UNIFIED_DIFF,
   EDITOR_UNSTAGED_DIFF,
 } from '@/editor/diff/commands';
-import { EDITOR_SAVE } from '@/editor/file';
+import { EDITOR_OPEN_FILE_MANAGER, EDITOR_OPEN_TERMINAL, EDITOR_REVEAL_FILE_TREE, EDITOR_SAVE } from '@/editor/file';
 import { EDITOR_FORMAT } from '@/editor/format';
 import { EDITOR_SHOW_HOVER } from '@/editor/hover';
 import { EDITOR_GO_TO_DEFINITION } from '@/editor/lsp/definition';
@@ -117,6 +118,7 @@ import {
   FILE_TREE_NEW_FOLDER,
   FILE_TREE_OPEN_FILE,
   FILE_TREE_OPEN_FILE_MANAGER,
+  FILE_TREE_OPEN_TERMINAL,
   FILE_TREE_PASTE,
   FILE_TREE_RENAME,
 } from '@/fs/commands';
@@ -134,8 +136,8 @@ import {
   WORKSPACE_RENAME,
 } from '@/projects/commands';
 import { OPEN_SETTINGS } from '@/settings/settings';
-import { TERMINAL_CLEAR, TERMINAL_COPY, TERMINAL_PASTE, TERMINAL_SELECT_ALL } from '@/terminals/commands';
-import { TERMINAL_FIND } from '@/terminals/search/commands';
+import { TERMINAL_CLEAR, TERMINAL_COPY, TERMINAL_PASTE, TERMINAL_SELECT_ALL } from '@/terminal/commands';
+import { TERMINAL_FIND } from '@/terminal/search/commands';
 
 export const DEFAULT_GROUPS: readonly CommandGroup[] = [
   APPLICATION,
@@ -169,6 +171,9 @@ export const DEFAULT_COMMANDS: readonly Command[] = [
   WORKSPACE_OPEN_FILE_MANAGER,
   // Editor
   EDITOR_SAVE,
+  EDITOR_REVEAL_FILE_TREE,
+  EDITOR_OPEN_FILE_MANAGER,
+  EDITOR_OPEN_TERMINAL,
   EDITOR_CUT,
   EDITOR_COPY,
   EDITOR_PASTE,
@@ -248,6 +253,7 @@ export const DEFAULT_COMMANDS: readonly Command[] = [
   FILE_TREE_OPEN_FILE,
   FILE_TREE_OPEN_FILE_MANAGER,
   FILE_TREE_GO_TO_LINK_TARGET,
+  FILE_TREE_OPEN_TERMINAL,
   // Panel
   PANEL_CLOSE,
   PANEL_CLOSE_OTHERS,
@@ -261,6 +267,7 @@ export const DEFAULT_COMMANDS: readonly Command[] = [
   PANEL_FILE_COPY_RELATIVE_PATH,
   PANEL_FILE_REVEAL_FILE_TREE,
   PANEL_FILE_OPEN_FILE_MANAGER,
+  PANEL_FILE_OPEN_TERMINAL,
   PANEL_TERMINAL_RENAME,
 ];
 

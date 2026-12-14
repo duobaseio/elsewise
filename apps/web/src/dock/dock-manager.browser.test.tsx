@@ -10,7 +10,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { SettingsManager } from '@/settings/settings-manager';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../test/commands';
 import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
 import { DockManager } from './dock-manager';

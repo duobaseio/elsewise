@@ -13,7 +13,7 @@ import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { useTerminalManager } from '@/terminals/terminal-manager';
+import { useTerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { labels } from '../../../../../../../test/context-menu';
 import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../../test/dock';

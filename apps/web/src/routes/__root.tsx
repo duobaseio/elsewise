@@ -23,7 +23,7 @@ import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panel
 import { DEFAULT_FONTS } from '@/settings/fonts';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
-import { TerminalManager } from '@/terminals/terminal-manager';
+import { TerminalManager } from '@/terminal/terminal-manager';
 
 import '../styles.css';
 

@@ -13,6 +13,7 @@ import {
   PANEL_FILE_COPY_PATH,
   PANEL_FILE_COPY_RELATIVE_PATH,
   PANEL_FILE_OPEN_FILE_MANAGER,
+  PANEL_FILE_OPEN_TERMINAL,
   PANEL_FILE_REVEAL_FILE_TREE,
   PANEL_HIDE,
   PANEL_SPLIT_MOVE_DOWN,
@@ -431,6 +432,50 @@ describe('PANEL_FILE_OPEN_FILE_MANAGER', () => {
     expect(PANEL_FILE_OPEN_FILE_MANAGER.run(shown(), { ...FILE, relativePath: 'src/a.ts' })).toBe(true);
 
     expect(showPath).toHaveBeenCalledExactlyOnceWith('/p/w/src/a.ts');
+  });
+});
+
+describe('PANEL_FILE_OPEN_TERMINAL', () => {
+  test('shows and enables for file in present workspace only', () => {
+    const application = shown();
+    const missing = builtInApplication();
+    missing.docks.active = { workspace: { state: 'missing' } } as never;
+
+    for (const check of [PANEL_FILE_OPEN_TERMINAL.shown, PANEL_FILE_OPEN_TERMINAL.enabled]) {
+      expect(check?.(application, FILE)).toBe(true);
+      expect(check?.(application, TERMINAL)).toBe(false);
+      expect(check?.(missing, FILE)).toBe(false);
+    }
+  });
+
+  test('opens terminal in file folder as last tab of its group', async () => {
+    const { application, dock } = await mount();
+    const addTerminal = vi.spyOn(dock, 'addTerminal').mockResolvedValue(null);
+
+    const panel = { ...FILE, relativePath: 'src/lib/a.ts' };
+
+    expect(PANEL_FILE_OPEN_TERMINAL.run(application, panel)).toBe(true);
+
+    expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
+      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { tab: 'last', with: panel },
+    );
+  });
+
+  test('reports failed terminal', async () => {
+    const { application, dock } = await mount();
+    vi.spyOn(dock, 'addTerminal').mockRejectedValue(new Error('unreachable'));
+    const add = vi.spyOn(toast, 'add');
+
+    PANEL_FILE_OPEN_TERMINAL.run(application, FILE);
+
+    await vi.waitFor(() =>
+      expect(add).toHaveBeenCalledExactlyOnceWith({
+        type: 'error',
+        title: 'Creating the terminal failed',
+        description: 'unreachable',
+      }),
+    );
   });
 });
 
