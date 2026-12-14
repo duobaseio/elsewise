@@ -62,10 +62,10 @@ See [`Keymap`](../../packages/frontend-plugin/src/keymap.ts) for a keymap's sche
 
 The frontend part communicates with the daemon part using unary and stream RPCs.
 
-|                      | Frontend part                     | Daemon part                               |
-|----------------------|-----------------------------------|-------------------------------------------|
-| Unary                | `daemon.call(scope, id, payload)` | `daemon.handleCall(scope, id, handler)`   |
-| Bidirectional stream | `daemon.stream(scope, id)`        | `daemon.handleStream(scope, id, handler)` |
+|                      | Frontend part                         | Daemon part                                   |
+|----------------------|---------------------------------------|-----------------------------------------------|
+| Unary                | `daemon.call(scope, method, payload)` | `daemon.handleCall(scope, method, handler)`   |
+| Bidirectional stream | `daemon.stream(scope, method)`        | `daemon.handleStream(scope, method, handler)` |
 
 Payloads are `Uint8Array` which plugins are responsible for encoding and decoding.
 

@@ -1,21 +1,25 @@
 import { PluginScope } from '@elsewise/core';
 import { Code, TransportError } from '@elsewise/transport';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { CallRequest, StreamRequest } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { DaemonManager } from './daemon-manager';
 import type { SettingsManager } from './settings-manager';
 
 const context = { signal: new AbortController().signal };
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-function callRequest(pluginId: string, id: string, payload = ''): CallRequest {
-  return { pluginId, id, payload: encoder.encode(payload) } as CallRequest;
+function callRequest(pluginId: string, method: string, payload = ''): CallRequest {
+  return { pluginId, method, payload: encoder.encode(payload) } as CallRequest;
 }
 
-async function* streamRequests(pluginId: string, id: string, ...payloads: string[]): AsyncGenerator<StreamRequest> {
-  yield { kind: { case: 'open', value: { pluginId, id } } } as StreamRequest;
+async function* streamRequests(pluginId: string, method: string, ...payloads: string[]): AsyncGenerator<StreamRequest> {
+  yield { kind: { case: 'open', value: { pluginId, method } } } as StreamRequest;
   for (const payload of payloads) {
     yield { kind: { case: 'payload', value: encoder.encode(payload) } } as StreamRequest;
   }
@@ -41,7 +45,8 @@ describe('call', () => {
     expect(decoder.decode(payload)).toBe('hello world');
   });
 
-  test('keeps first handler for id', async () => {
+  test('keeps first handler for method and logs later one', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     daemon.handleCall(scope, 'greet', () => encoder.encode('first'));
@@ -50,6 +55,7 @@ describe('call', () => {
     const { payload } = await daemon.call(callRequest('@acme/hello', 'greet'), context);
 
     expect(decoder.decode(payload)).toBe('first');
+    expect(log.mock.calls).toEqual([['Plugin @acme/hello already handles greet']]);
   });
 
   test("calls only named plugin's handler", async () => {
@@ -93,7 +99,7 @@ describe('call', () => {
     await expect(response).rejects.toMatchObject({ code: Code.UNIMPLEMENTED });
   });
 
-  test('throws UNIMPLEMENTED for stream handler id', async () => {
+  test('throws UNIMPLEMENTED for stream handler method', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleStream(new PluginScope('@acme/hello'), 'greet', async function* () {});
     daemon.ready();
@@ -131,7 +137,8 @@ describe('call', () => {
     expect(decoder.decode(payload)).toBe('new');
   });
 
-  test('ignores handler added to disposed scope', async () => {
+  test('ignores and logs handler added to disposed scope', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     await scope.dispose();
@@ -141,6 +148,7 @@ describe('call', () => {
     await expect(daemon.call(callRequest('@acme/hello', 'greet'), context)).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
+    expect(log.mock.calls).toEqual([['Plugin @acme/hello cannot handle greet: its scope is disposed']]);
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
@@ -269,7 +277,7 @@ describe('stream', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  test('throws UNIMPLEMENTED for call handler id', async () => {
+  test('throws UNIMPLEMENTED for call handler method', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleCall(new PluginScope('@acme/hello'), 'echo', (payload) => payload);
     daemon.ready();

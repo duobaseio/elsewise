@@ -77,8 +77,8 @@ export interface Daemon {
   readonly settings: Settings;
 
   /**
-   * Handles the calls the plugin's frontend part makes to `id`. All calls are automatically namespaced to the plugin's
-   * id. Ignored if the plugin already handles calls to `id`.
+   * Handles the calls the plugin's frontend part makes to `method`. All calls are automatically namespaced to the
+   * plugin's id. Ignored if the plugin already handles calls to `method`.
    *
    * It is the plugin's responsibility to encode and decode the payloads.
    *
@@ -91,13 +91,13 @@ export interface Daemon {
    *
    * An error `handler` throws fails the call with the error's message.
    *
-   * Disposing `scope` stops handling `id` and cancels its running calls.
+   * Disposing `scope` stops handling `method` and cancels its running calls.
    */
-  handleCall(scope: Scope, id: string, handler: CallHandler): void;
+  handleCall(scope: Scope, method: string, handler: CallHandler): void;
 
   /**
-   * Handles the streams the plugin's frontend part opens to `id`. All streams are automatically namespaced to the
-   * plugin's id. Ignored if the plugin already handles streams to `id`.
+   * Handles the streams the plugin's frontend part opens to `method`. All streams are automatically namespaced to the
+   * plugin's id. Ignored if the plugin already handles streams to `method`.
    *
    * It is the plugin's responsibility to encode and decode the payloads.
    *
@@ -111,7 +111,7 @@ export interface Daemon {
    *
    * An error `handler` throws fails the stream with the error's message.
    *
-   * Disposing `scope` stops handling `id` and cancels its open streams.
+   * Disposing `scope` stops handling `method` and cancels its open streams.
    */
-  handleStream(scope: Scope, id: string, handler: StreamHandler): void;
+  handleStream(scope: Scope, method: string, handler: StreamHandler): void;
 }

@@ -37,17 +37,23 @@ export class DaemonManager implements Daemon {
     this.#change.resolve();
   }
 
-  handleCall(scope: Scope, id: string, handler: CallHandler): void {
-    this.#handle(this.#callHandlers, scope, id, handler);
+  handleCall(scope: Scope, method: string, handler: CallHandler): void {
+    this.#handle(this.#callHandlers, scope, method, handler);
   }
 
-  handleStream(scope: Scope, id: string, handler: StreamHandler): void {
-    this.#handle(this.#streamHandlers, scope, id, handler);
+  handleStream(scope: Scope, method: string, handler: StreamHandler): void {
+    this.#handle(this.#streamHandlers, scope, method, handler);
   }
 
-  #handle<T>(handlers: Map<string, ScopedHandler<T>>, scope: Scope, id: string, handler: T): void {
-    const key = `${scope.id} ${id}`;
-    if (scope.disposed || handlers.get(key)?.scope.disposed === false) {
+  #handle<T>(handlers: Map<string, ScopedHandler<T>>, scope: Scope, method: string, handler: T): void {
+    const key = `${scope.id} ${method}`;
+    if (scope.disposed) {
+      console.error(`Plugin ${scope.id} cannot handle ${method}: its scope is disposed`);
+      return;
+    }
+
+    if (handlers.get(key)?.scope.disposed === false) {
+      console.error(`Plugin ${scope.id} already handles ${method}`);
       return;
     }
 
@@ -60,15 +66,15 @@ export class DaemonManager implements Daemon {
       if (handlers.get(key) === scoped) {
         handlers.delete(key);
       }
-      disposal.abort(new TransportError(Code.UNAVAILABLE, `${scope.id} no longer handles ${id}`));
+      disposal.abort(new TransportError(Code.UNAVAILABLE, `${scope.id} no longer handles ${method}`));
     });
   }
 
   async call(
-    { pluginId, id, payload }: CallRequest,
+    { pluginId, method, payload }: CallRequest,
     { signal }: HandlerContext,
   ): Promise<MessageInitShape<typeof CallResponseSchema>> {
-    const { handler, disposal } = await this.#handler(this.#callHandlers, pluginId, id, signal);
+    const { handler, disposal } = await this.#handler(this.#callHandlers, pluginId, method, signal);
     const response = (async () => handler(payload, AbortSignal.any([signal, disposal])))();
     return { payload: await this.#untilAborted(response, disposal) };
   }
@@ -83,8 +89,8 @@ export class DaemonManager implements Daemon {
       throw new TransportError(Code.INVALID_ARGUMENT, 'the first request must open the stream');
     }
 
-    const { pluginId, id } = first.value.kind.value;
-    const { handler, disposal } = await this.#handler(this.#streamHandlers, pluginId, id, signal);
+    const { pluginId, method } = first.value.kind.value;
+    const { handler, disposal } = await this.#handler(this.#streamHandlers, pluginId, method, signal);
     const violation = new AbortController();
     const ended = AbortSignal.any([disposal, violation.signal]);
     const payloads = (async function* () {
@@ -117,8 +123,8 @@ export class DaemonManager implements Daemon {
     }
   }
 
-  async #handler<T>(handlers: Map<string, ScopedHandler<T>>, pluginId: string, id: string, signal: AbortSignal) {
-    const key = `${pluginId} ${id}`;
+  async #handler<T>(handlers: Map<string, ScopedHandler<T>>, pluginId: string, method: string, signal: AbortSignal) {
+    const key = `${pluginId} ${method}`;
     // TODO: Waits forever if a plugin never finishes onEnable. Bounded once onEnable has a time limit.
     while (!this.#ready && !handlers.has(key)) {
       await this.#change.promise;
@@ -130,7 +136,7 @@ export class DaemonManager implements Daemon {
 
     const handler = handlers.get(key);
     if (handler === undefined) {
-      throw new TransportError(Code.UNIMPLEMENTED, `${pluginId} does not handle ${id}`);
+      throw new TransportError(Code.UNIMPLEMENTED, `${pluginId} does not handle ${method}`);
     }
     return handler;
   }

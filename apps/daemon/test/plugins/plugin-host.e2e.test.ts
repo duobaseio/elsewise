@@ -99,7 +99,7 @@ describe('plugin host', () => {
 
     const { payload } = await harness.plugins.call({
       pluginId: '@test/a',
-      id: 'greet',
+      method: 'greet',
       payload: new TextEncoder().encode('world'),
     });
 
@@ -112,7 +112,7 @@ describe('plugin host', () => {
     await harness.restart();
 
     const stream = harness.plugins.stream();
-    await stream.send({ kind: { case: 'open', value: { pluginId: '@test/a', id: 'echo' } } });
+    await stream.send({ kind: { case: 'open', value: { pluginId: '@test/a', method: 'echo' } } });
     await stream.send({ kind: { case: 'payload', value: new Uint8Array([1]) } });
     await stream.send({ kind: { case: 'payload', value: new Uint8Array([2]) } });
     stream.close();
@@ -129,10 +129,10 @@ describe('plugin host', () => {
     await harness.install('@test/a', RESPONDER);
     await harness.restart();
 
-    await expect(harness.plugins.call({ pluginId: '@test/a', id: 'missing' })).rejects.toMatchObject({
+    await expect(harness.plugins.call({ pluginId: '@test/a', method: 'missing' })).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
-    await expect(harness.plugins.call({ pluginId: '@test/b', id: 'greet' })).rejects.toMatchObject({
+    await expect(harness.plugins.call({ pluginId: '@test/b', method: 'greet' })).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
   });
@@ -142,7 +142,7 @@ describe('plugin host', () => {
     await harness.install('@test/a', RESPONDER);
     await harness.restart();
 
-    await expect(harness.plugins.call({ pluginId: '@test/a', id: 'fail' })).rejects.toMatchObject({
+    await expect(harness.plugins.call({ pluginId: '@test/a', method: 'fail' })).rejects.toMatchObject({
       code: Code.UNKNOWN,
       message: expect.stringContaining('no greeting'),
     });

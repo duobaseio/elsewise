@@ -170,7 +170,7 @@ describe('call', () => {
 
     expect(response).toEqual(new Uint8Array([9]));
     expect(plugins.call.mock.calls.map(([request]) => request)).toEqual([
-      { pluginId: '@acme/hello', id: 'count', payload: new Uint8Array([1]) },
+      { pluginId: '@acme/hello', method: 'count', payload: new Uint8Array([1]) },
     ]);
   });
 
@@ -198,7 +198,7 @@ describe('stream', () => {
     await stream.send(new Uint8Array([1]));
 
     expect(sent).toEqual([
-      { kind: { case: 'open', value: { pluginId: '@acme/hello', id: 'search' } } },
+      { kind: { case: 'open', value: { pluginId: '@acme/hello', method: 'search' } } },
       { kind: { case: 'payload', value: new Uint8Array([1]) } },
     ]);
   });

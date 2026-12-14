@@ -17,8 +17,8 @@ export interface Daemons {
  */
 export interface Daemon {
   /**
-   * Sends `payload` to the handler for `id` in the plugin's daemon part. All calls are automatically namespaced to the
-   * plugin's id.
+   * Sends `payload` to the handler for `method` in the plugin's daemon part. All calls are automatically namespaced to
+   * the plugin's id.
    *
    * It is the plugin's responsibility to encode and decode the payloads.
    *
@@ -28,16 +28,16 @@ export interface Daemon {
    * ```
    *
    * Throws an error if:
-   * * the plugin's daemon part does not handle `id`.
-   * * the plugin's daemon part is not running or stops handling `id`.
+   * * the plugin's daemon part does not handle `method`.
+   * * the plugin's daemon part is not running or stops handling `method`.
    * * the handler throws an error.
    *
    * Disposing `scope` cancels the call.
    */
-  call(scope: Scope, id: string, payload: Uint8Array): Promise<Uint8Array>;
+  call(scope: Scope, method: string, payload: Uint8Array): Promise<Uint8Array>;
 
   /**
-   * Opens a stream to the handler for `id` in the plugin's daemon part. All streams are automatically namespaced to
+   * Opens a stream to the handler for `method` in the plugin's daemon part. All streams are automatically namespaced to
    * the plugin's id.
    *
    * It is the plugin's responsibility to encode and decode the payloads.
@@ -56,7 +56,7 @@ export interface Daemon {
    *
    * Disposing `scope` cancels the stream.
    */
-  stream(scope: Scope, id: string): DaemonStream;
+  stream(scope: Scope, method: string): DaemonStream;
 }
 
 /**
@@ -67,8 +67,8 @@ export interface DaemonStream {
    * The payloads sent by the daemon part.
    *
    * Throws an error if:
-   * * the plugin's daemon part does not handle `id`.
-   * * the plugin's daemon part is not running or stops handling `id`.
+   * * the plugin's daemon part does not handle `method`.
+   * * the plugin's daemon part is not running or stops handling `method`.
    * * the handler throws an error.
    */
   readonly responses: AsyncIterable<Uint8Array>;

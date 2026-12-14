@@ -80,11 +80,11 @@ which the supervisor counts as a crash.
 A plugin's frontend part reaches its daemon part through `PluginService`, which carries payloads only the plugin reads.
 The daemon serves it to WebSocket clients, never to the host, and `PluginServiceImpl` passes each call and stream on to
 the same service on the host's channel. It fails with `UNAVAILABLE` while no host runs. In the host, `DaemonManager`
-serves it: it finds the handler the plugin added with `handleCall` or `handleStream` by the plugin's id and the
-handler's id, and fails with `UNIMPLEMENTED` if there is none. While the plugins are being enabled, it waits for a
-handler that is not added yet. Disposing a handler's scope aborts the signal of its running calls and streams and fails
-them with `UNAVAILABLE`. An error a handler throws reaches the frontend part as `UNKNOWN` with its message: the daemon
-shares no modules with its plugins, so a plugin cannot choose the code.
+serves it: it finds the handler the plugin added with `handleCall` or `handleStream` by the plugin's id and the method,
+and fails with `UNIMPLEMENTED` if there is none. While the plugins are being enabled, it waits for a handler that is not
+added yet. Disposing a handler's scope aborts the signal of its running calls and streams and fails them with
+`UNAVAILABLE`. An error a handler throws reaches the frontend part as `UNKNOWN` with its message: the daemon shares no
+modules with its plugins, so a plugin cannot choose the code.
 
 ## Terminals
 

@@ -49,24 +49,27 @@ export class DaemonManager implements Daemon {
     void this.#watchSettings();
   }
 
-  async call(scope: Scope, id: string, payload: Uint8Array): Promise<Uint8Array> {
+  async call(scope: Scope, method: string, payload: Uint8Array): Promise<Uint8Array> {
     const cancellation = new AbortController();
     const child = scope.child();
     child.add(() => cancellation.abort());
     try {
-      const response = await this.plugins.call({ pluginId: scope.id, id, payload }, { signal: cancellation.signal });
+      const response = await this.plugins.call(
+        { pluginId: scope.id, method, payload },
+        { signal: cancellation.signal },
+      );
       return response.payload;
     } finally {
       void child.dispose();
     }
   }
 
-  stream(scope: Scope, id: string): DaemonStream {
+  stream(scope: Scope, method: string): DaemonStream {
     const cancellation = new AbortController();
     const child = scope.child();
     child.add(() => cancellation.abort());
     const call = this.plugins.stream({ signal: cancellation.signal });
-    void call.send({ kind: { case: 'open', value: { pluginId: scope.id, id } } });
+    void call.send({ kind: { case: 'open', value: { pluginId: scope.id, method } } });
     void call.finished.then(() => child.dispose());
     return {
       responses: (async function* () {
