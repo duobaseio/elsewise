@@ -58,6 +58,17 @@ which `build` copies into `dist/frontend/keymaps/`. A keymap's file name is also
 
 See [`Keymap`](../../packages/frontend-plugin/src/keymap.ts) for a keymap's schema.
 
+## Communication
+
+The frontend part communicates with the daemon part using unary and stream RPCs.
+
+|                      | Frontend part                         | Daemon part                                   |
+|----------------------|---------------------------------------|-----------------------------------------------|
+| Unary                | `daemon.call(scope, method, payload)` | `daemon.handleCall(scope, method, handler)`   |
+| Bidirectional stream | `daemon.stream(scope, method)`        | `daemon.handleStream(scope, method, handler)` |
+
+Payloads are `Uint8Array` which plugins are responsible for encoding and decoding.
+
 ## Running scripts
 
 The starter is its own pnpm workspace, so run pnpm from this folder:

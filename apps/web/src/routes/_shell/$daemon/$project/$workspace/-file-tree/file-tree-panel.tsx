@@ -11,8 +11,8 @@ import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runFileTreeKeys } from '@/command/keymap/keymap';
-import type { Daemon } from '@/daemon/daemon';
-import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
@@ -171,7 +171,7 @@ export function FileTreePanel(_props: IDockviewPanelProps<{ path: string }>) {
 
 function useWorkspaceTree(
   { daemon, project, workspace: name }: WorkspaceId,
-  client: Daemon,
+  client: DaemonManager,
   workspace: Workspace | undefined,
 ): FileTreeModel {
   const { docks, fileTree, git } = useApplicationManager();
@@ -321,7 +321,7 @@ function useWorkspaceTree(
 }
 
 // TODO: Upload the contents to other daemons once remotes exist.
-function usePlatformDrop(model: FileTreeModel, client: Daemon, workspace: Workspace | undefined) {
+function usePlatformDrop(model: FileTreeModel, client: DaemonManager, workspace: Workspace | undefined) {
   const { fileTree } = useApplicationManager();
   const absolutePathOf = workspace?.id.daemon === LOCAL_DAEMON_ID ? window.bridge?.window?.absolutePathOf : undefined;
   if (workspace === undefined || absolutePathOf === undefined) {

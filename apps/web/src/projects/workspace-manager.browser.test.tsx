@@ -3,8 +3,8 @@ import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { describe, expect, test, vi } from 'vitest';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 
@@ -19,10 +19,10 @@ function setup() {
   const deleteWorkspaces = vi.fn(async () => ({ failures: [] as { message: string }[] }));
   const getWorkspaces = vi.fn(async () => ({ workspaces: workspaceMessages }));
   const client = new QueryClient();
-  const daemons = new DaemonStore(client);
+  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery('local').queryKey, {
     projects: { deleteWorkspaces, getWorkspaces },
-  } as unknown as Daemon);
+  } as unknown as DaemonManager);
   client.setQueryData(workspacesQuery('local', 'elsewise').queryKey, workspaceMessages);
   const root = createRootRoute();
   const router = createRouter({
@@ -162,7 +162,7 @@ describe('active', () => {
     const { promise, resolve } = Promise.withResolvers<{ workspaces: unknown[] }>();
     client.setQueryData(daemonQuery('remote').queryKey, {
       projects: { getWorkspaces: () => promise },
-    } as unknown as Daemon);
+    } as unknown as DaemonManager);
     await show(DHAKA);
 
     await router.navigate({
@@ -219,7 +219,7 @@ describe('onActiveChange', () => {
     const { workspaces, client, router } = setup();
     client.setQueryData(daemonQuery('remote').queryKey, {
       projects: { getWorkspaces: () => Promise.reject(new Error('Offline')) },
-    } as unknown as Daemon);
+    } as unknown as DaemonManager);
     const listener = vi.fn();
     workspaces.onActiveChange(listener);
     await router.navigate({

@@ -10,11 +10,11 @@ import {
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { Daemon } from '@/daemon/daemon';
-import { DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import type { DaemonManager } from '@/daemon/daemon-manager';
+import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { SettingsManager } from '@/settings/settings-manager';
 
-const DAEMONS = new DaemonStore(new QueryClient());
+const DAEMONS = new DaemonsManager(new QueryClient());
 
 function localPanel(id: string, inside?: string): LocalSettingsPanel {
   return { scope: 'local', id, label: id, in: inside, terms: {}, component: () => null };
@@ -357,8 +357,8 @@ describe('plugin settings', () => {
       updatePluginProjectSettings: vi.fn(async () => {}),
     };
     const client = new QueryClient();
-    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
-    return { daemon, settings: new SettingsManager(new DaemonStore(client)) };
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
+    return { daemon, settings: new SettingsManager(new DaemonsManager(client)) };
   }
 
   test('returns user project by project', async () => {
@@ -415,9 +415,9 @@ describe('resolvedFrontend', () => {
   function stored(user: UserProjectSettings) {
     const daemon = { projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })) };
     const client = new QueryClient();
-    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
     vi.stubGlobal('window', { bridge: { settings: { userProject: vi.fn(async () => user) } } });
-    return { daemon, settings: new SettingsManager(new DaemonStore(client)) };
+    return { daemon, settings: new SettingsManager(new DaemonsManager(client)) };
   }
 
   afterEach(() => {
@@ -456,14 +456,14 @@ describe('onDaemonChange', () => {
       },
     };
     const client = new QueryClient();
-    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as Daemon);
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
     function change(settings: DaemonSettings) {
       daemon.settings = settings;
       for (const listener of listeners) {
         listener();
       }
     }
-    return { listeners, change, settings: new SettingsManager(new DaemonStore(client)) };
+    return { listeners, change, settings: new SettingsManager(new DaemonsManager(client)) };
   }
 
   test('calls listener with local and new settings', async () => {

@@ -1,0 +1,61 @@
+edition = "2024";
+
+package elsewise.daemon.plugin.v1;
+
+// Contains methods for communication between a plugin's frontend and daemon parts.
+//
+// The plugin is responsible for encoding and decoding the payloads.
+//
+// A call/stream fails with:
+// * UNIMPLEMENTED if the plugin's daemon part does not handle the method.
+// * UNAVAILABLE if the daemon part is not running or stops handling the method.
+// * UNKNOWN if the handler throws an error.
+// * INVALID_ARGUMENT if a stream's first request does not open it.
+service PluginService {
+  // Sends a payload to a plugin's daemon part and returns the payload it responds with.
+  rpc Call(CallRequest) returns (CallResponse);
+
+  // Opens a bidirectional stream between the frontend and daemon parts of a plugin.
+  rpc Stream(stream StreamRequest) returns (stream StreamResponse);
+}
+
+message CallRequest {
+  // The plugin's id.
+  string plugin_id = 1;
+
+  // The method's name.
+  string method = 2;
+
+  // The request.
+  bytes payload = 3;
+}
+
+message CallResponse {
+  // The response.
+  bytes payload = 1;
+}
+
+message StreamRequest {
+  oneof kind {
+    Open open = 1;
+
+    // A request.
+    bytes payload = 2;
+  }
+
+  // Opens the stream.
+  //
+  // Sent by the first request only. A later request that sends it fails with INVALID_ARGUMENT.
+  message Open {
+    // The plugin's id.
+    string plugin_id = 1;
+
+    // The method's name.
+    string method = 2;
+  }
+}
+
+message StreamResponse {
+  // A response.
+  bytes payload = 1;
+}

@@ -2,7 +2,7 @@ import type { TerminalOptions, TerminalSession, TerminalSessionId, WorkspaceId }
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { KeyedMap } from '@/collections/keyed-map';
 
-import { type DaemonStore, daemonQuery } from '@/daemon/daemon-store';
+import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type Terminal as TerminalMessage,
@@ -39,9 +39,9 @@ function terminalsQuery(workspace: WorkspaceId) {
 export class SessionStore {
   readonly sessions = new KeyedMap<TerminalSessionId, TerminalSession>(keyOf);
   readonly #client: QueryClient;
-  readonly #daemons: DaemonStore;
+  readonly #daemons: DaemonsManager;
 
-  constructor(client: QueryClient, daemons: DaemonStore) {
+  constructor(client: QueryClient, daemons: DaemonsManager) {
     this.#client = client;
     this.#daemons = daemons;
   }

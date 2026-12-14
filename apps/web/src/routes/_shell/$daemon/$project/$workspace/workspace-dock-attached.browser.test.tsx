@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../../test/commands';
@@ -20,7 +20,7 @@ async function mount(settings?: SettingsManager) {
   const application = builtInApplication({
     router,
     settings,
-    projects: new ProjectManager(client, new DaemonStore(client), router),
+    projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
@@ -67,7 +67,7 @@ test('shows file tree hidden through dock in tool stripe', async () => {
 
 test('adds terminal with close confirmation as set', async () => {
   const dock = await mount(
-    new SettingsManager(new DaemonStore(new QueryClient()), [], {
+    new SettingsManager(new DaemonsManager(new QueryClient()), [], {
       ...DEFAULT_FRONTEND_SETTINGS,
       terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, closeConfirmation: true },
     }),

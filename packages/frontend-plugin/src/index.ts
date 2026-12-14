@@ -43,6 +43,7 @@ export {
   DEFAULT_TERMINAL_CONTEXT_MENU,
   DEFAULT_WORKSPACE_CONTEXT_MENU,
 } from './context-menu';
+export type { Daemon, DaemonStream, Daemons } from './daemon';
 export {
   DEFAULT_DIFF_SOURCES,
   type DiffContent,

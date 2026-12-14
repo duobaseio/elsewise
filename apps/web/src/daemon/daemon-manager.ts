@@ -1,15 +1,19 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
+  type Daemon,
   DaemonSettings,
+  type DaemonStream,
   DEFAULT_DAEMON_SETTINGS,
   type Json,
   type PluginId,
   ProjectSettings,
+  type Scope,
   type SettingUpdate,
 } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
+import type { PluginService } from '@/gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import type { ProjectService } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import type { SettingUpdateSchema } from '@/gen/elsewise/daemon/settings/v1/settings_pb';
 import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
@@ -18,11 +22,12 @@ import type { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal
 /**
  * A connected daemon: its services, and its settings, which it watches for as long as it is connected.
  */
-export class Daemon {
+export class DaemonManager implements Daemon {
   readonly #settingsListeners = new Set<() => void>();
   #current: DaemonSettings = DEFAULT_DAEMON_SETTINGS;
   readonly fileSystem: Client<typeof FileSystemService>;
   readonly git: Client<typeof GitService>;
+  readonly plugins: Client<typeof PluginService>;
   readonly projects: Client<typeof ProjectService>;
   readonly settingsService: Client<typeof SettingsService>;
   readonly terminals: Client<typeof TerminalService>;
@@ -30,16 +35,52 @@ export class Daemon {
   constructor(
     fileSystem: Client<typeof FileSystemService>,
     git: Client<typeof GitService>,
+    plugins: Client<typeof PluginService>,
     projects: Client<typeof ProjectService>,
     settingsService: Client<typeof SettingsService>,
     terminals: Client<typeof TerminalService>,
   ) {
     this.fileSystem = fileSystem;
     this.git = git;
+    this.plugins = plugins;
     this.projects = projects;
     this.settingsService = settingsService;
     this.terminals = terminals;
     void this.#watchSettings();
+  }
+
+  async call(scope: Scope, method: string, payload: Uint8Array): Promise<Uint8Array> {
+    const cancellation = new AbortController();
+    const child = scope.child();
+    child.add(() => cancellation.abort());
+    try {
+      const response = await this.plugins.call(
+        { pluginId: scope.id, method, payload },
+        { signal: cancellation.signal },
+      );
+      return response.payload;
+    } finally {
+      void child.dispose();
+    }
+  }
+
+  stream(scope: Scope, method: string): DaemonStream {
+    const cancellation = new AbortController();
+    const child = scope.child();
+    child.add(() => cancellation.abort());
+    const call = this.plugins.stream({ signal: cancellation.signal });
+    void call.send({ kind: { case: 'open', value: { pluginId: scope.id, method } } });
+    void call.finished.then(() => child.dispose());
+    return {
+      responses: (async function* () {
+        for await (const { payload } of call.responses) {
+          yield payload;
+        }
+      })(),
+      send: (payload) => call.send({ kind: { case: 'payload', value: payload } }),
+      close: () => call.close(),
+      cancel: () => call.cancel(),
+    };
   }
 
   async #watchSettings(): Promise<void> {

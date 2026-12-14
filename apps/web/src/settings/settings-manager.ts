@@ -20,7 +20,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { type DaemonStore, LOCAL_DAEMON_ID } from '@/daemon/daemon-store';
+import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
 
 /**
@@ -38,10 +38,10 @@ export class SettingsManager implements Settings {
   #currentProjectPanels: readonly ProjectSettingsPanel[] = [];
   #addedPreviews: readonly (readonly SettingsLanguagePreview[])[] = [];
   #currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
-  readonly #daemons: DaemonStore;
+  readonly #daemons: DaemonsManager;
 
   constructor(
-    daemons: DaemonStore,
+    daemons: DaemonsManager,
     defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[] = [],
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {

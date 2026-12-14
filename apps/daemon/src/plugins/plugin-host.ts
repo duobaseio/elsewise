@@ -1,6 +1,7 @@
 import { DaemonSettings } from '@elsewise/daemon-plugin';
-import { Channel, createClient, IpcWire } from '@elsewise/transport';
+import { Channel, createClient, IpcWire, serve } from '@elsewise/transport';
 import { dataDirectory } from '../directories';
+import { PluginService } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
@@ -31,13 +32,24 @@ if (!process.connected) {
 const channel = new Channel(new IpcWire(process));
 const client = createClient(channel, SettingsService);
 
+const { promise: started, resolve: start } = Promise.withResolvers<DaemonManager>();
+serve(channel, PluginService, {
+  call: async (request, context) => (await started).call(request, context),
+  async *stream(requests, context) {
+    yield* (await started).stream(requests, context);
+  },
+});
+
 let daemon: DaemonManager | undefined;
 try {
   for await (const response of client.watchSettings({})) {
     const settings = DaemonSettings.parse(JSON.parse(response.settings));
     if (daemon === undefined) {
-      daemon = new DaemonManager(new SettingsManager(settings, client));
-      daemon.settings.watchPluginDaemon().catch((error: unknown) => {
+      const manager = new DaemonManager(new SettingsManager(settings, client));
+      daemon = manager;
+      start(manager);
+
+      manager.settings.watchPluginDaemon().catch((error: unknown) => {
         if (running) {
           console.error("Plugin host failed to watch the plugins' settings", error);
         }
@@ -49,7 +61,7 @@ try {
       }
 
       if (running) {
-        void plugins.enableAll(daemon);
+        void plugins.enableAll(manager).finally(() => manager.ready());
       }
       continue;
     }

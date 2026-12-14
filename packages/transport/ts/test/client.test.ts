@@ -290,5 +290,31 @@ describe('client', () => {
       controller.abort();
       await expect(responses.next()).rejects.toMatchObject({ code: Code.CANCELLED });
     });
+
+    test('finished settles once the responder ends a call whose responses are never read', async () => {
+      const { front, daemon } = pair();
+      serve(daemon, TestService, IMPL);
+      const client = createClient(front, TestService);
+      const call = client.bidiStream();
+      const settled = vi.fn();
+      void call.finished.then(settled);
+
+      await call.send({ text: 'unread' });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(settled).not.toHaveBeenCalled();
+
+      call.close();
+      await expect(call.finished).resolves.toBeUndefined();
+    });
+
+    test('finished settles once the requester cancels', async () => {
+      const { front, daemon } = pair();
+      serve(daemon, TestService, IMPL);
+      const client = createClient(front, TestService);
+      const call = client.bidiStream();
+
+      call.cancel();
+      await expect(call.finished).resolves.toBeUndefined();
+    });
   });
 });

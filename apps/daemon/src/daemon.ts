@@ -8,6 +8,7 @@ import { FileSystemServiceImpl } from './fs/service';
 import { FileSystemService } from './gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { GitService } from './gen/elsewise/daemon/git/v1/git_service_pb';
 import { InfoService } from './gen/elsewise/daemon/info/v1/info_service_pb';
+import { PluginService } from './gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { ProjectService } from './gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from './gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TerminalService } from './gen/elsewise/daemon/terminal/v1/terminal_service_pb';
@@ -15,6 +16,7 @@ import { MIGRATIONS } from './gen/migrations';
 import { GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
 import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
+import { PluginServiceImpl } from './plugins/service';
 import { ProjectServiceImpl } from './project/service';
 import { ProjectStore } from './project/store';
 import { isProjectSettingsPath, ProjectSettingsStore, readProjectSettings } from './settings/project-settings';
@@ -108,9 +110,13 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
       ? undefined
       : new PluginSupervisor(data, options.pluginHost, () => settings.current.plugins, register);
   plugins?.start();
+  const plugin = new PluginServiceImpl(() => plugins?.client);
 
   return {
-    register,
+    register(channel) {
+      register(channel);
+      serve(channel, PluginService, plugin);
+    },
     async close() {
       try {
         await plugins?.close();

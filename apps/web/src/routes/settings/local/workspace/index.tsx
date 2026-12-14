@@ -12,7 +12,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
-import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemon-store';
+import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { PatternRow } from '../-pattern-row';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from './-help';

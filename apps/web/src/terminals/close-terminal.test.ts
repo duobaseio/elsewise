@@ -2,7 +2,7 @@ import type { TerminalSession } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import type { ApplicationManager } from '@/application-manager';
-import { DaemonStore } from '@/daemon/daemon-store';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import { closeTerminal } from './close-terminal';
 import { TerminalManager } from './terminal-manager';
@@ -14,7 +14,7 @@ const PANEL = { id: 'terminal:1', type: 'terminal', tab: true, closable: true, s
 // `confirmed`.
 function open(state: TerminalSession['state'], confirmed = true) {
   const client = new QueryClient();
-  const terminals = new TerminalManager(client, new DaemonStore(client));
+  const terminals = new TerminalManager(client, new DaemonsManager(client));
   const session = { id: ID, name: 'Terminal', cwd: '', program: '', args: [], restore: true, state, exit: null };
   terminals.store.sessions.set(ID, session);
   const deleted = vi.spyOn(terminals, 'delete').mockResolvedValue();

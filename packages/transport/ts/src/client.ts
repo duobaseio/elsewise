@@ -45,6 +45,11 @@ export interface BidiCall<In, Out> {
    * The response messages: ends on CODE_OK, throws a TransportError on any other outcome.
    */
   responses: AsyncIterable<Out>;
+
+  /**
+   * Settles once the call is finished.
+   */
+  finished: Promise<void>;
 }
 
 /**
@@ -196,6 +201,7 @@ function bidiCall<I extends DescMessage, O extends DescMessage>(
     close: () => stream.close(),
     cancel: () => stream.cancel(),
     responses: decodeResponses(stream, method.output),
+    finished: stream.finished,
   };
 }
 
