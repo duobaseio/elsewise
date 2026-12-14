@@ -254,9 +254,6 @@ export const FILE_TREE_GO_TO_LINK_TARGET: FileTreeCommand = {
   },
 };
 
-/**
- * Returns the absolute path of `path`, relative to `workspace`, joined with the workspace's separator.
- */
 export const FILE_TREE_OPEN_TERMINAL: FileTreeCommand = {
   scope: 'fileTree',
   id: DEFAULT_COMMANDS.fileTree.open.terminal,
@@ -271,6 +268,9 @@ export const FILE_TREE_OPEN_TERMINAL: FileTreeCommand = {
     openTerminal(application, entry.relativePath, undefined),
 };
 
+/**
+ * Returns the absolute path of `path`, relative to `workspace`, joined with the workspace's separator.
+ */
 export function absolutePath(workspace: Workspace, path: string): string {
   const separator = workspace.absolutePath.includes('\\') ? '\\' : '/';
   return [workspace.absolutePath.replace(/[\\/]$/, ''), ...path.split('/').filter((segment) => segment !== '')].join(
