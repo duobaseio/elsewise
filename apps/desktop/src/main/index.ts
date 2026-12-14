@@ -18,7 +18,7 @@ app.setPath('userData', path.join(dataLocalDir(), 'chromium'));
 // A dev restart of an app that was not frontmost stays in the background. macOS activates an app as it launches, and a
 // window cannot be shown behind another app's, so it launches as an accessory app, which is not activated, and shows
 // its window once activated.
-const devBackground = process.platform === 'darwin' && !!process.env.ELSEWISE_DEV_BACKGROUND;
+const devBackground = process.platform === 'darwin' && !app.isPackaged && !!process.env.ELSEWISE_DEV_BACKGROUND;
 if (devBackground) {
   app.setActivationPolicy('accessory');
 }
@@ -191,6 +191,7 @@ function createWindow(background: boolean) {
 
     if (background) {
       app.setActivationPolicy('regular');
+      app.dock?.setIcon(path.join(__dirname, '../../build/icon.mac.png'));
       app.once('did-become-active', show);
     } else {
       show();
