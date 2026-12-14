@@ -17,9 +17,9 @@ export const FILE_TREE_NEW_FILE: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'New file…',
   defaultKeys: DEFAULT_KEYS.fileTree.new.file,
-  enabled: (_, { relativePaths }) => relativePaths.length <= 1,
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths: [path] }) => {
-    fileTree.newDialog.openWithPayload({ workspace, folder: folderOf(path), kind: 'file' });
+  enabled: (_, { entries }) => entries.length <= 1,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
+    fileTree.newDialog.openWithPayload({ workspace, folder: folderOf(entry?.relativePath), kind: 'file' });
     return true;
   },
 };
@@ -30,9 +30,9 @@ export const FILE_TREE_NEW_FOLDER: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'New folder…',
   defaultKeys: DEFAULT_KEYS.fileTree.new.folder,
-  enabled: (_, { relativePaths }) => relativePaths.length <= 1,
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths: [path] }) => {
-    fileTree.newDialog.openWithPayload({ workspace, folder: folderOf(path), kind: 'folder' });
+  enabled: (_, { entries }) => entries.length <= 1,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
+    fileTree.newDialog.openWithPayload({ workspace, folder: folderOf(entry?.relativePath), kind: 'folder' });
     return true;
   },
 };
@@ -43,10 +43,14 @@ export const FILE_TREE_CUT: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Cut',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.cut,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length > 0,
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths }) => {
-    fileTree.clipboard = { cut: true, workspace: workspace.id, paths: relativePaths };
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length > 0,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries }) => {
+    fileTree.clipboard = {
+      cut: true,
+      workspace: workspace.id,
+      paths: entries.map(({ relativePath }) => relativePath),
+    };
     return true;
   },
 };
@@ -57,10 +61,14 @@ export const FILE_TREE_COPY: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Copy',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.copy,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length > 0,
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths }) => {
-    fileTree.clipboard = { cut: false, workspace: workspace.id, paths: relativePaths };
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length > 0,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries }) => {
+    fileTree.clipboard = {
+      cut: false,
+      workspace: workspace.id,
+      paths: entries.map(({ relativePath }) => relativePath),
+    };
     return true;
   },
 };
@@ -71,10 +79,12 @@ export const FILE_TREE_COPY_PATH: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Copy absolute path',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.copyPath,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length > 0,
-  run: (_, { workspace, relativePaths }) => {
-    void navigator.clipboard.writeText(relativePaths.map((path) => absolutePath(workspace, path)).join('\n'));
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length > 0,
+  run: (_, { workspace, entries }) => {
+    void navigator.clipboard.writeText(
+      entries.map(({ relativePath }) => absolutePath(workspace, relativePath)).join('\n'),
+    );
     return true;
   },
 };
@@ -85,10 +95,10 @@ export const FILE_TREE_COPY_RELATIVE_PATH: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Copy path from workspace',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.copyRelativePath,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length > 0,
-  run: (_, { relativePaths }) => {
-    void navigator.clipboard.writeText(relativePaths.map((path) => path.replace(/\/$/, '')).join('\n'));
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length > 0,
+  run: (_, { entries }) => {
+    void navigator.clipboard.writeText(entries.map(({ relativePath }) => relativePath.replace(/\/$/, '')).join('\n'));
     return true;
   },
 };
@@ -99,11 +109,15 @@ export const FILE_TREE_PASTE: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Paste…',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.paste,
-  enabled: ({ fileTree }: ApplicationManager, { workspace, relativePaths }) =>
-    relativePaths.length <= 1 && fileTree.clipboard !== null && isEqual(fileTree.clipboard.workspace, workspace.id),
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths: [path] }) => {
+  enabled: ({ fileTree }: ApplicationManager, { workspace, entries }) =>
+    entries.length <= 1 && fileTree.clipboard !== null && isEqual(fileTree.clipboard.workspace, workspace.id),
+  run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
     if (fileTree.clipboard !== null) {
-      fileTree.pasteDialog.openWithPayload({ workspace, folder: folderOf(path), clipboard: fileTree.clipboard });
+      fileTree.pasteDialog.openWithPayload({
+        workspace,
+        folder: folderOf(entry?.relativePath),
+        clipboard: fileTree.clipboard,
+      });
     }
     return true;
   },
@@ -129,11 +143,11 @@ export const FILE_TREE_RENAME: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Rename…',
   defaultKeys: DEFAULT_KEYS.fileTree.edit.rename,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length === 1,
-  run: ({ fileTree }: ApplicationManager, { workspace, relativePaths: [path] }) => {
-    if (path !== undefined) {
-      fileTree.renaming = { workspace: workspace.id, path };
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length === 1,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
+    if (entry !== undefined) {
+      fileTree.renaming = { workspace: workspace.id, path: entry.relativePath };
     }
     return true;
   },
@@ -145,8 +159,8 @@ export const FILE_TREE_DELETE: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Delete…',
   defaultKeys: DEFAULT_KEYS.fileTree.edit.delete,
-  shown: (_, { relativePaths }) => relativePaths.length > 0,
-  enabled: (_, { relativePaths }) => relativePaths.length > 0,
+  shown: (_, { entries }) => entries.length > 0,
+  enabled: (_, { entries }) => entries.length > 0,
   run: ({ fileTree }: ApplicationManager, selection) => {
     fileTree.deleteDialog.openWithPayload(selection);
     return true;
@@ -159,10 +173,10 @@ export const FILE_TREE_OPEN_FILE: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: 'Open',
   defaultKeys: DEFAULT_KEYS.fileTree.open.file,
-  shown: (_, { relativePaths }) => relativePaths.some((path) => !path.endsWith('/')),
-  run: ({ docks }: ApplicationManager, { workspace, relativePaths }) => {
+  shown: (_, { entries }) => entries.some(({ relativePath }) => !relativePath.endsWith('/')),
+  run: ({ docks }: ApplicationManager, { workspace, entries }) => {
     const dock = docks.active;
-    const files = relativePaths.filter((path) => !path.endsWith('/'));
+    const files = entries.map(({ relativePath }) => relativePath).filter((path) => !path.endsWith('/'));
     if (dock === null || !isEqual(dock.workspaceId, workspace.id) || files.length === 0) {
       return false;
     }
@@ -190,22 +204,51 @@ export const FILE_TREE_OPEN_FILE_MANAGER: FileTreeCommand = {
   group: DEFAULT_COMMAND_GROUPS.fileTree.id,
   label: `Open in ${FILE_MANAGER}`,
   defaultKeys: DEFAULT_KEYS.fileTree.open.fileManager,
-  shown: (_, { workspace, relativePaths }) =>
-    relativePaths.length > 0 &&
+  shown: (_, { workspace, entries }) =>
+    entries.length > 0 &&
     workspace.id.daemon === LOCAL_DAEMON_ID &&
     workspace.state !== 'missing' &&
     window.bridge?.window?.showPath !== undefined,
-  enabled: (_, { relativePaths }) => relativePaths.length === 1,
-  run: ({ platform }, { workspace, relativePaths: [path] }) => {
-    if (path === undefined) {
+  enabled: (_, { entries }) => entries.length === 1,
+  run: ({ platform }, { workspace, entries: [entry] }) => {
+    if (entry === undefined) {
       return true;
     }
 
     void platform
-      .showPath(absolutePath(workspace, path))
+      .showPath(absolutePath(workspace, entry.relativePath))
       .catch((error: Error) =>
         toast.add({ type: 'error', title: `Opening ${FILE_MANAGER} failed`, description: error.message }),
       );
+    return true;
+  },
+};
+
+export const FILE_TREE_GO_TO_LINK_TARGET: FileTreeCommand = {
+  scope: 'fileTree',
+  id: DEFAULT_COMMANDS.fileTree.open.goToLinkTarget,
+  group: DEFAULT_COMMAND_GROUPS.fileTree.id,
+  label: 'Go to link target',
+  defaultKeys: DEFAULT_KEYS.fileTree.open.goToLinkTarget,
+  shown: (_, { entries }) => entries.length === 1 && entries[0]?.targetAbsolutePath !== undefined,
+  enabled: (_, { workspace, entries: [entry] }) =>
+    entry?.targetAbsolutePath?.startsWith(`${workspace.absolutePath}/`) === true,
+  run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
+    const target = entry?.targetAbsolutePath;
+    if (entry === undefined || target === undefined || !target.startsWith(`${workspace.absolutePath}/`)) {
+      return false;
+    }
+
+    const name = target.slice(target.lastIndexOf('/') + 1);
+    const folder = entry.relativePath.endsWith('/') ? '/' : '';
+    fileTree.reveal(workspace.id, `${target.slice(workspace.absolutePath.length + 1)}${folder}`).then(
+      (revealed) => {
+        if (!revealed) {
+          toast.add({ type: 'error', title: `“${name}” is not shown in the file tree` });
+        }
+      },
+      (error: Error) => toast.add({ type: 'error', title: `Revealing “${name}” failed`, description: error.message }),
+    );
     return true;
   },
 };

@@ -38,7 +38,22 @@ export interface FileTreeSelection {
   readonly workspace: Workspace;
 
   /**
-   * The selected files and folders, relative to the workspace, e.g. `src/` and `src/main.rs`. Folders end with `/`.
+   * The selected files and folders.
    */
-  readonly relativePaths: readonly string[];
+  readonly entries: readonly FileTreeEntry[];
+}
+
+/**
+ * A file tree's file or folder.
+ */
+export interface FileTreeEntry {
+  /**
+   * The path relative to the workspace, e.g. `src/main.rs`. Folders always end with `/`.
+   */
+  readonly relativePath: string;
+
+  /**
+   * The absolute path that this symbolic link points to. Undefined if this entry is not a symbolic link.
+   */
+  readonly targetAbsolutePath?: string;
 }

@@ -201,7 +201,7 @@ function dropFile(element: Element | null | undefined, { drop = true, alt = fals
   }
 }
 
-// A watcher that lists each of `folders` once it is watched, where a trailing `/` marks a folder.
+// Lists each of `folders`, where a trailing `/` marks a folder.
 function listFolders(folders: Record<string, readonly string[]>): DaemonManager['fileSystem']['getDirectory'] {
   return async ({ relativePath = '' }) => {
     const names = folders[relativePath];
@@ -219,6 +219,8 @@ function listFolders(folders: Record<string, readonly string[]>): DaemonManager[
   };
 }
 
+// A watcher that lists each of `folders` once it is watched, where a trailing `/` marks a folder and `link -> /target`
+// a symbolic link.
 function watchFolders(folders: Record<string, readonly string[]>): DaemonManager['fileSystem']['watchDirectories'] {
   return () => {
     const listed = new Set<string>();
@@ -252,10 +254,14 @@ function watchFolders(folders: Record<string, readonly string[]>): DaemonManager
             state: {
               case: 'listing',
               value: {
-                entries: (folders[relativePath] ?? []).map((name) => ({
-                  name: name.replace(/\/$/, ''),
-                  type: name.endsWith('/') ? DirectoryListing_Entry_Type.DIRECTORY : DirectoryListing_Entry_Type.FILE,
-                })),
+                entries: (folders[relativePath] ?? []).map((entry) => {
+                  const [name = '', targetAbsolutePath = ''] = entry.split(' -> ');
+                  return {
+                    name: name.replace(/\/$/, ''),
+                    type: name.endsWith('/') ? DirectoryListing_Entry_Type.DIRECTORY : DirectoryListing_Entry_Type.FILE,
+                    targetAbsolutePath,
+                  };
+                }),
               },
             },
           });
@@ -282,7 +288,9 @@ function opened(application: ApplicationManager) {
   return () =>
     run.mock.calls
       .filter(([id]) => id === DEFAULT_COMMANDS.fileTree.open.file)
-      .map(([, target]) => (target !== undefined && 'relativePaths' in target ? target.relativePaths : []));
+      .map(([, target]) =>
+        target !== undefined && 'entries' in target ? target.entries.map(({ relativePath }) => relativePath) : [],
+      );
 }
 
 describe('FileTreePanel', () => {
@@ -357,6 +365,23 @@ describe('FileTreePanel', () => {
     await userEvent.keyboard('{Escape}');
 
     await expect.poll(() => application.fileTree.clipboard).toBeNull();
+  });
+
+  test('goes to link target from context menu', async () => {
+    const application = await mount(
+      {},
+      { watchDirectories: watchFolders({ '': ['src/', 'a.ts', 'link.ts -> /elsewise/src/c.ts'], src: ['c.ts'] }) },
+    );
+    const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
+
+    await userEvent.click(page.getByRole('treeitem', { name: 'a.ts' }), { button: 'right' });
+    await expect.element(page.getByRole('menu').first()).toBeVisible();
+    await expect.element(page.getByRole('menuitem', { name: 'Go to link target' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(page.getByRole('treeitem', { name: 'link.ts' }), { button: 'right' });
+    await userEvent.click(page.getByRole('menuitem', { name: 'Go to link target' }));
+
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(WORKSPACE, 'src/c.ts');
   });
 
   test('renames through git', async () => {

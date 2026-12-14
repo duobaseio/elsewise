@@ -64,7 +64,10 @@ export const DEFAULT_CONTEXT_MENU: readonly ContextMenuGroup[] = [
   {
     id: open.id,
     order: open.order,
-    items: [{ order: open.items.openIn.order, label: 'Open in', submenu: open.items.openIn.id }],
+    items: [
+      { order: open.items.goToLinkTarget, command: DEFAULT_COMMANDS.fileTree.open.goToLinkTarget },
+      { order: open.items.openIn.order, label: 'Open in', submenu: open.items.openIn.id },
+    ],
   },
   {
     id: open.items.openIn.groups.apps.id,

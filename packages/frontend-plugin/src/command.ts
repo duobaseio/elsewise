@@ -186,6 +186,7 @@ export const DEFAULT_COMMANDS = {
     open: {
       file: '@elsewise/file-tree/open/file',
       fileManager: '@elsewise/file-tree/open/file-manager',
+      goToLinkTarget: '@elsewise/file-tree/open/go-to-link-target',
     },
   },
   panel: {
@@ -375,6 +376,7 @@ export const DEFAULT_KEYS: KeysOf<typeof DEFAULT_COMMANDS> = {
     open: {
       file: ['Enter'],
       fileManager: [],
+      goToLinkTarget: [],
     },
   },
   panel: {

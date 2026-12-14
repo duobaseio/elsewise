@@ -114,7 +114,7 @@ export {
   type EditorToolbarItem,
   type EditorToolbarProps,
 } from './editor/toolbar';
-export type { FileTree, FileTreeSelection } from './file-tree';
+export type { FileTree, FileTreeEntry, FileTreeSelection } from './file-tree';
 export {
   Brightness,
   BundledKeymap,

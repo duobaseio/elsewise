@@ -323,7 +323,7 @@ describe('runFileTreeKeys', () => {
       main: false,
       absolutePath: '/p/w',
     },
-    relativePaths: ['src/'],
+    entries: [{ relativePath: 'src/' }],
   };
 
   // Returns commands with a file tree command bound to Ctrl-k that runs `run`.
@@ -367,7 +367,7 @@ describe('runFileTreeKeys', () => {
   test('skips empty selection', () => {
     const run = vi.fn<FileTreeCommand['run']>(() => true);
 
-    runFileTreeKeys(bound(run), { ...SELECTION, relativePaths: [] }, press());
+    runFileTreeKeys(bound(run), { ...SELECTION, entries: [] }, press());
 
     expect(run).not.toHaveBeenCalled();
   });

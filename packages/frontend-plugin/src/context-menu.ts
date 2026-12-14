@@ -145,9 +145,10 @@ export const DEFAULT_FILE_TREE_CONTEXT_MENU = {
     id: '@elsewise/file-tree/context-menu/open',
     order: 40,
     items: {
+      goToLinkTarget: 10,
       openIn: {
         id: '@elsewise/file-tree/context-menu/open/open-in',
-        order: 10,
+        order: 20,
         groups: {
           apps: {
             id: '@elsewise/file-tree/context-menu/open/open-in/apps',

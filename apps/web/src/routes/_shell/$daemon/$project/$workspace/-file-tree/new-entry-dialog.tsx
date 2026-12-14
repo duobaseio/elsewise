@@ -35,7 +35,7 @@ export function NewEntryDialog() {
       await (kind === 'file' ? daemon.fileSystem.writeFile(request) : daemon.fileSystem.createDirectory(request));
     },
     onSuccess: (_, { workspace, kind, path }) => {
-      created.current = kind === 'file' ? { workspace, relativePaths: [path] } : null;
+      created.current = kind === 'file' ? { workspace, entries: [{ relativePath: path }] } : null;
       fileTree.newDialog.close();
     },
     onError: (error) => setFailure(error),

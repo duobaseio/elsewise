@@ -134,7 +134,7 @@ describe('CommandContextMenu', () => {
           main: false,
           absolutePath: '/p/w',
         },
-        relativePaths: ['a'],
+        entries: [{ relativePath: 'a' }],
       },
       'File tree',
     ],

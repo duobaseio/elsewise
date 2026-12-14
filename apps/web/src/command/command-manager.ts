@@ -112,6 +112,7 @@ import {
   FILE_TREE_COPY_RELATIVE_PATH,
   FILE_TREE_CUT,
   FILE_TREE_DELETE,
+  FILE_TREE_GO_TO_LINK_TARGET,
   FILE_TREE_NEW_FILE,
   FILE_TREE_NEW_FOLDER,
   FILE_TREE_OPEN_FILE,
@@ -246,6 +247,7 @@ export const DEFAULT_COMMANDS: readonly Command[] = [
   FILE_TREE_DELETE,
   FILE_TREE_OPEN_FILE,
   FILE_TREE_OPEN_FILE_MANAGER,
+  FILE_TREE_GO_TO_LINK_TARGET,
   // Panel
   PANEL_CLOSE,
   PANEL_CLOSE_OTHERS,
@@ -567,7 +569,7 @@ export function isWorkspace(
 export function isEditor(
   target: Project | Workspace | EditorView | TerminalView | FileTreeSelection | Panel,
 ): target is EditorView {
-  return !('absolutePath' in target) && !('relativePaths' in target) && !('session' in target) && !isPanel(target);
+  return !('absolutePath' in target) && !('entries' in target) && !('session' in target) && !isPanel(target);
 }
 
 export function isTerminalView(
@@ -579,7 +581,7 @@ export function isTerminalView(
 export function isFileTreeSelection(
   target: Project | Workspace | EditorView | TerminalView | FileTreeSelection | Panel,
 ): target is FileTreeSelection {
-  return 'relativePaths' in target;
+  return 'entries' in target;
 }
 
 export function isPanel(

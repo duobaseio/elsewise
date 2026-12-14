@@ -125,13 +125,16 @@ export function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.75 text-base outline-hidden select-none focus:bg-layer-hover focus:text-foreground not-data-[variant=destructive]:focus:**:text-foreground data-inset:pl-7 data-popup-open:bg-layer-hover data-popup-open:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group/dropdown-menu-sub-trigger flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-0.75 text-base outline-hidden select-none focus:bg-layer-hover focus:text-foreground not-data-[variant=destructive]:focus:**:text-foreground data-inset:pl-7 data-popup-open:bg-layer-hover data-popup-open:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
-      <Icon name="submenu" className="ml-auto" />
+      <Icon
+        name="submenu"
+        className="ml-auto text-text-3 group-focus/dropdown-menu-sub-trigger:text-text-2 group-data-popup-open/dropdown-menu-sub-trigger:text-text-2"
+      />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

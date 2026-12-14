@@ -19,12 +19,11 @@ export function DeleteEntriesDialog() {
   const { docks, fileTree } = useApplicationManager();
 
   const remove = useMutation({
-    mutationFn: async ({ workspace, relativePaths }: FileTreeSelection, { client }) => {
+    mutationFn: async ({ workspace, entries }: FileTreeSelection, { client }) => {
       const daemon = await client.query(daemonQuery(workspace.id.daemon));
-      const folders = relativePaths.filter((path) => path.endsWith('/'));
-      const outermost = relativePaths.filter(
-        (path) => !folders.some((folder) => folder !== path && path.startsWith(folder)),
-      );
+      const paths = entries.map(({ relativePath }) => relativePath);
+      const folders = paths.filter((path) => path.endsWith('/'));
+      const outermost = paths.filter((path) => !folders.some((folder) => folder !== path && path.startsWith(folder)));
       const { failures } = await daemon.fileSystem.deleteEntries({
         root: workspace.absolutePath,
         relativePaths: outermost.map((path) => path.replace(/\/$/, '')),
@@ -68,20 +67,19 @@ export function DeleteEntriesDialog() {
           return null;
         }
 
-        const folders = payload.relativePaths.filter((path) => path.endsWith('/')).length;
-        const kinds =
-          folders === 0 ? 'files' : folders === payload.relativePaths.length ? 'folders' : 'files and folders';
+        const folders = payload.entries.filter(({ relativePath }) => relativePath.endsWith('/')).length;
+        const kinds = folders === 0 ? 'files' : folders === payload.entries.length ? 'folders' : 'files and folders';
         return (
           <DialogContent className="max-w-md" showCloseButton={false}>
             <DialogHeader>
               <DialogTitle>
-                {payload.relativePaths.length === 1
-                  ? `Delete “${name(payload.relativePaths[0] ?? '')}” ${payload.relativePaths[0]?.endsWith('/') ? 'folder' : 'file'}?`
-                  : `Delete ${payload.relativePaths.length} ${kinds}?`}
+                {payload.entries.length === 1
+                  ? `Delete “${name(payload.entries[0]?.relativePath ?? '')}” ${payload.entries[0]?.relativePath.endsWith('/') ? 'folder' : 'file'}?`
+                  : `Delete ${payload.entries.length} ${kinds}?`}
               </DialogTitle>
               <DialogDescription>
                 {folders === 0
-                  ? `${payload.relativePaths.length === 1 ? 'This file' : 'These files'} will be permanently deleted.`
+                  ? `${payload.entries.length === 1 ? 'This file' : 'These files'} will be permanently deleted.`
                   : `${folders === 1 ? 'This folder’s' : 'These folders’'} files and subfolders will be permanently deleted.`}
               </DialogDescription>
             </DialogHeader>

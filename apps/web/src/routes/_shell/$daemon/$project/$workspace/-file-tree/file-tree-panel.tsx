@@ -79,7 +79,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
       return;
     }
 
-    commands.run(DEFAULT_COMMANDS.fileTree.open.file, { workspace, relativePaths: [path] });
+    commands.run(DEFAULT_COMMANDS.fileTree.open.file, { workspace, entries: [{ relativePath: path }] });
   };
 
   return (
@@ -103,7 +103,13 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
           }
         }
         clicked.current = path ?? null;
-        target.current = { workspace, relativePaths: [...paths] };
+        target.current = {
+          workspace,
+          entries: paths.map((relativePath) => ({
+            relativePath,
+            targetAbsolutePath: model.symlinks().get(relativePath),
+          })),
+        };
         return true;
       }}
       onClosed={() => {
@@ -119,7 +125,17 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
           onDoubleClick={open}
           onKeyDown={(event) => {
             if (workspace !== undefined) {
-              runFileTreeKeys(commands, { workspace, relativePaths: [...model.getSelectedPaths()] }, event.nativeEvent);
+              runFileTreeKeys(
+                commands,
+                {
+                  workspace,
+                  entries: model.getSelectedPaths().map((relativePath) => ({
+                    relativePath,
+                    targetAbsolutePath: model.symlinks().get(relativePath),
+                  })),
+                },
+                event.nativeEvent,
+              );
             }
           }}
           onDragOver={(event) => {

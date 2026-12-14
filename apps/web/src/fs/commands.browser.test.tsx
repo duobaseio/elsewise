@@ -44,7 +44,7 @@ describe('FILE_TREE_OPEN_FILE', () => {
   test('opens file after last tab of active tab', async () => {
     const { application, dock } = await mount();
 
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['src/a.ts'] });
+    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: 'src/a.ts' }] });
 
     const opened = { ...FILE, id: dock.activePanel?.id, relativePath: 'src/a.ts' };
     expect(dock.groups[0]).toEqual({ panels: [FILE, opened], shown: opened });
@@ -52,9 +52,9 @@ describe('FILE_TREE_OPEN_FILE', () => {
 
   test('activates open file', async () => {
     const { application, dock } = await mount();
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['src/a.ts'] });
+    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: 'src/a.ts' }] });
 
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: [FILE.relativePath] });
+    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: FILE.relativePath }] });
 
     expect(dock.panels).toHaveLength(3);
     expect(dock.activePanel).toEqual(FILE);
@@ -63,7 +63,10 @@ describe('FILE_TREE_OPEN_FILE', () => {
   test('opens each file', async () => {
     const { application, dock } = await mount();
 
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['src/', 'src/a.ts', 'b.ts'] });
+    FILE_TREE_OPEN_FILE.run(application, {
+      workspace: SHOWN,
+      entries: [{ relativePath: 'src/' }, { relativePath: 'src/a.ts' }, { relativePath: 'b.ts' }],
+    });
 
     expect(dock.groups[0]?.panels.map((panel) => panel.type === 'file' && panel.relativePath)).toEqual([
       FILE.relativePath,
@@ -82,7 +85,7 @@ describe('FILE_TREE_OPEN_FILE', () => {
       }),
     );
 
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['a.ts'] });
+    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: 'a.ts' }] });
 
     expect(dock.groups[0]).toEqual({ panels: [TERMINAL, dock.activePanel], shown: dock.activePanel });
     expect(dock.activePanel?.type).toBe('file');
@@ -91,7 +94,7 @@ describe('FILE_TREE_OPEN_FILE', () => {
   test('opens first file left of file tree', async () => {
     const { application, dock } = await mount(() => {});
 
-    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['a.ts'] });
+    FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: 'a.ts' }] });
 
     expect(dock.layout).toEqual({
       direction: 'row',
@@ -105,7 +108,7 @@ describe('FILE_TREE_OPEN_FILE', () => {
   test('skips folders', async () => {
     const { application, dock } = await mount();
 
-    expect(FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, relativePaths: ['src/'] })).toBe(false);
+    expect(FILE_TREE_OPEN_FILE.run(application, { workspace: SHOWN, entries: [{ relativePath: 'src/' }] })).toBe(false);
     expect(dock.panels).toEqual([FILE, FILE_TREE]);
   });
 
@@ -113,7 +116,7 @@ describe('FILE_TREE_OPEN_FILE', () => {
     const { application, dock } = await mount();
     const workspace = { ...SHOWN, id: { ...WORKSPACE, workspace: 'other' } };
 
-    expect(FILE_TREE_OPEN_FILE.run(application, { workspace, relativePaths: ['a.ts'] })).toBe(false);
+    expect(FILE_TREE_OPEN_FILE.run(application, { workspace, entries: [{ relativePath: 'a.ts' }] })).toBe(false);
     expect(dock.panels).toEqual([FILE, FILE_TREE]);
   });
 });
