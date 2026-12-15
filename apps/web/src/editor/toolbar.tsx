@@ -200,7 +200,7 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
 
   return (
     <TooltipGroup>
-      <div className="flex h-6 items-center gap-0.5 font-sans text-sm" data-slot="toolbar">
+      <div className="flex h-6 items-center font-sans text-sm" data-slot="toolbar">
         {entries.map((entry) => {
           if (entry.type === 'component') {
             return (
@@ -223,7 +223,7 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
                         variant="ghost"
                         size="icon-xs"
                         // Sizes the icon like the diagnostics summary's, unless it has its own size.
-                        className="size-5 text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground"
                         aria-label={command.label}
                         disabled={!state.enabled}
                         // Keeps focus in the editor, so the command runs from its selection.
@@ -233,7 +233,7 @@ function Toolbar({ view, onChange }: EditorToolbarProps) {
                     ) : (
                       <Toggle
                         size="xs"
-                        className="size-5 min-w-5 px-0"
+                        className="px-0"
                         aria-label={command.label}
                         pressed={state.active}
                         disabled={!state.enabled}

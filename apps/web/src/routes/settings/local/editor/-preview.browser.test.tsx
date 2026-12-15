@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 // Opens Rust's page in a window `viewport` wide, and waits for the preview to fit its sample.
-async function mount({ lineWrapping = false, guides = [] as number[], viewport = 1850 } = {}) {
+async function mount({ lineWrapping = false, guides = [] as number[], viewport = 2000 } = {}) {
   const settings: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, lineWrapping, visualGuides: guides },
@@ -89,7 +89,7 @@ describe('Preview', () => {
   });
 
   test('fits visual guide past longest line', async () => {
-    await mount({ guides: [160], viewport: 2200 });
+    await mount({ guides: [160], viewport: 2400 });
     expect(scroller()?.scrollWidth).toBe(scroller()?.clientWidth);
   });
 
@@ -112,7 +112,7 @@ describe('Preview', () => {
   });
 
   test('keeps width when guide added', async () => {
-    await mount({ viewport: 2200 });
+    await mount({ viewport: 2400 });
     const before = width();
 
     const input = page.getByLabelText('Add guide');
@@ -127,7 +127,7 @@ describe('Preview', () => {
     await mount();
     const before = width();
 
-    document.documentElement.style.setProperty('--text-code', '13px');
+    document.documentElement.style.setProperty('--text-code', '14px');
 
     await expect.poll(() => width(), { interval: 50 }).toBeGreaterThan(before);
     expect(scroller()?.scrollWidth).toBe(scroller()?.clientWidth);

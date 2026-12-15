@@ -90,7 +90,7 @@ function Settings() {
         <SidebarContent selectionFollowsFocus>
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-px">
                 {panels
                   .filter((panel) => panel.in === undefined)
                   .map((panel) =>

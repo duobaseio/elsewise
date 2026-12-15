@@ -178,10 +178,10 @@ body,
   --text-display-lg--line-height: calc(var(--text-display--line-height) + 8px);
   --text-display-lg--font-weight: 500;
 
-  --text-code: 12px;
+  --text-code: 13px;
   --text-code--line-height: round(calc(var(--text-code) * 1.54), 1px);
 
-  --text-code-gutter: calc(var(--text-code) - 2px);
+  --text-code-gutter: calc(var(--text-code) - 1px);
   --text-code-gutter--line-height: round(calc(var(--text-code) * 1.54), 1px);
 }
 

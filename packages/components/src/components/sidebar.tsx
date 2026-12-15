@@ -598,8 +598,8 @@ const sidebarMenuButtonVariants = cva(
         outline: 'border border-border bg-background',
       },
       size: {
-        default: 'h-7 text-base',
-        sm: 'h-7 text-sm',
+        default: 'h-7.5 text-base',
+        sm: 'h-7.5 text-sm',
         lg: 'h-12 text-base group-data-[collapsible=icon]:p-0!',
       },
     },
@@ -805,7 +805,7 @@ export function SidebarMenuSkeleton({
     <div
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={cn('flex h-7 items-center gap-2 rounded-md px-2', className)}
+      className={cn('flex h-7.5 items-center gap-2 rounded-md px-2', className)}
       {...props}
     >
       {showIcon && <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />}
@@ -832,7 +832,7 @@ export function SidebarMenuSub({ className, render, ...props }: useRender.Compon
         id: item?.id,
         role: 'group',
         className: cn(
-          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l-[1.5px] border-border py-0.5 pl-2.5 group-data-[collapsible=icon]:hidden',
+          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-px border-l-[1.5px] border-border py-0.5 pl-2.5 group-data-[collapsible=icon]:hidden',
           className,
         ),
       },
@@ -875,7 +875,7 @@ export function SidebarMenuSubButton({
       {
         role: 'treeitem',
         className: cn(
-          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-foreground outline-none group-data-[collapsible=icon]:hidden group-hover/menu-sub-item:not-disabled:not-aria-disabled:overlay-hover group-data-popup-open/menu-sub-item:overlay-hover focus-visible:overlay-hover disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-sm data-active:bg-layer-selected [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
+          'flex h-7.5 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-foreground outline-none group-data-[collapsible=icon]:hidden group-hover/menu-sub-item:not-disabled:not-aria-disabled:overlay-hover group-data-popup-open/menu-sub-item:overlay-hover focus-visible:overlay-hover disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-sm data-active:bg-layer-selected [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
           className,
         ),
       },
@@ -907,7 +907,7 @@ export function SidebarMenuSubRow({
       data-sidebar="menu-sub-row"
       data-size={size}
       className={cn(
-        'group/menu-row flex h-7 min-w-0 -translate-x-px items-center gap-1 rounded-md pr-1 text-foreground group-data-[collapsible=icon]:hidden hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover has-[>[data-active]]:bg-layer-selected data-[size=md]:text-base data-[size=sm]:text-sm',
+        'group/menu-row flex h-7.5 min-w-0 -translate-x-px items-center gap-1 rounded-md pr-1 text-foreground group-data-[collapsible=icon]:hidden hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover has-[>[data-active]]:bg-layer-selected data-[size=md]:text-base data-[size=sm]:text-sm',
         className,
       )}
       {...props}

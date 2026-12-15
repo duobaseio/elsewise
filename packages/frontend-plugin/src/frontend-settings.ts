@@ -121,7 +121,7 @@ export const FrontendSettings = z.lazy(() =>
          * The editor's theme, or `null` to follow the interface's.
          */
         theme: ThemeId.nullable().catch(null),
-        font: font(12, 1.54),
+        font: font(13, 1.54),
         lineNumbers: z.boolean().catch(true),
         lineWrapping: z.boolean().catch(false),
         /**

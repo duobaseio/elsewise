@@ -91,7 +91,7 @@ function HeaderMatrix({ headers }: { headers: readonly HeaderSpec[] }) {
           <div className="text-muted-foreground text-xs">{tab.key}</div>
           {headers.map((header) => (
             <div className="p-1.5" data-testid={`cell-${tab.key}-${header.key}`} key={header.key}>
-              <div className={`${tab.className} h-[calc(var(--text-base--line-height)+12px)] w-max`}>
+              <div className={`${tab.className} h-[calc(var(--text-base--line-height)+17px)] w-max`}>
                 <DockTabHeader onClose={() => {}} title="main.ts" {...header.props} />
               </div>
             </div>

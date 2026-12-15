@@ -134,7 +134,7 @@ function DaemonGroup({ daemonId }: { daemonId: string }) {
                   render={
                     <SidebarGroupAction
                       aria-label="Add project"
-                      className="top-3 right-2.5 w-6 text-text-3 data-popup-open:overlay-hover [&>svg]:size-3"
+                      className="top-2.25 right-1.75 w-7.5 text-text-3 data-popup-open:overlay-hover [&>svg]:size-3"
                     />
                   }
                 />

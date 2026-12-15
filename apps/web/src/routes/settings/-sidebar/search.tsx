@@ -81,16 +81,16 @@ export function Search() {
       value={null}
     >
       <div className="relative px-2 pt-2 pb-2">
-        <Icon className="pointer-events-none absolute top-2 left-4 h-7 w-3.5 text-text-3" name="search" />
+        <Icon className="pointer-events-none absolute top-2 left-4 h-8 w-3.5 text-text-3" name="search" />
         <ComboboxPrimitive.Input
           placeholder="Search"
           ref={input}
-          render={<Input className="h-7 rounded-[min(var(--radius-md),10px)] bg-background pr-7 pl-6.5 text-sm" />}
+          render={<Input className="bg-background pr-7 pl-6.5" />}
         />
         {query !== '' && (
           <Button
             aria-label="Clear search"
-            className="absolute top-3 right-3 size-5 text-text-3"
+            className="absolute top-3.5 right-3 size-5 text-text-3"
             onClick={() => {
               setQuery('');
               setOpen(false);

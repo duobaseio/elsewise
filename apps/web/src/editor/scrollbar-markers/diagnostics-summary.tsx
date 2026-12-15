@@ -69,7 +69,7 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
         opacity: { duration: 0.15, ease: 'linear' },
       }}
     >
-      <div className="flex h-6 items-center gap-0.5 font-sans text-sm tabular-nums" data-slot="diagnostics-summary">
+      <div className="flex h-6 items-center font-sans text-sm tabular-nums" data-slot="diagnostics-summary">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -126,7 +126,7 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
                   variant="ghost"
                   size="icon-xs"
                   // Dims and brightens along with the tick and counts' crossfade.
-                  className="size-5 text-muted-foreground transition-[color,background-color,border-color,opacity,translate] duration-150 ease-linear hover:text-foreground motion-reduce:transition-none"
+                  className="text-muted-foreground transition-[color,background-color,border-color,opacity,translate] duration-150 ease-linear hover:text-foreground motion-reduce:transition-none"
                   aria-label={label}
                   // Kept in place without diagnostics, so the counts never shift.
                   disabled={total === 0}
