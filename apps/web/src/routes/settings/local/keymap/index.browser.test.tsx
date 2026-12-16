@@ -427,10 +427,10 @@ describe('Keymap', () => {
 
     const noted = row(FIND).element().getBoundingClientRect();
     const label = row(FIND).getByText('Find…', { exact: true }).element().getBoundingClientRect();
-    expect(row(SETTINGS).element().getBoundingClientRect().height).toBe(32);
-    expect(row(COPY).element().getBoundingClientRect().height).toBe(32);
-    expect(noted.height).toBeGreaterThan(32);
-    expect(label.top + label.height / 2 - noted.top).toBe(16);
+    expect(row(SETTINGS).element().getBoundingClientRect().height).toBe(36);
+    expect(row(COPY).element().getBoundingClientRect().height).toBe(36);
+    expect(noted.height).toBeGreaterThan(36);
+    expect(label.top + label.height / 2 - noted.top).toBe(18);
   });
 
   test('undoes removal with Mod-z', async () => {
@@ -626,8 +626,26 @@ describe('Keymap', () => {
     main.scrollTop += heading.element().getBoundingClientRect().top - main.getBoundingClientRect().top + 100;
 
     await expect.poll(() => toolbar.getBoundingClientRect().top).toBe(main.getBoundingClientRect().top);
-    expect(toolbar.getBoundingClientRect().height).toBe(44);
+    expect(toolbar.getBoundingClientRect().height).toBe(48);
     expect(heading.element().getBoundingClientRect().top).toBe(toolbar.getBoundingClientRect().bottom);
+  });
+
+  test('scrolls focused row below heading', async () => {
+    await mount();
+    const heading = page.getByRole('heading', { name: 'Editor Edit' });
+    await expect.element(heading).toBeVisible();
+    const main = page.getByRole('main').element();
+    const rows = page.getByRole('listbox', { name: 'Editor Edit' }).getByRole('option').elements();
+    main.scrollTop += heading.element().getBoundingClientRect().top - main.getBoundingClientRect().top;
+    const bottom = heading.element().getBoundingClientRect().bottom;
+    (rows[3] as HTMLElement).focus();
+    main.scrollTop += rows[3].getBoundingClientRect().top - bottom;
+    expect(rows[2].getBoundingClientRect().top).toBeLessThan(bottom);
+
+    await userEvent.keyboard('{ArrowUp}');
+
+    expect(document.activeElement).toBe(rows[2]);
+    expect(rows[2].getBoundingClientRect().top).toBe(bottom);
   });
 
   test('keeps toolbar still when search shrinks list', async () => {

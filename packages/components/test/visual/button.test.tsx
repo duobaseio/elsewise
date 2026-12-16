@@ -7,7 +7,7 @@ import { render } from 'vitest-browser-react';
 
 import { Button } from '../../src/components/button';
 
-import { type ForcedPseudoClass, forcePseudoState, forcePseudoStates, Sheet, THEMES } from '../sheet';
+import { DENSITIES, type ForcedPseudoClass, forcePseudoState, forcePseudoStates, Sheet, THEMES } from '../sheet';
 
 const BUTTON_VARIANTS = ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] as const;
 
@@ -18,97 +18,99 @@ type StateSpec = {
   children?: ReactNode;
 };
 
-test.each(THEMES)('button attribute states (%s)', async (theme) => {
-  const attributeStates: readonly StateSpec[] = [
-    { key: 'baseline', label: 'baseline' },
-    { key: 'disabled', label: 'disabled', props: { disabled: true } },
-    {
-      key: 'expanded',
-      label: 'aria-expanded',
-      props: { 'aria-expanded': true },
-    },
-    { key: 'invalid', label: 'aria-invalid', props: { 'aria-invalid': true } },
-    { key: 'pending', label: 'pending', props: { pending: true } },
-  ];
+for (const density of DENSITIES) {
+  test.each(THEMES)(`button attribute states ${density} (%s)`, async (theme) => {
+    const attributeStates: readonly StateSpec[] = [
+      { key: 'baseline', label: 'baseline' },
+      { key: 'disabled', label: 'disabled', props: { disabled: true } },
+      {
+        key: 'expanded',
+        label: 'aria-expanded',
+        props: { 'aria-expanded': true },
+      },
+      { key: 'invalid', label: 'aria-invalid', props: { 'aria-invalid': true } },
+      { key: 'pending', label: 'pending', props: { pending: true } },
+    ];
 
-  await render(
-    <Sheet theme={theme}>
-      <ButtonMatrix states={attributeStates} />
-    </Sheet>,
-  );
+    await render(
+      <Sheet density={density} theme={theme}>
+        <ButtonMatrix states={attributeStates} />
+      </Sheet>,
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-attr-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-attr-${density}-${theme}`);
+  });
 
-test.each(THEMES)('button pseudo states (%s)', async (theme) => {
-  const pseudoStates: readonly {
-    spec: StateSpec;
-    forced: readonly ForcedPseudoClass[];
-  }[] = [
-    { spec: { key: 'active', label: 'active' }, forced: ['active'] },
-    { spec: { key: 'hover', label: 'hover' }, forced: ['hover'] },
-    {
-      spec: { key: 'focus-visible', label: 'focus-visible' },
-      forced: ['focus', 'focus-visible'],
-    },
-  ];
+  test.each(THEMES)(`button pseudo states ${density} (%s)`, async (theme) => {
+    const pseudoStates: readonly {
+      spec: StateSpec;
+      forced: readonly ForcedPseudoClass[];
+    }[] = [
+      { spec: { key: 'active', label: 'active' }, forced: ['active'] },
+      { spec: { key: 'hover', label: 'hover' }, forced: ['hover'] },
+      {
+        spec: { key: 'focus-visible', label: 'focus-visible' },
+        forced: ['focus', 'focus-visible'],
+      },
+    ];
 
-  await render(
-    <Sheet theme={theme}>
-      <ButtonMatrix states={pseudoStates.map(({ spec }) => spec)} />
-    </Sheet>,
-  );
+    await render(
+      <Sheet density={density} theme={theme}>
+        <ButtonMatrix states={pseudoStates.map(({ spec }) => spec)} />
+      </Sheet>,
+    );
 
-  await forcePseudoStates(
-    pseudoStates.map(({ spec, forced }) => ({
-      selector: `[data-visual-state="${spec.key}"] button`,
-      pseudoClasses: forced,
-    })),
-  );
+    await forcePseudoStates(
+      pseudoStates.map(({ spec, forced }) => ({
+        selector: `[data-visual-state="${spec.key}"] button`,
+        pseudoClasses: forced,
+      })),
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-pseudo-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-pseudo-${density}-${theme}`);
+  });
 
-test.each(THEMES)('button sizes (%s)', async (theme) => {
-  const sizes: readonly StateSpec[] = [
-    { key: 'xs', label: 'xs', props: { size: 'xs' } },
-    { key: 'sm', label: 'sm', props: { size: 'sm' } },
-    { key: 'default', label: 'default' },
-    { key: 'lg', label: 'lg', props: { size: 'lg' } },
-    {
-      key: 'icon-xs',
-      label: 'icon-xs',
-      props: { size: 'icon-xs', 'aria-label': 'Branch' },
-      children: <GitBranchIcon />,
-    },
-    {
-      key: 'icon-sm',
-      label: 'icon-sm',
-      props: { size: 'icon-sm', 'aria-label': 'Branch' },
-      children: <GitBranchIcon />,
-    },
-    {
-      key: 'icon',
-      label: 'icon',
-      props: { size: 'icon', 'aria-label': 'Branch' },
-      children: <GitBranchIcon />,
-    },
-    {
-      key: 'icon-lg',
-      label: 'icon-lg',
-      props: { size: 'icon-lg', 'aria-label': 'Branch' },
-      children: <GitBranchIcon />,
-    },
-  ];
+  test.each(THEMES)(`button sizes ${density} (%s)`, async (theme) => {
+    const sizes: readonly StateSpec[] = [
+      { key: 'xs', label: 'xs', props: { size: 'xs' } },
+      { key: 'sm', label: 'sm', props: { size: 'sm' } },
+      { key: 'default', label: 'default' },
+      { key: 'lg', label: 'lg', props: { size: 'lg' } },
+      {
+        key: 'icon-xs',
+        label: 'icon-xs',
+        props: { size: 'icon-xs', 'aria-label': 'Branch' },
+        children: <GitBranchIcon />,
+      },
+      {
+        key: 'icon-sm',
+        label: 'icon-sm',
+        props: { size: 'icon-sm', 'aria-label': 'Branch' },
+        children: <GitBranchIcon />,
+      },
+      {
+        key: 'icon',
+        label: 'icon',
+        props: { size: 'icon', 'aria-label': 'Branch' },
+        children: <GitBranchIcon />,
+      },
+      {
+        key: 'icon-lg',
+        label: 'icon-lg',
+        props: { size: 'icon-lg', 'aria-label': 'Branch' },
+        children: <GitBranchIcon />,
+      },
+    ];
 
-  await render(
-    <Sheet theme={theme}>
-      <ButtonMatrix states={sizes} />
-    </Sheet>,
-  );
+    await render(
+      <Sheet density={density} theme={theme}>
+        <ButtonMatrix states={sizes} />
+      </Sheet>,
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-size-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`button-size-${density}-${theme}`);
+  });
+}
 
 // Guards the assumption the pseudo-state sheet rests on. If `CSS.forcePseudoState` ever diverges from a real pointer,
 // every hover and active baseline is fiction and nothing else in this file would notice.

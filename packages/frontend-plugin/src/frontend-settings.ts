@@ -3,6 +3,7 @@ import * as z from 'zod';
 
 export type FrontendSettings = DeepReadonly<z.infer<typeof FrontendSettings>>;
 export type Brightness = z.infer<typeof Brightness>;
+export type Density = z.infer<typeof Density>;
 export type ThemeId = DeepReadonly<z.infer<typeof ThemeId>>;
 export type BundledTheme = z.infer<typeof BundledTheme>;
 export type Font = DeepReadonly<z.infer<typeof Font>>;
@@ -17,9 +18,19 @@ export type KeymapId = DeepReadonly<z.infer<typeof KeymapId>>;
 export type BundledKeymap = z.infer<typeof BundledKeymap>;
 
 /**
- * The allowed font sizes.
+ * The allowed baseline font sizes for the interface.
  */
-export const FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+export const INTERFACE_FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+
+/**
+ * The allowed baseline font sizes for the editor.
+ */
+export const EDITOR_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+
+/**
+ * The allowed baseline font sizes for the terminal.
+ */
+export const TERMINAL_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
 
 /**
  * The CodeMirror names of the default languages.
@@ -66,7 +77,11 @@ export const FrontendSettings = z.lazy(() =>
          * The interface's theme.
          */
         theme: ThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
-        font: font(13, 1.54),
+        /**
+         * The amount of space UI elements occupy.
+         */
+        density: Density.catch('comfortable'),
+        font: font(13, 1.54, INTERFACE_FONT_SIZES),
         /**
          * The display font's family, or `null` for the default.
          */
@@ -121,8 +136,12 @@ export const FrontendSettings = z.lazy(() =>
          * The editor's theme, or `null` to follow the interface's.
          */
         theme: ThemeId.nullable().catch(null),
-        font: font(12, 1.54),
+        font: font(13, 1.54, EDITOR_FONT_SIZES),
         lineNumbers: z.boolean().catch(true),
+        /**
+         * The pixels added to the font size for the line numbers in the code gutter.
+         */
+        lineNumberFontDelta: z.int().min(-4).max(4).catch(-1),
         lineWrapping: z.boolean().catch(false),
         /**
          * Whether completions show the selected item's documentation beside the list.
@@ -204,7 +223,7 @@ export const FrontendSettings = z.lazy(() =>
          * The terminal's theme, or `null` to follow the interface's.
          */
         theme: ThemeId.nullable().catch(null),
-        font: font(12, 1.0625),
+        font: font(12, 1.0625, TERMINAL_FONT_SIZES),
         cursorStyle: CursorStyle.catch('block'),
         cursorBlink: z.boolean().catch(true),
         /**
@@ -221,6 +240,15 @@ export const FrontendSettings = z.lazy(() =>
          * Whether Option represents Meta on macOS instead of typing special characters.
          */
         macOptionIsMeta: z.boolean().catch(false),
+      }),
+    ),
+    devTools: z.preprocess(
+      (section) => section ?? {},
+      z.object({
+        /**
+         * Whether to show the floating dev tools menu.
+         */
+        menu: z.boolean().catch(false),
       }),
     ),
   }),
@@ -255,7 +283,9 @@ export const BundledTheme = z.enum([
 
 export const Brightness = z.enum(['light', 'dark', 'system']);
 
-export const FontSize = z.literal(FONT_SIZES);
+export const Density = z.enum(['comfortable', 'compact']);
+
+export const FontSize = z.literal([...INTERFACE_FONT_SIZES, ...EDITOR_FONT_SIZES, ...TERMINAL_FONT_SIZES]);
 
 /**
  * A multiple of the font size in the interface and editor, and of the font height in the terminal.
@@ -272,10 +302,10 @@ export const Font = z.object({
   ligatures: z.boolean(),
 });
 
-function font(size: FontSize, lineHeight: LineHeight) {
+function font(size: FontSize, lineHeight: LineHeight, sizes: readonly FontSize[]) {
   const font = z.object({
     family: Font.shape.family.catch(null),
-    size: FontSize.catch(size),
+    size: FontSize.refine((value) => sizes.includes(value)).catch(size),
     lineHeight: LineHeight.catch(lineHeight),
     ligatures: Font.shape.ligatures.catch(true),
   });

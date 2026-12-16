@@ -83,7 +83,11 @@ export function CommandSections({
   };
 
   if (sections.length === 0) {
-    return <p className="sticky top-11 -mt-8 pt-8 text-center text-text-2">No commands found</p>;
+    return (
+      <p className="sticky top-[calc(var(--input-height-sm)+16px)] -mt-8 pt-8 text-center text-text-2">
+        No commands found
+      </p>
+    );
   }
 
   return (
@@ -103,7 +107,13 @@ export function CommandSections({
         <AccordionItem key={id} value={id}>
           <AccordionTrigger
             render={(props) => (
-              <h2 {...props} className={cn(props.className, 'sticky top-11 z-[5] -mx-2 bg-background px-2')} />
+              <h2
+                {...props}
+                className={cn(
+                  props.className,
+                  'sticky top-[calc(var(--input-height-sm)+16px)] z-[5] -mx-2 bg-background px-2',
+                )}
+              />
             )}
           >
             {path.map((group, index) => (

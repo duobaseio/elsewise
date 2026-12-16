@@ -120,7 +120,7 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
           </PluginBoundary>
         ))}
         {/* An unavailable project keeps the chevron's space, so its items line up with the others'. */}
-        {available ? <SidebarMenuChevron aria-hidden /> : <span className="size-5 shrink-0" />}
+        {available ? <SidebarMenuChevron aria-hidden /> : <span className="size-(--sidebar-action-size) shrink-0" />}
       </CommandContextMenu>
       {available && (
         <CollapsibleContent>
@@ -145,7 +145,6 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
                 className="w-full cursor-default text-text-2 [&>svg]:size-4 [&>svg]:p-[2.5px]"
                 onClick={() => commands.run(DEFAULT_COMMANDS.project.workspace.new, pluginProject)}
                 render={<button type="button" />}
-                size="sm"
               >
                 <Icon name="add" />
                 <span>New workspace</span>

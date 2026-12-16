@@ -78,7 +78,6 @@ export function Item({
                 className="cursor-default"
                 isActive={Boolean(matchRoute(entry.link))}
                 render={<Link draggable={false} replace {...entry.link} />}
-                size="sm"
               >
                 <span>{entry.label}</span>
               </SidebarMenuSubButton>

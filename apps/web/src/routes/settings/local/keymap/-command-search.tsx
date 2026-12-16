@@ -43,10 +43,11 @@ export function CommandSearch({
     // the field, and its margins as wide as a row's hover wash so none peeks out at the sides.
     <div className="sticky top-0 z-10 -mx-2 -mt-2 flex items-center gap-2 bg-background px-2 py-2">
       <div className="relative flex-1">
-        <Icon className="pointer-events-none absolute top-0 left-2 h-7 w-3.5 text-text-3" name="search" />
+        <Icon className="pointer-events-none absolute inset-y-0 left-2 my-auto size-3.5 text-text-3" name="search" />
         <Input
           aria-label="Search commands"
-          className="h-7 rounded-[min(var(--radius-md),10px)] pr-7 pl-6.5 text-sm"
+          className="pr-7 pl-6.5"
+          size="sm"
           onChange={(event) => onChange({ text: event.currentTarget.value })}
           onKeyDown={(event) => {
             if (!('key' in filter)) {
@@ -74,7 +75,7 @@ export function CommandSearch({
         {('key' in filter ? filter.key !== undefined : filter.text !== '') && (
           <Button
             aria-label="Clear search"
-            className="absolute top-1 right-1 size-5 text-text-3"
+            className="absolute inset-y-0 right-1 my-auto size-5 text-text-3"
             onClick={() => {
               onChange(byKey ? { key: undefined } : { text: '' });
               field.current?.focus();
@@ -92,7 +93,7 @@ export function CommandSearch({
           render={
             <Toggle
               aria-label="Search by shortcut"
-              className="-mx-1.5 w-7 px-0 text-text-3"
+              className="-mx-1.5 w-(--button-height-sm) px-0 text-text-3"
               onPressedChange={(pressed) => {
                 onChange(pressed ? { key: undefined } : { text: '' });
                 field.current?.focus();

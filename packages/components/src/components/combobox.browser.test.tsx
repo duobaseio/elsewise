@@ -8,7 +8,7 @@ describe('ComboboxChips', () => {
   test.each([
     { name: 'empty', value: [] },
     { name: 'holding chip', value: ['80'] },
-  ])('is 28px tall at sm while $name', async ({ value }) => {
+  ])('is 32px tall at sm while $name', async ({ value }) => {
     const screen = await render(
       <div className="w-48">
         <Combobox defaultValue={value} items={ITEMS} multiple>
@@ -22,6 +22,6 @@ describe('ComboboxChips', () => {
       </div>,
     );
 
-    expect(screen.getByTestId('chips').element().getBoundingClientRect().height).toBe(28);
+    expect(screen.getByTestId('chips').element().getBoundingClientRect().height).toBe(32);
   });
 });

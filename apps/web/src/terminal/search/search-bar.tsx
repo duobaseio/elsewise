@@ -207,13 +207,15 @@ export function SearchBar({
   return (
     <search
       className="absolute top-1 right-3 z-10 flex items-center gap-0.5 rounded-lg bg-popover px-1.5 py-1 font-sans text-popover-foreground text-sm shadow-md ring-1 ring-foreground/10"
+      data-density="compact"
       data-slot="terminal-search-bar"
       onKeyDown={keydown}
     >
       <div className="relative w-64">
         <Input
           ref={field}
-          className="h-7 w-full pr-22 text-sm"
+          className="pr-22"
+          size="sm"
           placeholder="Find"
           aria-label="Find"
           aria-invalid={valid ? undefined : true}

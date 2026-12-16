@@ -44,7 +44,8 @@ export function NameInput({
   return (
     <Input
       aria-label={label}
-      className="h-6 rounded-md px-1.5 text-[length:inherit]"
+      className="px-1.5 text-[length:inherit]"
+      size="xs"
       defaultValue={name}
       onBlur={() => finish(true)}
       onKeyDown={(event) => {

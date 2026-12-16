@@ -213,14 +213,17 @@ export function ToolStripe() {
   };
 
   return (
-    <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-1">
+    <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-1 in-data-[density=compact]:w-9">
       <Tooltip>
         <TooltipTrigger
           render={
             <Button
               aria-label="Toggle file tree"
               aria-pressed={fileTreeVisible}
-              className={cn('text-text-3', fileTreeVisible && 'bg-layer-selected')}
+              className={cn(
+                'size-9.5 text-text-3 in-data-[density=compact]:size-8',
+                fileTreeVisible && 'bg-layer-selected',
+              )}
               onClick={toggleFiles}
               size="icon"
               variant="ghost"

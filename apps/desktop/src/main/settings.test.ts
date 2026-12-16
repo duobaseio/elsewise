@@ -295,6 +295,23 @@ describe('settings:frontend', () => {
     }
   });
 
+  test('keeps a small editor and terminal font size and replaces a small interface one', () => {
+    for (const size of [10, 11] as const) {
+      write({ appearance: { font: { size } }, editor: { font: { size } }, terminal: { font: { size } } });
+      expect(frontend()).toEqual({
+        ...DEFAULT_FRONTEND_SETTINGS,
+        editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, font: { ...DEFAULT_FRONTEND_SETTINGS.editor.font, size } },
+        terminal: {
+          ...DEFAULT_FRONTEND_SETTINGS.terminal,
+          font: { ...DEFAULT_FRONTEND_SETTINGS.terminal.font, size },
+        },
+      });
+    }
+
+    write({ editor: { font: { size: 9 } }, terminal: { font: { size: 9 } } });
+    expect(frontend()).toEqual(DEFAULT_FRONTEND_SETTINGS);
+  });
+
   test('keeps a valid line height and replaces a bad one', () => {
     write({ editor: { font: { lineHeight: 1.8 } } });
     expect(frontend()).toEqual({

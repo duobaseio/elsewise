@@ -61,7 +61,7 @@ function SidebarPanel(_props: ISplitviewPanelProps) {
           render={
             <Button
               aria-label={OPEN_SETTINGS.label}
-              className="m-2 ml-auto mt-auto text-text-3"
+              className="mt-auto mr-1.25 mb-1.25 ml-auto size-9.5 text-text-3 in-data-[density=compact]:mr-2 in-data-[density=compact]:mb-2 in-data-[density=compact]:size-8"
               onClick={() => commands.run(OPEN_SETTINGS.id)}
               size="icon"
               variant="ghost"

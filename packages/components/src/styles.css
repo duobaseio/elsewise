@@ -52,6 +52,69 @@ body,
   --radius: 0.5rem;
 }
 
+:root,
+[data-density="comfortable"] {
+  --button-height: 36px;
+  --button-height-sm: 32px;
+  --button-text-sm: var(--text-base);
+
+  --combobox-height: 36px;
+  --combobox-height-sm: 32px;
+  --combobox-text-sm: var(--text-base);
+
+  --input-height: 36px;
+  --input-height-sm: 32px;
+  --input-text-sm: var(--text-base);
+
+  --select-height: 36px;
+  --select-height-sm: 32px;
+  --select-text-sm: var(--text-base);
+
+  --sidebar-group-label-height: 32px;
+  --sidebar-group-action-size: 32px;
+
+  --sidebar-row-height: 32px;
+  --sidebar-row-padding: 8px;
+  --sidebar-icon-gap: 8px;
+  --sidebar-nested-indent: 10px;
+  --sidebar-action-size: 20px;
+  --sidebar-nested-text: var(--text-base);
+
+  --tooltip-text: var(--text-base);
+  --tooltip-line-height: var(--text-base--line-height);
+}
+
+[data-density="compact"] {
+  --button-height: 32px;
+  --button-height-sm: 28px;
+  --button-text-sm: var(--text-sm);
+
+  --combobox-height: 32px;
+  --combobox-height-sm: 28px;
+  --combobox-text-sm: var(--text-sm);
+
+  --input-height: 32px;
+  --input-height-sm: 28px;
+  --input-text-sm: var(--text-sm);
+
+  --select-height: 32px;
+  --select-height-sm: 28px;
+  --select-text-sm: var(--text-sm);
+
+  --sidebar-group-label-height: 30px;
+  --sidebar-group-action-size: 24px;
+
+  --sidebar-row-height: 30px;
+  --sidebar-row-padding: 8px;
+  --sidebar-icon-gap: 8px;
+  --sidebar-nested-indent: 10px;
+  --sidebar-action-size: 20px;
+  --sidebar-nested-text: var(--text-sm);
+
+  --tooltip-text: var(--text-sm);
+  --tooltip-line-height: var(--text-sm--line-height);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -178,10 +241,10 @@ body,
   --text-display-lg--line-height: calc(var(--text-display--line-height) + 8px);
   --text-display-lg--font-weight: 500;
 
-  --text-code: 12px;
+  --text-code: 13px;
   --text-code--line-height: round(calc(var(--text-code) * 1.54), 1px);
 
-  --text-code-gutter: calc(var(--text-code) - 2px);
+  --text-code-gutter: calc(var(--text-code) - 1px);
   --text-code-gutter--line-height: round(calc(var(--text-code) * 1.54), 1px);
 }
 

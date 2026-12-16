@@ -12,19 +12,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../src/components/dialog';
-import { blurInitialFocus, Sheet, THEMES } from '../sheet';
+import { blurInitialFocus, DENSITIES, Sheet, THEMES } from '../sheet';
 
-test.each(THEMES)('dialog over scrim (%s)', async (theme) => {
-  await render(<ScrimSheet theme={theme} />);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`dialog over scrim ${density} (%s)`, async (theme) => {
+    await render(<ScrimSheet density={density} theme={theme} />);
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`dialog-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`dialog-${density}-${theme}`);
+  });
+}
 
-function ScrimSheet({ theme }: { theme: 'light' | 'dark' }) {
+function ScrimSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       {/* The popup is `fixed`, which would center it on the viewport rather
           than the captured sheet; a `relative` box gives it somewhere else to
           be. The backdrop stays `fixed` on purpose — it covers the sheet along
@@ -81,20 +83,22 @@ const PARTS: readonly PartsSpec[] = [
   },
 ];
 
-test.each(THEMES)('dialog parts (%s)', async (theme) => {
-  await render(<PartsSheet theme={theme} />);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`dialog parts ${density} (%s)`, async (theme) => {
+    await render(<PartsSheet density={density} theme={theme} />);
 
-  // A dialog focuses on open, and with four of them the mark lands on whichever
-  // mounted last. The scrim sheet keeps its focus — one dialog, so it is the
-  // real initial-focus target rather than an arbitrary winner.
-  await blurInitialFocus();
+    // A dialog focuses on open, and with four of them the mark lands on whichever
+    // mounted last. The scrim sheet keeps its focus — one dialog, so it is the
+    // real initial-focus target rather than an arbitrary winner.
+    await blurInitialFocus();
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`dialog-parts-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`dialog-parts-${density}-${theme}`);
+  });
+}
 
-function PartsSheet({ theme }: { theme: 'light' | 'dark' }) {
+function PartsSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       <div className="grid grid-cols-2 gap-6">
         {PARTS.map((part) => (
           <div className="flex flex-col gap-2" key={part.key}>

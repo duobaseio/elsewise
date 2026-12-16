@@ -363,7 +363,7 @@ function BranchInput({
         {value !== '' && (
           <Button
             aria-label="Clear branch"
-            className="absolute top-1 right-1 text-text-3"
+            className="absolute inset-y-0 right-1 my-auto text-text-3"
             onClick={() => {
               if (!readOnly) {
                 onChange('');

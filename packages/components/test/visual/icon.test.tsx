@@ -35,6 +35,7 @@ const ROLES = Object.keys({
   terminal: true,
   settings: true,
   configure: true,
+  'dev-tools': true,
   compare: true,
   unified: true,
   split: true,

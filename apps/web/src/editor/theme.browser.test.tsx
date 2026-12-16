@@ -1,7 +1,7 @@
 import { autocompletion, startCompletion } from '@codemirror/autocomplete';
 import { setDiagnostics } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, showTooltip } from '@codemirror/view';
+import { Decoration, EditorView, lineNumbers, showTooltip } from '@codemirror/view';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -141,6 +141,19 @@ describe('useThemeExtension', () => {
     expect(style(view.dom.querySelector('.cm-deletedLineGutter')).backgroundColor).toBe(rgb('#D0A090'));
   });
 
+  test.each([
+    ['comfortable', '12px'],
+    ['compact', '4px'],
+  ] as const)('pads line numbers on left in %s density by %s', async (density, padding) => {
+    document.documentElement.dataset.density = density;
+    onTestFinished(() => {
+      delete document.documentElement.dataset.density;
+    });
+    const view = await mount('x', [lineNumbers()]);
+
+    expect(style(view.dom.querySelector('.cm-lineNumbers .cm-gutterElement')).paddingLeft).toBe(padding);
+  });
+
   test('colors active line', async () => {
     const view = await mount('one', [drawActiveLine()]);
     await vi.waitFor(() => expect(view.dom.querySelector('.cm-activeLine')).not.toBeNull());
@@ -221,7 +234,7 @@ describe('useThemeExtension', () => {
     expect(style(selected).color).toBe(style(tooltip).color);
     expect(style(selected).color).not.toBe('rgb(255, 255, 255)');
     const list = style(tooltip?.querySelector('ul') ?? null);
-    expect(Number.parseFloat(list.maxHeight)).toBe(10 * 24 + 8);
+    expect(Number.parseFloat(list.maxHeight)).toBe(10 * 26 + 8);
   });
 
   test('hides disabled completion documentation', async () => {
@@ -348,7 +361,7 @@ describe('useThemeExtension', () => {
     expect(style(popup.querySelector('.cm-lsp-references-hint kbd')).color).toBe(text3);
     expect(style(popup.querySelector('.cm-lsp-references-hint')).color).not.toBe(text3);
     expect(style(popup.querySelector('.cm-lsp-reference')).cursor).toBe('default');
-    expect(list.clientHeight).toBe(10 * 24 + 8);
+    expect(list.clientHeight).toBe(10 * 26 + 8);
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
   });
 

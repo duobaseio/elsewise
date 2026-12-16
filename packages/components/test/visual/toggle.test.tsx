@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-react';
 
 import { Toggle } from '../../src/components/toggle';
 
-import { type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
+import { DENSITIES, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
 
 type StateSpec = {
   key: string;
@@ -20,42 +20,44 @@ const PRESSED = [
   { key: 'down', label: 'pressed', props: { defaultPressed: true } },
 ] as const;
 
-test.each(THEMES)('toggle attribute states (%s)', async (theme) => {
-  const states: readonly StateSpec[] = [
-    { key: 'rest', label: 'rest' },
-    { key: 'disabled', label: 'disabled', props: { disabled: true } },
-    { key: 'outline', label: 'outline', props: { variant: 'outline' } },
-    { key: 'xs', label: 'xs', props: { size: 'xs' } },
-    { key: 'sm', label: 'sm', props: { size: 'sm' } },
-    { key: 'lg', label: 'lg', props: { size: 'lg' } },
-  ];
-  await render(
-    <Sheet theme={theme}>
-      <ToggleMatrix states={states} />
-    </Sheet>,
-  );
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`toggle-attr-${theme}`);
-});
+for (const density of DENSITIES) {
+  test.each(THEMES)(`toggle attribute states ${density} (%s)`, async (theme) => {
+    const states: readonly StateSpec[] = [
+      { key: 'rest', label: 'rest' },
+      { key: 'disabled', label: 'disabled', props: { disabled: true } },
+      { key: 'outline', label: 'outline', props: { variant: 'outline' } },
+      { key: 'xs', label: 'xs', props: { size: 'xs' } },
+      { key: 'sm', label: 'sm', props: { size: 'sm' } },
+      { key: 'lg', label: 'lg', props: { size: 'lg' } },
+    ];
+    await render(
+      <Sheet density={density} theme={theme}>
+        <ToggleMatrix states={states} />
+      </Sheet>,
+    );
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`toggle-attr-${density}-${theme}`);
+  });
 
-test.each(THEMES)('toggle pseudo states (%s)', async (theme) => {
-  const states: readonly StateSpec[] = [
-    { key: 'hover', label: 'hover', forced: ['hover'] },
-    { key: 'focus-visible', label: 'focus-visible', forced: ['focus', 'focus-visible'] },
-    { key: 'active', label: 'active', forced: ['active'] },
-  ];
-  await render(
-    <Sheet theme={theme}>
-      <ToggleMatrix states={states} />
-    </Sheet>,
-  );
-  await forcePseudoStates(
-    states.map((state) => ({
-      selector: `[data-visual-state="${state.key}"] [data-slot="toggle"]`,
-      pseudoClasses: state.forced ?? [],
-    })),
-  );
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`toggle-pseudo-${theme}`);
-});
+  test.each(THEMES)(`toggle pseudo states ${density} (%s)`, async (theme) => {
+    const states: readonly StateSpec[] = [
+      { key: 'hover', label: 'hover', forced: ['hover'] },
+      { key: 'focus-visible', label: 'focus-visible', forced: ['focus', 'focus-visible'] },
+      { key: 'active', label: 'active', forced: ['active'] },
+    ];
+    await render(
+      <Sheet density={density} theme={theme}>
+        <ToggleMatrix states={states} />
+      </Sheet>,
+    );
+    await forcePseudoStates(
+      states.map((state) => ({
+        selector: `[data-visual-state="${state.key}"] [data-slot="toggle"]`,
+        pseudoClasses: state.forced ?? [],
+      })),
+    );
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`toggle-pseudo-${density}-${theme}`);
+  });
+}
 
 function ToggleMatrix({ states }: { states: readonly StateSpec[] }) {
   return (

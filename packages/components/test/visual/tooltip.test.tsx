@@ -5,32 +5,36 @@ import { render } from 'vitest-browser-react';
 
 import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '../../src/components/tooltip';
 
-import { Sheet, THEMES } from '../sheet';
+import { DENSITIES, Sheet, THEMES } from '../sheet';
 
 // Sides, not states — a tooltip is never focusable and carries no hover,
 // active or disabled rules, so only its placement varies.
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
-test.each(THEMES)('tooltip sides (%s)', async (theme) => {
-  await render(<TooltipSheet theme={theme} />);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`tooltip sides ${density} (%s)`, async (theme) => {
+    await render(<TooltipSheet density={density} theme={theme} />);
 
-  // Base UI keeps one tooltip open per group. A closed popup can still paint, so the count is asserted rather than
-  // trusted to the baseline.
-  await expect
-    .poll(() => page.getByTestId('sheet').element().querySelectorAll('[data-slot="tooltip-content"][data-open]').length)
-    .toBe(SIDES.length);
+    // Base UI keeps one tooltip open per group. A closed popup can still paint, so the count is asserted rather than
+    // trusted to the baseline.
+    await expect
+      .poll(
+        () => page.getByTestId('sheet').element().querySelectorAll('[data-slot="tooltip-content"][data-open]').length,
+      )
+      .toBe(SIDES.length);
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`tooltip-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`tooltip-${density}-${theme}`);
+  });
+}
 
-function TooltipSheet({ theme }: { theme: 'light' | 'dark' }) {
+function TooltipSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   // The portal must land inside the sheet (for the local `.dark` and the
   // captured bounding box) and on a plain block — a portal *appends* to its
   // container, so the grid would lay popups out as items.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       <TooltipGroup>
         <div ref={setContainer}>
           <div className="grid grid-cols-2">

@@ -31,7 +31,7 @@ export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="size-5 text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label="Compare with"
               />
             }

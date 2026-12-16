@@ -10,6 +10,7 @@ import { ApplicationManagerContext } from '@/application-context';
 import { ApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
 import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DevToolsMenu } from '@/dev-tools/dev-tools-menu';
 import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { EditorManager } from '@/editor/editor-manager';
@@ -93,6 +94,10 @@ function RootComponent() {
   useCurrentTheme(appearance);
   useCurrentFonts();
 
+  useLayoutEffect(() => {
+    document.documentElement.dataset.density = frontend.appearance.density;
+  }, [frontend.appearance.density]);
+
   useEffect(() => {
     commands.selected = keymap;
   }, [commands, keymap]);
@@ -119,6 +124,7 @@ function RootComponent() {
         >
           <Toaster>
             <Outlet />
+            {frontend.devTools.menu && <DevToolsMenu />}
           </Toaster>
         </TooltipProvider>
       </LanguageServersContext>
@@ -158,6 +164,7 @@ function useCurrentFonts() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance.font);
   const display = useFrontendSettings(undefined, (settings) => settings.appearance.displayFont);
   const editor = useFrontendSettings(undefined, (settings) => settings.editor.font);
+  const lineNumberFontDelta = useFrontendSettings(undefined, (settings) => settings.editor.lineNumberFontDelta);
 
   useLayoutEffect(() => {
     const style = document.documentElement.style;
@@ -185,6 +192,7 @@ function useCurrentFonts() {
       style.setProperty(`--text-${text}`, `${font.size}px`);
       style.setProperty(`--text-${text}--line-height`, grid);
       if (name === 'mono') {
+        style.setProperty('--text-code-gutter', `${font.size + lineNumberFontDelta}px`);
         // The gutter shares the editor's line grid.
         style.setProperty('--text-code-gutter--line-height', grid);
       }
@@ -197,5 +205,5 @@ function useCurrentFonts() {
     } else {
       style.removeProperty('--font-sans-features');
     }
-  }, [appearance, display, editor]);
+  }, [appearance, display, editor, lineNumberFontDelta]);
 }

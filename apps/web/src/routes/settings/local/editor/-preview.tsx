@@ -34,7 +34,7 @@ export function Preview({
         right = Math.max(right, range.getBoundingClientRect().right);
       }
 
-      const gutters = scroller.querySelector<HTMLElement>('.cm-gutters')?.offsetWidth ?? 0;
+      const gutters = scroller.querySelector<HTMLElement>('.cm-gutters')?.getBoundingClientRect().width ?? 0;
       const lines = right - left + gutters;
       if (Math.abs(lines - fitted) < 1) {
         return;

@@ -11,6 +11,7 @@ import {
   type FrontendSettings,
   type SettingsSearchTerm,
   Shell,
+  TERMINAL_FONT_SIZES,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -144,6 +145,7 @@ export function Terminal() {
         font={terminal.font}
         lineHeightDescription="A multiple of the font height, between 1 and 2.5."
         onChange={(font) => set({ font })}
+        sizes={TERMINAL_FONT_SIZES}
         stack={monoFontStack}
         terms={TERMINAL_TERMS}
       />
@@ -199,7 +201,8 @@ export function Terminal() {
       >
         <Input
           aria-label={TERMINAL_TERMS.defaultName.label}
-          className="h-7 w-40 rounded-[min(var(--radius-md),12px)] text-sm"
+          className="w-40"
+          size="sm"
           onBlur={() => setDefaultName(savedDefaultName)}
           onChange={(event) => {
             setDefaultName(event.target.value);
@@ -223,7 +226,8 @@ export function Terminal() {
         <Input
           aria-invalid={shell.invalid}
           aria-label={TERMINAL_TERMS.shell.label}
-          className="h-7 w-64 rounded-[min(var(--radius-md),12px)] text-sm"
+          className="w-64"
+          size="sm"
           onBlur={shell.commit}
           onChange={(event) => shell.setCommand(event.target.value)}
           onKeyDown={(event) => {

@@ -240,11 +240,12 @@ function PatternField({
     <div className="relative flex flex-col">
       <Input
         className={cn(
-          'peer h-6 rounded-sm px-[calc(--spacing(2)-1px)] text-foreground text-sm',
+          'peer text-foreground',
           variant === 'add' &&
             'not-focus-visible:not-aria-invalid:border-transparent not-focus:placeholder:text-transparent dark:bg-transparent',
           className,
         )}
+        size="xs"
         aria-describedby={describedBy}
         aria-invalid={describedBy !== undefined || undefined}
         {...props}

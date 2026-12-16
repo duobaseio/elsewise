@@ -8,74 +8,159 @@ import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { IntInput, Page, Row } from '@elsewise/components/components/settings';
+import { Switch } from '@elsewise/components/components/switch';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
-import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type DaemonSettings,
+  DEFAULT_DAEMON_SETTINGS,
+  DEFAULT_FRONTEND_SETTINGS,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+} from '@elsewise/frontend-plugin';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 
 /**
- * A section of the daemon's settings, with the whole numbers in it.
+ * A section of the frontend's or local daemon's settings, with the whole numbers and switches in it.
  */
-type Section = {
-  [S in keyof DaemonSettings]: { key: S; label: string; settings: readonly (Setting & { key: IntKey<S> })[] };
-}[keyof DaemonSettings];
+type Section = SectionOf<'frontend', FrontendSettings> | SectionOf<'daemon', DaemonSettings>;
+
+type SectionOf<Source extends string, Settings> = {
+  [S in keyof Settings]: {
+    source: Source;
+    key: S;
+    label: string;
+    settings: readonly (
+      | (IntSetting & { key: KeyOf<Settings[S], number> })
+      | (SwitchSetting & { key: KeyOf<Settings[S], boolean> })
+    )[];
+  };
+}[keyof Settings];
+
+type Setting = IntSetting | SwitchSetting;
+
+type IntSetting = { type: 'int'; key: string; label: string; keywords: readonly string[]; min: number; max?: number };
+
+type SwitchSetting = { type: 'switch'; key: string; label: string; keywords: readonly string[] };
 
 /**
- * A whole number in the daemon's settings.
+ * The keys of the values in `Values` that are a `T`.
  */
-type Setting = { key: string; label: string; keywords: readonly string[]; min: number; max?: number };
-
-/**
- * The keys of the whole numbers in the section `S`.
- */
-type IntKey<S extends keyof DaemonSettings> = {
-  [K in keyof DaemonSettings[S]]: DaemonSettings[S][K] extends number ? K : never;
-}[keyof DaemonSettings[S]] &
-  string;
+type KeyOf<Values, T> = { [K in keyof Values]: Values[K] extends T ? K : never }[keyof Values] & string;
 
 const SECTIONS: readonly Section[] = [
   {
+    source: 'frontend',
+    key: 'editor',
+    label: 'Editor',
+    settings: [
+      {
+        type: 'int',
+        key: 'lineNumberFontDelta',
+        label: 'Line number font delta (px)',
+        keywords: ['gutter', 'size', 'smaller', 'larger'],
+        min: -4,
+        max: 4,
+      },
+    ],
+  },
+  {
+    source: 'daemon',
     key: 'plugins',
     label: 'Daemon plugins',
     settings: [
       {
+        type: 'int',
         key: 'closeTimeout',
         label: 'Close timeout (ms)',
         keywords: ['plugin host', 'shutdown', 'kill', 'quit'],
         min: 1,
       },
-      { key: 'crashLimit', label: 'Crash limit', keywords: ['plugin host', 'crash', 'restart', 'maximum'], min: 1 },
-      { key: 'crashWindow', label: 'Crash window (ms)', keywords: ['plugin host', 'crash', 'restart'], min: 1 },
-      { key: 'restartDelay', label: 'Restart delay (ms)', keywords: ['plugin host', 'crash', 'backoff'], min: 0 },
+      {
+        type: 'int',
+        key: 'crashLimit',
+        label: 'Crash limit',
+        keywords: ['plugin host', 'crash', 'restart', 'maximum'],
+        min: 1,
+      },
+      {
+        type: 'int',
+        key: 'crashWindow',
+        label: 'Crash window (ms)',
+        keywords: ['plugin host', 'crash', 'restart'],
+        min: 1,
+      },
+      {
+        type: 'int',
+        key: 'restartDelay',
+        label: 'Restart delay (ms)',
+        keywords: ['plugin host', 'crash', 'backoff'],
+        min: 0,
+      },
     ],
   },
   {
+    source: 'daemon',
     key: 'fileSystem',
     label: 'File system',
     settings: [
-      { key: 'debounce', label: 'Debounce (ms)', keywords: ['watcher', 'watch', 'changes', 'delay'], min: 0 },
-      { key: 'listingLimit', label: 'Listing limit', keywords: ['directory', 'folder', 'entries', 'maximum'], min: 1 },
       {
+        type: 'int',
+        key: 'debounce',
+        label: 'Debounce (ms)',
+        keywords: ['watcher', 'watch', 'changes', 'delay'],
+        min: 0,
+      },
+      {
+        type: 'int',
+        key: 'listingLimit',
+        label: 'Listing limit',
+        keywords: ['directory', 'folder', 'entries', 'maximum'],
+        min: 1,
+      },
+      {
+        type: 'int',
         key: 'pollInterval',
         label: 'Poll interval (ms)',
         keywords: ['watcher', 'watch', 'refresh', 'changes'],
         min: 1,
       },
-      { key: 'readLimitBytes', label: 'Read limit (bytes)', keywords: ['file', 'size', 'large', 'maximum'], min: 1 },
+      {
+        type: 'int',
+        key: 'readLimitBytes',
+        label: 'Read limit (bytes)',
+        keywords: ['file', 'size', 'large', 'maximum'],
+        min: 1,
+      },
     ],
   },
   {
+    source: 'daemon',
     key: 'git',
     label: 'Git',
     settings: [
-      { key: 'debounce', label: 'Debounce (ms)', keywords: ['status', 'watch', 'changes', 'delay'], min: 0 },
-      { key: 'logLimit', label: 'Log limit', keywords: ['history', 'commits', 'page', 'maximum'], min: 1 },
-      { key: 'pollInterval', label: 'Poll interval (ms)', keywords: ['status', 'watch', 'refresh'], min: 1 },
       {
+        type: 'int',
+        key: 'debounce',
+        label: 'Debounce (ms)',
+        keywords: ['status', 'watch', 'changes', 'delay'],
+        min: 0,
+      },
+      { type: 'int', key: 'logLimit', label: 'Log limit', keywords: ['history', 'commits', 'page', 'maximum'], min: 1 },
+      {
+        type: 'int',
+        key: 'pollInterval',
+        label: 'Poll interval (ms)',
+        keywords: ['status', 'watch', 'refresh'],
+        min: 1,
+      },
+      {
+        type: 'int',
         key: 'readLimitBytes',
         label: 'Read limit (bytes)',
         keywords: ['output', 'size', 'command', 'maximum'],
@@ -84,10 +169,12 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'project',
     label: 'Project',
     settings: [
       {
+        type: 'int',
         key: 'readLimitBytes',
         label: 'Read limit (bytes)',
         keywords: ['projects', 'output', 'size', 'maximum'],
@@ -96,10 +183,12 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'shellEnvironment',
     label: 'Shell environment',
     settings: [
       {
+        type: 'int',
         key: 'timeout',
         label: 'Timeout (ms)',
         keywords: ['shell', 'login', 'environment variables', 'path', 'startup'],
@@ -108,16 +197,37 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'terminal',
     label: 'Terminal',
     settings: [
       {
+        type: 'int',
         key: 'maxQueuedBytes',
         label: 'Max queued output (bytes)',
         keywords: ['shell', 'output', 'queue', 'buffer', 'slow', 'client'],
         min: 0,
       },
-      { key: 'saveDelay', label: 'Save delay (ms)', keywords: ['shell', 'buffer', 'save', 'restore'], min: 0 },
+      {
+        type: 'int',
+        key: 'saveDelay',
+        label: 'Save delay (ms)',
+        keywords: ['shell', 'buffer', 'save', 'restore'],
+        min: 0,
+      },
+    ],
+  },
+  {
+    source: 'frontend',
+    key: 'devTools',
+    label: 'Dev tools',
+    settings: [
+      {
+        type: 'switch',
+        key: 'menu',
+        label: 'Floating menu',
+        keywords: ['debug', 'developer', 'bug', 'brightness', 'theme', 'density'],
+      },
     ],
   },
 ];
@@ -134,7 +244,9 @@ export const ADVANCED_TERMS: Readonly<Record<string, SettingsSearchTerm>> = Obje
 export function Advanced() {
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
-  const settings = useSyncExternalStore(subscribe, () => local.settings);
+  const daemon = useSyncExternalStore(subscribe, () => local.settings);
+  const frontend = useFrontendSettings(undefined);
+  const updateFrontend = useUpdateFrontendSettings();
 
   const [text, setText] = useState('');
   const [collapsed, collapse] = useState<readonly string[]>([]);
@@ -189,10 +301,14 @@ export function Advanced() {
       <div className="flex min-h-[100cqh] flex-col gap-8 [overflow-anchor:none]" ref={results}>
         <div className="sticky top-0 z-10 -mx-2 -mt-2 flex items-center gap-2 bg-background px-2 py-2">
           <div className="relative flex-1">
-            <Icon className="pointer-events-none absolute top-0 left-2 h-7 w-3.5 text-text-3" name="search" />
+            <Icon
+              className="pointer-events-none absolute inset-y-0 left-2 my-auto size-3.5 text-text-3"
+              name="search"
+            />
             <Input
               aria-label="Search advanced settings"
-              className="h-7 rounded-[min(var(--radius-md),10px)] pr-7 pl-6.5 text-sm"
+              className="pr-7 pl-6.5"
+              size="sm"
               onChange={(event) => setText(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape' && text !== '') {
@@ -207,7 +323,7 @@ export function Advanced() {
             {text !== '' && (
               <Button
                 aria-label="Clear search"
-                className="absolute top-1 right-1 size-5 text-text-3"
+                className="absolute inset-y-0 right-1 my-auto size-5 text-text-3"
                 onClick={() => {
                   setText('');
                   field.current?.focus();
@@ -223,7 +339,9 @@ export function Advanced() {
         </div>
 
         {sections.length === 0 ? (
-          <p className="sticky top-11 -mt-8 pt-8 text-center text-text-2">No settings found</p>
+          <p className="sticky top-[calc(var(--input-height-sm)+16px)] -mt-8 pt-8 text-center text-text-2">
+            No settings found
+          </p>
         ) : (
           <Accordion
             className="border-t"
@@ -240,7 +358,13 @@ export function Advanced() {
               <AccordionItem key={section.key} value={section.key}>
                 <AccordionTrigger
                   render={(props) => (
-                    <h2 {...props} className={cn(props.className, 'sticky top-11 z-[5] -mx-2 bg-background px-2')} />
+                    <h2
+                      {...props}
+                      className={cn(
+                        props.className,
+                        'sticky top-[calc(var(--input-height-sm)+16px)] z-[5] -mx-2 bg-background px-2',
+                      )}
+                    />
                   )}
                 >
                   {section.label}
@@ -248,17 +372,28 @@ export function Advanced() {
                 <AccordionContent className="flex flex-col gap-4 pb-6">
                   {section.settings.map((setting) => {
                     const id = `${section.key}.${setting.key}`;
-                    const values: Readonly<Record<string, unknown>> = settings[section.key];
-                    const defaults: Readonly<Record<string, unknown>> = DEFAULT_DAEMON_SETTINGS[section.key];
+                    const values: Readonly<Record<string, unknown>> =
+                      section.source === 'frontend' ? frontend[section.key] : daemon[section.key];
+                    const defaults: Readonly<Record<string, unknown>> =
+                      section.source === 'frontend'
+                        ? DEFAULT_FRONTEND_SETTINGS[section.key]
+                        : DEFAULT_DAEMON_SETTINGS[section.key];
                     const value = values[setting.key];
                     const fallback = defaults[setting.key];
-                    const save = (value: number) =>
-                      void local
+                    const save = (value: number | boolean) => {
+                      if (section.source === 'frontend') {
+                        updateFrontend((settings) => ({
+                          ...settings,
+                          [section.key]: { ...settings[section.key], [setting.key]: value },
+                        }));
+                        return;
+                      }
+                      local
                         .updateSettings([{ path: [section.key, setting.key], value }])
                         .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+                    };
                     return (
-                      typeof value === 'number' &&
-                      typeof fallback === 'number' && (
+                      (typeof fallback === 'number' || typeof fallback === 'boolean') && (
                         <Row
                           className="items-center"
                           id={id}
@@ -266,13 +401,18 @@ export function Advanced() {
                           label={setting.label}
                           onReset={value === fallback ? undefined : () => save(fallback)}
                         >
-                          <IntInput
-                            label={fullLabel(section, setting)}
-                            max={setting.max}
-                            min={setting.min}
-                            onChange={save}
-                            value={value}
-                          />
+                          {setting.type === 'int' && typeof value === 'number' && (
+                            <IntInput
+                              label={fullLabel(section, setting)}
+                              max={setting.max}
+                              min={setting.min}
+                              onChange={save}
+                              value={value}
+                            />
+                          )}
+                          {setting.type === 'switch' && typeof value === 'boolean' && (
+                            <Switch aria-label={fullLabel(section, setting)} checked={value} onCheckedChange={save} />
+                          )}
                         </Row>
                       )
                     );

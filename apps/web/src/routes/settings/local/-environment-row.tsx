@@ -141,7 +141,7 @@ export function EnvironmentRow({
         aria-describedby={error === undefined ? undefined : `${id}-error`}
         aria-invalid={error !== undefined || undefined}
         aria-label="Name"
-        className="h-6 rounded-sm px-[calc(--spacing(2)-1px)] text-sm"
+        size="xs"
         defaultValue={variables[index]?.[0]}
         onChange={() => setError(undefined)}
         placeholder="Name"
@@ -150,7 +150,7 @@ export function EnvironmentRow({
       />
       <Input
         aria-label="Value"
-        className="h-6 rounded-sm px-[calc(--spacing(2)-1px)] text-sm"
+        size="xs"
         defaultValue={variables[index]?.[1]}
         placeholder="Value"
         ref={valueField}

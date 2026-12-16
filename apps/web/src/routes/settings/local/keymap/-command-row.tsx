@@ -107,7 +107,7 @@ export function CommandRow({
       <ContextMenuTrigger
         aria-selected={selected}
         className={cn(
-          '-mx-2 flex min-h-8 items-start justify-between gap-4 rounded-md px-2 scroll-mt-28 outline-none hover:overlay-hover data-popup-open:overlay-hover aria-selected:bg-layer-selected',
+          '-mx-2 flex min-h-9 items-start justify-between gap-4 rounded-md px-2 scroll-mt-[calc(var(--input-height-sm)+84px)] outline-none hover:overlay-hover data-popup-open:overlay-hover aria-selected:bg-layer-selected in-data-[density=compact]:min-h-8',
           className,
         )}
         data-slot="command-row"
@@ -145,7 +145,7 @@ export function CommandRow({
         {...props}
       >
         <div className={cn('flex min-w-0 flex-col', conflicting.length > 0 && 'pb-1.5')}>
-          <div className="flex h-8 items-center">
+          <div className="flex h-9 items-center in-data-[density=compact]:h-8">
             <div className="-mx-1.5 flex items-center gap-2 rounded-sm px-1.5 in-data-highlighted:bg-match-wash">
               <span>{label}</span>
               {modified && <span aria-label="Modified" className="size-1.5 rounded-full bg-foreground" role="img" />}
@@ -172,7 +172,7 @@ export function CommandRow({
             </div>
           ))}
         </div>
-        <KbdGroup className="min-h-8 flex-wrap justify-end gap-1.5">
+        <KbdGroup className="min-h-9 flex-wrap justify-end gap-1.5 in-data-[density=compact]:min-h-8">
           {keys.map((key) => (
             <Kbd
               binding={key}
@@ -246,7 +246,8 @@ export function CommandRow({
           <PopoverTitle className="text-xs">Add shortcut to “{label}”</PopoverTitle>
           <Input
             aria-label="Key"
-            className="h-7 caret-transparent text-sm"
+            className="caret-transparent"
+            size="sm"
             onKeyDown={(event) => {
               event.preventDefault();
               event.stopPropagation();

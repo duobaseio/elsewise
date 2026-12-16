@@ -36,6 +36,18 @@ describe('FrontendSettings', () => {
     expect(FrontendSettings.parse({ workspace: { closeActivation: 'up' } }).workspace.closeActivation).toBe('left');
   });
 
+  test('hides dev tools menu by default', () => {
+    expect(FrontendSettings.parse({}).devTools.menu).toBe(false);
+  });
+
+  test('keeps valid density', () => {
+    expect(FrontendSettings.parse({ appearance: { density: 'compact' } }).appearance.density).toBe('compact');
+  });
+
+  test.each([undefined, 'spacious'])('falls back for density of %s', (density) => {
+    expect(FrontendSettings.parse({ appearance: { density } }).appearance.density).toBe('comfortable');
+  });
+
   test('delays tooltips and hover by default', () => {
     const { appearance, editor } = FrontendSettings.parse({});
 
@@ -64,5 +76,17 @@ describe('FrontendSettings', () => {
     expect(appearance.labelTooltipDelay).toBe(300);
     expect(appearance.descriptionTooltipDelay).toBe(1000);
     expect(editor.hoverDelay).toBe(300);
+  });
+
+  test.each([-4, 0, 4])('keeps line number font delta of %s', (delta) => {
+    const { editor } = FrontendSettings.parse({ editor: { lineNumberFontDelta: delta } });
+
+    expect(editor.lineNumberFontDelta).toBe(delta);
+  });
+
+  test.each([undefined, -5, 5, 0.5, '2'])('falls back for line number font delta of %s', (delta) => {
+    const { editor } = FrontendSettings.parse({ editor: { lineNumberFontDelta: delta } });
+
+    expect(editor.lineNumberFontDelta).toBe(-1);
   });
 });

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '../../src/components/select';
 
-import { blurInitialFocus, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
+import { blurInitialFocus, DENSITIES, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
 
 const ITEMS = { 'feat/passport': 'feat/passport' } as const;
 
@@ -54,25 +54,27 @@ const CONTENTS: readonly { key: string; label: string; value?: string }[] = [
   { key: 'value', label: 'selected value', value: 'feat/passport' },
 ];
 
-for (const content of CONTENTS) {
-  test.each(THEMES)(`select ${content.label} (%s)`, async (theme) => {
-    await render(
-      <Sheet theme={theme}>
-        <SelectMatrix states={STATES} value={content.value} />
-      </Sheet>,
-    );
+for (const density of DENSITIES) {
+  for (const content of CONTENTS) {
+    test.each(THEMES)(`select ${content.label} ${density} (%s)`, async (theme) => {
+      await render(
+        <Sheet density={density} theme={theme}>
+          <SelectMatrix states={STATES} value={content.value} />
+        </Sheet>,
+      );
 
-    await forcePseudoStates(
-      STATES.filter((state) => state.forced).map((state) => ({
-        // Both size rows share a state key, so each force lands on the sm and
-        // default cell together.
-        selector: `[data-visual-state="${state.key}"] [data-slot="select-trigger"]`,
-        pseudoClasses: state.forced ?? [],
-      })),
-    );
+      await forcePseudoStates(
+        STATES.filter((state) => state.forced).map((state) => ({
+          // Both size rows share a state key, so each force lands on the sm and
+          // default cell together.
+          selector: `[data-visual-state="${state.key}"] [data-slot="select-trigger"]`,
+          pseudoClasses: state.forced ?? [],
+        })),
+      );
 
-    await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-${content.key}-${theme}`);
-  });
+      await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-${content.key}-${density}-${theme}`);
+    });
+  }
 }
 
 function SelectMatrix({ states, value }: { states: readonly StateSpec[]; value?: string }) {
@@ -134,30 +136,32 @@ const ROWS: readonly RowSpec[] = [
 
 const SELECTED = ROWS.filter((row) => row.selected).map((row) => row.key);
 
-test.each(THEMES)('select popup (%s)', async (theme) => {
-  await render(<PopupSheet theme={theme} />);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`select popup ${density} (%s)`, async (theme) => {
+    await render(<PopupSheet density={density} theme={theme} />);
 
-  // Base UI focuses the last selected item on open, lighting a row this sheet
-  // did not choose. Blurring hands every highlight to CDP.
-  await blurInitialFocus();
+    // Base UI focuses the last selected item on open, lighting a row this sheet
+    // did not choose. Blurring hands every highlight to CDP.
+    await blurInitialFocus();
 
-  await forcePseudoStates(
-    ROWS.filter((row) => row.forced).map((row) => ({
-      selector: `[data-visual-state="${row.key}"]`,
-      pseudoClasses: row.forced ?? [],
-    })),
-  );
+    await forcePseudoStates(
+      ROWS.filter((row) => row.forced).map((row) => ({
+        selector: `[data-visual-state="${row.key}"]`,
+        pseudoClasses: row.forced ?? [],
+      })),
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-popup-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-popup-${density}-${theme}`);
+  });
+}
 
-function PopupSheet({ theme }: { theme: 'light' | 'dark' }) {
+function PopupSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   // Plain block, never the grid — see tooltip.test.tsx: a portal *appends* to
   // its container, so a grid would lay the popup out as an item.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       <div ref={setContainer}>
         {/* The positioned popup cannot stretch the sheet; this reserves its room. */}
         <div className="h-64 w-60">
@@ -204,13 +208,15 @@ const POSITIONS: readonly (readonly [key: string, ratio: number])[] = [
   ['middle', 0.5],
 ];
 
-const SCROLL_CASES = THEMES.flatMap((theme) => POSITIONS.map(([key, ratio]) => [theme, key, ratio] as const));
+const SCROLL_CASES = DENSITIES.flatMap((density) =>
+  THEMES.flatMap((theme) => POSITIONS.map(([key, ratio]) => [density, theme, key, ratio] as const)),
+);
 
 // Arrows exist only in aligned mode: off (the default), the list has no
 // `overflow-y`, so `maxScrollTop` stays 0 and neither mounts. Hence the pinned
 // height and the explicit `alignItemWithTrigger`.
-test.each(SCROLL_CASES)('select scroll arrows (%s, %s)', async (theme, key, ratio) => {
-  await render(<ScrollSheet theme={theme} />);
+test.each(SCROLL_CASES)('select scroll arrows (%s, %s, %s)', async (density, theme, key, ratio) => {
+  await render(<ScrollSheet density={density} theme={theme} />);
 
   // Base UI focuses an item when the popup opens, which would light a row at
   // `top` and none at `middle` once that row has scrolled away. Blurring
@@ -227,14 +233,14 @@ test.each(SCROLL_CASES)('select scroll arrows (%s, %s)', async (theme, key, rati
   // browser fires it on the frame after the assignment, not synchronously.
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-scroll-arrows-${theme}-${key}`);
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-scroll-arrows-${density}-${theme}-${key}`);
 });
 
-function ScrollSheet({ theme }: { theme: 'light' | 'dark' }) {
+function ScrollSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       <div ref={setContainer}>
         {/* Sized to the popup alone — aligned mode lays it over the trigger. */}
         <div className="h-44 w-60">
@@ -268,46 +274,50 @@ const WIDTH_MODES: readonly { key: string; label: string; autoWidth: boolean }[]
   { key: 'fit', label: 'default', autoWidth: false },
 ];
 
-test.each(THEMES)('select auto width (%s)', async (theme) => {
-  await render(
-    <Sheet theme={theme}>
-      <div className="flex w-max gap-8">
-        {WIDTH_MODES.map((mode) => (
-          // `items-start`: stretched children would take the column width and hide the very difference being shot.
-          <div className="flex flex-col items-start gap-2" key={mode.key}>
-            <div className="text-muted-foreground text-xs">{mode.label}</div>
-            {Object.keys(WIDTH_ITEMS).map((value) => (
-              <Select defaultValue={value} items={WIDTH_ITEMS} key={value}>
-                <SelectTrigger autoWidth={mode.autoWidth}>
-                  <SelectValue />
-                </SelectTrigger>
-              </Select>
-            ))}
-          </div>
-        ))}
-      </div>
-    </Sheet>,
-  );
+for (const density of DENSITIES) {
+  test.each(THEMES)(`select auto width ${density} (%s)`, async (theme) => {
+    await render(
+      <Sheet density={density} theme={theme}>
+        <div className="flex w-max gap-8">
+          {WIDTH_MODES.map((mode) => (
+            // `items-start`: stretched children would take the column width and hide the very difference being shot.
+            <div className="flex flex-col items-start gap-2" key={mode.key}>
+              <div className="text-muted-foreground text-xs">{mode.label}</div>
+              {Object.keys(WIDTH_ITEMS).map((value) => (
+                <Select defaultValue={value} items={WIDTH_ITEMS} key={value}>
+                  <SelectTrigger autoWidth={mode.autoWidth}>
+                    <SelectValue />
+                  </SelectTrigger>
+                </Select>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Sheet>,
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-auto-width-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-auto-width-${density}-${theme}`);
+  });
+}
 
 const LONG_VALUE = 'feat/passport-worktree-commit-panel';
 
-test.each(THEMES)('select long value (%s)', async (theme) => {
-  await render(
-    <Sheet theme={theme}>
-      <div className="flex flex-col gap-2">
-        {SIZES.map((size) => (
-          <Select defaultValue={LONG_VALUE} items={{ [LONG_VALUE]: LONG_VALUE }} key={size.key}>
-            <SelectTrigger className="w-40" size={size.size}>
-              <SelectValue />
-            </SelectTrigger>
-          </Select>
-        ))}
-      </div>
-    </Sheet>,
-  );
+for (const density of DENSITIES) {
+  test.each(THEMES)(`select long value ${density} (%s)`, async (theme) => {
+    await render(
+      <Sheet density={density} theme={theme}>
+        <div className="flex flex-col gap-2">
+          {SIZES.map((size) => (
+            <Select defaultValue={LONG_VALUE} items={{ [LONG_VALUE]: LONG_VALUE }} key={size.key}>
+              <SelectTrigger className="w-40" size={size.size}>
+                <SelectValue />
+              </SelectTrigger>
+            </Select>
+          ))}
+        </div>
+      </Sheet>,
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-long-value-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`select-long-value-${density}-${theme}`);
+  });
+}

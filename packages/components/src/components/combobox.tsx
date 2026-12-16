@@ -65,7 +65,7 @@ export function ComboboxTrigger({
       data-slot="combobox-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:overlay-hover focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] dark:bg-input/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:overlay-hover focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-(--combobox-height) data-[size=sm]:h-(--combobox-height-sm) data-[size=sm]:text-(length:--combobox-text-sm) data-[size=sm]:rounded-[min(var(--radius-md),10px)] dark:bg-input/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -215,7 +215,7 @@ export function ComboboxChips({
       data-slot="combobox-chips"
       data-size={size}
       className={cn(
-        'flex flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors focus-within:border-foreground has-disabled:pointer-events-none has-disabled:opacity-50 has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 [&_[data-slot=combobox-value]]:contents data-[size=default]:min-h-8 data-[size=sm]:min-h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.75 data-[size=sm]:text-sm dark:bg-input/30',
+        'flex flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors focus-within:border-foreground has-disabled:pointer-events-none has-disabled:opacity-50 has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 [&_[data-slot=combobox-value]]:contents data-[size=default]:min-h-(--combobox-height) data-[size=sm]:min-h-(--combobox-height-sm) data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.75 data-[size=sm]:text-(length:--combobox-text-sm) dark:bg-input/30',
         className,
       )}
       {...props}
