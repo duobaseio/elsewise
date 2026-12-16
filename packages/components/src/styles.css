@@ -62,8 +62,6 @@ body,
   --combobox-height-sm: 32px;
   --combobox-text-sm: var(--text-base);
 
-  --editor-line-number-padding: 12px;
-
   --input-height: 36px;
   --input-height-sm: 32px;
   --input-text-sm: var(--text-base);
@@ -94,8 +92,6 @@ body,
   --combobox-height: 32px;
   --combobox-height-sm: 28px;
   --combobox-text-sm: var(--text-sm);
-
-  --editor-line-number-padding: 4px;
 
   --input-height: 32px;
   --input-height-sm: 28px;

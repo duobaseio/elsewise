@@ -205,7 +205,8 @@ export const METRICS = EditorView.theme({
     lineHeight: 'var(--text-code-gutter--line-height)',
   },
 
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 var(--editor-line-number-padding)' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 12px' },
+  '[data-density="compact"] & .cm-lineNumbers .cm-gutterElement': { padding: '0 4px' },
   '.cm-foldGutter .cm-gutterElement': {
     display: 'flex',
     alignItems: 'center',

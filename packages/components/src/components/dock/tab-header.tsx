@@ -44,7 +44,7 @@ export function DockTabHeader({
           aria-label="Close"
           aria-labelledby={`${id}-close ${id}-title`}
           className={cn(
-            '-mx-0.5 size-4 text-text-3 opacity-0 group-data-highlighted/dropdown-menu-item:opacity-100 focus-visible:opacity-100 in-[.dv-active-tab]:opacity-100 in-[.dv-tab:hover]:opacity-100',
+            '-mx-0.5 size-5 text-text-3 opacity-0 in-data-[density=compact]:size-4 group-data-highlighted/dropdown-menu-item:opacity-100 focus-visible:opacity-100 in-[.dv-active-tab]:opacity-100 in-[.dv-tab:hover]:opacity-100',
             marked && 'opacity-100',
           )}
           id={`${id}-close`}

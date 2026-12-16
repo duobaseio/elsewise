@@ -20,7 +20,7 @@
   --dv-inactivegroup-hiddenpanel-tab-background-color: var(--surface);
   --dv-inactivegroup-hiddenpanel-tab-color: var(--foreground);
   --dv-tab-divider-color: var(--border);
-  --dv-tabs-and-actions-container-height: calc(var(--text-base--line-height) + 12px);
+  --dv-tabs-and-actions-container-height: calc(var(--text-base--line-height) + 16px);
   --dv-tabs-and-actions-container-font-size: var(--text-base);
   /* Lines — deckle seams between groups; the active sash inks. */
   --dv-separator-border: var(--border);
@@ -30,6 +30,10 @@
   --dv-icon-hover-background-color: var(--layer-hover);
   --dv-scrollbar-background-color: var(--border);
   --dv-tabs-container-scrollbar-color: var(--disabled);
+}
+
+[data-density="compact"] .dockview-theme-elsewise {
+  --dv-tabs-and-actions-container-height: calc(var(--text-base--line-height) + 12px);
 }
 
 /*
