@@ -553,7 +553,7 @@ export function SidebarMenu({ className, ...props }: ComponentProps<'ul'>) {
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: WAI-ARIA's navigation tree example does this.
       role="tree"
       aria-labelledby={group?.label ? group.id : undefined}
-      className={cn('flex w-full min-w-0 flex-col gap-0', className)}
+      className={cn('flex w-full min-w-0 flex-col gap-0.5', className)}
       {...props}
     />
   );
@@ -706,7 +706,7 @@ export function SidebarMenuRow({
       data-sidebar="menu-row"
       data-active={isActive ? '' : undefined}
       className={cn(
-        'group/menu-row flex h-8 items-center gap-1 rounded-md pr-1 hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover data-active:bg-layer-selected',
+        'group/menu-row flex h-7 items-center gap-1 rounded-md pr-1 hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover data-active:bg-layer-selected',
         className,
       )}
       {...props}
@@ -832,7 +832,7 @@ export function SidebarMenuSub({ className, render, ...props }: useRender.Compon
         id: item?.id,
         role: 'group',
         className: cn(
-          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l-[1.5px] border-border py-0.5 pl-2.5 group-data-[collapsible=icon]:hidden',
+          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-0.5 border-l-[1.5px] border-border pt-0.5 pl-2.5 group-data-[collapsible=icon]:hidden',
           className,
         ),
       },

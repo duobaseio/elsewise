@@ -145,7 +145,6 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
                 className="w-full cursor-default text-text-2 [&>svg]:size-4 [&>svg]:p-[2.5px]"
                 onClick={() => commands.run(DEFAULT_COMMANDS.project.workspace.new, pluginProject)}
                 render={<button type="button" />}
-                size="sm"
               >
                 <Icon name="add" />
                 <span>New workspace</span>
