@@ -65,4 +65,16 @@ describe('FrontendSettings', () => {
     expect(appearance.descriptionTooltipDelay).toBe(1000);
     expect(editor.hoverDelay).toBe(300);
   });
+
+  test.each([-4, 0, 4])('keeps line number font delta of %s', (delta) => {
+    const { editor } = FrontendSettings.parse({ editor: { lineNumberFontDelta: delta } });
+
+    expect(editor.lineNumberFontDelta).toBe(delta);
+  });
+
+  test.each([undefined, -5, 5, 0.5, '2'])('falls back for line number font delta of %s', (delta) => {
+    const { editor } = FrontendSettings.parse({ editor: { lineNumberFontDelta: delta } });
+
+    expect(editor.lineNumberFontDelta).toBe(-1);
+  });
 });

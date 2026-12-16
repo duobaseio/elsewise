@@ -286,7 +286,7 @@ brights lift lightness only (+0.08 L / +0.07 L).
 | Token         | Size / line      | Weight | Usage                                                             |
 |---------------|------------------|--------|-------------------------------------------------------------------|
 | `code`        | 13 / 20          | 400    | Editor. Size and grid (×1.54 by default) are settings             |
-| `code-gutter` | 11 / 20          | 400    | Line numbers — editor −2, on the editor's grid                    |
+| `code-gutter` | 12 / 20          | 400    | Line numbers — editor −1 by default, on the editor's grid         |
 | `code-inline` | 0.85em / inherit | 400    | Inline code in prose — intent, not a token yet                    |
 | terminal      | 12 / 17          | 400    | Not a token: xterm options; line height ×1.0625 the font height   |
 

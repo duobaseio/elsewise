@@ -133,6 +133,10 @@ export const FrontendSettings = z.lazy(() =>
         theme: ThemeId.nullable().catch(null),
         font: font(13, 1.54, EDITOR_FONT_SIZES),
         lineNumbers: z.boolean().catch(true),
+        /**
+         * The pixels added to the font size for the line numbers in the code gutter.
+         */
+        lineNumberFontDelta: z.int().min(-4).max(4).catch(-1),
         lineWrapping: z.boolean().catch(false),
         /**
          * Whether completions show the selected item's documentation beside the list.

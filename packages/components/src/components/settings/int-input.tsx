@@ -21,7 +21,7 @@ export function IntInput({
 }) {
   const parse = (text: string) => {
     const number = Number(text);
-    return /^\d+$/.test(text) && number >= min && number <= max ? number : undefined;
+    return /^-?\d+$/.test(text) && number >= min && number <= max ? number : undefined;
   };
   const [draft, setDraft] = useDraft(value, { parse });
 

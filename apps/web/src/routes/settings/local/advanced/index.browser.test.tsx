@@ -87,6 +87,28 @@ describe('Advanced', () => {
     });
   });
 
+  test('applies and resets line number font delta', async () => {
+    const { updateSettings } = await mount();
+    const setFrontend = vi.fn(async () => {});
+    window.bridge = { settings: { setFrontend } } as never;
+    const size = () => document.documentElement.style.getPropertyValue('--text-code-gutter');
+    expect(size()).toBe('12px');
+
+    await userEvent.fill(page.getByRole('textbox', { name: 'Editor line number font delta (px)' }), '-3');
+
+    await expect.poll(size).toBe('10px');
+    expect(setFrontend).toHaveBeenLastCalledWith({
+      ...DEFAULT_FRONTEND_SETTINGS,
+      editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, lineNumberFontDelta: -3 },
+    });
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Line number font delta (px)' }));
+
+    await expect.poll(size).toBe('12px');
+    expect(setFrontend).toHaveBeenLastCalledWith(DEFAULT_FRONTEND_SETTINGS);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
   test('refuses value out of range', async () => {
     const { updateSettings } = await mount();
     const input = page.getByRole('textbox', { name: 'Daemon plugins crash limit' });

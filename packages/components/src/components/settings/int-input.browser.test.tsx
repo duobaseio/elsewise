@@ -19,4 +19,20 @@ describe('IntInput', () => {
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(20000);
   });
+
+  test('changes to negative number', async () => {
+    const onChange = vi.fn();
+    await render(<IntInput label="Delta" max={4} min={-4} onChange={onChange} value={0} />);
+    const input = page.getByRole('textbox', { name: 'Delta' });
+
+    await userEvent.fill(input, '-');
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.fill(input, '-5');
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.fill(input, '-3');
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(-3);
+  });
 });

@@ -158,6 +158,7 @@ function useCurrentFonts() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance.font);
   const display = useFrontendSettings(undefined, (settings) => settings.appearance.displayFont);
   const editor = useFrontendSettings(undefined, (settings) => settings.editor.font);
+  const lineNumberFontDelta = useFrontendSettings(undefined, (settings) => settings.editor.lineNumberFontDelta);
 
   useLayoutEffect(() => {
     const style = document.documentElement.style;
@@ -185,6 +186,7 @@ function useCurrentFonts() {
       style.setProperty(`--text-${text}`, `${font.size}px`);
       style.setProperty(`--text-${text}--line-height`, grid);
       if (name === 'mono') {
+        style.setProperty('--text-code-gutter', `${font.size + lineNumberFontDelta}px`);
         // The gutter shares the editor's line grid.
         style.setProperty('--text-code-gutter--line-height', grid);
       }
@@ -197,5 +199,5 @@ function useCurrentFonts() {
     } else {
       style.removeProperty('--font-sans-features');
     }
-  }, [appearance, display, editor]);
+  }, [appearance, display, editor, lineNumberFontDelta]);
 }

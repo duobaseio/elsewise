@@ -41,7 +41,10 @@ export const EDITOR_TERMS = {
   scrollbarMarkers: { label: 'Scrollbar markers', keywords: ['overview', 'marks', 'diagnostics', 'matches'] },
   diffLayout: { label: 'Default diff layout', keywords: ['compare', 'split', 'unified', 'side by side', 'inline'] },
   languages: { label: 'Languages', keywords: ['overrides', 'per language'] },
-} as const satisfies Record<keyof FrontendSettings['editor'] | 'lineHeight' | 'ligatures', SettingsSearchTerm>;
+} as const satisfies Record<
+  Exclude<keyof FrontendSettings['editor'], 'lineNumberFontDelta'> | 'lineHeight' | 'ligatures',
+  SettingsSearchTerm
+>;
 
 const DIFF_LAYOUTS: Record<DiffLayout, string> = { split: 'Split', unified: 'Unified' };
 

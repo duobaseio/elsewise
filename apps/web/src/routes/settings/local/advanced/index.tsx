@@ -10,35 +10,61 @@ import { Input } from '@elsewise/components/components/input';
 import { IntInput, Page, Row } from '@elsewise/components/components/settings';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
-import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type DaemonSettings,
+  DEFAULT_DAEMON_SETTINGS,
+  DEFAULT_FRONTEND_SETTINGS,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+} from '@elsewise/frontend-plugin';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
+import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 
 /**
- * A section of the daemon's settings, with the whole numbers in it.
+ * A section of the frontend's or local daemon's settings, with the whole numbers in it.
  */
-type Section = {
-  [S in keyof DaemonSettings]: { key: S; label: string; settings: readonly (Setting & { key: IntKey<S> })[] };
-}[keyof DaemonSettings];
+type Section = SectionOf<'frontend', FrontendSettings> | SectionOf<'daemon', DaemonSettings>;
+
+type SectionOf<Source extends string, Settings> = {
+  [S in keyof Settings]: {
+    source: Source;
+    key: S;
+    label: string;
+    settings: readonly (Setting & { key: IntKey<Settings[S]> })[];
+  };
+}[keyof Settings];
 
 /**
- * A whole number in the daemon's settings.
+ * A whole number in a section.
  */
 type Setting = { key: string; label: string; keywords: readonly string[]; min: number; max?: number };
 
 /**
- * The keys of the whole numbers in the section `S`.
+ * The keys of the whole numbers in `Values`.
  */
-type IntKey<S extends keyof DaemonSettings> = {
-  [K in keyof DaemonSettings[S]]: DaemonSettings[S][K] extends number ? K : never;
-}[keyof DaemonSettings[S]] &
-  string;
+type IntKey<Values> = { [K in keyof Values]: Values[K] extends number ? K : never }[keyof Values] & string;
 
 const SECTIONS: readonly Section[] = [
   {
+    source: 'frontend',
+    key: 'editor',
+    label: 'Editor',
+    settings: [
+      {
+        key: 'lineNumberFontDelta',
+        label: 'Line number font delta (px)',
+        keywords: ['gutter', 'size', 'smaller', 'larger'],
+        min: -4,
+        max: 4,
+      },
+    ],
+  },
+  {
+    source: 'daemon',
     key: 'plugins',
     label: 'Daemon plugins',
     settings: [
@@ -54,6 +80,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'fileSystem',
     label: 'File system',
     settings: [
@@ -69,6 +96,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'git',
     label: 'Git',
     settings: [
@@ -84,6 +112,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'project',
     label: 'Project',
     settings: [
@@ -96,6 +125,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'shellEnvironment',
     label: 'Shell environment',
     settings: [
@@ -108,6 +138,7 @@ const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    source: 'daemon',
     key: 'terminal',
     label: 'Terminal',
     settings: [
@@ -134,7 +165,9 @@ export const ADVANCED_TERMS: Readonly<Record<string, SettingsSearchTerm>> = Obje
 export function Advanced() {
   const local = useDaemon(LOCAL_DAEMON_ID);
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
-  const settings = useSyncExternalStore(subscribe, () => local.settings);
+  const daemon = useSyncExternalStore(subscribe, () => local.settings);
+  const frontend = useFrontendSettings(undefined);
+  const updateFrontend = useUpdateFrontendSettings();
 
   const [text, setText] = useState('');
   const [collapsed, collapse] = useState<readonly string[]>([]);
@@ -248,14 +281,26 @@ export function Advanced() {
                 <AccordionContent className="flex flex-col gap-4 pb-6">
                   {section.settings.map((setting) => {
                     const id = `${section.key}.${setting.key}`;
-                    const values: Readonly<Record<string, unknown>> = settings[section.key];
-                    const defaults: Readonly<Record<string, unknown>> = DEFAULT_DAEMON_SETTINGS[section.key];
+                    const values: Readonly<Record<string, unknown>> =
+                      section.source === 'frontend' ? frontend[section.key] : daemon[section.key];
+                    const defaults: Readonly<Record<string, unknown>> =
+                      section.source === 'frontend'
+                        ? DEFAULT_FRONTEND_SETTINGS[section.key]
+                        : DEFAULT_DAEMON_SETTINGS[section.key];
                     const value = values[setting.key];
                     const fallback = defaults[setting.key];
-                    const save = (value: number) =>
-                      void local
+                    const save = (value: number) => {
+                      if (section.source === 'frontend') {
+                        updateFrontend((settings) => ({
+                          ...settings,
+                          [section.key]: { ...settings[section.key], [setting.key]: value },
+                        }));
+                        return;
+                      }
+                      local
                         .updateSettings([{ path: [section.key, setting.key], value }])
                         .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
+                    };
                     return (
                       typeof value === 'number' &&
                       typeof fallback === 'number' && (
