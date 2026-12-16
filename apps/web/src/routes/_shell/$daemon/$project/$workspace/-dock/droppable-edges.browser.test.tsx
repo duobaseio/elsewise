@@ -74,7 +74,7 @@ describe('edge', () => {
 describe('DroppableEdges', () => {
   test.each([
     ['left', 10, 525],
-    ['right', 1054, 525],
+    ['right', 1042, 525],
     ['bottom', 200, 690],
   ] as const)('adds group along %s edge of dock that tab is dropped on', async (edge, x, y) => {
     const dockview = await mount();

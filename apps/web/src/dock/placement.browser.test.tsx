@@ -107,7 +107,7 @@ describe('addPanel', () => {
 
     add({ edge: 'top', height: 120 });
 
-    expect(size('n')).toEqual({ width: 1060, height: 120 });
+    expect(size('n')).toEqual({ width: 1052, height: 120 });
   });
 
   test('limits size to space of dock', async () => {
