@@ -19,7 +19,8 @@ export function LineHeightInput({
     <Input
       aria-invalid={!valid}
       aria-label={label}
-      className="h-7 w-20 rounded-[min(var(--radius-md),12px)] text-sm"
+      className="w-20"
+      size="sm"
       inputMode="decimal"
       onBlur={() => {
         if (!valid) {

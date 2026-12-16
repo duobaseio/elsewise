@@ -211,7 +211,8 @@ export function SearchBar({ view, onChange }: { view: EditorView; onChange: Moun
         <Input
           ref={field}
           main-field="true"
-          className="h-7 w-full field-sizing-content pr-22 text-sm"
+          className="field-sizing-content pr-22"
+          size="sm"
           placeholder="Find"
           aria-label="Find"
           aria-invalid={!query.valid && query.search !== '' ? true : undefined}
@@ -276,7 +277,8 @@ export function SearchBar({ view, onChange }: { view: EditorView; onChange: Moun
         <>
           <Input
             id={replaceId}
-            className="col-start-2 h-7 w-full field-sizing-content text-sm"
+            className="col-start-2 field-sizing-content"
+            size="sm"
             placeholder="Replace"
             aria-label="Replace"
             value={query.replace}

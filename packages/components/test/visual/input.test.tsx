@@ -65,6 +65,20 @@ for (const content of CONTENTS) {
   });
 }
 
+test.each(THEMES)('input sizes (%s)', async (theme) => {
+  await render(
+    <Sheet theme={theme}>
+      <div className="flex w-40 flex-col gap-2">
+        {(['default', 'sm', 'xs'] as const).map((size) => (
+          <Input defaultValue={size} key={size} size={size} />
+        ))}
+      </div>
+    </Sheet>,
+  );
+
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`input-sizes-${theme}`);
+});
+
 function InputMatrix({
   content,
   states,

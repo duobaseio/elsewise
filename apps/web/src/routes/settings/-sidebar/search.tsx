@@ -85,7 +85,7 @@ export function Search() {
         <ComboboxPrimitive.Input
           placeholder="Search"
           ref={input}
-          render={<Input className="h-7 rounded-[min(var(--radius-md),10px)] bg-background pr-7 pl-6.5 text-sm" />}
+          render={<Input className="bg-background pr-7 pl-6.5" size="sm" />}
         />
         {query !== '' && (
           <Button

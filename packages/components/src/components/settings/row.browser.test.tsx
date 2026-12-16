@@ -28,7 +28,7 @@ describe('Row', () => {
     await render(
       <TooltipGroup>
         <Row hint="Type a column and press Enter." id="guides" label="Visual guides" onReset={() => {}}>
-          <Input aria-label="Add guide" className="h-7 w-60" />
+          <Input aria-label="Add guide" className="w-60" size="sm" />
         </Row>
       </TooltipGroup>,
     );

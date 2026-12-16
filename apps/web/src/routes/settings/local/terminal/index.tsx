@@ -201,7 +201,8 @@ export function Terminal() {
       >
         <Input
           aria-label={TERMINAL_TERMS.defaultName.label}
-          className="h-7 w-40 rounded-[min(var(--radius-md),12px)] text-sm"
+          className="w-40"
+          size="sm"
           onBlur={() => setDefaultName(savedDefaultName)}
           onChange={(event) => {
             setDefaultName(event.target.value);
@@ -225,7 +226,8 @@ export function Terminal() {
         <Input
           aria-invalid={shell.invalid}
           aria-label={TERMINAL_TERMS.shell.label}
-          className="h-7 w-64 rounded-[min(var(--radius-md),12px)] text-sm"
+          className="w-64"
+          size="sm"
           onBlur={shell.commit}
           onChange={(event) => shell.setCommand(event.target.value)}
           onKeyDown={(event) => {

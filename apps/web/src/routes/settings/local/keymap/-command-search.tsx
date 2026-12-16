@@ -46,7 +46,8 @@ export function CommandSearch({
         <Icon className="pointer-events-none absolute top-0 left-2 h-7 w-3.5 text-text-3" name="search" />
         <Input
           aria-label="Search commands"
-          className="h-7 rounded-[min(var(--radius-md),10px)] pr-7 pl-6.5 text-sm"
+          className="pr-7 pl-6.5"
+          size="sm"
           onChange={(event) => onChange({ text: event.currentTarget.value })}
           onKeyDown={(event) => {
             if (!('key' in filter)) {

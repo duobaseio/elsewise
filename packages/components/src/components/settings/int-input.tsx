@@ -31,7 +31,8 @@ export function IntInput({
     <Input
       aria-invalid={!valid}
       aria-label={label}
-      className="h-7 w-24 rounded-[min(var(--radius-md),12px)] text-sm"
+      className="w-24"
+      size="sm"
       inputMode="numeric"
       onBlur={() => {
         if (!valid) {

@@ -79,7 +79,8 @@ export function Workspace() {
       >
         <Input
           aria-label={WORKSPACE_TERMS.defaultBranchPrefix.label}
-          className="h-7 w-40 rounded-[min(var(--radius-md),12px)] text-sm"
+          className="w-40"
+          size="sm"
           onChange={(event) => {
             setDefaultBranchPrefix(event.target.value);
             set({ defaultBranchPrefix: event.target.value });

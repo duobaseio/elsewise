@@ -246,7 +246,8 @@ export function CommandRow({
           <PopoverTitle className="text-xs">Add shortcut to “{label}”</PopoverTitle>
           <Input
             aria-label="Key"
-            className="h-7 caret-transparent text-sm"
+            className="caret-transparent"
+            size="sm"
             onKeyDown={(event) => {
               event.preventDefault();
               event.stopPropagation();

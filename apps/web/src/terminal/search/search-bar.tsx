@@ -213,7 +213,8 @@ export function SearchBar({
       <div className="relative w-64">
         <Input
           ref={field}
-          className="h-7 w-full pr-22 text-sm"
+          className="pr-22"
+          size="sm"
           placeholder="Find"
           aria-label="Find"
           aria-invalid={valid ? undefined : true}

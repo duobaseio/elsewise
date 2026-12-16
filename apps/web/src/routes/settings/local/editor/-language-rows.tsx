@@ -149,7 +149,8 @@ function WidthInput({ label, value, onChange }: { label: string; value: number; 
     <Input
       aria-invalid={!valid}
       aria-label={label}
-      className="h-7 w-16 rounded-[min(var(--radius-md),12px)] text-sm"
+      className="w-16"
+      size="sm"
       inputMode="numeric"
       onBlur={() => {
         if (!valid) {
