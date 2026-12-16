@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-react';
 
 import { Input } from '../../src/components/input';
 
-import { type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
+import { DENSITIES, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
 
 type StateSpec = {
   key: string;
@@ -46,38 +46,40 @@ const CONTENTS = [
   },
 ] as const;
 
-for (const content of CONTENTS) {
-  test.each(THEMES)(`input ${content.label} (%s)`, async (theme) => {
+for (const density of DENSITIES) {
+  for (const content of CONTENTS) {
+    test.each(THEMES)(`input ${content.label} ${density} (%s)`, async (theme) => {
+      await render(
+        <Sheet density={density} theme={theme}>
+          <InputMatrix content={content.props} states={STATES} />
+        </Sheet>,
+      );
+
+      await forcePseudoStates(
+        STATES.filter((state) => state.forced).map((state) => ({
+          selector: `[data-visual-state="${state.key}"] input`,
+          pseudoClasses: state.forced ?? [],
+        })),
+      );
+
+      await expect(page.getByTestId('sheet')).toMatchScreenshot(`input-${content.key}-${density}-${theme}`);
+    });
+  }
+
+  test.each(THEMES)(`input sizes ${density} (%s)`, async (theme) => {
     await render(
-      <Sheet theme={theme}>
-        <InputMatrix content={content.props} states={STATES} />
+      <Sheet density={density} theme={theme}>
+        <div className="flex w-40 flex-col gap-2">
+          {(['default', 'sm', 'xs'] as const).map((size) => (
+            <Input defaultValue={size} key={size} size={size} />
+          ))}
+        </div>
       </Sheet>,
     );
 
-    await forcePseudoStates(
-      STATES.filter((state) => state.forced).map((state) => ({
-        selector: `[data-visual-state="${state.key}"] input`,
-        pseudoClasses: state.forced ?? [],
-      })),
-    );
-
-    await expect(page.getByTestId('sheet')).toMatchScreenshot(`input-${content.key}-${theme}`);
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`input-sizes-${density}-${theme}`);
   });
 }
-
-test.each(THEMES)('input sizes (%s)', async (theme) => {
-  await render(
-    <Sheet theme={theme}>
-      <div className="flex w-40 flex-col gap-2">
-        {(['default', 'sm', 'xs'] as const).map((size) => (
-          <Input defaultValue={size} key={size} size={size} />
-        ))}
-      </div>
-    </Sheet>,
-  );
-
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`input-sizes-${theme}`);
-});
 
 function InputMatrix({
   content,

@@ -1,7 +1,7 @@
 import { autocompletion, startCompletion } from '@codemirror/autocomplete';
 import { setDiagnostics } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, showTooltip } from '@codemirror/view';
+import { Decoration, EditorView, lineNumbers, showTooltip } from '@codemirror/view';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -139,6 +139,19 @@ describe('useThemeExtension', () => {
     expect(style(view.dom.querySelector('.cm-diffDeletedLine')).backgroundColor).toBe(rgb('#F0A0B0'));
     expect(style(view.dom.querySelector('.cm-diffDeletedText')).backgroundColor).toBe(rgb('#E0B0A0'));
     expect(style(view.dom.querySelector('.cm-deletedLineGutter')).backgroundColor).toBe(rgb('#D0A090'));
+  });
+
+  test.each([
+    ['comfortable', '12px'],
+    ['compact', '4px'],
+  ] as const)('pads line numbers on left in %s density by %s', async (density, padding) => {
+    document.documentElement.dataset.density = density;
+    onTestFinished(() => {
+      delete document.documentElement.dataset.density;
+    });
+    const view = await mount('x', [lineNumbers()]);
+
+    expect(style(view.dom.querySelector('.cm-lineNumbers .cm-gutterElement')).paddingLeft).toBe(padding);
   });
 
   test('colors active line', async () => {

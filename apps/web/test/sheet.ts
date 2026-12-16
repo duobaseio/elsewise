@@ -2,6 +2,8 @@ import { cdp } from 'vitest/browser';
 
 export const THEMES = ['light', 'dark'] as const;
 
+export const DENSITIES = ['comfortable', 'compact'] as const;
+
 /**
  * The set DevTools exposes as "Force element state" checkboxes — the same
  * `CSS.forcePseudoState` call backs both.

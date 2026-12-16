@@ -8,7 +8,7 @@ import { DockTabHeader } from '../../../src/components/dock';
 import { FileIcon } from '../../../src/components/file-icon';
 import { StatusIndicator } from '../../../src/components/status-indicator';
 
-import { type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../../sheet';
+import { DENSITIES, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../../sheet';
 
 type HeaderSpec = { key: string; label: string; props?: Partial<ComponentProps<typeof DockTabHeader>> };
 
@@ -26,50 +26,52 @@ const HEADERS = [
   { key: 'unclosable-dot', label: 'no close, status', props: { onClose: undefined, status: DOT } },
 ] as const satisfies readonly HeaderSpec[];
 
-test.each(THEMES)('dock tab header (%s)', async (theme) => {
-  await render(
-    <Sheet theme={theme}>
-      <HeaderMatrix headers={HEADERS} />
-    </Sheet>,
-  );
+for (const density of DENSITIES) {
+  test.each(THEMES)(`dock tab header ${density} (%s)`, async (theme) => {
+    await render(
+      <Sheet density={density} theme={theme}>
+        <HeaderMatrix headers={HEADERS} />
+      </Sheet>,
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`dock-tab-header-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`dock-tab-header-${density}-${theme}`);
+  });
 
-test.each(THEMES)('dock tab header pseudo states (%s)', async (theme) => {
-  const states: readonly { spec: HeaderSpec; forced: Readonly<Record<string, readonly ForcedPseudoClass[]>> }[] = [
-    { spec: { key: 'hover', label: 'tab hover' }, forced: { '.dv-tab': ['hover'] } },
-    {
-      spec: { key: 'hover-dot', label: 'tab hover, status', props: { status: DOT } },
-      forced: { '.dv-tab': ['hover'] },
-    },
-    { spec: { key: 'close-hover', label: 'close hover' }, forced: { '.dv-tab': ['hover'], button: ['hover'] } },
-    { spec: { key: 'close-focus', label: 'close focus-visible' }, forced: { button: ['focus', 'focus-visible'] } },
-    {
-      spec: { key: 'close-focus-dot', label: 'close focus-visible, status', props: { status: DOT } },
-      forced: { button: ['focus', 'focus-visible'] },
-    },
-  ];
+  test.each(THEMES)(`dock tab header pseudo states ${density} (%s)`, async (theme) => {
+    const states: readonly { spec: HeaderSpec; forced: Readonly<Record<string, readonly ForcedPseudoClass[]>> }[] = [
+      { spec: { key: 'hover', label: 'tab hover' }, forced: { '.dv-tab': ['hover'] } },
+      {
+        spec: { key: 'hover-dot', label: 'tab hover, status', props: { status: DOT } },
+        forced: { '.dv-tab': ['hover'] },
+      },
+      { spec: { key: 'close-hover', label: 'close hover' }, forced: { '.dv-tab': ['hover'], button: ['hover'] } },
+      { spec: { key: 'close-focus', label: 'close focus-visible' }, forced: { button: ['focus', 'focus-visible'] } },
+      {
+        spec: { key: 'close-focus-dot', label: 'close focus-visible, status', props: { status: DOT } },
+        forced: { button: ['focus', 'focus-visible'] },
+      },
+    ];
 
-  await render(
-    <Sheet theme={theme}>
-      <HeaderMatrix headers={states.map(({ spec }) => spec)} />
-    </Sheet>,
-  );
+    await render(
+      <Sheet density={density} theme={theme}>
+        <HeaderMatrix headers={states.map(({ spec }) => spec)} />
+      </Sheet>,
+    );
 
-  await forcePseudoStates(
-    states.flatMap(({ spec, forced }) =>
-      TABS.flatMap((tab) =>
-        Object.entries(forced).map(([selector, pseudoClasses]) => ({
-          selector: `[data-testid="cell-${tab.key}-${spec.key}"] ${selector}`,
-          pseudoClasses,
-        })),
+    await forcePseudoStates(
+      states.flatMap(({ spec, forced }) =>
+        TABS.flatMap((tab) =>
+          Object.entries(forced).map(([selector, pseudoClasses]) => ({
+            selector: `[data-testid="cell-${tab.key}-${spec.key}"] ${selector}`,
+            pseudoClasses,
+          })),
+        ),
       ),
-    ),
-  );
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`dock-tab-header-pseudo-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`dock-tab-header-pseudo-${density}-${theme}`);
+  });
+}
 
 /**
  * Tabs down, headers across. Each header sits in an element with a dock tab's classes and height.
@@ -91,7 +93,9 @@ function HeaderMatrix({ headers }: { headers: readonly HeaderSpec[] }) {
           <div className="text-muted-foreground text-xs">{tab.key}</div>
           {headers.map((header) => (
             <div className="p-1.5" data-testid={`cell-${tab.key}-${header.key}`} key={header.key}>
-              <div className={`${tab.className} h-[calc(var(--text-base--line-height)+12px)] w-max`}>
+              <div
+                className={`${tab.className} h-[calc(var(--text-base--line-height)+16px)] w-max in-data-[density=compact]:h-[calc(var(--text-base--line-height)+12px)]`}
+              >
                 <DockTabHeader onClose={() => {}} title="main.ts" {...header.props} />
               </div>
             </div>

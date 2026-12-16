@@ -18,7 +18,7 @@ import { builtInApplication } from '../../../commands';
 import { addFile, showWorkspace, WORKSPACE, workspaceRouter } from '../../../dock';
 import { stubComponents } from '../../../dock-stubs';
 
-import { forcePseudoStates, THEMES } from '../../../sheet';
+import { DENSITIES, forcePseudoStates, THEMES } from '../../../sheet';
 
 async function mount(
   theme: 'light' | 'dark',
@@ -76,11 +76,18 @@ async function mount(
   return api;
 }
 
-test.each(THEMES)('workspace dock default layout (%s)', async (theme) => {
-  await mount(theme);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`workspace dock default layout ${density} (%s)`, async (theme) => {
+    // The dock's own tab strip reads density from an ancestor, so the page takes it as the app does.
+    document.documentElement.dataset.density = density;
+    onTestFinished(() => {
+      delete document.documentElement.dataset.density;
+    });
+    await mount(theme);
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`workspace-dock-default-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`workspace-dock-default-${density}-${theme}`);
+  });
+}
 
 test.each(THEMES)('workspace dock without tab (%s)', async (theme) => {
   const api = await mount(theme);

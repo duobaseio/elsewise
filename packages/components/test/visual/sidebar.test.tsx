@@ -32,7 +32,7 @@ import {
   SidebarRail,
 } from '../../src/components/sidebar';
 
-import { type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
+import { DENSITIES, type ForcedPseudoClass, forcePseudoStates, Sheet, THEMES } from '../sheet';
 
 type RowSpec = {
   key: string;
@@ -81,25 +81,27 @@ const SUB_ROWS = [
 // Ragged on purpose — the widths used to be rolled per mount.
 const SKELETONS = ['82%', '54%', '68%'] as const;
 
-test.each(THEMES)('sidebar (%s)', async (theme) => {
-  await render(<SidebarSheet theme={theme} />);
+for (const density of DENSITIES) {
+  test.each(THEMES)(`sidebar ${density} (%s)`, async (theme) => {
+    await render(<SidebarSheet density={density} theme={theme} />);
 
-  await forcePseudoStates([
-    ...[...ROWS, ...COLLAPSIBLES, ...SUB_ROWS, { key: 'row-action-hover', forced: ['hover'] as const }]
-      .filter((row) => 'forced' in row && row.forced)
-      .map((row) => ({
-        selector: `[data-visual-state="${row.key}"]`,
-        pseudoClasses: ('forced' in row && row.forced) || [],
-      })),
-    { selector: '[data-visual-state="row-action-hover"] [aria-label="More"]', pseudoClasses: ['hover'] },
-  ]);
+    await forcePseudoStates([
+      ...[...ROWS, ...COLLAPSIBLES, ...SUB_ROWS, { key: 'row-action-hover', forced: ['hover'] as const }]
+        .filter((row) => 'forced' in row && row.forced)
+        .map((row) => ({
+          selector: `[data-visual-state="${row.key}"]`,
+          pseudoClasses: ('forced' in row && row.forced) || [],
+        })),
+      { selector: '[data-visual-state="row-action-hover"] [aria-label="More"]', pseudoClasses: ['hover'] },
+    ]);
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`sidebar-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`sidebar-${density}-${theme}`);
+  });
+}
 
-function SidebarSheet({ theme }: { theme: 'light' | 'dark' }) {
+function SidebarSheet({ density, theme }: { density: (typeof DENSITIES)[number]; theme: 'light' | 'dark' }) {
   return (
-    <Sheet theme={theme}>
+    <Sheet density={density} theme={theme}>
       <SidebarProvider className="min-h-0 w-64">
         <Sidebar collapsible="none">
           <SidebarContent>
@@ -253,29 +255,31 @@ const LAYOUTS: readonly LayoutSpec[] = [
   { key: 'inset-icon', label: 'inset · icon', open: false, sidebar: { variant: 'inset', collapsible: 'icon' } },
 ];
 
-test.each(THEMES)('sidebar layouts (%s)', async (theme) => {
-  await render(
-    <Sheet theme={theme}>
-      <div className="grid w-max grid-cols-3 gap-x-5 gap-y-3">
-        {LAYOUTS.map((layout) => (
-          <div className="flex flex-col gap-1" key={layout.key}>
-            <div className="text-muted-foreground text-xs">{layout.label}</div>
-            <LayoutFrame layout={layout} />
-          </div>
-        ))}
-      </div>
-    </Sheet>,
-  );
+for (const density of DENSITIES) {
+  test.each(THEMES)(`sidebar layouts ${density} (%s)`, async (theme) => {
+    await render(
+      <Sheet density={density} theme={theme}>
+        <div className="grid w-max grid-cols-3 gap-x-5 gap-y-3">
+          {LAYOUTS.map((layout) => (
+            <div className="flex flex-col gap-1" key={layout.key}>
+              <div className="text-muted-foreground text-xs">{layout.label}</div>
+              <LayoutFrame layout={layout} />
+            </div>
+          ))}
+        </div>
+      </Sheet>,
+    );
 
-  await forcePseudoStates(
-    LAYOUTS.filter((layout) => layout.railHover).map((layout) => ({
-      selector: `[data-testid="layout-${layout.key}"] [data-slot="sidebar-rail"]`,
-      pseudoClasses: ['hover'],
-    })),
-  );
+    await forcePseudoStates(
+      LAYOUTS.filter((layout) => layout.railHover).map((layout) => ({
+        selector: `[data-testid="layout-${layout.key}"] [data-slot="sidebar-rail"]`,
+        pseudoClasses: ['hover'],
+      })),
+    );
 
-  await expect(page.getByTestId('sheet')).toMatchScreenshot(`sidebar-layouts-${theme}`);
-});
+    await expect(page.getByTestId('sheet')).toMatchScreenshot(`sidebar-layouts-${density}-${theme}`);
+  });
+}
 
 function LayoutFrame({ layout }: { layout: LayoutSpec }) {
   const inset = (

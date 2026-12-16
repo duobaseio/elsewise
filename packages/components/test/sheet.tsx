@@ -4,14 +4,25 @@ import { cdp } from 'vitest/browser';
 
 export const THEMES = ['light', 'dark'] as const;
 
+export const DENSITIES = ['comfortable', 'compact'] as const;
+
 /**
  * The screenshot target.
  */
-export function Sheet({ theme, children }: { theme: 'light' | 'dark'; children: ReactNode }) {
+export function Sheet({
+  density,
+  theme,
+  children,
+}: {
+  density?: (typeof DENSITIES)[number];
+  theme: 'light' | 'dark';
+  children: ReactNode;
+}) {
   return (
     <div
       className="inline-block bg-background p-6 font-sans text-foreground"
       data-brightness={theme}
+      data-density={density}
       data-testid="sheet"
     >
       {children}
