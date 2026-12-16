@@ -22,6 +22,9 @@ const FRICTION = 0.95;
 const BOUNCE = 0.5;
 const MIN_SPEED = 0.1;
 
+// The speed in px per frame below which a released button stays where it was dropped instead of being thrown.
+const MIN_THROW_SPEED = 4;
+
 /**
  * A floating button that can be thrown around the window, and opens a menu of appearance settings.
  */
@@ -134,6 +137,10 @@ function useThrow(area: RefObject<HTMLElement | null>, button: RefObject<HTMLEle
     // From px/s to px per frame.
     let vx = velocity.x * 0.016;
     let vy = velocity.y * 0.016;
+    if (Math.hypot(vx, vy) < MIN_THROW_SPEED) {
+      save();
+      return;
+    }
 
     const step = () => {
       if (area.current === null || button.current === null) {
