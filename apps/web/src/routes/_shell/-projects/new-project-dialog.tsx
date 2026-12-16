@@ -298,7 +298,7 @@ function RepositoryInput({
     >
       <div className="relative">
         {PickedIcon && (
-          <span className="pointer-events-none absolute top-2 left-2.5 flex size-4 items-center justify-center">
+          <span className="pointer-events-none absolute inset-y-0 left-2.5 my-auto flex size-4 items-center justify-center">
             <PluginBoundary name={`Repository icon ${picked.url}`}>
               <PickedIcon />
             </PluginBoundary>
@@ -317,7 +317,7 @@ function RepositoryInput({
         {value !== '' && (
           <Button
             aria-label="Clear repository"
-            className="absolute top-1 right-1 text-text-3"
+            className="absolute inset-y-0 right-1 my-auto text-text-3"
             onClick={() => {
               if (!readOnly) {
                 onChange('');

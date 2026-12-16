@@ -81,7 +81,7 @@ export function Search() {
       value={null}
     >
       <div className="relative px-2 pt-2 pb-2">
-        <Icon className="pointer-events-none absolute top-2 left-4 h-7 w-3.5 text-text-3" name="search" />
+        <Icon className="pointer-events-none absolute inset-y-0 left-4 my-auto size-3.5 text-text-3" name="search" />
         <ComboboxPrimitive.Input
           placeholder="Search"
           ref={input}
@@ -90,7 +90,7 @@ export function Search() {
         {query !== '' && (
           <Button
             aria-label="Clear search"
-            className="absolute top-3 right-3 size-5 text-text-3"
+            className="absolute inset-y-0 right-3 my-auto size-5 text-text-3"
             onClick={() => {
               setQuery('');
               setOpen(false);

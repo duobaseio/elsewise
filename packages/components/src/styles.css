@@ -54,6 +54,22 @@ body,
 
 :root,
 [data-density="comfortable"] {
+  --button-height: 36px;
+  --button-height-sm: 32px;
+  --button-text-sm: var(--text-base);
+
+  --combobox-height: 36px;
+  --combobox-height-sm: 32px;
+  --combobox-text-sm: var(--text-base);
+
+  --input-height: 36px;
+  --input-height-sm: 32px;
+  --input-text-sm: var(--text-base);
+
+  --select-height: 36px;
+  --select-height-sm: 32px;
+  --select-text-sm: var(--text-base);
+
   --sidebar-group-label-height: 32px;
   --sidebar-group-action-size: 32px;
 
@@ -66,6 +82,22 @@ body,
 }
 
 [data-density="compact"] {
+  --button-height: 32px;
+  --button-height-sm: 28px;
+  --button-text-sm: var(--text-sm);
+
+  --combobox-height: 32px;
+  --combobox-height-sm: 28px;
+  --combobox-text-sm: var(--text-sm);
+
+  --input-height: 32px;
+  --input-height-sm: 28px;
+  --input-text-sm: var(--text-sm);
+
+  --select-height: 32px;
+  --select-height-sm: 28px;
+  --select-text-sm: var(--text-sm);
+
   --sidebar-group-label-height: 30px;
   --sidebar-group-action-size: 24px;
 

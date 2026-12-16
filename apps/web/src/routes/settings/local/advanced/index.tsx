@@ -301,7 +301,10 @@ export function Advanced() {
       <div className="flex min-h-[100cqh] flex-col gap-8 [overflow-anchor:none]" ref={results}>
         <div className="sticky top-0 z-10 -mx-2 -mt-2 flex items-center gap-2 bg-background px-2 py-2">
           <div className="relative flex-1">
-            <Icon className="pointer-events-none absolute top-0 left-2 h-7 w-3.5 text-text-3" name="search" />
+            <Icon
+              className="pointer-events-none absolute inset-y-0 left-2 my-auto size-3.5 text-text-3"
+              name="search"
+            />
             <Input
               aria-label="Search advanced settings"
               className="pr-7 pl-6.5"
@@ -320,7 +323,7 @@ export function Advanced() {
             {text !== '' && (
               <Button
                 aria-label="Clear search"
-                className="absolute top-1 right-1 size-5 text-text-3"
+                className="absolute inset-y-0 right-1 my-auto size-5 text-text-3"
                 onClick={() => {
                   setText('');
                   field.current?.focus();
@@ -336,7 +339,9 @@ export function Advanced() {
         </div>
 
         {sections.length === 0 ? (
-          <p className="sticky top-11 -mt-8 pt-8 text-center text-text-2">No settings found</p>
+          <p className="sticky top-[calc(var(--input-height-sm)+16px)] -mt-8 pt-8 text-center text-text-2">
+            No settings found
+          </p>
         ) : (
           <Accordion
             className="border-t"
@@ -353,7 +358,13 @@ export function Advanced() {
               <AccordionItem key={section.key} value={section.key}>
                 <AccordionTrigger
                   render={(props) => (
-                    <h2 {...props} className={cn(props.className, 'sticky top-11 z-[5] -mx-2 bg-background px-2')} />
+                    <h2
+                      {...props}
+                      className={cn(
+                        props.className,
+                        'sticky top-[calc(var(--input-height-sm)+16px)] z-[5] -mx-2 bg-background px-2',
+                      )}
+                    />
                   )}
                 >
                   {section.label}

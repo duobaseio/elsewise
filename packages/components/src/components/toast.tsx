@@ -118,7 +118,10 @@ export function ToastClose({
       data-slot="toast-close"
       aria-label="Close toast"
       render={render}
-      className={cn('-me-2 -mt-1.5 shrink-0 text-(--toast-ink-2) hover:text-(--toast-ink)', className)}
+      className={cn(
+        '-me-[calc(var(--button-height-sm)/2-6px)] -mt-[calc(var(--button-height-sm)/2-8px)] shrink-0 text-(--toast-ink-2) hover:text-(--toast-ink)',
+        className,
+      )}
       {...props}
     >
       {children ?? <Icon name="close" aria-hidden="true" />}

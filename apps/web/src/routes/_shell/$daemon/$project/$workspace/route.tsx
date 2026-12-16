@@ -213,7 +213,7 @@ export function ToolStripe() {
   };
 
   return (
-    <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-1">
+    <div className="flex w-[calc(var(--button-height)+4px)] shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-1">
       <Tooltip>
         <TooltipTrigger
           render={

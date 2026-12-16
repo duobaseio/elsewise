@@ -84,7 +84,7 @@ export function KeymapRow() {
         // text sits a pixel lower than the select's, so the extra bottom padding lifts it level.
         <Input
           aria-label="Keymap name"
-          className="field-sizing-content pb-1.5 text-base"
+          className="field-sizing-content pb-1.5"
           size="sm"
           defaultValue={selected.keymap.name}
           style={{ minWidth: width }}

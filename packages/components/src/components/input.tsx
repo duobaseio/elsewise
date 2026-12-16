@@ -8,8 +8,8 @@ const inputVariants = cva(
   {
     variants: {
       size: {
-        default: 'h-8 rounded-lg px-2.5 py-1 text-base',
-        sm: 'h-7 rounded-[min(var(--radius-md),10px)] px-2.5 py-1 text-sm',
+        default: 'h-(--input-height) rounded-lg px-2.5 py-1 text-base',
+        sm: 'h-(--input-height-sm) rounded-[min(var(--radius-md),10px)] px-2.5 py-1 text-(length:--input-text-sm)',
         xs: 'h-6 rounded-sm px-[calc(--spacing(2)-1px)] py-1 text-sm',
       },
     },

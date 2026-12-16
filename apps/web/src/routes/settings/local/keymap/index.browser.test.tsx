@@ -626,7 +626,7 @@ describe('Keymap', () => {
     main.scrollTop += heading.element().getBoundingClientRect().top - main.getBoundingClientRect().top + 100;
 
     await expect.poll(() => toolbar.getBoundingClientRect().top).toBe(main.getBoundingClientRect().top);
-    expect(toolbar.getBoundingClientRect().height).toBe(44);
+    expect(toolbar.getBoundingClientRect().height).toBe(48);
     expect(heading.element().getBoundingClientRect().top).toBe(toolbar.getBoundingClientRect().bottom);
   });
 

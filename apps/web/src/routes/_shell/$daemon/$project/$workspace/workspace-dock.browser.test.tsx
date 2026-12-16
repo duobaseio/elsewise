@@ -65,15 +65,15 @@ test('restores placeholder beside file tree', async () => {
   const { api } = await mount(first.api.toJSON());
 
   expect(api.groups.map((group) => [group.panels[0]?.id, group.api.width]).sort()).toEqual([
-    ['fileTree', 266],
-    ['placeholder', 798],
+    ['fileTree', 265],
+    ['placeholder', 795],
   ]);
 });
 
 test('gives file tree quarter of dock', async () => {
   const { api } = await mount();
 
-  expect(api.getPanel('fileTree')?.group.api.width).toBe(266);
+  expect(api.getPanel('fileTree')?.group.api.width).toBe(265);
 });
 
 test('limits file tree to 350 pixels', async () => {
