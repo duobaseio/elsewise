@@ -11,6 +11,7 @@ import {
   type FrontendSettings,
   type SettingsSearchTerm,
   Shell,
+  TERMINAL_FONT_SIZES,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -144,6 +145,7 @@ export function Terminal() {
         font={terminal.font}
         lineHeightDescription="A multiple of the font height, between 1 and 2.5."
         onChange={(font) => set({ font })}
+        sizes={TERMINAL_FONT_SIZES}
         stack={monoFontStack}
         terms={TERMINAL_TERMS}
       />

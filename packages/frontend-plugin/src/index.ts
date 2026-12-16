@@ -124,14 +124,16 @@ export {
   DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_LANGUAGES,
   DiffLayout,
+  EDITOR_FONT_SIZES,
   EditorLanguageSettings,
-  FONT_SIZES,
   Font,
   FontSize,
   FrontendSettings,
+  INTERFACE_FONT_SIZES,
   KeymapId,
   LineHeight,
   LineSeparator,
+  TERMINAL_FONT_SIZES,
   ThemeId,
 } from './frontend-settings';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';

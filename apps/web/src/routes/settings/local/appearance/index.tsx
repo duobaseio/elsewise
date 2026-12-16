@@ -5,6 +5,7 @@ import {
   type Brightness,
   DEFAULT_ROUTES,
   type FrontendSettings,
+  INTERFACE_FONT_SIZES,
   type SettingsSearchTerm,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -103,6 +104,7 @@ export function Appearance() {
         font={appearance.font}
         lineHeightDescription="A multiple of the font size, between 1 and 2.5."
         onChange={(font) => set({ font })}
+        sizes={INTERFACE_FONT_SIZES}
         stack={fontStack}
         terms={APPEARANCE_TERMS}
       />

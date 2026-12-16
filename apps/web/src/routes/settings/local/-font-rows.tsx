@@ -15,12 +15,10 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@elsewise/components/components/select';
 import { Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
-import { FONT_SIZES, type Font, type FontSize, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import type { Font, FontSize, SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { type FontChoice, installedFonts } from '@/settings/fonts';
 import { LineHeightInput } from './-line-height-input';
-
-const SIZES: Record<string, string> = Object.fromEntries(FONT_SIZES.map((size) => [String(size), String(size)]));
 
 type FontGroup = { label: string | null; value: string; items: readonly FontChoice[] };
 
@@ -29,6 +27,7 @@ type FontGroup = { label: string | null; value: string; items: readonly FontChoi
  */
 export function FontRows({
   font,
+  sizes,
   defaults,
   stack,
   terms,
@@ -37,6 +36,7 @@ export function FontRows({
   onChange,
 }: {
   font: Font;
+  sizes: readonly FontSize[];
   defaults: readonly FontChoice[];
   stack: (family: string | null) => string;
   terms: { font: SettingsSearchTerm; lineHeight: SettingsSearchTerm; ligatures: SettingsSearchTerm };
@@ -56,7 +56,7 @@ export function FontRows({
         />
 
         <Select
-          items={SIZES}
+          items={Object.fromEntries(sizes.map((size) => [String(size), String(size)]))}
           onValueChange={(value) => {
             if (value) {
               onChange({ ...font, size: Number(value) as FontSize });
@@ -68,7 +68,7 @@ export function FontRows({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {FONT_SIZES.map((size) => (
+            {sizes.map((size) => (
               <SelectItem key={size} value={String(size)}>
                 {size}
               </SelectItem>

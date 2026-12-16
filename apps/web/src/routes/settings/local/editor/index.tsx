@@ -2,7 +2,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@elsewise/components/components/separator';
 import { IntInput, Row, SplitPage } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
-import type { DiffLayout, FrontendSettings, SettingsSearchTerm } from '@elsewise/frontend-plugin';
+import {
+  type DiffLayout,
+  EDITOR_FONT_SIZES,
+  type FrontendSettings,
+  type SettingsSearchTerm,
+} from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { LANGUAGES } from '@/settings/languages';
@@ -68,6 +73,7 @@ export function Editor() {
         font={editor.font}
         lineHeightDescription="A multiple of the font size, between 1 and 2.5."
         onChange={(font) => set({ font })}
+        sizes={EDITOR_FONT_SIZES}
         stack={monoFontStack}
         terms={EDITOR_TERMS}
       />

@@ -17,9 +17,19 @@ export type KeymapId = DeepReadonly<z.infer<typeof KeymapId>>;
 export type BundledKeymap = z.infer<typeof BundledKeymap>;
 
 /**
- * The allowed font sizes.
+ * The allowed baseline font sizes for the interface.
  */
-export const FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+export const INTERFACE_FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+
+/**
+ * The allowed baseline font sizes for the editor.
+ */
+export const EDITOR_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
+
+/**
+ * The allowed baseline font sizes for the terminal.
+ */
+export const TERMINAL_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] as const;
 
 /**
  * The CodeMirror names of the default languages.
@@ -66,7 +76,7 @@ export const FrontendSettings = z.lazy(() =>
          * The interface's theme.
          */
         theme: ThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
-        font: font(13, 1.54),
+        font: font(13, 1.54, INTERFACE_FONT_SIZES),
         /**
          * The display font's family, or `null` for the default.
          */
@@ -121,7 +131,7 @@ export const FrontendSettings = z.lazy(() =>
          * The editor's theme, or `null` to follow the interface's.
          */
         theme: ThemeId.nullable().catch(null),
-        font: font(12, 1.54),
+        font: font(13, 1.54, EDITOR_FONT_SIZES),
         lineNumbers: z.boolean().catch(true),
         lineWrapping: z.boolean().catch(false),
         /**
@@ -204,7 +214,7 @@ export const FrontendSettings = z.lazy(() =>
          * The terminal's theme, or `null` to follow the interface's.
          */
         theme: ThemeId.nullable().catch(null),
-        font: font(12, 1.0625),
+        font: font(12, 1.0625, TERMINAL_FONT_SIZES),
         cursorStyle: CursorStyle.catch('block'),
         cursorBlink: z.boolean().catch(true),
         /**
@@ -255,7 +265,7 @@ export const BundledTheme = z.enum([
 
 export const Brightness = z.enum(['light', 'dark', 'system']);
 
-export const FontSize = z.literal(FONT_SIZES);
+export const FontSize = z.literal([...INTERFACE_FONT_SIZES, ...EDITOR_FONT_SIZES, ...TERMINAL_FONT_SIZES]);
 
 /**
  * A multiple of the font size in the interface and editor, and of the font height in the terminal.
@@ -272,10 +282,10 @@ export const Font = z.object({
   ligatures: z.boolean(),
 });
 
-function font(size: FontSize, lineHeight: LineHeight) {
+function font(size: FontSize, lineHeight: LineHeight, sizes: readonly FontSize[]) {
   const font = z.object({
     family: Font.shape.family.catch(null),
-    size: FontSize.catch(size),
+    size: FontSize.refine((value) => sizes.includes(value)).catch(size),
     lineHeight: LineHeight.catch(lineHeight),
     ligatures: Font.shape.ligatures.catch(true),
   });

@@ -221,7 +221,7 @@ describe('useThemeExtension', () => {
     expect(style(selected).color).toBe(style(tooltip).color);
     expect(style(selected).color).not.toBe('rgb(255, 255, 255)');
     const list = style(tooltip?.querySelector('ul') ?? null);
-    expect(Number.parseFloat(list.maxHeight)).toBe(10 * 24 + 8);
+    expect(Number.parseFloat(list.maxHeight)).toBe(10 * 26 + 8);
   });
 
   test('hides disabled completion documentation', async () => {
@@ -348,7 +348,7 @@ describe('useThemeExtension', () => {
     expect(style(popup.querySelector('.cm-lsp-references-hint kbd')).color).toBe(text3);
     expect(style(popup.querySelector('.cm-lsp-references-hint')).color).not.toBe(text3);
     expect(style(popup.querySelector('.cm-lsp-reference')).cursor).toBe('default');
-    expect(list.clientHeight).toBe(10 * 24 + 8);
+    expect(list.clientHeight).toBe(10 * 26 + 8);
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
   });
 
