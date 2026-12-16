@@ -4,9 +4,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@elsewise/components/co
 import { Toggle } from '@elsewise/components/components/toggle';
 import type { Brightness, Density } from '@elsewise/frontend-plugin';
 import { motion, useMotionValue } from 'motion/react';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+
+const OPEN = 'elsewise.dev-tools.open';
+const POSITION = 'elsewise.dev-tools.position';
 
 const BRIGHTNESS: Record<Brightness, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const DENSITY: Record<Density, string> = { comfortable: 'Comfortable', compact: 'Compact' };
@@ -25,7 +28,7 @@ const MIN_SPEED = 0.1;
 export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
   const set = useUpdateFrontendSettingsSection('appearance');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === 'true');
   const area = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);
   const { x, y, launch, stop } = useThrow(area, button);
@@ -61,6 +64,7 @@ export function DevToolsMenu() {
           onOpenChange={(next, { reason }) => {
             if (reason !== 'outside-press' && reason !== 'focus-out') {
               setOpen(next);
+              localStorage.setItem(OPEN, String(next));
             }
           }}
           open={open}
@@ -101,7 +105,29 @@ function useThrow(area: RefObject<HTMLElement | null>, button: RefObject<HTMLEle
   const y = useMotionValue(0);
   const frame = useRef(0);
 
-  const stop = () => cancelAnimationFrame(frame.current);
+  const bounds = () => ({
+    right: (area.current?.clientWidth ?? 0) - (button.current?.offsetWidth ?? 0),
+    top: (button.current?.offsetHeight ?? 0) - (area.current?.clientHeight ?? 0),
+  });
+
+  const save = () => {
+    const { right, top } = bounds();
+    localStorage.setItem(POSITION, JSON.stringify([x.get() / right, y.get() / top]));
+  };
+
+  const stop = () => {
+    cancelAnimationFrame(frame.current);
+    save();
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restores once
+  useLayoutEffect(() => {
+    const [across, up] = JSON.parse(localStorage.getItem(POSITION) ?? '[0, 0]');
+    const { right, top } = bounds();
+    x.jump(across * right);
+    y.jump(up * top);
+  }, []);
+
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const launch = (velocity: { x: number; y: number }) => {
@@ -114,8 +140,7 @@ function useThrow(area: RefObject<HTMLElement | null>, button: RefObject<HTMLEle
         return;
       }
 
-      const right = area.current.clientWidth - button.current.offsetWidth;
-      const top = button.current.offsetHeight - area.current.clientHeight;
+      const { right, top } = bounds();
       const nextX = x.get() + vx;
       const nextY = y.get() + vy;
       vx *= FRICTION;
@@ -131,6 +156,8 @@ function useThrow(area: RefObject<HTMLElement | null>, button: RefObject<HTMLEle
 
       if (Math.hypot(vx, vy) > MIN_SPEED) {
         frame.current = requestAnimationFrame(step);
+      } else {
+        save();
       }
     };
 
