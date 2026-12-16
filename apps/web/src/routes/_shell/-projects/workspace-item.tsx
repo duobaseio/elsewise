@@ -78,7 +78,7 @@ export function WorkspaceItem({
         menu={menu}
         onClosed={() => row.current?.querySelector<HTMLElement>('[data-sidebar="menu-sub-row-label"]')?.focus()}
         opens={() => !renaming}
-        render={<SidebarMenuSubRow ref={row} />}
+        render={<SidebarMenuSubRow ref={row} size="sm" />}
         target={{ current: pluginWorkspace }}
       >
         {renaming ? (

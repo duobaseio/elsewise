@@ -114,6 +114,7 @@ function AddLanguage({ languages, onAdd }: { languages: readonly string[]; onAdd
             <SidebarMenuSubButton
               className="w-full cursor-default text-text-2 [&>svg]:size-2.75"
               render={<button type="button" />}
+              size="sm"
             />
           }
         >

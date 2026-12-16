@@ -553,7 +553,7 @@ export function SidebarMenu({ className, ...props }: ComponentProps<'ul'>) {
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: WAI-ARIA's navigation tree example does this.
       role="tree"
       aria-labelledby={group?.label ? group.id : undefined}
-      className={cn('flex w-full min-w-0 flex-col gap-0.5', className)}
+      className={cn('flex w-full min-w-0 flex-col gap-0', className)}
       {...props}
     />
   );
@@ -592,14 +592,15 @@ const sidebarMenuButtonVariants = cva(
   {
     variants: {
       variant: {
-        default: '',
+        // The clear border leaves 2px between two rows' highlights, while the rows themselves touch.
+        default: 'border-transparent border-y bg-clip-padding',
         // A hairline, not a spread shadow faking one — the row has an edge, so
         // it can carry a real border.
         outline: 'border border-border bg-background',
       },
       size: {
-        default: 'h-7 text-base',
-        sm: 'h-7 text-sm',
+        default: 'h-8 text-base',
+        sm: 'h-8 text-sm',
         lg: 'h-12 text-base group-data-[collapsible=icon]:p-0!',
       },
     },
@@ -674,7 +675,7 @@ export function SidebarMenuAction({
     props: mergeProps<'button'>(
       {
         className: cn(
-          'absolute top-1 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-foreground outline-none transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1 hover:overlay-hover focus-visible:-outline-offset-1 focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0',
+          'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-foreground outline-none transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1.5 hover:overlay-hover focus-visible:-outline-offset-1 focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring [&>svg]:size-4 [&>svg]:shrink-0',
           showOnHover &&
             'opacity-0 group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100',
           className,
@@ -706,7 +707,7 @@ export function SidebarMenuRow({
       data-sidebar="menu-row"
       data-active={isActive ? '' : undefined}
       className={cn(
-        'group/menu-row flex h-7 items-center gap-1 rounded-md pr-1 hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover data-active:bg-layer-selected',
+        'group/menu-row flex h-8 items-center gap-1 rounded-md border-transparent border-y bg-clip-padding pr-1 hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover data-active:bg-layer-selected',
         className,
       )}
       {...props}
@@ -778,7 +779,7 @@ export function SidebarMenuBadge({ className, ...props }: ComponentProps<'div'>)
       className={cn(
         // `text-2xs` is the scale's badge-count size, and it carries the 500 and
         // the letter-spacing that keep 10px legible.
-        'pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-2xs text-text-2 tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1',
+        'pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-2xs text-text-2 tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1.5',
         className,
       )}
       {...props}
@@ -805,7 +806,7 @@ export function SidebarMenuSkeleton({
     <div
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={cn('flex h-7 items-center gap-2 rounded-md px-2', className)}
+      className={cn('flex h-8 items-center gap-2 rounded-md px-2', className)}
       {...props}
     >
       {showIcon && <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />}
@@ -832,7 +833,7 @@ export function SidebarMenuSub({ className, render, ...props }: useRender.Compon
         id: item?.id,
         role: 'group',
         className: cn(
-          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-0.5 border-l-[1.5px] border-border pt-0.5 pl-2.5 group-data-[collapsible=icon]:hidden',
+          'ml-3.5 flex min-w-0 translate-x-px flex-col gap-0 border-l-[1.5px] border-border pl-2.5 group-data-[collapsible=icon]:hidden',
           className,
         ),
       },
@@ -875,7 +876,7 @@ export function SidebarMenuSubButton({
       {
         role: 'treeitem',
         className: cn(
-          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-foreground outline-none group-data-[collapsible=icon]:hidden group-hover/menu-sub-item:not-disabled:not-aria-disabled:overlay-hover group-data-popup-open/menu-sub-item:overlay-hover focus-visible:overlay-hover disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-sm data-active:bg-layer-selected [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
+          'flex h-8 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md border-transparent border-y bg-clip-padding px-2 text-foreground outline-none group-data-[collapsible=icon]:hidden group-hover/menu-sub-item:not-disabled:not-aria-disabled:overlay-hover group-data-popup-open/menu-sub-item:overlay-hover focus-visible:overlay-hover disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-base data-[size=sm]:text-sm data-active:bg-layer-selected [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
           className,
         ),
       },
@@ -907,7 +908,7 @@ export function SidebarMenuSubRow({
       data-sidebar="menu-sub-row"
       data-size={size}
       className={cn(
-        'group/menu-row flex h-7 min-w-0 -translate-x-px items-center gap-1 rounded-md pr-1 text-foreground group-data-[collapsible=icon]:hidden hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover has-[>[data-active]]:bg-layer-selected data-[size=md]:text-base data-[size=sm]:text-sm',
+        'group/menu-row flex h-8 min-w-0 -translate-x-px items-center gap-1 rounded-md border-transparent border-y bg-clip-padding pr-1 text-foreground group-data-[collapsible=icon]:hidden hover:overlay-hover data-popup-open:overlay-hover has-focus-visible:overlay-hover has-[>[data-active]]:bg-layer-selected data-[size=md]:text-base data-[size=sm]:text-sm',
         className,
       )}
       {...props}
