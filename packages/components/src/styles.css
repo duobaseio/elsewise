@@ -62,6 +62,8 @@ body,
   --combobox-height-sm: 32px;
   --combobox-text-sm: var(--text-base);
 
+  --editor-line-number-padding: 12px;
+
   --input-height: 36px;
   --input-height-sm: 32px;
   --input-text-sm: var(--text-base);
@@ -79,6 +81,9 @@ body,
   --sidebar-nested-indent: 10px;
   --sidebar-action-size: 20px;
   --sidebar-nested-text: var(--text-base);
+
+  --tooltip-text: var(--text-base);
+  --tooltip-line-height: var(--text-base--line-height);
 }
 
 [data-density="compact"] {
@@ -89,6 +94,8 @@ body,
   --combobox-height: 32px;
   --combobox-height-sm: 28px;
   --combobox-text-sm: var(--text-sm);
+
+  --editor-line-number-padding: 4px;
 
   --input-height: 32px;
   --input-height-sm: 28px;
@@ -107,6 +114,9 @@ body,
   --sidebar-nested-indent: 10px;
   --sidebar-action-size: 20px;
   --sidebar-nested-text: var(--text-sm);
+
+  --tooltip-text: var(--text-sm);
+  --tooltip-line-height: var(--text-sm--line-height);
 }
 
 @theme inline {

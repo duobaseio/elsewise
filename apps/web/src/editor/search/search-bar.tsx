@@ -193,6 +193,7 @@ export function SearchBar({ view, onChange }: { view: EditorView; onChange: Moun
   return (
     <search
       className="grid grid-cols-[auto_minmax(20rem,auto)_1fr] items-center gap-1 border-border border-b bg-surface px-1.5 py-1 font-sans text-sm text-foreground"
+      data-density="compact"
       data-slot="search-bar"
       onKeyDown={keydown}
     >
