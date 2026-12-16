@@ -52,6 +52,31 @@ body,
   --radius: 0.5rem;
 }
 
+:root,
+[data-density="comfortable"] {
+  --sidebar-group-label-height: 32px;
+  --sidebar-group-action-size: 32px;
+
+  --sidebar-row-height: 32px;
+  --sidebar-row-padding: 8px;
+  --sidebar-icon-gap: 8px;
+  --sidebar-nested-indent: 10px;
+  --sidebar-action-size: 20px;
+  --sidebar-nested-text: var(--text-base);
+}
+
+[data-density="compact"] {
+  --sidebar-group-label-height: 30px;
+  --sidebar-group-action-size: 24px;
+
+  --sidebar-row-height: 30px;
+  --sidebar-row-padding: 8px;
+  --sidebar-icon-gap: 8px;
+  --sidebar-nested-indent: 10px;
+  --sidebar-action-size: 20px;
+  --sidebar-nested-text: var(--text-sm);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
