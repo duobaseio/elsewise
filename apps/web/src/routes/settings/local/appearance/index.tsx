@@ -4,6 +4,7 @@ import { IntInput, Page, Row } from '@elsewise/components/components/settings';
 import {
   type Brightness,
   DEFAULT_ROUTES,
+  type Density,
   type FrontendSettings,
   INTERFACE_FONT_SIZES,
   type SettingsSearchTerm,
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/settings/local/appearance/')({ component:
 export const APPEARANCE_TERMS = {
   brightness: { label: 'Brightness', keywords: ['theme', 'dark mode', 'system', 'light', 'dark'] },
   theme: { label: 'Theme', keywords: ['colors', 'color scheme', 'light', 'dark'] },
+  density: { label: 'Density', keywords: ['comfortable', 'compact', 'spacing', 'size', 'sidebar', 'tabs'] },
   font: { label: 'Font', keywords: ['font family', 'typeface', 'font size', 'ui font'] },
   lineHeight: { label: 'Line height', keywords: ['line spacing', 'leading', 'ui font'] },
   ligatures: { label: 'Ligatures', keywords: ['font', 'glyphs', 'typography'] },
@@ -34,6 +36,7 @@ export const APPEARANCE_TERMS = {
 } as const satisfies Record<keyof FrontendSettings['appearance'] | 'lineHeight' | 'ligatures', SettingsSearchTerm>;
 
 const BRIGHTNESS: Record<Brightness, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const DENSITY: Record<Density, string> = { comfortable: 'Comfortable', compact: 'Compact' };
 
 export function Appearance() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
@@ -74,6 +77,29 @@ export function Appearance() {
           theme={appearance.theme}
           onChange={(theme) => set({ theme })}
         />
+      </Row>
+
+      <Row id="density" label={APPEARANCE_TERMS.density.label} description="The amount of space UI elements occupy.">
+        <Select
+          items={DENSITY}
+          onValueChange={(density) => {
+            if (density) {
+              set({ density });
+            }
+          }}
+          value={appearance.density}
+        >
+          <SelectTrigger aria-label={APPEARANCE_TERMS.density.label} autoWidth size="sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(DENSITY).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </Row>
 
       <Separator />

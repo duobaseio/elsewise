@@ -36,6 +36,14 @@ describe('FrontendSettings', () => {
     expect(FrontendSettings.parse({ workspace: { closeActivation: 'up' } }).workspace.closeActivation).toBe('left');
   });
 
+  test('keeps valid density', () => {
+    expect(FrontendSettings.parse({ appearance: { density: 'compact' } }).appearance.density).toBe('compact');
+  });
+
+  test.each([undefined, 'spacious'])('falls back for density of %s', (density) => {
+    expect(FrontendSettings.parse({ appearance: { density } }).appearance.density).toBe('comfortable');
+  });
+
   test('delays tooltips and hover by default', () => {
     const { appearance, editor } = FrontendSettings.parse({});
 

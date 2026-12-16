@@ -3,6 +3,7 @@ import * as z from 'zod';
 
 export type FrontendSettings = DeepReadonly<z.infer<typeof FrontendSettings>>;
 export type Brightness = z.infer<typeof Brightness>;
+export type Density = z.infer<typeof Density>;
 export type ThemeId = DeepReadonly<z.infer<typeof ThemeId>>;
 export type BundledTheme = z.infer<typeof BundledTheme>;
 export type Font = DeepReadonly<z.infer<typeof Font>>;
@@ -76,6 +77,10 @@ export const FrontendSettings = z.lazy(() =>
          * The interface's theme.
          */
         theme: ThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
+        /**
+         * The amount of space UI elements occupy.
+         */
+        density: Density.catch('comfortable'),
         font: font(13, 1.54, INTERFACE_FONT_SIZES),
         /**
          * The display font's family, or `null` for the default.
@@ -268,6 +273,8 @@ export const BundledTheme = z.enum([
 ]);
 
 export const Brightness = z.enum(['light', 'dark', 'system']);
+
+export const Density = z.enum(['comfortable', 'compact']);
 
 export const FontSize = z.literal([...INTERFACE_FONT_SIZES, ...EDITOR_FONT_SIZES, ...TERMINAL_FONT_SIZES]);
 

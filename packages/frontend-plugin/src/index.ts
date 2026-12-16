@@ -123,6 +123,7 @@ export {
   CursorStyle,
   DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_LANGUAGES,
+  Density,
   DiffLayout,
   EDITOR_FONT_SIZES,
   EditorLanguageSettings,

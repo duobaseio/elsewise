@@ -86,6 +86,15 @@ describe('Appearance', () => {
     expect(save).toHaveBeenCalledWith(withAppearance({ theme: { source: 'elsewise', id: 'dracula' } }));
   });
 
+  test('saves density', async () => {
+    const save = await mount();
+    await userEvent.click(page.getByRole('combobox', { name: 'Density' }));
+    await userEvent.click(page.getByRole('option', { name: 'Compact' }));
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withAppearance({ density: 'compact' }));
+  });
+
   test.each([true, false])('reflects ligatures (%s)', async (ligatures) => {
     await mount(withAppearance({ font: { ...DEFAULT_FRONTEND_SETTINGS.appearance.font, ligatures } }));
     const toggle = page.getByRole('switch', { name: 'Ligatures' });

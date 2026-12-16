@@ -93,6 +93,10 @@ function RootComponent() {
   useCurrentTheme(appearance);
   useCurrentFonts();
 
+  useLayoutEffect(() => {
+    document.documentElement.dataset.density = frontend.appearance.density;
+  }, [frontend.appearance.density]);
+
   useEffect(() => {
     commands.selected = keymap;
   }, [commands, keymap]);
