@@ -109,6 +109,25 @@ describe('Advanced', () => {
     expect(updateSettings).not.toHaveBeenCalled();
   });
 
+  test('shows and hides dev tools menu', async () => {
+    const { updateSettings } = await mount();
+    const setFrontend = vi.fn(async () => {});
+    window.bridge = { settings: { setFrontend } } as never;
+    const menu = page.getByRole('button', { name: 'Dev tools', exact: true }).and(page.getByLabelText('Dev tools'));
+    await expect.element(menu).not.toBeInTheDocument();
+
+    await userEvent.click(page.getByRole('switch', { name: 'Dev tools floating menu' }));
+
+    await expect.element(menu).toBeVisible();
+    expect(setFrontend).toHaveBeenLastCalledWith({ ...DEFAULT_FRONTEND_SETTINGS, devTools: { menu: true } });
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset Floating menu' }));
+
+    await expect.element(menu).not.toBeInTheDocument();
+    expect(setFrontend).toHaveBeenLastCalledWith(DEFAULT_FRONTEND_SETTINGS);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
   test('refuses value out of range', async () => {
     const { updateSettings } = await mount();
     const input = page.getByRole('textbox', { name: 'Daemon plugins crash limit' });

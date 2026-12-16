@@ -10,6 +10,7 @@ import { ApplicationManagerContext } from '@/application-context';
 import { ApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
 import { DaemonsManager } from '@/daemon/daemons-manager';
+import { DevToolsMenu } from '@/dev-tools/dev-tools-menu';
 import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { EditorManager } from '@/editor/editor-manager';
@@ -123,6 +124,7 @@ function RootComponent() {
         >
           <Toaster>
             <Outlet />
+            {frontend.devTools.menu && <DevToolsMenu />}
           </Toaster>
         </TooltipProvider>
       </LanguageServersContext>

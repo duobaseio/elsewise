@@ -242,6 +242,15 @@ export const FrontendSettings = z.lazy(() =>
         macOptionIsMeta: z.boolean().catch(false),
       }),
     ),
+    devTools: z.preprocess(
+      (section) => section ?? {},
+      z.object({
+        /**
+         * Whether to show the floating dev tools menu.
+         */
+        menu: z.boolean().catch(false),
+      }),
+    ),
   }),
 );
 

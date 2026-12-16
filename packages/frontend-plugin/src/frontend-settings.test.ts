@@ -36,6 +36,10 @@ describe('FrontendSettings', () => {
     expect(FrontendSettings.parse({ workspace: { closeActivation: 'up' } }).workspace.closeActivation).toBe('left');
   });
 
+  test('hides dev tools menu by default', () => {
+    expect(FrontendSettings.parse({}).devTools.menu).toBe(false);
+  });
+
   test('keeps valid density', () => {
     expect(FrontendSettings.parse({ appearance: { density: 'compact' } }).appearance.density).toBe('compact');
   });

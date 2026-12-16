@@ -8,6 +8,7 @@ import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { IntInput, Page, Row } from '@elsewise/components/components/settings';
+import { Switch } from '@elsewise/components/components/switch';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
 import {
@@ -25,7 +26,7 @@ import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/setti
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 
 /**
- * A section of the frontend's or local daemon's settings, with the whole numbers in it.
+ * A section of the frontend's or local daemon's settings, with the whole numbers and switches in it.
  */
 type Section = SectionOf<'frontend', FrontendSettings> | SectionOf<'daemon', DaemonSettings>;
 
@@ -34,19 +35,23 @@ type SectionOf<Source extends string, Settings> = {
     source: Source;
     key: S;
     label: string;
-    settings: readonly (Setting & { key: IntKey<Settings[S]> })[];
+    settings: readonly (
+      | (IntSetting & { key: KeyOf<Settings[S], number> })
+      | (SwitchSetting & { key: KeyOf<Settings[S], boolean> })
+    )[];
   };
 }[keyof Settings];
 
-/**
- * A whole number in a section.
- */
-type Setting = { key: string; label: string; keywords: readonly string[]; min: number; max?: number };
+type Setting = IntSetting | SwitchSetting;
+
+type IntSetting = { type: 'int'; key: string; label: string; keywords: readonly string[]; min: number; max?: number };
+
+type SwitchSetting = { type: 'switch'; key: string; label: string; keywords: readonly string[] };
 
 /**
- * The keys of the whole numbers in `Values`.
+ * The keys of the values in `Values` that are a `T`.
  */
-type IntKey<Values> = { [K in keyof Values]: Values[K] extends number ? K : never }[keyof Values] & string;
+type KeyOf<Values, T> = { [K in keyof Values]: Values[K] extends T ? K : never }[keyof Values] & string;
 
 const SECTIONS: readonly Section[] = [
   {
@@ -55,6 +60,7 @@ const SECTIONS: readonly Section[] = [
     label: 'Editor',
     settings: [
       {
+        type: 'int',
         key: 'lineNumberFontDelta',
         label: 'Line number font delta (px)',
         keywords: ['gutter', 'size', 'smaller', 'larger'],
@@ -69,14 +75,33 @@ const SECTIONS: readonly Section[] = [
     label: 'Daemon plugins',
     settings: [
       {
+        type: 'int',
         key: 'closeTimeout',
         label: 'Close timeout (ms)',
         keywords: ['plugin host', 'shutdown', 'kill', 'quit'],
         min: 1,
       },
-      { key: 'crashLimit', label: 'Crash limit', keywords: ['plugin host', 'crash', 'restart', 'maximum'], min: 1 },
-      { key: 'crashWindow', label: 'Crash window (ms)', keywords: ['plugin host', 'crash', 'restart'], min: 1 },
-      { key: 'restartDelay', label: 'Restart delay (ms)', keywords: ['plugin host', 'crash', 'backoff'], min: 0 },
+      {
+        type: 'int',
+        key: 'crashLimit',
+        label: 'Crash limit',
+        keywords: ['plugin host', 'crash', 'restart', 'maximum'],
+        min: 1,
+      },
+      {
+        type: 'int',
+        key: 'crashWindow',
+        label: 'Crash window (ms)',
+        keywords: ['plugin host', 'crash', 'restart'],
+        min: 1,
+      },
+      {
+        type: 'int',
+        key: 'restartDelay',
+        label: 'Restart delay (ms)',
+        keywords: ['plugin host', 'crash', 'backoff'],
+        min: 0,
+      },
     ],
   },
   {
@@ -84,15 +109,34 @@ const SECTIONS: readonly Section[] = [
     key: 'fileSystem',
     label: 'File system',
     settings: [
-      { key: 'debounce', label: 'Debounce (ms)', keywords: ['watcher', 'watch', 'changes', 'delay'], min: 0 },
-      { key: 'listingLimit', label: 'Listing limit', keywords: ['directory', 'folder', 'entries', 'maximum'], min: 1 },
       {
+        type: 'int',
+        key: 'debounce',
+        label: 'Debounce (ms)',
+        keywords: ['watcher', 'watch', 'changes', 'delay'],
+        min: 0,
+      },
+      {
+        type: 'int',
+        key: 'listingLimit',
+        label: 'Listing limit',
+        keywords: ['directory', 'folder', 'entries', 'maximum'],
+        min: 1,
+      },
+      {
+        type: 'int',
         key: 'pollInterval',
         label: 'Poll interval (ms)',
         keywords: ['watcher', 'watch', 'refresh', 'changes'],
         min: 1,
       },
-      { key: 'readLimitBytes', label: 'Read limit (bytes)', keywords: ['file', 'size', 'large', 'maximum'], min: 1 },
+      {
+        type: 'int',
+        key: 'readLimitBytes',
+        label: 'Read limit (bytes)',
+        keywords: ['file', 'size', 'large', 'maximum'],
+        min: 1,
+      },
     ],
   },
   {
@@ -100,10 +144,23 @@ const SECTIONS: readonly Section[] = [
     key: 'git',
     label: 'Git',
     settings: [
-      { key: 'debounce', label: 'Debounce (ms)', keywords: ['status', 'watch', 'changes', 'delay'], min: 0 },
-      { key: 'logLimit', label: 'Log limit', keywords: ['history', 'commits', 'page', 'maximum'], min: 1 },
-      { key: 'pollInterval', label: 'Poll interval (ms)', keywords: ['status', 'watch', 'refresh'], min: 1 },
       {
+        type: 'int',
+        key: 'debounce',
+        label: 'Debounce (ms)',
+        keywords: ['status', 'watch', 'changes', 'delay'],
+        min: 0,
+      },
+      { type: 'int', key: 'logLimit', label: 'Log limit', keywords: ['history', 'commits', 'page', 'maximum'], min: 1 },
+      {
+        type: 'int',
+        key: 'pollInterval',
+        label: 'Poll interval (ms)',
+        keywords: ['status', 'watch', 'refresh'],
+        min: 1,
+      },
+      {
+        type: 'int',
         key: 'readLimitBytes',
         label: 'Read limit (bytes)',
         keywords: ['output', 'size', 'command', 'maximum'],
@@ -117,6 +174,7 @@ const SECTIONS: readonly Section[] = [
     label: 'Project',
     settings: [
       {
+        type: 'int',
         key: 'readLimitBytes',
         label: 'Read limit (bytes)',
         keywords: ['projects', 'output', 'size', 'maximum'],
@@ -130,6 +188,7 @@ const SECTIONS: readonly Section[] = [
     label: 'Shell environment',
     settings: [
       {
+        type: 'int',
         key: 'timeout',
         label: 'Timeout (ms)',
         keywords: ['shell', 'login', 'environment variables', 'path', 'startup'],
@@ -143,12 +202,32 @@ const SECTIONS: readonly Section[] = [
     label: 'Terminal',
     settings: [
       {
+        type: 'int',
         key: 'maxQueuedBytes',
         label: 'Max queued output (bytes)',
         keywords: ['shell', 'output', 'queue', 'buffer', 'slow', 'client'],
         min: 0,
       },
-      { key: 'saveDelay', label: 'Save delay (ms)', keywords: ['shell', 'buffer', 'save', 'restore'], min: 0 },
+      {
+        type: 'int',
+        key: 'saveDelay',
+        label: 'Save delay (ms)',
+        keywords: ['shell', 'buffer', 'save', 'restore'],
+        min: 0,
+      },
+    ],
+  },
+  {
+    source: 'frontend',
+    key: 'devTools',
+    label: 'Dev tools',
+    settings: [
+      {
+        type: 'switch',
+        key: 'menu',
+        label: 'Floating menu',
+        keywords: ['debug', 'developer', 'bug', 'brightness', 'theme', 'density'],
+      },
     ],
   },
 ];
@@ -290,7 +369,7 @@ export function Advanced() {
                         : DEFAULT_DAEMON_SETTINGS[section.key];
                     const value = values[setting.key];
                     const fallback = defaults[setting.key];
-                    const save = (value: number) => {
+                    const save = (value: number | boolean) => {
                       if (section.source === 'frontend') {
                         updateFrontend((settings) => ({
                           ...settings,
@@ -303,8 +382,7 @@ export function Advanced() {
                         .catch((error: unknown) => console.error('settings: save failed on daemon local', error));
                     };
                     return (
-                      typeof value === 'number' &&
-                      typeof fallback === 'number' && (
+                      (typeof fallback === 'number' || typeof fallback === 'boolean') && (
                         <Row
                           className="items-center"
                           id={id}
@@ -312,13 +390,18 @@ export function Advanced() {
                           label={setting.label}
                           onReset={value === fallback ? undefined : () => save(fallback)}
                         >
-                          <IntInput
-                            label={fullLabel(section, setting)}
-                            max={setting.max}
-                            min={setting.min}
-                            onChange={save}
-                            value={value}
-                          />
+                          {setting.type === 'int' && typeof value === 'number' && (
+                            <IntInput
+                              label={fullLabel(section, setting)}
+                              max={setting.max}
+                              min={setting.min}
+                              onChange={save}
+                              value={value}
+                            />
+                          )}
+                          {setting.type === 'switch' && typeof value === 'boolean' && (
+                            <Switch aria-label={fullLabel(section, setting)} checked={value} onCheckedChange={save} />
+                          )}
                         </Row>
                       )
                     );
