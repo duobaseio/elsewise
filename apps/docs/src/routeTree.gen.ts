@@ -9,25 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DocsRouteRouteImport } from './routes/docs/route'
+import { Route as DocsRouteImport } from './routes/_docs'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as Char123Char125DotmdRouteImport } from './routes/{$}[.]md'
+import { Route as DocsSplatRouteImport } from './routes/_docs/$'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
-import { Route as DocsSplatRouteImport } from './routes/docs/$'
-import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs/{$}[.]md'
-import { Route as DocsChar123Char125DottxtRouteImport } from './routes/docs/{$}[.]txt'
 import { Route as OgDocsSplatRouteImport } from './routes/og/docs/$'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRouteRoute = DocsRouteRouteImport.update({
-  id: '/docs',
-  path: '/docs',
+const DocsRoute = DocsRouteImport.update({
+  id: '/_docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -45,27 +36,16 @@ const Char123Char125DotmdRoute = Char123Char125DotmdRouteImport.update({
   path: '/{$}.md',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => DocsRoute,
+} as any)
 const ApiSearchRoute = ApiSearchRouteImport.update({
   id: '/api/search',
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsSplatRoute = DocsSplatRouteImport.update({
-  id: '/$',
-  path: '/$',
-  getParentRoute: () => DocsRouteRoute,
-} as any)
-const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
-  id: '/{$}.md',
-  path: '/{$}.md',
-  getParentRoute: () => DocsRouteRoute,
-} as any)
-const DocsChar123Char125DottxtRoute =
-  DocsChar123Char125DottxtRouteImport.update({
-    id: '/{$}.txt',
-    path: '/{$}.txt',
-    getParentRoute: () => DocsRouteRoute,
-  } as any)
 const OgDocsSplatRoute = OgDocsSplatRouteImport.update({
   id: '/og/docs/$',
   path: '/og/docs/$',
@@ -73,84 +53,65 @@ const OgDocsSplatRoute = OgDocsSplatRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/docs': typeof DocsRouteRouteWithChildren
+  '/': typeof DocsRouteWithChildren
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/{$}.md': typeof Char123Char125DotmdRoute
+  '/$': typeof DocsSplatRoute
   '/api/search': typeof ApiSearchRoute
-  '/docs/$': typeof DocsSplatRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/docs': typeof DocsRouteRouteWithChildren
+  '/': typeof DocsRouteWithChildren
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/{$}.md': typeof Char123Char125DotmdRoute
+  '/$': typeof DocsSplatRoute
   '/api/search': typeof ApiSearchRoute
-  '/docs/$': typeof DocsSplatRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/docs': typeof DocsRouteRouteWithChildren
+  '/_docs': typeof DocsRouteWithChildren
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/{$}.md': typeof Char123Char125DotmdRoute
+  '/_docs/$': typeof DocsSplatRoute
   '/api/search': typeof ApiSearchRoute
-  '/docs/$': typeof DocsSplatRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.txt': typeof DocsChar123Char125DottxtRoute
   '/og/docs/$': typeof OgDocsSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/docs'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/{$}.md'
+    | '/$'
     | '/api/search'
-    | '/docs/$'
-    | '/docs/{$}.md'
-    | '/docs/{$}.txt'
     | '/og/docs/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/docs'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/{$}.md'
+    | '/$'
     | '/api/search'
-    | '/docs/$'
-    | '/docs/{$}.md'
-    | '/docs/{$}.txt'
     | '/og/docs/$'
   id:
     | '__root__'
-    | '/'
-    | '/docs'
+    | '/_docs'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/{$}.md'
+    | '/_docs/$'
     | '/api/search'
-    | '/docs/$'
-    | '/docs/{$}.md'
-    | '/docs/{$}.txt'
     | '/og/docs/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DocsRouteRoute: typeof DocsRouteRouteWithChildren
+  DocsRoute: typeof DocsRouteWithChildren
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   Char123Char125DotmdRoute: typeof Char123Char125DotmdRoute
@@ -160,18 +121,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_docs': {
+      id: '/_docs'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteRouteImport
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -195,33 +149,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char123Char125DotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_docs/$': {
+      id: '/_docs/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof DocsRoute
+    }
     '/api/search': {
       id: '/api/search'
       path: '/api/search'
       fullPath: '/api/search'
       preLoaderRoute: typeof ApiSearchRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/docs/$': {
-      id: '/docs/$'
-      path: '/$'
-      fullPath: '/docs/$'
-      preLoaderRoute: typeof DocsSplatRouteImport
-      parentRoute: typeof DocsRouteRoute
-    }
-    '/docs/{$}.md': {
-      id: '/docs/{$}.md'
-      path: '/{$}.md'
-      fullPath: '/docs/{$}.md'
-      preLoaderRoute: typeof DocsChar123Char125DotmdRouteImport
-      parentRoute: typeof DocsRouteRoute
-    }
-    '/docs/{$}.txt': {
-      id: '/docs/{$}.txt'
-      path: '/{$}.txt'
-      fullPath: '/docs/{$}.txt'
-      preLoaderRoute: typeof DocsChar123Char125DottxtRouteImport
-      parentRoute: typeof DocsRouteRoute
     }
     '/og/docs/$': {
       id: '/og/docs/$'
@@ -233,25 +173,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface DocsRouteRouteChildren {
+interface DocsRouteChildren {
   DocsSplatRoute: typeof DocsSplatRoute
-  DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
-  DocsChar123Char125DottxtRoute: typeof DocsChar123Char125DottxtRoute
 }
 
-const DocsRouteRouteChildren: DocsRouteRouteChildren = {
+const DocsRouteChildren: DocsRouteChildren = {
   DocsSplatRoute: DocsSplatRoute,
-  DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,
-  DocsChar123Char125DottxtRoute: DocsChar123Char125DottxtRoute,
 }
 
-const DocsRouteRouteWithChildren = DocsRouteRoute._addFileChildren(
-  DocsRouteRouteChildren,
-)
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DocsRouteRoute: DocsRouteRouteWithChildren,
+  DocsRoute: DocsRouteWithChildren,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   Char123Char125DotmdRoute: Char123Char125DotmdRoute,

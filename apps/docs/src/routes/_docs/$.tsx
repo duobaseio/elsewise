@@ -10,10 +10,10 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { getPageImageUrl, gitConfig, markdownUrl } from '@/lib/shared';
 import { docsClient, source } from '@/lib/source';
 
-export const Route = createFileRoute('/docs/$')({
+export const Route = createFileRoute('/_docs/$')({
   component: Page,
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
@@ -40,7 +40,7 @@ const serverLoader = createServerFn({
       path: page.path,
       title: page.data.title,
       description: page.data.description,
-      markdownUrl: `${page.url}.md`,
+      markdownUrl: markdownUrl(page.url),
       imageUrl: getPageImageUrl(page).url,
     };
   });
@@ -72,7 +72,7 @@ function Content({
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
           markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${encodeURI(path)}`}
+          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/apps/docs/content/docs/${encodeURI(path)}`}
         />
       </div>
       <DocsBody>
