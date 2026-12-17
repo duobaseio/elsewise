@@ -10,7 +10,7 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { getPageImageUrl, gitConfig, markdownUrl } from '@/lib/shared';
 import { docsClient, source } from '@/lib/source';
 
 export const Route = createFileRoute('/_docs/$')({
@@ -40,7 +40,7 @@ const serverLoader = createServerFn({
       path: page.path,
       title: page.data.title,
       description: page.data.description,
-      markdownUrl: `${page.url}.md`,
+      markdownUrl: markdownUrl(page.url),
       imageUrl: getPageImageUrl(page).url,
     };
   });

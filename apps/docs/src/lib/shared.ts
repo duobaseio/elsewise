@@ -11,6 +11,10 @@ export const gitConfig = {
   branch: 'main',
 };
 
+export function markdownUrl(url: string) {
+  return url === '/' ? '/index.md' : `${url.replace(/\/$/, '')}.md`;
+}
+
 const getImageUrl = createGetUrl(docsImageRoute);
 
 export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
