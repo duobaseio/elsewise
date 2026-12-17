@@ -5,7 +5,7 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 import { source } from '@/lib/source';
 
-export const Route = createFileRoute('/docs')({
+export const Route = createFileRoute('/_docs')({
   component: Layout,
   loader: () => serverLoader(),
   // the page tree is the same for every page, load it once

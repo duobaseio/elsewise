@@ -1,14 +1,10 @@
-# docs
+# Elsewise Docs
 
-This is a Tanstack Start application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
-
-Run development server:
+The Elsewise documentation site, built with [Fumadocs](https://fumadocs.dev) on TanStack Start.
 
 ```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
+pnpm dev          # dev server on :3001
+pnpm build        # production build
 ```
+
+Pages live in `content/docs`.

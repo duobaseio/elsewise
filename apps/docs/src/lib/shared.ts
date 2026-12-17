@@ -1,13 +1,13 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
-export const appName = 'Tanstack Start';
-export const docsRoute = '/docs';
+export const appName = 'Elsewise';
+export const appDescription = 'A modular and bloat-free agentic development environment.';
+export const docsRoute = '/';
 export const docsImageRoute = '/og/docs';
 
-// fill this with your actual GitHub info, for example:
 export const gitConfig = {
-  user: 'fuma-nama',
-  repo: 'fumadocs',
+  user: 'duobaseio',
+  repo: 'elsewise',
   branch: 'main',
 };
 
