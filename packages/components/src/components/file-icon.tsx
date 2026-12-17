@@ -114,10 +114,6 @@ function ResolvedIcon({ icon, className }: { icon: FileIconData; className?: str
           <use href={`${icon.src}#glyph`} x="6.25%" y="6.25%" width="87.5%" height="87.5%" />
         </svg>
       );
-    case 'brand':
-      return (
-        <img aria-hidden alt="" data-slot="file-icon" src={icon.src} className={cn(ICON_CLASS, 'p-px', className)} />
-      );
     case 'image':
       return (
         <img

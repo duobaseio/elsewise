@@ -10,13 +10,12 @@ import { iconUrl, useIcons } from '../icon';
 // TODO: This implementation is absolute dogshit and we should reimplement this if/when pierre trees exposes a better API.
 
 const SIMPLE_ICONS_SIZE = 24;
-const DEVICON_SIZE = 128;
 const PHOSPHOR_SIZE = 256;
 const IMAGE_SIZE = 16;
 const LETTER_SIZE: Record<number, string> = { 1: '8.5px', 2: '8.5px', 3: '5.75px' };
 
-// Glyphs and brand marks fill their box, so they draw at 14px of the 16px slot to sit with Phosphor's icons, which
-// carry their own margin.
+// Glyphs fill their box, so they draw at 14px of the 16px slot to sit with Phosphor's icons, which carry their own
+// margin.
 const MARK_SCALE = 14 / 16;
 
 const CHEVRON_ID = 'ew-chevron';
@@ -107,8 +106,6 @@ function symbolFor(id: string, spec: FileIconData): string {
         fillOf(spec.tint),
         scaledViewBox(SIMPLE_ICONS_SIZE, MARK_SCALE),
       );
-    case 'brand':
-      return `<symbol id="${id}" viewBox="${scaledViewBox(DEVICON_SIZE, MARK_SCALE)}"><image href="${spec.src}" x="0" y="0" width="${DEVICON_SIZE}" height="${DEVICON_SIZE}"/></symbol>`;
     case 'image':
       return `<symbol id="${id}" viewBox="0 0 ${IMAGE_SIZE} ${IMAGE_SIZE}"><image href="${spec.src}" x="0" y="0" width="${IMAGE_SIZE}" height="${IMAGE_SIZE}"/></symbol>`;
     case 'phosphor':
