@@ -117,7 +117,9 @@ export {
 export type { FileTree, FileTreeEntry, FileTreeSelection } from './file-tree';
 export {
   Brightness,
+  BundledFileIconTheme,
   BundledKeymap,
+  BundledSystemIconTheme,
   BundledTheme,
   CloseActivation,
   CursorStyle,
@@ -127,6 +129,7 @@ export {
   DiffLayout,
   EDITOR_FONT_SIZES,
   EditorLanguageSettings,
+  FileIconThemeId,
   Font,
   FontSize,
   FrontendSettings,
@@ -134,9 +137,11 @@ export {
   KeymapId,
   LineHeight,
   LineSeparator,
+  SystemIconThemeId,
   TERMINAL_FONT_SIZES,
   ThemeId,
 } from './frontend-settings';
+export { FileIcon, FileIcons, FileIconTheme, IconPath, SystemIconTheme } from './icon';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';
 export { type ActiveTheme, type Appearance, type Application, DEFAULT_ROUTES, type Plugin } from './plugin';

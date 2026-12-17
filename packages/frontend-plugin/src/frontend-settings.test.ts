@@ -48,6 +48,56 @@ describe('FrontendSettings', () => {
     expect(FrontendSettings.parse({ appearance: { density } }).appearance.density).toBe('comfortable');
   });
 
+  test('uses Elsewise system icons by default', () => {
+    expect(FrontendSettings.parse({}).appearance.systemIconTheme).toEqual({ source: 'elsewise', id: 'elsewise' });
+  });
+
+  test.each([
+    { source: 'user', id: 'mine' },
+    { source: 'plugin', plugin: '@acme/icons', id: 'acme' },
+  ])('keeps system icon theme $source', (systemIconTheme) => {
+    expect(FrontendSettings.parse({ appearance: { systemIconTheme } }).appearance.systemIconTheme).toEqual(
+      systemIconTheme,
+    );
+  });
+
+  test.each([
+    'elsewise',
+    { source: 'elsewise', id: 'dracula' },
+    { source: 'user', id: '' },
+    { source: 'plugin', id: 'acme' },
+    { source: 'marketplace', id: 'acme' },
+  ])('falls back for system icon theme %j', (systemIconTheme) => {
+    expect(FrontendSettings.parse({ appearance: { systemIconTheme } }).appearance.systemIconTheme).toEqual({
+      source: 'elsewise',
+      id: 'elsewise',
+    });
+  });
+
+  test('uses Elsewise file icons by default', () => {
+    expect(FrontendSettings.parse({}).appearance.fileIconTheme).toEqual({ source: 'elsewise', id: 'elsewise' });
+  });
+
+  test.each([
+    { source: 'user', id: 'mine' },
+    { source: 'plugin', plugin: '@acme/icons', id: 'acme' },
+  ])('keeps file icon theme $source', (fileIconTheme) => {
+    expect(FrontendSettings.parse({ appearance: { fileIconTheme } }).appearance.fileIconTheme).toEqual(fileIconTheme);
+  });
+
+  test.each([
+    'elsewise',
+    { source: 'elsewise', id: 'dracula' },
+    { source: 'user', id: '' },
+    { source: 'plugin', id: 'acme' },
+    { source: 'marketplace', id: 'acme' },
+  ])('falls back for file icon theme %j', (fileIconTheme) => {
+    expect(FrontendSettings.parse({ appearance: { fileIconTheme } }).appearance.fileIconTheme).toEqual({
+      source: 'elsewise',
+      id: 'elsewise',
+    });
+  });
+
   test('delays tooltips and hover by default', () => {
     const { appearance, editor } = FrontendSettings.parse({});
 
