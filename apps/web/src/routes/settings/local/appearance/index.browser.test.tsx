@@ -34,6 +34,8 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };

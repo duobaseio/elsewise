@@ -45,6 +45,8 @@ async function mount(settings = SETTINGS) {
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };

@@ -27,7 +27,7 @@ const MANIFEST = {
 };
 const URL = 'app://elsewise/plugins/@acme/hello/frontend/main.js';
 
-const NOTHING = { themes: [], keymaps: [] };
+const NOTHING = { themes: [], keymaps: [], systemIconThemes: [], fileIconThemes: [], fileIcons: { icons: {} } };
 const DUSK = { name: 'Dusk', dark: { interface: { background: '#1c2430' }, editor: {}, terminal: {} } };
 const EMACS = { name: 'Emacs', keys: { '@example/rename': ['Ctrl-r'] } };
 
@@ -129,7 +129,12 @@ describe('plugins:list', () => {
     frontend('@acme/hello', 'themes/dusk.json', DUSK);
 
     expect(handler('plugins:list')()).toEqual([
-      { manifest: { ...MANIFEST, frontend: {} }, themes: [{ id: 'dusk', theme: DUSK }], keymaps: [], enabled: true },
+      {
+        manifest: { ...MANIFEST, frontend: {} },
+        ...NOTHING,
+        themes: [{ id: 'dusk', theme: DUSK }],
+        enabled: true,
+      },
     ]);
   });
 
@@ -212,11 +217,35 @@ describe('plugins:list', () => {
     expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
+        ...NOTHING,
         themes: [
           { id: 'dawn', theme: { ...DUSK, name: 'Dawn' } },
           { id: 'dusk', theme: DUSK },
         ],
         keymaps: [{ id: 'emacs', keymap: EMACS }],
+        url: URL,
+        enabled: false,
+      },
+    ]);
+  });
+
+  test('reads icons in frontend part', () => {
+    install('@acme/hello', MANIFEST);
+    frontend('@acme/hello', 'system-icon-themes/line/theme.json', { name: 'Line', icons: { close: 'x.svg' } });
+    frontend('@acme/hello', 'system-icon-themes/line/x.svg', '<svg/>');
+    frontend('@acme/hello', 'file-icon-themes/acme/theme.json', { name: 'Acme', generic: 'file.svg' });
+    frontend('@acme/hello', 'file-icons/icons.json', { extensions: { tf: 'icons/terraform.svg' } });
+
+    const root = 'app://elsewise/plugins/@acme/hello/frontend';
+    expect(handler('plugins:list')()).toEqual([
+      {
+        manifest: MANIFEST,
+        ...NOTHING,
+        systemIconThemes: [
+          { id: 'line', theme: { name: 'Line', icons: { close: 'data:image/svg+xml,%3Csvg%2F%3E' } } },
+        ],
+        fileIconThemes: [{ id: 'acme', theme: { name: 'Acme', generic: `${root}/file-icon-themes/acme/file.svg` } }],
+        fileIcons: { icons: { extensions: { tf: `${root}/file-icons/icons/terraform.svg` } } },
         url: URL,
         enabled: false,
       },
@@ -244,11 +273,11 @@ describe('plugins:list', () => {
     expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
+        ...NOTHING,
         themes: [
           { id, error: expect.stringMatching(error) },
           { id: 'other', theme: DUSK },
         ],
-        keymaps: [],
         url: URL,
         enabled: false,
       },
@@ -262,7 +291,7 @@ describe('plugins:list', () => {
     expect(handler('plugins:list')()).toEqual([
       {
         manifest: MANIFEST,
-        themes: [],
+        ...NOTHING,
         keymaps: [{ id: 'emacs', error: expect.stringMatching(/emacs\.json is malformed/) }],
         url: URL,
         enabled: false,

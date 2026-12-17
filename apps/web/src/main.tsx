@@ -37,7 +37,7 @@ window.bridge?.window?.onClose(async () => {
 window.bridge?.settings?.onChange((changed) => {
   if (changed === 'themes') {
     void queryClient.refetchQueries(userThemesQuery);
-  } else {
+  } else if (changed === 'keymaps') {
     void queryClient.refetchQueries(userKeymapsQuery);
   }
 });

@@ -23,6 +23,9 @@ const PLUGIN: InstalledFrontendPlugin = {
   enabled: true,
   themes: [{ id: 'night', theme: NIGHT }],
   keymaps: [],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: '',
 };
 

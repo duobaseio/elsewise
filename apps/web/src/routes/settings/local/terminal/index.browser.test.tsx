@@ -43,6 +43,8 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };

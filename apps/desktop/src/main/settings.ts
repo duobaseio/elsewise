@@ -12,9 +12,12 @@ import {
 import { BrowserWindow, ipcMain } from 'electron';
 import * as z from 'zod';
 import { JsonFileId, readJsonFolder } from '../fs/json-folder';
+import { readFileIconThemes, readSystemIconThemes } from './icons';
 
 const Segment = z.string().regex(/^[\w-]+$/);
 const ProjectId = z.object({ daemon: Segment, project: Segment });
+
+const WATCHED = ['themes', 'keymaps', 'system-icon-themes', 'file-icon-themes'] as const;
 
 /**
  * Handles the renderer's settings channels.
@@ -74,6 +77,15 @@ export function handleSettings(): void {
   ipcMain.handle('settings:delete-user-keymap', (_event, id: unknown) => {
     fs.rmSync(userFile('keymaps', id), { force: true });
   });
+
+  ipcMain.handle('settings:user-system-icon-themes', () =>
+    readSystemIconThemes(path.join(frontendConfigDir(), 'system-icon-themes')),
+  );
+  ipcMain.handle('settings:user-file-icon-themes', () =>
+    readFileIconThemes(path.join(frontendConfigDir(), 'file-icon-themes'), 'app://elsewise/file-icon-themes', {
+      versioned: true,
+    }),
+  );
 }
 
 function projectConfigFolder(project: unknown): string {
@@ -103,14 +115,20 @@ function userFile(folder: 'themes' | 'keymaps', id: unknown): string {
   return path.join(frontendConfigDir(), folder, `${parsed.data}.json`);
 }
 
-export function watchUserThemesAndKeymaps(): () => void {
-  fs.mkdirSync(path.join(frontendConfigDir(), 'themes'), { recursive: true });
-  fs.mkdirSync(path.join(frontendConfigDir(), 'keymaps'), { recursive: true });
+export function watchUserFiles(): () => void {
+  for (const folder of WATCHED) {
+    fs.mkdirSync(path.join(frontendConfigDir(), folder), { recursive: true });
+  }
 
-  const timers = new Map<'themes' | 'keymaps', ReturnType<typeof setTimeout>>();
+  const timers = new Map<(typeof WATCHED)[number], ReturnType<typeof setTimeout>>();
   const watcher = fs.watch(frontendConfigDir(), { recursive: true }, (_, file) => {
-    const folder = file === null ? undefined : path.dirname(file);
-    if ((folder !== 'themes' && folder !== 'keymaps') || path.extname(file ?? '') !== '.json') {
+    const folder = WATCHED.find((folder) => folder === file?.split(path.sep)[0]);
+    if (file === null || folder === undefined) {
+      return;
+    }
+
+    const json = path.dirname(file) === folder && path.extname(file) === '.json';
+    if ((folder === 'themes' || folder === 'keymaps') && !json) {
       return;
     }
 

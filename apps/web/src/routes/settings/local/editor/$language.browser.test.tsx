@@ -35,6 +35,9 @@ const PREVIEWS: InstalledFrontendPlugin = {
   enabled: true,
   themes: [],
   keymaps: [],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
@@ -75,6 +78,8 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };

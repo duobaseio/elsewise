@@ -76,6 +76,9 @@ function installed(id: string, url: string | undefined): InstalledFrontendPlugin
     enabled: true,
     themes: [],
     keymaps: [],
+    systemIconThemes: [],
+    fileIconThemes: [],
+    fileIcons: { icons: {} },
     ...(url !== undefined && { url }),
   };
 }

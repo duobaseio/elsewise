@@ -35,6 +35,9 @@ function plugin(id: string, themes: InstalledFrontendPlugin['themes'], enabled =
     enabled,
     themes,
     keymaps: [],
+    systemIconThemes: [],
+    fileIconThemes: [],
+    fileIcons: { icons: {} },
     url: '',
   };
 }

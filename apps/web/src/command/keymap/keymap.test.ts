@@ -53,6 +53,9 @@ function plugin(id: string, keymaps: InstalledFrontendPlugin['keymaps'], enabled
     enabled,
     themes: [],
     keymaps,
+    systemIconThemes: [],
+    fileIconThemes: [],
+    fileIcons: { icons: {} },
     url: '',
   };
 }

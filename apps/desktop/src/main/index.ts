@@ -8,7 +8,7 @@ import { installMenu } from './menu';
 import { handlePlugins } from './plugins';
 import { handleProjects } from './projects';
 import { handleAppScheme } from './protocol';
-import { handleSettings, watchUserThemesAndKeymaps } from './settings';
+import { handleSettings, watchUserFiles } from './settings';
 import { closeAfterRenderer, loadWindow, saveWindow } from './window';
 import { handleWorkspaces } from './workspaces';
 
@@ -45,7 +45,7 @@ app.whenReady().then(() => {
   handleWorkspaces();
 
   installMenu();
-  watchUserThemesAndKeymaps();
+  watchUserFiles();
 
   if (!app.isPackaged) {
     app.dock?.setIcon(path.join(__dirname, '../../build/icon.mac.png'));

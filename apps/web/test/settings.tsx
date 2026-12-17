@@ -25,6 +25,9 @@ export const PANELS: InstalledFrontendPlugin = {
   enabled: true,
   themes: [],
   keymaps: [],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {

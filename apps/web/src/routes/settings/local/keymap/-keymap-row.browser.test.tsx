@@ -40,6 +40,9 @@ describe('KeymapSelect', () => {
     enabled: true,
     themes: [],
     keymaps: [{ id: 'vim', keymap: VIM }],
+    systemIconThemes: [],
+    fileIconThemes: [],
+    fileIcons: { icons: {} },
     url: '',
   };
 
@@ -190,6 +193,8 @@ describe('KeymapActions', () => {
         userKeymaps: async () => [{ id: 'mine', keymap: MINE }],
         setUserKeymap,
         deleteUserKeymap,
+        userSystemIconThemes: async () => [],
+        userFileIconThemes: async () => [],
         onChange: () => {},
       },
     };
