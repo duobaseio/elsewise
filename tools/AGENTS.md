@@ -70,4 +70,4 @@ Goldens are per-platform and only macOS is blessed.
 - **Generated imports end `?no-inline`.** Without it Vite inlines the artwork into the initial JS chunk.
   `file-icons.gen.test.ts` asserts the suffix.
 - **`phosphor` names are a closed set**: whatever the map uses, plus `file`, the default for a name neither table
-  covers. A name `@phosphor-icons/react` does not export fails the typecheck.
+  covers, and `folder`, the default for a folder. A name `@phosphor-icons/react` does not export fails the typecheck.

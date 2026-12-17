@@ -104,7 +104,7 @@ export const SystemIconTheme = z.object({
  * 2. The plugins' `names`.
  * 3. The longest matching extension in the theme's and plugins' `extensions`, e.g. a plugin's `test.ts` over the
  *    theme's `ts`. The theme takes precedence when both the theme and a plugin have it.
- * 4. The theme's `generic`.
+ * 4. The theme's `file`.
  *
  * When several plugins have the same name or extension, the first plugin wins.
  */
@@ -124,7 +124,7 @@ export const FileIconTheme = z.object({
   /**
    * The icon for a file that no name or extension matches.
    */
-  generic: FileIcon,
+  file: FileIcon,
   /**
    * The icon for a closed folder. Defaults to Elsewise's.
    */

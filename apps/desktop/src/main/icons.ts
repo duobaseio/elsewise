@@ -50,7 +50,7 @@ export function readFileIconThemes(
         name: content.name,
         ...(content.names && { names: mapValues(content.names, load) }),
         ...(content.extensions && { extensions: mapValues(content.extensions, load) }),
-        generic: load(content.generic),
+        file: load(content.file),
         ...(content.folder && { folder: load(content.folder) }),
         ...(content.folderOpen && { folderOpen: load(content.folderOpen) }),
       },

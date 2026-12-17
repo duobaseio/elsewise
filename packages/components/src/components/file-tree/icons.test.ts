@@ -2,7 +2,7 @@ import { createFileTreeIconResolver } from '@pierre/trees';
 import { expect, test } from 'vitest';
 import { EXTENSION_ICONS, FILENAME_ICONS } from '../../lib/file-icons.gen';
 import { DEFAULT_FILE_ICONS } from '../file-icon';
-import { fileTreeIcons, SYMLINK_ID } from './icons';
+import { fileTreeIcons, folderIconStyle, SYMLINK_ID } from './icons';
 
 const CHEVRON = 'chevron.svg';
 const SYMLINK = 'symlink.svg';
@@ -99,9 +99,10 @@ test('a filename resolves through our rules to our symbol', () => {
 test('every entry of the given file icons reaches the rules', () => {
   const icons = fileTreeIcons(
     {
+      ...DEFAULT_FILE_ICONS,
       names: { ...DEFAULT_FILE_ICONS.names, makefile: { kind: 'letters', letters: 'XM', tint: null } },
       extensions: { ...DEFAULT_FILE_ICONS.extensions, rs: { kind: 'letters', letters: 'XR', tint: null } },
-      generic: { kind: 'letters', letters: 'XG', tint: null },
+      file: { kind: 'letters', letters: 'XG', tint: null },
     },
     CHEVRON,
     SYMLINK,
@@ -137,4 +138,24 @@ test('an overridden spec leaves no orphaned symbol behind', () => {
   ];
 
   expect(defined.filter((id) => !rules.includes(id))).toEqual([]);
+});
+
+test('an image is drawn in its own colors', () => {
+  const src = 'app://elsewise/file-icon-themes/acme/rust.svg';
+  const icons = fileTreeIcons({ ...DEFAULT_FILE_ICONS, extensions: { rs: { kind: 'image', src } } }, CHEVRON, SYMLINK);
+  const id = createFileTreeIconResolver(icons).resolveIcon('file-tree-icon-file', 'main.rs').name;
+  const symbol = icons.spriteSheet?.match(new RegExp(`<symbol id="${id}".*?</symbol>`))?.[0];
+
+  expect(symbol).toContain(`<image href="${src}"`);
+  expect(symbol).not.toContain('<mask');
+});
+
+test('only a themed folder keeps its own colors', () => {
+  const src = 'app://elsewise/file-icon-themes/acme/folder.svg';
+
+  expect(folderIconStyle({ kind: 'image', src })).toEqual({
+    background: `url("${src}") center / contain no-repeat`,
+    mask: 'none',
+  });
+  expect(folderIconStyle({ kind: 'phosphor', name: 'folder', tint: null }).background).toBe('var(--trees-fg)');
 });

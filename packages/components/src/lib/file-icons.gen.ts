@@ -5,6 +5,7 @@ import {
   CoffeeIcon,
   FileIcon,
   FileSqlIcon,
+  FolderIcon,
   GifIcon,
   ImageIcon,
   TerminalIcon,
@@ -143,13 +144,20 @@ import rOriginalBrand from '../assets/file-icons/r-original.svg?no-inline';
 import racketOriginalBrand from '../assets/file-icons/racket-original.svg?no-inline';
 import vuejsOriginalBrand from '../assets/file-icons/vuejs-original.svg?no-inline';
 
-export const GENERIC_FILE_ICON: FileIconData = { kind: 'phosphor', name: 'file', tint: null };
+export const FILE_ICON: FileIconData = { kind: 'phosphor', name: 'file', tint: null };
+
+export const FOLDER_ICON: Extract<FileIconData, { kind: 'phosphor' }> = {
+  kind: 'phosphor',
+  name: 'folder',
+  tint: null,
+};
 
 export const PHOSPHOR_ICONS = {
   'brackets-curly': BracketsCurlyIcon,
   'coffee': CoffeeIcon,
   'file': FileIcon,
   'file-sql': FileSqlIcon,
+  'folder': FolderIcon,
   'gif': GifIcon,
   'image': ImageIcon,
   'terminal': TerminalIcon,
@@ -159,12 +167,14 @@ export const PHOSPHOR_ICONS = {
  * A file icon, one of:
  * - `glyph`: a monochrome mark, painted in its tint.
  * - `brand`: a brand icon in its original colors.
+ * - `image`: a theme's SVG in its original colors.
  * - `phosphor`: a Phosphor icon whose color defaults to the theme's ink.
  * - `letters`: one to three letters whose color defaults to the theme's ink.
  */
 export type FileIconData =
   | { kind: 'glyph'; src: string; tint: IconTint }
   | { kind: 'brand'; src: string }
+  | { kind: 'image'; src: string }
   | { kind: 'phosphor'; name: keyof typeof PHOSPHOR_ICONS; tint: IconTint | null }
   | { kind: 'letters'; letters: string; tint: IconTint | null };
 

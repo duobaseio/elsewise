@@ -10,7 +10,8 @@ const importPath = '../assets/file-icons';
 
 const folders = {'slug': 'simple-icons', 'devicon': 'dev-icons'};
 const kinds = ['slug', 'devicon', 'phosphor', 'letterform'];
-const genericIcon = 'file';
+const fileIcon = 'file';
+const folderIcon = 'folder';
 
 void main() {
   final root = File.fromUri(Platform.script).parent.parent.parent.absolute.path;
@@ -18,7 +19,7 @@ void main() {
   final doc = jsonDecode(map.readAsStringSync()) as Map<String, dynamic>;
 
   final referenced = {for (final kind in folders.keys) kind: <String>{}};
-  final phosphor = <String>{genericIcon};
+  final phosphor = <String>{fileIcon, folderIcon};
   final problems = <String>[];
   for (final MapEntry(key: section, value: specs) in doc.entries) {
     for (final MapEntry(:key, value: spec) in (specs as Map<String, dynamic>).entries) {
@@ -107,9 +108,13 @@ String emit(Map<String, dynamic> doc, Map<String, Set<String>> referenced, Set<S
 
   buffer
     ..writeln()
-    ..writeln(
-      "export const GENERIC_FILE_ICON: FileIconData = { kind: 'phosphor', name: ${quote(genericIcon)}, tint: null };",
-    )
+    ..writeln("export const FILE_ICON: FileIconData = { kind: 'phosphor', name: ${quote(fileIcon)}, tint: null };")
+    ..writeln()
+    ..writeln("export const FOLDER_ICON: Extract<FileIconData, { kind: 'phosphor' }> = {")
+    ..writeln("  kind: 'phosphor',")
+    ..writeln('  name: ${quote(folderIcon)},')
+    ..writeln('  tint: null,')
+    ..writeln('};')
     ..writeln()
     ..writeln('export const PHOSPHOR_ICONS = {');
   for (final name in sorted(phosphor)) {
@@ -122,12 +127,14 @@ String emit(Map<String, dynamic> doc, Map<String, Set<String>> referenced, Set<S
     ..writeln(' * A file icon, one of:')
     ..writeln(' * - `glyph`: a monochrome mark, painted in its tint.')
     ..writeln(' * - `brand`: a brand icon in its original colors.')
+    ..writeln(" * - `image`: a theme's SVG in its original colors.")
     ..writeln(" * - `phosphor`: a Phosphor icon whose color defaults to the theme's ink.")
     ..writeln(" * - `letters`: one to three letters whose color defaults to the theme's ink.")
     ..writeln(' */')
     ..writeln('export type FileIconData =')
     ..writeln("  | { kind: 'glyph'; src: string; tint: IconTint }")
     ..writeln("  | { kind: 'brand'; src: string }")
+    ..writeln("  | { kind: 'image'; src: string }")
     ..writeln("  | { kind: 'phosphor'; name: keyof typeof PHOSPHOR_ICONS; tint: IconTint | null }")
     ..writeln("  | { kind: 'letters'; letters: string; tint: IconTint | null };")
     ..writeln()

@@ -621,9 +621,9 @@ describe('settings:user-system-icon-themes', () => {
 describe('settings:user-file-icon-themes', () => {
   const folder = path.join(frontendConfigDir(), 'file-icon-themes', 'mine');
 
-  function generic() {
-    const [entry] = handler('settings:user-file-icon-themes')() as { theme: { generic: string } }[];
-    return entry.theme.generic;
+  function file() {
+    const [entry] = handler('settings:user-file-icon-themes')() as { theme: { file: string } }[];
+    return entry.theme.file;
   }
 
   test('returns none without folder', () => {
@@ -632,22 +632,22 @@ describe('settings:user-file-icon-themes', () => {
 
   test('changes url with svg', () => {
     fs.mkdirSync(folder, { recursive: true });
-    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', generic: 'file.svg' }));
+    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', file: 'file.svg' }));
     fs.writeFileSync(path.join(folder, 'file.svg'), '<svg/>');
     fs.utimesSync(path.join(folder, 'file.svg'), 1, 1);
-    const before = generic();
+    const before = file();
 
     fs.utimesSync(path.join(folder, 'file.svg'), 2, 2);
 
     expect(before).toBe('app://elsewise/file-icon-themes/mine/file.svg?v=1000');
-    expect(generic()).toBe('app://elsewise/file-icon-themes/mine/file.svg?v=2000');
+    expect(file()).toBe('app://elsewise/file-icon-themes/mine/file.svg?v=2000');
   });
 
   test('leaves missing svg unversioned', () => {
     fs.mkdirSync(folder, { recursive: true });
-    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', generic: 'file.svg' }));
+    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', file: 'file.svg' }));
 
-    expect(generic()).toBe('app://elsewise/file-icon-themes/mine/file.svg');
+    expect(file()).toBe('app://elsewise/file-icon-themes/mine/file.svg');
   });
 });
 

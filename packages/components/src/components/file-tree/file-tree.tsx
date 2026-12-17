@@ -11,10 +11,10 @@ import {
 import { FileTree as PierreFileTree, useFileTree as usePierreFileTree } from '@pierre/trees/react';
 import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '../../lib/utils';
-import { iconUrl, useIcons } from '../icon';
+import { useFileIcons } from '../file-icon';
 import { Tooltip, TooltipContent, useTooltipDelay } from '../tooltip';
 import themeCss from './file-tree.css?inline';
-import { SYMLINK_ID, useFileTreeIcons } from './icons';
+import { folderIconStyle, SYMLINK_ID, useFileTreeIcons } from './icons';
 import unsafeCss from './unsafe.css?inline';
 
 export type { FileTreeDropContext, FileTreeDropResult } from '@pierre/trees';
@@ -51,7 +51,7 @@ export function FileTree({
   tooltip,
   'aria-label': ariaLabel,
 }: FileTreeProps) {
-  const icons = useIcons();
+  const icons = useFileIcons();
   const flat = useSyncExternalStore(
     (listener) => model.subscribe(listener),
     () => model.getVisibleRows(0, 0)[0]?.kind !== 'directory',
@@ -105,9 +105,13 @@ export function FileTree({
     return () => target.remove();
   }, [dropTarget]);
 
+  const folder = folderIconStyle(icons.folder);
+  const folderOpen = folderIconStyle(icons.folderOpen);
   const style = {
-    '--ew-folder-icon': `url("${iconUrl(icons.folder)}")`,
-    '--ew-folder-open-icon': `url("${iconUrl(icons['folder-open'])}")`,
+    '--ew-folder-background': folder.background,
+    '--ew-folder-mask': folder.mask,
+    '--ew-folder-open-background': folderOpen.background,
+    '--ew-folder-open-mask': folderOpen.mask,
   } as CSSProperties;
 
   // The tree only treats rows as drop targets, so the wrapper takes drops onto the empty space below them.

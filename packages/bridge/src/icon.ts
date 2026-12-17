@@ -26,7 +26,7 @@ export const LoadedFileIconTheme = z.object({
   name: FileIconTheme.shape.name,
   names: z.record(z.string(), LoadedFileIcon).optional(),
   extensions: z.record(z.string(), LoadedFileIcon).optional(),
-  generic: LoadedFileIcon,
+  file: LoadedFileIcon,
   folder: LoadedFileIcon.optional(),
   folderOpen: LoadedFileIcon.optional(),
 });

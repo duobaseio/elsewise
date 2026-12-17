@@ -32,7 +32,7 @@ describe('FileIconTheme', () => {
       name: 'Icons',
       names: { Dockerfile: 'docker.svg' },
       extensions: { ts: './typescript.svg', 'd.ts': { light: 'types-light.svg', dark: 'types-dark.svg' } },
-      generic: 'file.svg',
+      file: 'file.svg',
       folder: 'folder.svg',
       folderOpen: 'folder-open.svg',
     };
@@ -41,20 +41,20 @@ describe('FileIconTheme', () => {
   });
 
   test('leaves folders unset', () => {
-    expect(FileIconTheme.parse({ name: 'Icons', generic: 'file.svg' })).toEqual({
+    expect(FileIconTheme.parse({ name: 'Icons', file: 'file.svg' })).toEqual({
       name: 'Icons',
-      generic: 'file.svg',
+      file: 'file.svg',
     });
   });
 
   test.each([
-    ['without generic', { name: 'Icons' }],
-    ['without name', { generic: 'file.svg' }],
-    ['with blank name', { name: ' ', generic: 'file.svg' }],
-    ['with light only', { name: 'Icons', generic: { light: 'file.svg' } }],
-    ['with dark only', { name: 'Icons', generic: { dark: 'file.svg' } }],
-    ['with unknown variant', { name: 'Icons', generic: { light: 'a.svg', dark: 'b.svg', contrast: 'c.svg' } }],
-    ['with invalid extension icon', { name: 'Icons', generic: 'file.svg', extensions: { ts: 'ts.png' } }],
+    ['without file', { name: 'Icons' }],
+    ['without name', { file: 'file.svg' }],
+    ['with blank name', { name: ' ', file: 'file.svg' }],
+    ['with light only', { name: 'Icons', file: { light: 'file.svg' } }],
+    ['with dark only', { name: 'Icons', file: { dark: 'file.svg' } }],
+    ['with unknown variant', { name: 'Icons', file: { light: 'a.svg', dark: 'b.svg', contrast: 'c.svg' } }],
+    ['with invalid extension icon', { name: 'Icons', file: 'file.svg', extensions: { ts: 'ts.png' } }],
   ])('rejects theme %s', (_, theme) => {
     expect(FileIconTheme.safeParse(theme).success).toBe(false);
   });
@@ -71,7 +71,7 @@ describe('FileIcons', () => {
   });
 
   test('drops theme fields', () => {
-    expect(FileIcons.parse({ name: 'Icons', generic: 'file.svg', extensions: { rs: 'rs.svg' } })).toEqual({
+    expect(FileIcons.parse({ name: 'Icons', file: 'file.svg', extensions: { rs: 'rs.svg' } })).toEqual({
       extensions: { rs: 'rs.svg' },
     });
   });

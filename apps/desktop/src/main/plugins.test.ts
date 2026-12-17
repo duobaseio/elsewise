@@ -233,7 +233,7 @@ describe('plugins:list', () => {
     install('@acme/hello', MANIFEST);
     frontend('@acme/hello', 'system-icon-themes/line/theme.json', { name: 'Line', icons: { close: 'x.svg' } });
     frontend('@acme/hello', 'system-icon-themes/line/x.svg', '<svg/>');
-    frontend('@acme/hello', 'file-icon-themes/acme/theme.json', { name: 'Acme', generic: 'file.svg' });
+    frontend('@acme/hello', 'file-icon-themes/acme/theme.json', { name: 'Acme', file: 'file.svg' });
     frontend('@acme/hello', 'file-icons/icons.json', { extensions: { tf: 'icons/terraform.svg' } });
 
     const root = 'app://elsewise/plugins/@acme/hello/frontend';
@@ -244,7 +244,7 @@ describe('plugins:list', () => {
         systemIconThemes: [
           { id: 'line', theme: { name: 'Line', icons: { close: 'data:image/svg+xml,%3Csvg%2F%3E' } } },
         ],
-        fileIconThemes: [{ id: 'acme', theme: { name: 'Acme', generic: `${root}/file-icon-themes/acme/file.svg` } }],
+        fileIconThemes: [{ id: 'acme', theme: { name: 'Acme', file: `${root}/file-icon-themes/acme/file.svg` } }],
         fileIcons: { icons: { extensions: { tf: `${root}/file-icons/icons/terraform.svg` } } },
         url: URL,
         enabled: false,

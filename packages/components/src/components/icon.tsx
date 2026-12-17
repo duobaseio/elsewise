@@ -66,7 +66,6 @@ const DEFAULT_ICONS = {
   loading: CircleNotchIcon,
   'sidebar-toggle': SidebarIcon,
   folder: FolderIcon,
-  'folder-open': FolderIcon,
   add: PlusIcon,
   files: TreeViewIcon,
   terminal: TerminalWindowIcon,
@@ -89,11 +88,13 @@ const DEFAULT_ICONS = {
 export type IconName = keyof typeof DEFAULT_ICONS;
 
 /**
- * Elsewise's system icons used by all other components.
+ * The system icons used by all other components.
  *
- * See {@link FileIconProvider} for file names and extensions' icons.
+ * An icon is either a component or a theme's monochrome SVG as a `data:` URI.
+ *
+ * See {@link FileIconProvider} for files' and folders' icons.
  */
-export type Icons = Record<IconName, ComponentType<ComponentProps<'svg'>>>;
+export type Icons = Record<IconName, ComponentType<ComponentProps<'svg'>> | string>;
 
 const IconContext = createContext<Icons>(DEFAULT_ICONS);
 
@@ -123,7 +124,22 @@ export function useIcons(): Icons {
  */
 export function Icon({ name, ...props }: { name: IconName } & ComponentProps<'svg'>) {
   const Component = useIcons()[name];
-  return <Component {...props} />;
+  if (typeof Component !== 'string') {
+    return <Component {...props} />;
+  }
+
+  return (
+    <svg
+      width="1em"
+      height="1em"
+      {...props}
+      style={{
+        backgroundColor: 'currentColor',
+        mask: `url("${Component}") center / contain no-repeat`,
+        ...props.style,
+      }}
+    />
+  );
 }
 
 const ICON_URLS = new WeakMap<ComponentType<ComponentProps<'svg'>>, string>();
@@ -131,7 +147,11 @@ const ICON_URLS = new WeakMap<ComponentType<ComponentProps<'svg'>>, string>();
 /**
  * Returns `icon` as a `data:` URI, for use where an icon needs to be rendered outside of React.
  */
-export function iconUrl(icon: ComponentType<ComponentProps<'svg'>>): string {
+export function iconUrl(icon: ComponentType<ComponentProps<'svg'>> | string): string {
+  if (typeof icon === 'string') {
+    return icon;
+  }
+
   if (typeof document === 'undefined') {
     return '';
   }

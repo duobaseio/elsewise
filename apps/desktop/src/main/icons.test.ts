@@ -63,7 +63,7 @@ describe('readFileIconThemes', () => {
       name: 'Acme',
       names: { Dockerfile: 'docker.svg' },
       extensions: { ts: { light: 'light/ts.svg', dark: 'dark/ts.svg' } },
-      generic: './file.svg',
+      file: './file.svg',
       folder: 'folder.svg',
       folderOpen: 'open.svg',
     });
@@ -74,7 +74,7 @@ describe('readFileIconThemes', () => {
       name: 'Acme',
       names: { Dockerfile: `${URL}/acme/docker.svg` },
       extensions: { ts: { light: `${URL}/acme/light/ts.svg`, dark: `${URL}/acme/dark/ts.svg` } },
-      generic: `${URL}/acme/file.svg`,
+      file: `${URL}/acme/file.svg`,
       folder: `${URL}/acme/folder.svg`,
       folderOpen: `${URL}/acme/open.svg`,
     };
@@ -90,17 +90,17 @@ describe('readFileIconThemes', () => {
     ['a"b&c.svg', 'a%22b%26c.svg'],
     ['./a//b/./c.svg', 'a/b/c.svg'],
   ])('encodes %s', (icon, encoded) => {
-    put('acme/theme.json', { name: 'Acme', generic: icon });
+    put('acme/theme.json', { name: 'Acme', file: icon });
 
     expect(readFileIconThemes(folder, URL)).toEqual([
-      { id: 'acme', theme: { name: 'Acme', generic: `${URL}/acme/${encoded}` } },
+      { id: 'acme', theme: { name: 'Acme', file: `${URL}/acme/${encoded}` } },
     ]);
   });
 
   test('sorts by id and ignores files', () => {
-    put('b/theme.json', { name: 'B', generic: 'file.svg' });
-    put('a/theme.json', { name: 'A', generic: 'file.svg' });
-    put('theme.json', { name: 'Loose', generic: 'file.svg' });
+    put('b/theme.json', { name: 'B', file: 'file.svg' });
+    put('a/theme.json', { name: 'A', file: 'file.svg' });
+    put('theme.json', { name: 'Loose', file: 'file.svg' });
 
     expect(readFileIconThemes(folder, URL).map(({ id }) => id)).toEqual(['a', 'b']);
   });
@@ -109,7 +109,7 @@ describe('readFileIconThemes', () => {
     ['without theme.json', 'acme/file.svg', '<svg/>', /failed to read .*theme\.json/],
     ['with invalid JSON', 'acme/theme.json', '{', /theme\.json is not JSON/],
     ['with malformed theme.json', 'acme/theme.json', { name: 'Acme' }, /theme\.json is malformed/],
-    ['with invalid id', '-acme/theme.json', { name: 'Acme', generic: 'file.svg' }, /-acme has an invalid id/],
+    ['with invalid id', '-acme/theme.json', { name: 'Acme', file: 'file.svg' }, /-acme has an invalid id/],
   ])('fails theme %s', (_, file, content, error) => {
     put(file, content);
 
