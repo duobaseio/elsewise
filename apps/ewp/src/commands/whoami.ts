@@ -21,13 +21,11 @@ export function registerWhoami(program: Command): void {
       const identity = key && (await keyIdentity(key));
       if (!identity) {
         throw new CliError(
-          env().token
-            ? 'The service did not accept the API key in ELSEWISE_TOKEN.'
-            : 'Not signed in. Run `elsewise login`.',
+          env().token ? 'The service did not accept the API key in ELSEWISE_TOKEN.' : 'Not signed in. Run `ewp login`.',
         );
       }
 
-      const source = env().token ? 'ELSEWISE_TOKEN' : 'elsewise login';
+      const source = env().token ? 'ELSEWISE_TOKEN' : 'ewp login';
       const rows = [
         ['User', `${identity.user.name} (${identity.user.email})`],
         ['Key', `${key.slice(0, KEY_PREFIX_LENGTH)}… "${identity.key.name}", from ${source}`],

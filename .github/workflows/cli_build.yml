@@ -6,8 +6,6 @@ on:
     paths:
       - .github/workflows/cli_build.yml
       - apps/cli/**
-      - packages/core/**
-      - packages/service/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -15,8 +13,6 @@ on:
     paths:
       - .github/workflows/cli_build.yml
       - apps/cli/**
-      - packages/core/**
-      - packages/service/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

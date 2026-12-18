@@ -35,8 +35,8 @@ export function daemonConfigDir(): string {
 /**
  * Returns the directory where the command line's settings and credentials live.
  */
-export function cliConfigDir(): string {
-  return path.join(configLocalDir(), 'cli');
+export function ewpConfigDir(): string {
+  return path.join(configLocalDir(), 'ewp');
 }
 
 /**
