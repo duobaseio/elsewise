@@ -24,7 +24,7 @@ export const IconPath = z
 export const FileIcon = z.union([IconPath, z.strictObject({ light: IconPath, dark: IconPath })]);
 
 /**
- * A theme for the interface's icons, e.g. the back button's icon.
+ * A theme for the interface's icons, e.g. the back button.
  */
 export const SystemIconTheme = z.object({
   /**

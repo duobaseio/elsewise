@@ -317,10 +317,18 @@ whole set natively. `text-2xs` is unmapped until a mobile surface needs an overl
 
 ## Icons
 
-* UI/Chrome: [Phosphor](https://phosphoricons.com)
+An icon for a particular file or folder on disk is a **file icon**. An icon for an action or a state is a **system
+icon**. Both are themeable, and Elsewise's own set is the default of each.
+
+* System: [Phosphor](https://phosphoricons.com), named by role, e.g. `back`, never by shape.
+    * Monochrome, drawn in the surrounding ink. A theme's SVG is a mask filled with `currentColor`, so its own colors
+      are ignored.
+    * A theme may leave icons out; those stay Elsewise's.
 * Files: [Simple Icons](https://simpleicons.org), `currentColor`, painted in a per-theme tint. Where no usable mark
-  exists, a **letterform** tile (1–3 characters); for a mark that only reads in its own colors, a **brand** image; for
+  exists, a **letterform** tile (1–3 characters); for a mark that only reads in its own colors, an **image**; for
   media kinds, a Phosphor glyph. The map is `tools/assets/languages.json`.
     * A glyph wears its language's tint; git status tints only the filename.
     * Tints are resolved at build time: hue and chroma kept, lightness moved in OKLCH until 3:1 against `--surface-2`.
       Achromatic marks invert to the theme's ink.
+    * A theme's icons, and a plugin's for its own file types, are drawn as images in their own colors, with a light
+      and dark pair where one SVG cannot serve both. Their tints are not adjusted; contrast is the author's.
