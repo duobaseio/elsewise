@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { log } from '@clack/prompts';
 import { CliError } from './error';
 import { createProgram } from './program';
 
@@ -10,6 +9,6 @@ try {
   if (!(error instanceof CliError)) {
     throw error;
   }
-  log.error(error.message, { output: process.stderr });
+  console.error(error.message);
   process.exitCode = 1;
 }

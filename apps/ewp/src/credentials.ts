@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { cliConfigDir } from '@elsewise/core/node';
+import { ewpConfigDir } from '@elsewise/core/node';
 import * as z from 'zod';
 import { env } from './env';
 
@@ -51,7 +51,7 @@ export function removeCredential(): boolean {
 }
 
 function credentialsFile(): string {
-  return path.join(cliConfigDir(), 'credentials.json');
+  return path.join(ewpConfigDir(), 'credentials.json');
 }
 
 function readCredentials(): z.infer<typeof Credentials> {

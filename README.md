@@ -44,10 +44,17 @@ pnpm --filter @elsewise/daemon dev      # also: build, test
 
 ### CLI
 
-The `elsewise` command is a Node project in the pnpm workspace (`apps/cli/`).
+The `elsewise` command, which will reach the daemon from a terminal, is a Node project in the pnpm workspace
+(`apps/cli/`).
 
 ```bash
 pnpm --filter @elsewise/cli dev hello   # also: build, test
+```
+
+The `ewp` command, for the marketplace, is another (`apps/ewp/`).
+
+```bash
+pnpm --filter @elsewise/ewp dev whoami  # also: build, test
 ```
 
 ## Conventions
