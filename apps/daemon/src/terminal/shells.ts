@@ -203,6 +203,8 @@ export class Shells {
     const size = options.size ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
     const [program = '', ...args] = parseArgsStringToArgv(settings.shell ?? '');
+    // TODO: Set `OSC7577_TOKEN`, save the command a program reports through OSC 7577 to the row's `resume`, and run it
+    // here in place of the program.
     const command =
       terminal.program !== ''
         ? { program: terminal.program, args: JSON.parse(terminal.args) }

@@ -1,0 +1,30 @@
+edition = "2024";
+
+package elsewise.daemon.agent.v1;
+
+// The agents the daemon's plugins add.
+service AgentService {
+  // Streams the list of agents.
+  rpc WatchAgents(WatchAgentsRequest) returns (stream WatchAgentsResponse);
+}
+
+message WatchAgentsRequest {}
+
+message WatchAgentsResponse {
+  // Every agent, sorted by id.
+  repeated Agent agents = 1;
+}
+
+// An agent.
+message Agent {
+  // The id (e.g. `@acme/agents/claude`).
+  string id = 1;
+
+  // The display name.
+  string name = 2;
+
+  // The icon, an SVG document.
+  //
+  // Empty when the agent has none.
+  string icon = 3;
+}

@@ -41,6 +41,8 @@ const SESSION: TerminalSession = {
   program: '',
   args: [],
   restore: true,
+  agent: '',
+  statuses: [],
   state: 'stopped',
   exit: null,
 };

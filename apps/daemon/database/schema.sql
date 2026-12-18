@@ -35,6 +35,11 @@ create table terminal (
     program text not null, -- The program to run (e.g. `npm`). Empty is the user's login shell.
     args text not null, -- A JSON array (e.g. `["run","dev"]`).
     restore integer not null, -- A boolean.
+    agent_id text, -- The agent the terminal runs (e.g. `@acme/agents/claude`).
+    -- Sets through OSC 7577.
+    -- Represented by a JSON object (e.g. `{"args":["claude","--resume","8f2c1d"],"absolutePath":"/home/me/app",
+    -- "shell":false}`).
+    resume text,
     columns integer not null,
     rows integer not null,
     exit_code integer,

@@ -7,7 +7,9 @@ import type {
   StreamRequest,
   StreamResponseSchema,
 } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
+import { AgentManager } from './agent-manager';
 import type { SettingsManager } from './settings-manager';
+import { TerminalManager } from './terminal-manager';
 
 interface ScopedHandler<T> {
   handler: T;
@@ -20,6 +22,8 @@ interface ScopedHandler<T> {
  */
 export class DaemonManager implements Daemon {
   readonly settings: SettingsManager;
+  readonly agents = new AgentManager();
+  readonly terminals = new TerminalManager();
   readonly #callHandlers = new Map<string, ScopedHandler<CallHandler>>();
   readonly #streamHandlers = new Map<string, ScopedHandler<StreamHandler>>();
   #change = Promise.withResolvers<void>();

@@ -304,6 +304,8 @@ describe('openCloseDialog', () => {
     program: '',
     args: [],
     restore: true,
+    agent: '',
+    statuses: [],
     state: 'running',
     exit: null,
   } as const;

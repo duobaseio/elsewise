@@ -179,6 +179,7 @@ export type {
   SettingsSearchTerm,
 } from './settings';
 export type {
+  ProgramStatus,
   TerminalExit,
   TerminalOptions,
   TerminalSession,
