@@ -1,0 +1,6 @@
+{
+  "extensions": {
+    "test.ts": { "light": "typescript-test-light.svg", "dark": "typescript-test-dark.svg" },
+    "test.tsx": { "light": "typescript-react-test-light.svg", "dark": "typescript-react-test-dark.svg" }
+  }
+}

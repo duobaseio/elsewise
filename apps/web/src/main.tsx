@@ -2,6 +2,8 @@ import { DEFAULT_ROUTES } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
+import { userFileIconThemesQuery } from '@/appearance/file-icons';
+import { userSystemIconThemesQuery } from '@/appearance/system-icons';
 import { userThemesQuery } from '@/appearance/themes';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { daemonQuery } from '@/daemon/daemons-manager';
@@ -35,20 +37,31 @@ window.bridge?.window?.onClose(async () => {
 });
 
 window.bridge?.settings?.onChange((changed) => {
-  if (changed === 'themes') {
-    void queryClient.refetchQueries(userThemesQuery);
-  } else if (changed === 'keymaps') {
-    void queryClient.refetchQueries(userKeymapsQuery);
+  switch (changed) {
+    case 'themes':
+      void queryClient.refetchQueries(userThemesQuery);
+      break;
+    case 'keymaps':
+      void queryClient.refetchQueries(userKeymapsQuery);
+      break;
+    case 'system-icon-themes':
+      void queryClient.refetchQueries(userSystemIconThemesQuery);
+      break;
+    case 'file-icon-themes':
+      void queryClient.refetchQueries(userFileIconThemesQuery);
+      break;
   }
 });
 
-// Plugins, settings, the user's themes and keymaps, and the project layout are awaited here so the first render has
-// them and never shows a fallback.
+// Plugins, settings, the user's themes, keymaps and icon themes, and the project layout are awaited here so the first
+// render has them and never shows a fallback.
 await Promise.all([
   plugins.loadAll(),
   queryClient.query(frontendSettingsQuery),
   queryClient.query(userThemesQuery),
   queryClient.query(userKeymapsQuery),
+  queryClient.query(userSystemIconThemesQuery),
+  queryClient.query(userFileIconThemesQuery),
   queryClient.query(projectLayoutQuery),
 ]);
 

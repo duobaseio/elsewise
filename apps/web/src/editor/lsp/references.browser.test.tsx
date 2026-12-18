@@ -1,9 +1,11 @@
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
+import { DEFAULT_FILE_ICONS, type FileIcons } from '@elsewise/components/components/file-icon';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
+import { fileIcons } from '@/editor/lsp/references';
 import { commandsExtension } from '../../../test/commands';
 import { StubTransport } from '../../../test/stub-transport';
 
@@ -33,12 +35,13 @@ afterEach(() => {
   }
 });
 
-// Opens `doc` in an editor 200px high with the cursor in the first `total`, on a server finding `locations` and
-// counting its requests in `requests`.
+// Opens `doc` in an editor 200px high with the cursor in the first `total` and `extension`, on a server finding
+// `locations` and counting its requests in `requests`.
 async function open(
   locations: unknown[] = TOTALS.map((total) => location(total)),
   doc = DOC,
   requests: unknown[] = [],
+  extension: Extension = [],
 ): Promise<EditorView> {
   const instance = new LanguageServerInstance(
     {
@@ -68,6 +71,7 @@ async function open(
         instance.client.plugin(URI, 'rust'),
         commandsExtension(),
         EditorView.theme({ '&': { height: '200px' } }),
+        extension,
       ],
     }),
     parent: document.body,
@@ -96,6 +100,19 @@ async function find(view: EditorView): Promise<HTMLElement> {
 
 function rows(popup: HTMLElement): HTMLElement[] {
   return [...popup.querySelectorAll<HTMLElement>('.cm-lsp-reference')];
+}
+
+// Returns file icons that draw Rust files as the image `id`.
+function rust(id: string): FileIcons {
+  return {
+    ...DEFAULT_FILE_ICONS,
+    extensions: { ...DEFAULT_FILE_ICONS.extensions, rs: { kind: 'image', src: `data:image/svg+xml,${id}` } },
+  };
+}
+
+// Returns the image that each of the popup's rows draws.
+function images(popup: HTMLElement): (string | null)[][] {
+  return rows(popup).map((row) => [...row.querySelectorAll('img')].map((image) => image.getAttribute('src')));
 }
 
 function selected(popup: HTMLElement): number {
@@ -196,6 +213,24 @@ describe('serverReferences', () => {
     expect(elsewhere.querySelector('.cm-lsp-reference-location')?.textContent).toBe('a b.rs42');
     press(view, 'ArrowUp');
     expect(selected(popup)).toBe(2);
+  });
+
+  test('draws usage with file icons', async () => {
+    const view = await open(undefined, undefined, undefined, fileIcons.of(rust('a')));
+    const popup = await find(view);
+
+    expect(images(popup)).toEqual([['data:image/svg+xml,a'], ['data:image/svg+xml,a'], ['data:image/svg+xml,a']]);
+  });
+
+  test('redraws usages when file icons change', async () => {
+    const icons = new Compartment();
+    const view = await open(undefined, undefined, undefined, icons.of(fileIcons.of(rust('a'))));
+    const popup = await find(view);
+
+    view.dispatch({ effects: icons.reconfigure(fileIcons.of(rust('b'))) });
+
+    expect(images(popup)).toEqual([['data:image/svg+xml,b'], ['data:image/svg+xml,b'], ['data:image/svg+xml,b']]);
+    expect(rows(popup).map((row) => row.querySelectorAll('[data-slot="file-icon"]').length)).toEqual([1, 1, 1]);
   });
 
   test('moves cursor to only other usage, without popup', async () => {

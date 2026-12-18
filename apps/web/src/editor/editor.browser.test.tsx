@@ -3,6 +3,7 @@ import { indentUnit, LanguageDescription, LanguageSupport, StreamLanguage } from
 import { findNext, openSearchPanel, SearchQuery, setSearchQuery } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { DEFAULT_FILE_ICONS, FileIconProvider } from '@elsewise/components/components/file-icon';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
   DEFAULT_COMMANDS,
@@ -26,6 +27,7 @@ import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
+import { fileIcons } from '@/editor/lsp/references';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 import { StubTransport } from '../../test/stub-transport';
@@ -279,6 +281,32 @@ describe('Editor', () => {
 
     expect(view.state.tabSize).toBe(SETTINGS.editor.tabSize);
     expect(view.state.facet(indentUnit)).toBe(SETTINGS.editor.indentUnit);
+  });
+
+  test('passes file icons to usages list', async () => {
+    const icons = { ...DEFAULT_FILE_ICONS };
+    const editor = new EditorManager(new DiffManager());
+    const screen = await render(
+      shell(
+        <FileIconProvider icons={icons}>
+          <ApplicationManagerContext value={builtInApplication({ editor })}>
+            <LanguageServersContext value={new LanguageServers(editor)}>
+              <div style={{ height: 300 }}>
+                <Editor
+                  content={{ label: 'Current', code: 'fn main() {}' }}
+                  relativePath="main.rs"
+                  diff={new DiffState(null, 'unified')}
+                />
+              </div>
+            </LanguageServersContext>
+          </ApplicationManagerContext>
+        </FileIconProvider>,
+      ),
+    );
+    await expect.element(screen.getByText('fn main() {}')).toBeVisible();
+
+    const view = EditorView.findFromDOM(screen.container.querySelector('.cm-editor') as HTMLElement);
+    expect(view?.state.facet(fileIcons)).toBe(icons);
   });
 
   test('prefers file line separator over plugin facet', async () => {

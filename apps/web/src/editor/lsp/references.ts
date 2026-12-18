@@ -1,8 +1,13 @@
 import { highlightingFor, syntaxTree } from '@codemirror/language';
 import { type LSPClientExtension, LSPPlugin } from '@codemirror/lsp-client';
-import { EditorSelection, type EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
+import { EditorSelection, type EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state';
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view';
-import { FileIcon } from '@elsewise/components/components/file-icon';
+import {
+  DEFAULT_FILE_ICONS,
+  FileIcon,
+  FileIconProvider,
+  type FileIcons,
+} from '@elsewise/components/components/file-icon';
 import { by, chain, text } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS, DEFAULT_COMMANDS, DEFAULT_KEYS, type EditorCommand } from '@elsewise/frontend-plugin';
 import { highlightTree } from '@lezer/highlight';
@@ -63,6 +68,13 @@ const usages = StateField.define<Usages | null>({
       !focusing && state.field(field, false) ? closeUsages.of(null) : null,
     ),
   ],
+});
+
+/**
+ * The file icons that the usages list draws, Elsewise's unless set.
+ */
+export const fileIcons = Facet.define<FileIcons, FileIcons>({
+  combine: (values) => values.at(-1) ?? DEFAULT_FILE_ICONS,
 });
 
 const showUsages = StateEffect.define<Usages>();
@@ -376,19 +388,12 @@ function popup(view: EditorView, value: Usages) {
   list.className = 'cm-lsp-references-list';
   list.role = 'listbox';
   list.ariaLabel = `Usages of ${value.name}`;
-  const icons = new Map<string, string>();
   const options = value.usages.map((usage) => {
     const option = list.appendChild(document.createElement('li'));
     option.className = usage.range === null ? 'cm-lsp-reference cm-lsp-reference-elsewhere' : 'cm-lsp-reference';
     option.role = 'option';
     option.ariaDisabled = usage.range === null ? 'true' : null;
 
-    let icon = icons.get(usage.file);
-    if (icon === undefined) {
-      icon = renderToStaticMarkup(createElement(FileIcon, { name: usage.file }));
-      icons.set(usage.file, icon);
-    }
-    option.insertAdjacentHTML('beforeend', icon);
     option.append(
       usage.preview ?? Object.assign(document.createElement('span'), { className: 'cm-lsp-reference-preview' }),
     );
@@ -426,6 +431,37 @@ function popup(view: EditorView, value: Usages) {
     open(view, view.state.field(usages, false)?.usages[index]);
   });
 
+  // The list is outside the app's React tree, so the icons reach it through the editor's state.
+  let icons: FileIcons | null = null;
+  const draw = () => {
+    const current = view.state.facet(fileIcons);
+    if (current === icons) {
+      return;
+    }
+
+    const markup = new Map<string, string>();
+    value.usages.forEach((usage, index) => {
+      let icon = markup.get(usage.file);
+      if (icon === undefined) {
+        icon = renderToStaticMarkup(
+          createElement(FileIconProvider, {
+            icons: current,
+            // biome-ignore lint/correctness/noChildrenProp: The props' type requires it.
+            children: createElement(FileIcon, { name: usage.file }),
+          }),
+        );
+        markup.set(usage.file, icon);
+      }
+
+      if (icons !== null) {
+        options[index].firstElementChild?.remove();
+      }
+      options[index].insertAdjacentHTML('afterbegin', icon);
+    });
+    icons = current;
+  };
+  draw();
+
   let selected = -1;
   const select = () => {
     const current = view.state.field(usages, false);
@@ -448,5 +484,12 @@ function popup(view: EditorView, value: Usages) {
     }
   };
 
-  return { dom, mount: select, update: select };
+  return {
+    dom,
+    mount: select,
+    update: () => {
+      draw();
+      select();
+    },
+  };
 }

@@ -1,11 +1,13 @@
 import { indentUnit } from '@codemirror/language';
 import { EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
+import { useFileIcons } from '@elsewise/components/components/file-icon';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { useMemo } from 'react';
 import { completionDocumentation } from '@/editor/completion';
 import { hoverAbove } from '@/editor/hover';
 import { highlightUsages } from '@/editor/lsp/highlights';
+import { fileIcons } from '@/editor/lsp/references';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { visualGuides } from '@/editor/visual-guides';
 import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
@@ -26,6 +28,7 @@ export function useSettingsExtension(workspace: WorkspaceId | undefined, languag
   const above = useFrontendSettings(workspace, (settings) => settings.editor.hoverAbove);
   const usages = useFrontendSettings(workspace, (settings) => settings.editor.highlightUsages);
   const showScrollbarMarkers = useFrontendSettings(workspace, (settings) => settings.editor.scrollbarMarkers);
+  const icons = useFileIcons();
 
   return useMemo(
     () => [
@@ -40,7 +43,8 @@ export function useSettingsExtension(workspace: WorkspaceId | undefined, languag
       hoverAbove.of(above),
       highlightUsages.of(usages),
       showScrollbarMarkers ? scrollbarMarkers() : [],
+      fileIcons.of(icons),
     ],
-    [tabSize, indent, showLineNumbers, lineWrapping, guides, documentation, above, usages, showScrollbarMarkers],
+    [tabSize, indent, showLineNumbers, lineWrapping, guides, documentation, above, usages, showScrollbarMarkers, icons],
   );
 }

@@ -16,7 +16,7 @@ const BUNDLED_THEMES: ReadonlyMap<ThemeId, Theme> = new KeyedMap(
 );
 
 /**
- * The user's themes, and the ones that could not be read, which it logs.
+ * The user's themes.
  */
 export const userThemesQuery = queryOptions({
   queryKey: ['user-themes'],
@@ -34,7 +34,7 @@ export const userThemesQuery = queryOptions({
 });
 
 /**
- * Returns Elsewise's themes, then the user's and the enabled plugins', leaving out the ones that could not be read.
+ * Returns Elsewise's themes, then the user's and the enabled plugins'.
  */
 export function useLoadedThemes(): ReadonlyMap<ThemeId, Theme> {
   const plugins = usePluginStore((store) => store.plugins);
@@ -86,17 +86,12 @@ export function useActiveTheme(): ActiveTheme {
   );
 }
 
-/**
- * Resolves `theme` for the given `brightness` with unspecified colors defaulting to Elsewise's, or Elsewise's theme
- * without one.
- */
 export function resolveActiveTheme(theme: Theme | undefined, brightness: 'light' | 'dark'): ActiveTheme {
   const elsewise = BUNDLED_THEMES.get({ source: 'elsewise', id: 'elsewise' })?.[brightness];
   const variant = theme?.[brightness];
 
   const colors = { ...elsewise?.interface, ...variant?.interface };
   const editor = { ...elsewise?.editor, ...variant?.editor };
-  // Elsewise's own diff colors apply only when its variant is the one in use, e.g. without a theme.
   const diff = (variant ?? elsewise)?.editor.diff;
   return {
     interface: colors,
