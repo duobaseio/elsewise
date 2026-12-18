@@ -5,6 +5,7 @@ import { frontendDataDir, parsePluginEntries, readPluginsSync, writeJsonSync } f
 import { Keymap, Theme } from '@elsewise/frontend-plugin';
 import { ipcMain } from 'electron';
 import { readJsonFolder } from '../fs/json-folder';
+import { readFileIcons, readFileIconThemes, readSystemIconThemes } from './icons';
 
 const PLUGINS = path.join(frontendDataDir(), 'plugins.json');
 const ROOT = path.join(frontendDataDir(), 'plugins');
@@ -12,8 +13,8 @@ const ROOT = path.join(frontendDataDir(), 'plugins');
 /**
  * Handles the renderer's `plugins:list`, `plugins:get` and `plugins:set`.
  *
- * A list returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes and
- * keymaps in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. A get returns only the
+ * A list returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes, keymaps
+ * and icons in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. A get returns only the
  * folder with the id, or `undefined` if there is none.
  *
  * A set replaces `plugins.json`.
@@ -40,16 +41,19 @@ function withData(plugin: InstalledPlugin | InvalidPlugin): InstalledFrontendPlu
   }
 
   const { manifest } = plugin;
+  const frontend = path.join(ROOT, manifest.id, 'frontend');
+  const url = `app://elsewise/plugins/${manifest.id}/frontend`;
   return {
     ...plugin,
-    themes: readJsonFolder(path.join(ROOT, manifest.id, 'frontend', 'themes'), Theme).map((entry) =>
+    themes: readJsonFolder(path.join(frontend, 'themes'), Theme).map((entry) =>
       'error' in entry ? entry : { id: entry.id, theme: entry.content },
     ),
-    keymaps: readJsonFolder(path.join(ROOT, manifest.id, 'frontend', 'keymaps'), Keymap).map((entry) =>
+    keymaps: readJsonFolder(path.join(frontend, 'keymaps'), Keymap).map((entry) =>
       'error' in entry ? entry : { id: entry.id, keymap: entry.content },
     ),
-    ...(manifest.frontend.main !== undefined && {
-      url: `app://elsewise/plugins/${manifest.id}/frontend/${manifest.frontend.main}`,
-    }),
+    systemIconThemes: readSystemIconThemes(path.join(frontend, 'system-icon-themes')),
+    fileIconThemes: readFileIconThemes(path.join(frontend, 'file-icon-themes'), `${url}/file-icon-themes`),
+    fileIcons: readFileIcons(path.join(frontend, 'file-icons'), `${url}/file-icons`),
+    ...(manifest.frontend.main !== undefined && { url: `${url}/${manifest.frontend.main}` }),
   };
 }

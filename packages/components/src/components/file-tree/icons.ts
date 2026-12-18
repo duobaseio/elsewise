@@ -10,12 +10,12 @@ import { iconUrl, useIcons } from '../icon';
 // TODO: This implementation is absolute dogshit and we should reimplement this if/when pierre trees exposes a better API.
 
 const SIMPLE_ICONS_SIZE = 24;
-const DEVICON_SIZE = 128;
 const PHOSPHOR_SIZE = 256;
+const IMAGE_SIZE = 16;
 const LETTER_SIZE: Record<number, string> = { 1: '8.5px', 2: '8.5px', 3: '5.75px' };
 
-// Glyphs and brand marks fill their box, so they draw at 14px of the 16px slot to sit with Phosphor's icons, which
-// carry their own margin.
+// Glyphs fill their box, so they draw at 14px of the 16px slot to sit with Phosphor's icons, which carry their own
+// margin.
 const MARK_SCALE = 14 / 16;
 
 const CHEVRON_ID = 'ew-chevron';
@@ -54,7 +54,7 @@ export function fileTreeIcons(fileIcons: FileIcons, chevron: string, symlink: st
     return id;
   };
 
-  // The library lowercases both its rule keys and a row's name; `useFileIcons()` has already lowercased ours, so no
+  // The library lowercases both its rule keys and a row's name; `useFileIcons()` keys ours in lowercase, so no
   // two collide and leave a symbol no rule reaches.
   const rulesFor = (icons: Record<string, FileIconData>) => {
     const rules: Record<string, string> = {};
@@ -67,7 +67,7 @@ export function fileTreeIcons(fileIcons: FileIcons, chevron: string, symlink: st
   const byFileName = rulesFor(fileIcons.names);
   const byFileExtension = rulesFor(fileIcons.extensions);
   // Before the sheet is joined: the generic icon need not appear in either table.
-  const genericId = idOf(fileIcons.generic);
+  const fileId = idOf(fileIcons.file);
 
   return {
     set: 'none',
@@ -76,9 +76,24 @@ export function fileTreeIcons(fileIcons: FileIcons, chevron: string, symlink: st
     byFileExtension,
     remap: {
       'file-tree-icon-chevron': CHEVRON_ID,
-      'file-tree-icon-file': genericId,
+      'file-tree-icon-file': fileId,
     },
   };
+}
+
+/**
+ * Returns the CSS `background` and `mask` that draw a folder's icon.
+ */
+export function folderIconStyle(icon: FileIcons['folder']): { background: string; mask: string } {
+  switch (icon.kind) {
+    case 'image':
+      return { background: `url("${icon.src}") center / contain no-repeat`, mask: 'none' };
+    case 'phosphor':
+      return {
+        background: fillOf(icon.tint),
+        mask: `url("${iconUrl(PHOSPHOR_ICONS[icon.name])}") center / contain no-repeat`,
+      };
+  }
 }
 
 function symbolFor(id: string, spec: FileIconData): string {
@@ -91,8 +106,8 @@ function symbolFor(id: string, spec: FileIconData): string {
         fillOf(spec.tint),
         scaledViewBox(SIMPLE_ICONS_SIZE, MARK_SCALE),
       );
-    case 'brand':
-      return `<symbol id="${id}" viewBox="${scaledViewBox(DEVICON_SIZE, MARK_SCALE)}"><image href="${spec.src}" x="0" y="0" width="${DEVICON_SIZE}" height="${DEVICON_SIZE}"/></symbol>`;
+    case 'image':
+      return `<symbol id="${id}" viewBox="0 0 ${IMAGE_SIZE} ${IMAGE_SIZE}"><image href="${spec.src}" x="0" y="0" width="${IMAGE_SIZE}" height="${IMAGE_SIZE}"/></symbol>`;
     case 'phosphor':
       return maskedSymbol(id, PHOSPHOR_SIZE, iconUrl(PHOSPHOR_ICONS[spec.name]), fillOf(spec.tint));
     case 'letters': {

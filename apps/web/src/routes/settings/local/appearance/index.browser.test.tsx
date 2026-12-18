@@ -34,6 +34,8 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
+      userSystemIconThemes: async () => [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
+      userFileIconThemes: async () => [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
       onChange: () => {},
     },
   };
@@ -84,6 +86,24 @@ describe('Appearance', () => {
 
     await expect.poll(() => save.mock.calls.length).toBe(1);
     expect(save).toHaveBeenCalledWith(withAppearance({ theme: { source: 'elsewise', id: 'dracula' } }));
+  });
+
+  test('saves system icon theme', async () => {
+    const save = await mount();
+    await userEvent.click(page.getByRole('combobox', { name: 'System icon theme' }));
+    await userEvent.click(page.getByRole('option', { name: 'Outline' }));
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withAppearance({ systemIconTheme: { source: 'user', id: 'outline' } }));
+  });
+
+  test('saves file icon theme', async () => {
+    const save = await mount();
+    await userEvent.click(page.getByRole('combobox', { name: 'File icon theme' }));
+    await userEvent.click(page.getByRole('option', { name: 'Flat' }));
+
+    await expect.poll(() => save.mock.calls.length).toBe(1);
+    expect(save).toHaveBeenCalledWith(withAppearance({ fileIconTheme: { source: 'user', id: 'flat' } }));
   });
 
   test('saves density', async () => {

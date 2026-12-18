@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { DEFAULT_FILE_ICONS, FileIconProvider, type FileIcons } from '@elsewise/components/components/file-icon';
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,13 +36,16 @@ const ENTRIES: readonly PasteEntry[] = [
   { source: 'docs', destination: 'src/docs', folder: true },
 ];
 
-// Renders the dialog over a daemon whose copyEntries and move are given, and returns the application to open it with.
+// Renders the dialog with `icons`, over a daemon whose copyEntries and move are given, and returns the application to
+// open it with.
 async function mount({
   copyEntries = async () => create(CopyEntriesResponseSchema),
   move = async () => create(MoveResponseSchema),
+  icons = DEFAULT_FILE_ICONS,
 }: {
   copyEntries?: DaemonManager['fileSystem']['copyEntries'];
   move?: DaemonManager['git']['move'];
+  icons?: FileIcons;
 } = {}): Promise<ApplicationManager> {
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);
@@ -53,7 +57,9 @@ async function mount({
   await render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>
-        <OverwriteEntriesDialog />
+        <FileIconProvider icons={icons}>
+          <OverwriteEntriesDialog />
+        </FileIconProvider>
       </ApplicationManagerContext>
     </QueryClientProvider>,
   );
@@ -122,6 +128,17 @@ describe('OverwriteEntriesDialog', () => {
     open(application, false, ENTRIES.slice(0, 2));
 
     await expect.element(page.getByText('These files already exist in “src”.', { exact: true })).toBeVisible();
+  });
+
+  test('draws folder with file icons', async () => {
+    const folder = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E';
+    const application = await mount({ icons: { ...DEFAULT_FILE_ICONS, folder: { kind: 'image', src: folder } } });
+    open(application, false, ENTRIES);
+
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    expect(
+      [...page.getByRole('dialog').element().querySelectorAll('img')].map((image) => image.getAttribute('src')),
+    ).toEqual([folder]);
   });
 
   test('overwrites checked entries', async () => {

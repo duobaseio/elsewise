@@ -67,7 +67,9 @@ Goldens are per-platform and only macOS is blessed.
 - **A glyph is drawn in its tint.** The emitter gives each `slug` asset's root `id="glyph"`, and `file-icon.tsx` draws
   it with `<use href="…#glyph">` and `fill: currentColor`, never as a CSS mask, which Chromium re-rasterizes on every
   repaint. Keep `slug` assets monochrome and free of `fill` attributes; anything multi-color belongs under `devicon`.
+- **A devicon is drawn as an image.** The emitter refuses one whose root `viewBox` is not `0 0 128 128`, and widens it
+  while vendoring so the mark draws at 14px of the 16px slot, as a glyph does.
 - **Generated imports end `?no-inline`.** Without it Vite inlines the artwork into the initial JS chunk.
   `file-icons.gen.test.ts` asserts the suffix.
 - **`phosphor` names are a closed set**: whatever the map uses, plus `file`, the default for a name neither table
-  covers. A name `@phosphor-icons/react` does not export fails the typecheck.
+  covers, and `folder`, the default for a folder. A name `@phosphor-icons/react` does not export fails the typecheck.

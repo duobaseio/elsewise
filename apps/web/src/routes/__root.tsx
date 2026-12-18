@@ -1,3 +1,5 @@
+import { FileIconProvider } from '@elsewise/components/components/file-icon';
+import { IconProvider } from '@elsewise/components/components/icon';
 import { Toaster } from '@elsewise/components/components/toast';
 import { TooltipProvider } from '@elsewise/components/components/tooltip';
 import { APPLICATION_SCOPE } from '@elsewise/core';
@@ -5,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { AppearanceManager } from '@/appearance/appearance-manager';
+import { useActiveFileIcons } from '@/appearance/file-icons';
+import { useActiveSystemIcons } from '@/appearance/system-icons';
 import { useActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { ApplicationManager } from '@/application-manager';
@@ -52,6 +56,8 @@ function RootComponent() {
   const plugins = usePluginStore();
   const brightness = useBrightness();
   const theme = useActiveTheme();
+  const icons = useActiveSystemIcons();
+  const fileIcons = useActiveFileIcons();
   const { keymap } = useSelectedKeymap();
   const frontend = useFrontendSettings(undefined);
   const router = useRouter();
@@ -118,15 +124,19 @@ function RootComponent() {
   return (
     <ApplicationManagerContext value={application}>
       <LanguageServersContext value={languageServers}>
-        <TooltipProvider
-          labelDelay={frontend.appearance.labelTooltipDelay}
-          descriptionDelay={frontend.appearance.descriptionTooltipDelay}
-        >
-          <Toaster>
-            <Outlet />
-            {frontend.devTools.menu && <DevToolsMenu />}
-          </Toaster>
-        </TooltipProvider>
+        <IconProvider icons={icons}>
+          <FileIconProvider icons={fileIcons}>
+            <TooltipProvider
+              labelDelay={frontend.appearance.labelTooltipDelay}
+              descriptionDelay={frontend.appearance.descriptionTooltipDelay}
+            >
+              <Toaster>
+                <Outlet />
+                {frontend.devTools.menu && <DevToolsMenu />}
+              </Toaster>
+            </TooltipProvider>
+          </FileIconProvider>
+        </IconProvider>
       </LanguageServersContext>
     </ApplicationManagerContext>
   );

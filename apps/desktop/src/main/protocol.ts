@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { frontendDataDir } from '@elsewise/core/node';
+import { frontendConfigDir, frontendDataDir } from '@elsewise/core/node';
 import { net, session } from 'electron';
 
 const MIME_TYPES: Record<string, string> = {
@@ -26,16 +26,20 @@ const MIME_TYPES: Record<string, string> = {
 
 const RENDERER = path.join(__dirname, '../renderer');
 const PLUGINS = path.join(frontendDataDir(), 'plugins');
-const PLUGIN = /^\/plugins\/(@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)\/(.*)$/;
+const PLUGIN = /^\/plugins\/(?<id>@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)\/(?<subpath>.*)$/;
+const FILE_ICON_THEMES = path.join(frontendConfigDir(), 'file-icon-themes');
+const FILE_ICON_THEME = /^\/file-icon-themes\/(?<id>[A-Za-z0-9][A-Za-z0-9._-]*)\/(?<subpath>.*)$/;
 
 /**
- * Serves `app://elsewise/` from two folders:
+ * Serves `app://elsewise/` from three folders:
  *
  * - `/plugins/<id>/<path>` → `<frontend data folder>/plugins/<id>/<path>`, an installed plugin's folder
+ * - `/file-icon-themes/<id>/<path>` → `<frontend config folder>/file-icon-themes/<id>/<path>`, a user's file icon
+ *   theme's folder
  * - any other `<path>` → `<renderer>/<path>`, the Elsewise applications
  *
- * When there is no file in a plugin's folder → 404. When there is none in `<renderer>`, the response depends on the
- * request's `Accept` header:
+ * When there is no file in a plugin or file icon theme's folder → 404. When there is none in `<renderer>`, the response
+ * depends on the request's `Accept` header:
  * - includes `text/html`, so a page load of a route →`<renderer>/index.html`, for the router to render
  * - anything else, so a missing module or asset → 404
  */
@@ -56,13 +60,21 @@ export function handleAppScheme(): void {
     let root: string;
     let subpath: string;
     if (pathname.startsWith('/plugins/')) {
-      const plugin = PLUGIN.exec(pathname);
+      const plugin = PLUGIN.exec(pathname)?.groups;
       if (!plugin) {
         return new Response(null, { status: 404 });
       }
 
-      root = path.join(PLUGINS, plugin[1]);
-      subpath = plugin[2];
+      root = path.join(PLUGINS, plugin.id);
+      subpath = plugin.subpath;
+    } else if (pathname.startsWith('/file-icon-themes/')) {
+      const theme = FILE_ICON_THEME.exec(pathname)?.groups;
+      if (!theme) {
+        return new Response(null, { status: 404 });
+      }
+
+      root = path.join(FILE_ICON_THEMES, theme.id);
+      subpath = theme.subpath;
     } else {
       root = RENDERER;
       subpath = pathname.slice(1);

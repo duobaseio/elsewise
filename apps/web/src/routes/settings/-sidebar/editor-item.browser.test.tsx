@@ -22,6 +22,8 @@ describe('AddLanguage', () => {
         userKeymaps: async () => [],
         setUserKeymap: async () => {},
         deleteUserKeymap: async () => {},
+        userSystemIconThemes: async () => [],
+        userFileIconThemes: async () => [],
         onChange: () => {},
       },
     };

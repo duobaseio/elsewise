@@ -6,6 +6,7 @@ import type { WindowBridge } from './window';
 import type { WorkspacesBridge } from './workspaces';
 
 export { type DaemonBridge, DaemonConnection } from './daemon';
+export { LoadedFileIcon, LoadedFileIcons, LoadedFileIconTheme, LoadedSystemIconTheme } from './icon';
 export { InstalledFrontendPlugin, type PluginsBridge } from './plugins';
 export { DEFAULT_PROJECT_LAYOUT, ProjectLayout, type ProjectsBridge } from './projects';
 export type { SettingsBridge } from './settings';

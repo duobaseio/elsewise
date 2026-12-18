@@ -10,7 +10,10 @@ const importPath = '../assets/file-icons';
 
 const folders = {'slug': 'simple-icons', 'devicon': 'dev-icons'};
 const kinds = ['slug', 'devicon', 'phosphor', 'letterform'];
-const genericIcon = 'file';
+const deviconViewBox = 'viewBox="0 0 128 128"';
+const vendoredDeviconViewBox = 'viewBox="-9.1429 -9.1429 146.2857 146.2857"';
+const fileIcon = 'file';
+const folderIcon = 'folder';
 
 void main() {
   final root = File.fromUri(Platform.script).parent.parent.parent.absolute.path;
@@ -18,7 +21,7 @@ void main() {
   final doc = jsonDecode(map.readAsStringSync()) as Map<String, dynamic>;
 
   final referenced = {for (final kind in folders.keys) kind: <String>{}};
-  final phosphor = <String>{genericIcon};
+  final phosphor = <String>{fileIcon, folderIcon};
   final problems = <String>[];
   for (final MapEntry(key: section, value: specs) in doc.entries) {
     for (final MapEntry(:key, value: spec) in (specs as Map<String, dynamic>).entries) {
@@ -66,15 +69,19 @@ void main() {
   var copied = 0;
   folders.forEach((kind, folder) {
     for (final name in referenced[kind]!) {
-      final source = File('$root/assets/file-icons/$folder/$name.svg');
+      final svg = File('$root/assets/file-icons/$folder/$name.svg').readAsStringSync();
       if (kind == 'slug') {
-        final svg = source.readAsStringSync();
         if (!svg.startsWith('<svg ')) {
           throw StateError('$name.svg: does not start with `<svg `');
         }
         File('${target.path}/$name.svg').writeAsStringSync(svg.replaceFirst('<svg ', '<svg id="glyph" '));
       } else {
-        source.copySync('${target.path}/$name.svg');
+        final svgTag = RegExp(r'<svg\b[^>]*>').firstMatch(svg)?[0] ?? '';
+        if (RegExp(r'\bviewBox="[^"]*"').firstMatch(svgTag)?[0] != deviconViewBox) {
+          throw StateError('$name.svg: the root `<svg>` needs `$deviconViewBox`');
+        }
+        File('${target.path}/$name.svg')
+            .writeAsStringSync(svg.replaceFirst(svgTag, svgTag.replaceFirst(deviconViewBox, vendoredDeviconViewBox)));
       }
       copied++;
     }
@@ -107,9 +114,13 @@ String emit(Map<String, dynamic> doc, Map<String, Set<String>> referenced, Set<S
 
   buffer
     ..writeln()
-    ..writeln(
-      "export const GENERIC_FILE_ICON: FileIconData = { kind: 'phosphor', name: ${quote(genericIcon)}, tint: null };",
-    )
+    ..writeln("export const FILE_ICON: FileIconData = { kind: 'phosphor', name: ${quote(fileIcon)}, tint: null };")
+    ..writeln()
+    ..writeln("export const FOLDER_ICON: Extract<FileIconData, { kind: 'phosphor' }> = {")
+    ..writeln("  kind: 'phosphor',")
+    ..writeln('  name: ${quote(folderIcon)},')
+    ..writeln('  tint: null,')
+    ..writeln('};')
     ..writeln()
     ..writeln('export const PHOSPHOR_ICONS = {');
   for (final name in sorted(phosphor)) {
@@ -121,13 +132,13 @@ String emit(Map<String, dynamic> doc, Map<String, Set<String>> referenced, Set<S
     ..writeln('/**')
     ..writeln(' * A file icon, one of:')
     ..writeln(' * - `glyph`: a monochrome mark, painted in its tint.')
-    ..writeln(' * - `brand`: a brand icon in its original colors.')
+    ..writeln(' * - `image`: an SVG in its original colors.')
     ..writeln(" * - `phosphor`: a Phosphor icon whose color defaults to the theme's ink.")
     ..writeln(" * - `letters`: one to three letters whose color defaults to the theme's ink.")
     ..writeln(' */')
     ..writeln('export type FileIconData =')
     ..writeln("  | { kind: 'glyph'; src: string; tint: IconTint }")
-    ..writeln("  | { kind: 'brand'; src: string }")
+    ..writeln("  | { kind: 'image'; src: string }")
     ..writeln("  | { kind: 'phosphor'; name: keyof typeof PHOSPHOR_ICONS; tint: IconTint | null }")
     ..writeln("  | { kind: 'letters'; letters: string; tint: IconTint | null };")
     ..writeln()
@@ -183,7 +194,7 @@ String literal(Map<String, dynamic> spec) {
 
   return switch (spec) {
     {'slug': final String slug} => "{ kind: 'glyph', src: ${identifier('slug', slug)}, tint: $tint }",
-    {'devicon': final String brand} => "{ kind: 'brand', src: ${identifier('devicon', brand)} }",
+    {'devicon': final String devicon} => "{ kind: 'image', src: ${identifier('devicon', devicon)} }",
     {'phosphor': final String name} => "{ kind: 'phosphor', name: ${quote(name)}, tint: $tint }",
     _ => "{ kind: 'letters', letters: ${quote(spec['letterform'] as String)}, tint: $tint }",
   };

@@ -32,6 +32,9 @@ const PLUGIN: InstalledFrontendPlugin = {
   enabled: true,
   themes: [],
   keymaps: [{ id: 'vim', keymap: { name: 'Vim', keys: { [FIND]: ['F9'] } } }],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: `data:text/javascript,${encodeURIComponent(`
     export default function () {
       return {
@@ -96,6 +99,8 @@ async function mount(
       userKeymaps: async () => [{ id: 'mine', keymap }],
       setUserKeymap,
       deleteUserKeymap,
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };

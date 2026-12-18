@@ -14,16 +14,14 @@
   flex: none;
   width: 16px;
   height: 16px;
-  background-color: var(--trees-fg);
-  mask-image: var(--ew-folder-open-icon);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
+  background: var(--ew-folder-open-background);
+  mask: var(--ew-folder-open-mask);
 }
 
 /* noinspection CssUnresolvedCustomProperty */
 [data-item-type="folder"][aria-expanded="false"] [data-item-section="icon"]::after {
-  mask-image: var(--ew-folder-icon);
+  background: var(--ew-folder-background);
+  mask: var(--ew-folder-mask);
 }
 
 /* noinspection CssUnresolvedCustomProperty */

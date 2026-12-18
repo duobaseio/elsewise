@@ -38,6 +38,8 @@ const settings: SettingsBridge = {
   userKeymaps: () => ipcRenderer.invoke('settings:user-keymaps'),
   setUserKeymap: (id, keymap) => ipcRenderer.invoke('settings:set-user-keymap', id, keymap),
   deleteUserKeymap: (id) => ipcRenderer.invoke('settings:delete-user-keymap', id),
+  userSystemIconThemes: () => ipcRenderer.invoke('settings:user-system-icon-themes'),
+  userFileIconThemes: () => ipcRenderer.invoke('settings:user-file-icon-themes'),
   onChange: (listener) => {
     ipcRenderer.on('settings:changed', (_event, changed) => listener(changed));
   },

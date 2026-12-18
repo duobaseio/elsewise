@@ -47,9 +47,10 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/components <script>`.
   `icon.tsx` and `test/`.
 - `icon.tsx` maps each **role** to a Phosphor icon. Name a role for what it does, not what it looks like, and add one
   to `DEFAULT_ICONS` when none fits.
-- `<FileIcon name="main.ts" />` resolves against the generated tables.
-- The app overrides either set through `IconProvider` and `FileIconProvider`; `useIcons()` and `useFileIcons()` return
-  the merged maps.
+- `<FileIcon name="main.ts" />` and `<FolderIcon />` draw a particular file's or folder's icon, from the generated tables
+  by default. An icon for an action or a state is an `Icon`.
+- `IconProvider` merges the app's system icons over the defaults. `FileIconProvider` takes a complete set, keyed in
+  lowercase, that replaces the defaults. `useIcons()` and `useFileIcons()` return what is in effect.
 - The file tree's rows live in a shadow root and cannot render components, so `file-tree/icons.ts` builds a sprite and
   `data:` URIs instead. Its letterform tile mirrors `letter-icon.tsx`; change both.
 

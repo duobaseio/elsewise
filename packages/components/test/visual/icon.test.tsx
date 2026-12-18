@@ -29,7 +29,6 @@ const ROLES = Object.keys({
   loading: true,
   'sidebar-toggle': true,
   folder: true,
-  'folder-open': true,
   add: true,
   files: true,
   terminal: true,
@@ -124,4 +123,22 @@ test.each(THEMES)('icon provider (%s)', async (theme) => {
   );
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`icon-provider-${theme}`);
+});
+
+test.each(THEMES)('icon themed (%s)', async (theme) => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 1l7 14H1z"/></svg>';
+  await render(
+    <Sheet theme={theme}>
+      <IconProvider icons={{ check: `data:image/svg+xml,${encodeURIComponent(svg)}` }}>
+        <div className="flex w-max items-center gap-x-4">
+          <Icon name="check" />
+          <Icon className="size-6" name="check" />
+          <Icon className="text-destructive" name="check" />
+          <Icon name="close" />
+        </div>
+      </IconProvider>
+    </Sheet>,
+  );
+
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`icon-themed-${theme}`);
 });

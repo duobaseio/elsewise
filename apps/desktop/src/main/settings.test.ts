@@ -4,7 +4,7 @@ import { frontendConfigDir, frontendDataDir } from '@elsewise/core/node';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { BrowserWindow, ipcMain } from 'electron';
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
-import { handleSettings, watchUserThemesAndKeymaps } from './settings';
+import { handleSettings, watchUserFiles } from './settings';
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: vi.fn() }, ipcMain: { handle: vi.fn() } }));
 // The real `writeJsonSync`, but in a temporary folder rather than the user's config and data folders.
@@ -601,14 +601,64 @@ describe('user project plugin settings', () => {
   });
 });
 
-describe('watchUserThemesAndKeymaps', () => {
+describe('settings:user-system-icon-themes', () => {
+  test('returns none without folder', () => {
+    expect(handler('settings:user-system-icon-themes')()).toEqual([]);
+  });
+
+  test('inlines icons', () => {
+    const folder = path.join(frontendConfigDir(), 'system-icon-themes', 'mine');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', icons: { close: 'x.svg' } }));
+    fs.writeFileSync(path.join(folder, 'x.svg'), '<svg/>');
+
+    expect(handler('settings:user-system-icon-themes')()).toEqual([
+      { id: 'mine', theme: { name: 'Mine', icons: { close: 'data:image/svg+xml,%3Csvg%2F%3E' } } },
+    ]);
+  });
+});
+
+describe('settings:user-file-icon-themes', () => {
+  const folder = path.join(frontendConfigDir(), 'file-icon-themes', 'mine');
+
+  function file() {
+    const [entry] = handler('settings:user-file-icon-themes')() as { theme: { file: string } }[];
+    return entry.theme.file;
+  }
+
+  test('returns none without folder', () => {
+    expect(handler('settings:user-file-icon-themes')()).toEqual([]);
+  });
+
+  test('changes url with svg', () => {
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', file: 'file.svg' }));
+    fs.writeFileSync(path.join(folder, 'file.svg'), '<svg/>');
+    fs.utimesSync(path.join(folder, 'file.svg'), 1, 1);
+    const before = file();
+
+    fs.utimesSync(path.join(folder, 'file.svg'), 2, 2);
+
+    expect(before).toBe('app://elsewise/file-icon-themes/mine/file.svg?v=1000');
+    expect(file()).toBe('app://elsewise/file-icon-themes/mine/file.svg?v=2000');
+  });
+
+  test('leaves missing svg unversioned', () => {
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'theme.json'), JSON.stringify({ name: 'Mine', file: 'file.svg' }));
+
+    expect(file()).toBe('app://elsewise/file-icon-themes/mine/file.svg');
+  });
+});
+
+describe('watchUserFiles', () => {
   const send = vi.fn();
   let stop: (() => void) | undefined;
 
   // Watches, then waits out the events FSEvents still reports from just before, e.g. the previous test's.
   async function watch() {
     vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([{ webContents: { send } } as unknown as BrowserWindow]);
-    stop = watchUserThemesAndKeymaps();
+    stop = watchUserFiles();
     await new Promise((resolve) => setTimeout(resolve, 300));
     send.mockClear();
   }
@@ -623,11 +673,10 @@ describe('watchUserThemesAndKeymaps', () => {
     send.mockReset();
   });
 
-  test('creates themes and keymaps folders', async () => {
+  test.each(['themes', 'keymaps', 'system-icon-themes', 'file-icon-themes'])('creates %s folder', async (folder) => {
     await watch();
 
-    expect(fs.existsSync(path.join(frontendConfigDir(), 'themes'))).toBe(true);
-    expect(fs.existsSync(path.join(frontendConfigDir(), 'keymaps'))).toBe(true);
+    expect(fs.existsSync(path.join(frontendConfigDir(), folder))).toBe(true);
   });
 
   test('sends themes for written theme', async () => {
@@ -655,6 +704,32 @@ describe('watchUserThemesAndKeymaps', () => {
     put('themes/dusk.json');
 
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('settings:changed', 'themes'));
+  });
+
+  describe.each(['system-icon-themes', 'file-icon-themes'])('%s', (folder) => {
+    test.each(['theme.json', 'icons/file.svg'])('sends folder for written %s', async (file) => {
+      put(`${folder}/mine/${file}`);
+      await watch();
+
+      put(`${folder}/mine/${file}`, '{ }');
+
+      await vi.waitFor(() => expect(send).toHaveBeenCalledWith('settings:changed', folder));
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    test('sends folder for theme moved in and out', async () => {
+      put('elsewhere/mine/theme.json');
+      await watch();
+      const outside = path.join(frontendConfigDir(), 'elsewhere', 'mine');
+      const inside = path.join(frontendConfigDir(), folder, 'mine');
+
+      fs.renameSync(outside, inside);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledWith('settings:changed', folder));
+      send.mockClear();
+
+      fs.renameSync(inside, outside);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledWith('settings:changed', folder));
+    });
   });
 
   test('skips settings and temporary files', async () => {

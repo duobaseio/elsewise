@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import { FileIcon, FileIconProvider, type FileIcons } from './file-icon';
+import { DEFAULT_FILE_ICONS, FileIcon, FileIconProvider, type FileIcons, FolderIcon } from './file-icon';
 
-const ICONS: Partial<FileIcons> = {
+const ICONS: FileIcons = {
+  ...DEFAULT_FILE_ICONS,
   names: { 'notes.json': { kind: 'letters', letters: 'N', tint: null } },
   extensions: {
     json: { kind: 'letters', letters: 'J', tint: null },
@@ -11,7 +12,7 @@ const ICONS: Partial<FileIcons> = {
   },
 };
 
-function markupOf(name: string, icons?: Partial<FileIcons>) {
+function markupOf(name: string, icons?: FileIcons) {
   const icon = <FileIcon name={name} />;
   return renderToStaticMarkup(icons ? <FileIconProvider icons={icons}>{icon}</FileIconProvider> : icon);
 }
@@ -26,8 +27,15 @@ test.each([
   expect(markupOf(name, ICONS)).toContain(`>${letters}</span>`);
 });
 
-test.each(['Dockerfile', 'build.zig.zon', 'main.rs', 'notes.qqqzzz'])('%s keeps its default', (name) => {
-  expect(markupOf(name, ICONS)).toBe(markupOf(name));
+test.each(['Dockerfile', 'main.rs'])('%s draws the generic icon when the provider leaves it out', (name) => {
+  const icons: FileIcons = {
+    ...DEFAULT_FILE_ICONS,
+    names: {},
+    extensions: {},
+    file: { kind: 'letters', letters: 'G', tint: null },
+  };
+
+  expect(markupOf(name, icons)).toContain('>G</span>');
 });
 
 test.each(['constructor', 'toString', '__proto__', 'notes.valueOf'])('%s draws the generic icon', (name) => {
@@ -44,17 +52,40 @@ test.each([
   expect(markupOf(name)).not.toBe(markupOf('notes.qqqzzz'));
 });
 
-test.each(['Makefile', 'makefile', 'MAKEFILE'])('%s takes an override in any case', (name) => {
-  const upper: Partial<FileIcons> = { names: { Makefile: { kind: 'letters', letters: 'XM', tint: null } } };
-  const lower: Partial<FileIcons> = { names: { makefile: { kind: 'letters', letters: 'XM', tint: null } } };
+test.each(['Makefile', 'makefile', 'MAKEFILE'])('%s matches in any case', (name) => {
+  const icons: FileIcons = { ...ICONS, names: { makefile: { kind: 'letters', letters: 'XM', tint: null } } };
 
-  expect(markupOf(name, upper)).toContain('>XM</span>');
-  expect(markupOf(name, lower)).toContain('>XM</span>');
+  expect(markupOf(name, icons)).toContain('>XM</span>');
 });
 
-test('an undefined override keeps the default', () => {
-  const icons = { names: { Dockerfile: undefined }, extensions: { rs: undefined } } as unknown as Partial<FileIcons>;
+test('an image is drawn by its URL', () => {
+  const src = 'app://elsewise/file-icon-themes/acme/rust.svg?v=1';
+  const icons: FileIcons = { ...ICONS, extensions: { rs: { kind: 'image', src } } };
 
-  expect(markupOf('Dockerfile', icons)).toBe(markupOf('Dockerfile'));
-  expect(markupOf('main.rs', icons)).toBe(markupOf('main.rs'));
+  expect(markupOf('main.rs', icons)).toContain('<img ');
+  expect(markupOf('main.rs', icons)).toContain(`src="${src}"`);
+});
+
+test('a folder draws the same default open and closed', () => {
+  const closed = renderToStaticMarkup(<FolderIcon />);
+
+  expect(closed).toMatch(/^<svg/);
+  expect(renderToStaticMarkup(<FolderIcon open />)).toBe(closed);
+});
+
+test('a folder draws the provider’s icons', () => {
+  const icons: FileIcons = {
+    ...ICONS,
+    folder: { kind: 'image', src: 'app://closed.svg' },
+    folderOpen: { kind: 'image', src: 'app://open.svg' },
+  };
+  const markup = (open: boolean) =>
+    renderToStaticMarkup(
+      <FileIconProvider icons={icons}>
+        <FolderIcon open={open} />
+      </FileIconProvider>,
+    );
+
+  expect(markup(false)).toContain('src="app://closed.svg"');
+  expect(markup(true)).toContain('src="app://open.svg"');
 });

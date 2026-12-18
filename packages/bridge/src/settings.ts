@@ -8,6 +8,7 @@ import type {
   Theme,
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
+import type { LoadedFileIconTheme, LoadedSystemIconTheme } from './icon';
 
 /**
  * The persisted application and plugins' settings.
@@ -118,7 +119,19 @@ export interface SettingsBridge {
   deleteUserKeymap(id: string): Promise<void>;
 
   /**
-   * Calls `listener` when the user's themes or keymaps change on disk.
+   * Returns the user's system icon themes in `<frontend config folder>/system-icon-themes`, each identified by its
+   * folder's name, or with why its `theme.json` could not be read.
    */
-  onChange(listener: (changed: 'themes' | 'keymaps') => void): void;
+  userSystemIconThemes(): Promise<({ id: string; theme: LoadedSystemIconTheme } | { id: string; error: string })[]>;
+
+  /**
+   * Returns the user's file icon themes in `<frontend config folder>/file-icon-themes`, each identified by its folder's
+   * name, or with why its `theme.json` could not be read.
+   */
+  userFileIconThemes(): Promise<({ id: string; theme: LoadedFileIconTheme } | { id: string; error: string })[]>;
+
+  /**
+   * Calls `listener` when the user's themes, keymaps or icon themes change on disk.
+   */
+  onChange(listener: (changed: 'themes' | 'keymaps' | 'system-icon-themes' | 'file-icon-themes') => void): void;
 }

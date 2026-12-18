@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { forcePseudoStates } from '../../../test/sheet';
 import { settleTree } from '../../../test/tree-harness';
-import { FileIconProvider, type FileIcons } from '../file-icon';
+import { DEFAULT_FILE_ICONS, FileIconProvider, type FileIcons } from '../file-icon';
 import { FileTree, type FileTreeGitStatus, type FileTreeModel, type FileTreeOptions, useFileTree } from '../file-tree';
 import { IconProvider, type Icons } from '../icon';
 import { TooltipProvider } from '../tooltip';
@@ -27,6 +27,14 @@ const GIT_STATUS: readonly FileTreeGitStatus[] = [
   { path: 'daemon/sibling.rs', status: 'untracked' },
   { path: 'vendor/', status: 'ignored' },
 ];
+
+const CLOSED = 'data:image/svg+xml,%3Csvg%20id%3D%22closed%22%2F%3E';
+const OPEN = 'data:image/svg+xml,%3Csvg%20id%3D%22open%22%2F%3E';
+const FOLDERS: FileIcons = {
+  ...DEFAULT_FILE_ICONS,
+  folder: { kind: 'image', src: CLOSED },
+  folderOpen: { kind: 'image', src: OPEN },
+};
 
 const ROWS = 8;
 const ICON_LANE = 16;
@@ -285,23 +293,31 @@ test("a child's chevron aligns with its parent's folder icon", async () => {
 });
 
 test('a folder with no aria-expanded still renders the open icon', async () => {
-  const { shadowRoot } = await mount();
+  await render(
+    <FileIconProvider icons={FOLDERS}>
+      <OverridesTree />
+    </FileIconProvider>,
+  );
+  await settleTree(ROWS);
+  const shadowRoot = document.querySelector('file-tree-container')?.shadowRoot;
+  if (shadowRoot == null) {
+    throw new Error('no shadow root');
+  }
+
   const folder = row(shadowRoot, 'daemon/');
   const lane = folder.querySelector('[data-item-section="icon"]');
   if (lane == null) {
     throw new Error('no icon lane');
   }
 
-  const mask = () => getComputedStyle(lane, '::after').maskImage;
-  const open = getComputedStyle(lane).getPropertyValue('--ew-folder-open-icon');
-  const closed = getComputedStyle(lane).getPropertyValue('--ew-folder-icon');
-  expect(mask()).toBe(open);
+  const image = () => getComputedStyle(lane, '::after').backgroundImage;
+  expect(image()).toBe(`url("${OPEN}")`);
 
   folder.setAttribute('aria-expanded', 'false');
-  expect(mask()).toBe(closed);
+  expect(image()).toBe(`url("${CLOSED}")`);
 
   folder.removeAttribute('aria-expanded');
-  expect(mask()).toBe(open);
+  expect(image()).toBe(`url("${OPEN}")`);
 });
 
 test('git status colours the name, never the icon', async () => {
@@ -882,12 +898,13 @@ test('search stays disabled', async () => {
   expect(model.current?.isSearchOpen()).toBe(false);
 });
 
-test('FileIconProvider overrides reach the tree, at mount and on change', async () => {
+test('FileIconProvider icons reach the tree, at mount and on change', async () => {
   const lettersOf = (shadowRoot: ShadowRoot, path: string) => {
     const href = section(shadowRoot, path, 'icon').querySelector('use')?.getAttribute('href');
     return href == null ? undefined : shadowRoot.querySelector(`symbol${href} text`)?.textContent;
   };
-  const letters = (text: string): Partial<FileIcons> => ({
+  const letters = (text: string): FileIcons => ({
+    ...DEFAULT_FILE_ICONS,
     extensions: { rs: { kind: 'letters', letters: text, tint: null } },
   });
 
@@ -911,14 +928,14 @@ test('FileIconProvider overrides reach the tree, at mount and on change', async 
   await vi.waitFor(() => expect(lettersOf(shadowRoot, 'daemon/src/main.rs')).toBe('XB'));
 });
 
-test('IconProvider overrides reach the chevron and the folder icons', async () => {
+test('IconProvider overrides reach the chevron', async () => {
   const mark = (id: string) => () => (
     <svg data-mark={id} viewBox="0 0 24 24">
       <title>{id}</title>
       <rect width="24" height="24" />
     </svg>
   );
-  const icons: Partial<Icons> = { expand: mark('chevron'), folder: mark('closed'), 'folder-open': mark('open') };
+  const icons: Partial<Icons> = { expand: mark('chevron') };
 
   await render(
     <IconProvider icons={icons}>
@@ -936,8 +953,30 @@ test('IconProvider overrides reach the chevron and the folder icons', async () =
       'data-mark="chevron"',
     ),
   );
-  const mask = (path: string) =>
-    decodeURIComponent(getComputedStyle(section(shadowRoot, path, 'icon'), '::after').maskImage);
-  expect(mask('daemon/')).toContain('data-mark="open"');
-  expect(mask('vendor/')).toContain('data-mark="closed"');
+});
+
+test('FileIconProvider icons reach the folders, at mount and on change', async () => {
+  const screen = await render(
+    <FileIconProvider icons={FOLDERS}>
+      <OverridesTree />
+    </FileIconProvider>,
+  );
+  await settleTree(ROWS);
+  const shadowRoot = document.querySelector('file-tree-container')?.shadowRoot;
+  if (shadowRoot == null) {
+    throw new Error('no shadow root');
+  }
+
+  const style = (path: string) => getComputedStyle(section(shadowRoot, path, 'icon'), '::after');
+  expect([style('daemon/').backgroundImage, style('daemon/').maskImage]).toEqual([`url("${OPEN}")`, 'none']);
+  expect([style('vendor/').backgroundImage, style('vendor/').maskImage]).toEqual([`url("${CLOSED}")`, 'none']);
+
+  await screen.rerender(
+    <FileIconProvider icons={DEFAULT_FILE_ICONS}>
+      <OverridesTree />
+    </FileIconProvider>,
+  );
+  expect(style('vendor/').backgroundImage).toBe('none');
+  expect(style('vendor/').maskImage).toContain('data:image/svg+xml');
+  expect(style('vendor/').backgroundColor).toBe(rgb(token('--trees-fg')));
 });

@@ -8,8 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@elsewise/components/components/dialog';
-import { FileIcon } from '@elsewise/components/components/file-icon';
-import { Icon } from '@elsewise/components/components/icon';
+import { FileIcon, FolderIcon } from '@elsewise/components/components/file-icon';
 import { Label } from '@elsewise/components/components/label';
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
@@ -139,11 +138,7 @@ function OverwriteEntriesContent({
                   setChecked(updated);
                 }}
               />
-              {entry.folder ? (
-                <Icon name="folder" className="size-4 text-text-3" />
-              ) : (
-                <FileIcon name={name(entry.destination)} />
-              )}
+              {entry.folder ? <FolderIcon className="text-text-3" /> : <FileIcon name={name(entry.destination)} />}
               {name(entry.destination)}
             </Label>
           ))}

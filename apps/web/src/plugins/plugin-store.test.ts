@@ -76,6 +76,9 @@ function installed(id: string, url: string | undefined): InstalledFrontendPlugin
     enabled: true,
     themes: [],
     keymaps: [],
+    systemIconThemes: [],
+    fileIconThemes: [],
+    fileIcons: { icons: {} },
     ...(url !== undefined && { url }),
   };
 }
@@ -416,12 +419,15 @@ describe('loadAll', () => {
     expect(store.plugins).toEqual([]);
   });
 
-  test('logs unreadable themes and keymaps of enabled plugins', async () => {
+  test('logs unreadable themes, keymaps, icon themes and file icons of enabled plugins', async () => {
     const plugins: InstalledFrontendPlugin[] = [
       {
         ...installed('@example/plugin', ''),
         themes: [{ id: 'dusk', error: 'dusk.json is not JSON' }],
         keymaps: [{ id: 'emacs', error: 'emacs.json is malformed' }],
+        systemIconThemes: [{ id: 'solid', error: 'theme.json is not JSON' }],
+        fileIconThemes: [{ id: 'flat', error: 'theme.json is not JSON' }],
+        fileIcons: { error: 'icons.json is not JSON' },
       },
       { ...installed('@other/plugin', ''), enabled: false, themes: [{ id: 'dawn', error: 'dawn.json is not JSON' }] },
     ];
@@ -432,11 +438,43 @@ describe('loadAll', () => {
     expect(error.mock.calls).toEqual([
       ["Plugin @example/plugin's theme dusk failed to load: dusk.json is not JSON"],
       ["Plugin @example/plugin's keymap emacs failed to load: emacs.json is malformed"],
+      ["Plugin @example/plugin's system icon theme solid failed to load: theme.json is not JSON"],
+      ["Plugin @example/plugin's file icon theme flat failed to load: theme.json is not JSON"],
+      ["Plugin @example/plugin's file icons failed to load: icons.json is not JSON"],
     ]);
   });
 
-  test('offers readable themes and keymaps of enabled plugins only', async () => {
+  test('logs file icon keys differing only in case and extensions with leading dot', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const plugins: InstalledFrontendPlugin[] = [
+      {
+        ...installed('@example/plugin', ''),
+        fileIconThemes: [
+          {
+            id: 'flat',
+            theme: { name: 'Flat', file: 'app://elsewise/file.svg', extensions: { '.ts': 'app://e/ts.svg' } },
+          },
+        ],
+        fileIcons: { icons: { names: { Dockerfile: 'app://e/a.svg', dockerfile: 'app://e/b.svg' } } },
+      },
+    ];
+    vi.stubGlobal('window', { bridge: { plugins: { list: async () => plugins } } });
+    const store = new PluginStore();
+    await store.loadAll();
+
+    expect(warn.mock.calls).toEqual([
+      ['Plugin @example/plugin\'s file icon theme flat: Extension ".ts" has a leading dot.'],
+      [
+        'Plugin @example/plugin\'s file icons: Names "Dockerfile" and "dockerfile" differ only in case. "Dockerfile" is used.',
+      ],
+    ]);
+  });
+
+  test('offers readable themes, keymaps, icon themes and file icons of enabled plugins only', async () => {
     const dusk = { name: 'Dusk', dark: { interface: {}, editor: {}, terminal: {} } };
+    const outline = { name: 'Outline', icons: {} };
+    const flat = { name: 'Flat', file: 'app://elsewise/file.svg' };
+    const fileIcons = { names: { dockerfile: 'app://elsewise/docker.svg' } };
     const plugins: InstalledFrontendPlugin[] = [
       {
         ...installed('a', ''),
@@ -444,6 +482,15 @@ describe('loadAll', () => {
           { id: 'dusk', theme: dusk },
           { id: 'dawn', error: 'dawn.json is not JSON' },
         ],
+        systemIconThemes: [
+          { id: 'outline', theme: outline },
+          { id: 'solid', error: 'theme.json is not JSON' },
+        ],
+        fileIconThemes: [
+          { id: 'flat', theme: flat },
+          { id: 'round', error: 'theme.json is not JSON' },
+        ],
+        fileIcons: { icons: fileIcons },
       },
       { ...installed('b', ''), enabled: false, themes: [{ id: 'dusk', theme: dusk }] },
     ];
@@ -458,6 +505,9 @@ describe('loadAll', () => {
         manifest: plugins[0]?.manifest,
         themes: [{ id: 'dusk', theme: dusk }],
         keymaps: [],
+        systemIconThemes: [{ id: 'outline', theme: outline }],
+        fileIconThemes: [{ id: 'flat', theme: flat }],
+        fileIcons,
       },
       { id: 'b', status: 'disabled', manifest: plugins[1]?.manifest },
     ]);

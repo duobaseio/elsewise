@@ -6,6 +6,10 @@ export type Brightness = z.infer<typeof Brightness>;
 export type Density = z.infer<typeof Density>;
 export type ThemeId = DeepReadonly<z.infer<typeof ThemeId>>;
 export type BundledTheme = z.infer<typeof BundledTheme>;
+export type SystemIconThemeId = DeepReadonly<z.infer<typeof SystemIconThemeId>>;
+export type BundledSystemIconTheme = z.infer<typeof BundledSystemIconTheme>;
+export type FileIconThemeId = DeepReadonly<z.infer<typeof FileIconThemeId>>;
+export type BundledFileIconTheme = z.infer<typeof BundledFileIconTheme>;
 export type Font = DeepReadonly<z.infer<typeof Font>>;
 export type FontSize = z.infer<typeof FontSize>;
 export type LineHeight = z.infer<typeof LineHeight>;
@@ -77,6 +81,14 @@ export const FrontendSettings = z.lazy(() =>
          * The interface's theme.
          */
         theme: ThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
+        /**
+         * The system icons' theme.
+         */
+        systemIconTheme: SystemIconThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
+        /**
+         * The file icons' theme.
+         */
+        fileIconTheme: FileIconThemeId.catch({ source: 'elsewise', id: 'elsewise' }),
         /**
          * The amount of space UI elements occupy.
          */
@@ -280,6 +292,42 @@ export const BundledTheme = z.enum([
   'solarized',
   'tokyo-night',
 ]);
+
+/**
+ * A system icon theme and where it comes from:
+ *
+ * - `elsewise`: bundled with Elsewise.
+ * - `user`: created by the user.
+ * - `plugin`: provided by the plugin whose id is `plugin`.
+ */
+export const SystemIconThemeId = z.discriminatedUnion('source', [
+  z.strictObject({ source: z.literal('elsewise'), id: z.lazy(() => BundledSystemIconTheme) }),
+  z.strictObject({ source: z.literal('user'), id: z.string().min(1) }),
+  z.strictObject({ source: z.literal('plugin'), plugin: PluginId, id: z.string().min(1) }),
+]);
+
+/**
+ * Elsewise's bundled system icon themes.
+ */
+export const BundledSystemIconTheme = z.enum(['elsewise']);
+
+/**
+ * A file icon theme and where it comes from:
+ *
+ * - `elsewise`: bundled with Elsewise.
+ * - `user`: created by the user.
+ * - `plugin`: provided by the plugin whose id is `plugin`.
+ */
+export const FileIconThemeId = z.discriminatedUnion('source', [
+  z.strictObject({ source: z.literal('elsewise'), id: z.lazy(() => BundledFileIconTheme) }),
+  z.strictObject({ source: z.literal('user'), id: z.string().min(1) }),
+  z.strictObject({ source: z.literal('plugin'), plugin: PluginId, id: z.string().min(1) }),
+]);
+
+/**
+ * Elsewise's bundled file icon themes.
+ */
+export const BundledFileIconTheme = z.enum(['elsewise']);
 
 export const Brightness = z.enum(['light', 'dark', 'system']);
 

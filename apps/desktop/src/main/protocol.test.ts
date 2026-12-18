@@ -11,6 +11,7 @@ const { DATA, files } = vi.hoisted(() => ({
   files: new Map<string, string>(),
 }));
 const PLUGINS = path.join(DATA, 'plugins');
+const FILE_ICON_THEMES = path.join(DATA, 'config', 'file-icon-themes');
 const RENDERER = path.join(__dirname, '../renderer');
 
 vi.mock('electron', () => ({
@@ -26,7 +27,10 @@ vi.mock('electron', () => ({
   },
   session: { defaultSession: { protocol: { handle: vi.fn() } } },
 }));
-vi.mock('@elsewise/core/node', () => ({ frontendDataDir: () => DATA }));
+vi.mock('@elsewise/core/node', () => ({
+  frontendConfigDir: () => `${DATA}/config`,
+  frontendDataDir: () => DATA,
+}));
 
 beforeEach(() => {
   files.clear();
@@ -52,6 +56,37 @@ describe('handleAppScheme', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('text/javascript');
     expect(await response.text()).toBe('plugin');
+  });
+
+  test.each([
+    ['file.svg', 'file.svg'],
+    ['file.svg?v=1000.5', 'file.svg'],
+    ['icons/c%23%20%3F%2520.svg', 'icons/c# ?%20.svg'],
+  ])("serves %s from user's file icon theme", async (url, file) => {
+    files.set(pathToFileURL(path.join(FILE_ICON_THEMES, 'mine', file)).href, 'icon');
+
+    const response = await request(`app://elsewise/file-icon-themes/mine/${url}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toBe('image/svg+xml');
+    expect(await response.text()).toBe('icon');
+  });
+
+  test.each([
+    ['file-icon-themes/mine/missing.svg', 404],
+    ['file-icon-themes/mine', 404],
+    ['file-icon-themes/.hidden/file.svg', 404],
+    ['file-icon-themes/..%2fsecret.svg', 404],
+    ['file-icon-themes/mine/..%2fother/file.svg', 403],
+    ['file-icon-themes/mine/..%2f..%2fsecret.svg', 403],
+  ])('refuses %s with %i', async (url, status) => {
+    for (const file of ['mine', '.hidden/file.svg', 'other/file.svg', '../secret.svg']) {
+      files.set(pathToFileURL(path.join(FILE_ICON_THEMES, file)).href, 'secret');
+    }
+
+    const response = await request(`app://elsewise/${url}`, { accept: 'text/html' });
+
+    expect(response.status).toBe(status);
   });
 
   test('serves any other file from the renderer folder', async () => {

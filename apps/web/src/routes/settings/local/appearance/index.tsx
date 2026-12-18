@@ -10,6 +10,9 @@ import {
   type SettingsSearchTerm,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useLoadedFileIconThemes } from '@/appearance/file-icons';
+import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
+import { useLoadedThemes } from '@/appearance/themes';
 import { DEFAULT_DISPLAY_FONTS, DEFAULT_FONTS, displayFontStack, fontStack } from '@/settings/fonts';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { FontRows, FontSelect } from '../-font-rows';
@@ -20,6 +23,8 @@ export const Route = createFileRoute('/settings/local/appearance/')({ component:
 export const APPEARANCE_TERMS = {
   brightness: { label: 'Brightness', keywords: ['theme', 'dark mode', 'system', 'light', 'dark'] },
   theme: { label: 'Theme', keywords: ['colors', 'color scheme', 'light', 'dark'] },
+  systemIconTheme: { label: 'System icon theme', keywords: ['system icons', 'interface', 'buttons'] },
+  fileIconTheme: { label: 'File icon theme', keywords: ['file icons', 'file tree', 'folders', 'tabs'] },
   density: { label: 'Density', keywords: ['comfortable', 'compact', 'spacing', 'size', 'sidebar', 'tabs'] },
   font: { label: 'Font', keywords: ['font family', 'typeface', 'font size', 'ui font'] },
   lineHeight: { label: 'Line height', keywords: ['line spacing', 'leading', 'ui font'] },
@@ -41,6 +46,9 @@ const DENSITY: Record<Density, string> = { comfortable: 'Comfortable', compact: 
 export function Appearance() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
   const set = useUpdateFrontendSettingsSection('appearance');
+  const themes = useLoadedThemes();
+  const fileIconThemes = useLoadedFileIconThemes();
+  const systemIconThemes = useLoadedSystemIconThemes();
 
   return (
     <Page title="Appearance">
@@ -74,8 +82,35 @@ export function Appearance() {
       <Row id="theme" label={APPEARANCE_TERMS.theme.label} description="The interface's colors.">
         <ThemeSelect
           label={APPEARANCE_TERMS.theme.label}
+          themes={themes}
           theme={appearance.theme}
           onChange={(theme) => set({ theme })}
+        />
+      </Row>
+
+      <Row
+        id="systemIconTheme"
+        label={APPEARANCE_TERMS.systemIconTheme.label}
+        description="The interface's icons, e.g. the back button."
+      >
+        <ThemeSelect
+          label={APPEARANCE_TERMS.systemIconTheme.label}
+          themes={systemIconThemes}
+          theme={appearance.systemIconTheme}
+          onChange={(systemIconTheme) => set({ systemIconTheme })}
+        />
+      </Row>
+
+      <Row
+        id="fileIconTheme"
+        label={APPEARANCE_TERMS.fileIconTheme.label}
+        description="The file and folder icons, e.g. in the file tree and tabs."
+      >
+        <ThemeSelect
+          label={APPEARANCE_TERMS.fileIconTheme.label}
+          themes={fileIconThemes}
+          theme={appearance.fileIconTheme}
+          onChange={(fileIconTheme) => set({ fileIconTheme })}
         />
       </Row>
 

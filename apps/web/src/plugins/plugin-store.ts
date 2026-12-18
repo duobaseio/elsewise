@@ -1,4 +1,9 @@
-import type { InstalledFrontendPlugin } from '@elsewise/bridge';
+import type {
+  InstalledFrontendPlugin,
+  LoadedFileIcons,
+  LoadedFileIconTheme,
+  LoadedSystemIconTheme,
+} from '@elsewise/bridge';
 import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSnapshot } from '@elsewise/core';
 import type {
   CustomScope,
@@ -9,6 +14,7 @@ import type {
   Theme,
 } from '@elsewise/frontend-plugin';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
+import { fileIconWarnings } from '@/appearance/file-icons';
 import type { ApplicationManager } from '@/application-manager';
 
 export type Plugin = PluginSnapshot<EnabledPlugin>;
@@ -16,6 +22,9 @@ export type Plugin = PluginSnapshot<EnabledPlugin>;
 interface EnabledPlugin extends EnabledSnapshot {
   readonly themes: readonly { readonly id: string; readonly theme: Theme }[];
   readonly keymaps: readonly { readonly id: string; readonly keymap: Keymap }[];
+  readonly systemIconThemes: readonly { readonly id: string; readonly theme: LoadedSystemIconTheme }[];
+  readonly fileIconThemes: readonly { readonly id: string; readonly theme: LoadedFileIconTheme }[];
+  readonly fileIcons: LoadedFileIcons;
 }
 
 /**
@@ -51,6 +60,30 @@ export class PluginStore extends PluginResolver<
     for (const keymap of plugin.keymaps) {
       if ('error' in keymap) {
         console.error(`Plugin ${id}'s keymap ${keymap.id} failed to load: ${keymap.error}`);
+      }
+    }
+
+    for (const theme of plugin.systemIconThemes) {
+      if ('error' in theme) {
+        console.error(`Plugin ${id}'s system icon theme ${theme.id} failed to load: ${theme.error}`);
+      }
+    }
+
+    for (const theme of plugin.fileIconThemes) {
+      if ('error' in theme) {
+        console.error(`Plugin ${id}'s file icon theme ${theme.id} failed to load: ${theme.error}`);
+      } else {
+        for (const warning of fileIconWarnings(theme.theme)) {
+          console.warn(`Plugin ${id}'s file icon theme ${theme.id}: ${warning}`);
+        }
+      }
+    }
+
+    if ('error' in plugin.fileIcons) {
+      console.error(`Plugin ${id}'s file icons failed to load: ${plugin.fileIcons.error}`);
+    } else {
+      for (const warning of fileIconWarnings(plugin.fileIcons.icons)) {
+        console.warn(`Plugin ${id}'s file icons: ${warning}`);
       }
     }
   }
@@ -178,6 +211,9 @@ export class PluginStore extends PluginResolver<
       ...snapshot,
       themes: plugin.themes.flatMap((theme) => ('error' in theme ? [] : [theme])),
       keymaps: plugin.keymaps.flatMap((keymap) => ('error' in keymap ? [] : [keymap])),
+      systemIconThemes: plugin.systemIconThemes.flatMap((theme) => ('error' in theme ? [] : [theme])),
+      fileIconThemes: plugin.fileIconThemes.flatMap((theme) => ('error' in theme ? [] : [theme])),
+      fileIcons: 'error' in plugin.fileIcons ? {} : plugin.fileIcons.icons,
     };
   }
 }

@@ -41,7 +41,7 @@ See [`Manifest`](../../packages/plugin/src/manifest.ts) in `@elsewise/plugin` fo
 
 ## Frontend
 
-A frontend part may contain themes and keymaps, with or without code. Without code, omit `main` in `manifest.json`.
+A frontend part may contain themes, keymaps and icons, with or without code. Without code, omit `main` in `manifest.json`.
 
 ### Themes
 
@@ -57,6 +57,31 @@ which `build` copies into `dist/frontend/keymaps/`. A keymap's file name is also
 `eclipse.json`.
 
 See [`Keymap`](../../packages/frontend-plugin/src/keymap.ts) for a keymap's schema.
+
+### System icon themes
+
+System icon themes modify the interface's icons, e.g. the back button. A system icon theme is a folder in
+`frontend/public/system-icon-themes/`, which `build` copies into `dist/frontend/system-icon-themes/`. The folder contains
+a `theme.json` and the monochrome SVG icons.
+
+See [`SystemIconTheme`](../../packages/frontend-plugin/src/icon.ts) for a system icon theme's schema.
+
+### File icon themes
+
+File icon themes modify the icons of files and folders, e.g. in the file tree and tabs. Each is a folder in
+`frontend/public/file-icon-themes/`, which `build` copies into `dist/frontend/file-icon-themes/`. The folder contains a
+`theme.json` and the SVG icons.
+
+See [`FileIconTheme`](../../packages/frontend-plugin/src/icon.ts) for a file icon theme's schema and which icon a file
+uses.
+
+### File icons
+
+File icons add icons for the files a plugin supports, e.g. a Terraform plugin's icons for Terraform files. The
+`frontend/public/file-icons` folder contains an `icons.json` and the SVG icons, which `build` copies into \
+`dist/frontend/file-icons/`.
+
+See [`FileIcons`](../../packages/frontend-plugin/src/icon.ts) for the file icons' schema.
 
 ## Communication
 
@@ -80,14 +105,17 @@ pnpm build          # also: typecheck, check
 
 `build` bundles each part into `dist/`:
 
-| Source                     | Output                   |
-|----------------------------|--------------------------|
-| `manifest.json`            | `dist/manifest.json`     |
-| `package.json`             | `dist/manifest.json`     |
-| `frontend/src/main.ts`     | `dist/frontend/main.js`  |
-| `frontend/public/themes/`  | `dist/frontend/themes/`  |
-| `frontend/public/keymaps/` | `dist/frontend/keymaps/` |
-| `daemon/src/main.ts`       | `dist/daemon/main.js`    |
+| Source                                | Output                              |
+|---------------------------------------|-------------------------------------|
+| `manifest.json`                       | `dist/manifest.json`                |
+| `package.json`                        | `dist/manifest.json`                |
+| `frontend/src/main.ts`                | `dist/frontend/main.js`             |
+| `frontend/public/themes/`             | `dist/frontend/themes/`             |
+| `frontend/public/keymaps/`            | `dist/frontend/keymaps/`            |
+| `frontend/public/system-icon-themes/` | `dist/frontend/system-icon-themes/` |
+| `frontend/public/file-icon-themes/`   | `dist/frontend/file-icon-themes/`   |
+| `frontend/public/file-icons/`         | `dist/frontend/file-icons/`         |
+| `daemon/src/main.ts`                  | `dist/daemon/main.js`               |
 
 Elsewise provides several modules, e.g. React, listed in [`PEER_MODULES`](../../packages/frontend-plugin/src/build.ts),
 that a plugin's frontend can reuse. If you require those modules in your frontend part, declare them as
@@ -137,7 +165,10 @@ Elsewise loads plugins from its data folder:
 │               └── frontend/
 │                   ├── main.js
 │                   ├── themes/
-│                   └── keymaps/
+│                   ├── keymaps/
+│                   ├── system-icon-themes/
+│                   ├── file-icon-themes/
+│                   └── file-icons/
 └── daemon/
     ├── plugins.json
     └── plugins/

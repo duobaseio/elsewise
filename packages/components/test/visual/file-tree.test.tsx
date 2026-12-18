@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
+import { DEFAULT_FILE_ICONS, FileIconProvider, type FileIcons } from '../../src/components/file-icon';
 import { FileTree, type FileTreeGitStatus, type FileTreeOptions, useFileTree } from '../../src/components/file-tree';
 
 import { forcePseudoStates, Sheet, THEMES } from '../sheet';
@@ -436,4 +437,38 @@ test.each(THEMES)('file tree dragging over folder (%s)', async (theme) => {
   await vi.waitFor(() => expect(row('src/').dataset.itemDragTarget).toBe('true'));
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`file-tree-dragging-${theme}`);
+});
+
+test.each(THEMES)('file tree themed icons (%s)', async (theme) => {
+  const image = (path: string) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${path}</svg>`;
+    return { kind: 'image', src: `data:image/svg+xml,${encodeURIComponent(svg)}` } as const;
+  };
+  const icons: FileIcons = {
+    ...DEFAULT_FILE_ICONS,
+    extensions: {
+      rs: image(
+        '<rect x="1" y="1" width="14" height="14" fill="#c2410c"/><circle cx="8" cy="8" r="4" fill="#fde68a"/>',
+      ),
+    },
+    folder: image('<path d="M1 3h5l2 2h7v9H1z" fill="#2563eb"/><path d="M1 7h14v7H1z" fill="#93c5fd"/>'),
+    folderOpen: image('<path d="M1 3h5l2 2h7v9H1z" fill="#16a34a"/><path d="M3 8h13l-2 6H1z" fill="#86efac"/>'),
+  };
+
+  await render(
+    <Sheet theme={theme}>
+      <FileIconProvider icons={icons}>
+        <Tree
+          box="h-32 w-64"
+          initialExpandedPaths={['open/']}
+          initialPaths={['open/', 'open/main.rs', 'closed/', 'closed/lib.rs', 'root.rs']}
+          label="Themed icons"
+        />
+      </FileIconProvider>
+    </Sheet>,
+  );
+
+  await settleTree(4);
+
+  await expect(page.getByTestId('sheet')).toMatchScreenshot(`file-tree-themed-icons-${theme}`);
 });

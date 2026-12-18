@@ -13,53 +13,84 @@ import {
   ComboboxValue,
 } from '@elsewise/components/components/combobox';
 import { isEqual } from '@elsewise/core';
-import { DEFAULT_FRONTEND_SETTINGS, type ThemeId } from '@elsewise/frontend-plugin';
+import type { FileIconThemeId, SystemIconThemeId, ThemeId } from '@elsewise/frontend-plugin';
 import { Fragment, useMemo } from 'react';
-import { useLoadedThemes } from '@/appearance/themes';
 import { usePluginStore } from '@/plugins/plugin-store';
 
-type ThemeGroup = { label: string | null; value: string; items: readonly ThemeItem[] };
+type Group<T> = { label: string | null; value: string; items: readonly Item<T>[] };
 
-type ThemeItem = { key: string; label: string; value: ThemeId | null };
+type Item<T> = { key: string; label: string; value: T | null };
 
-const INHERITED: ThemeGroup = {
+const INHERITED: Group<never> = {
   label: null,
   value: 'inherited',
   items: [{ key: 'inherited', label: 'Same as interface', value: null }],
 };
 
+export interface ThemeSelectProps<T extends ThemeId | FileIconThemeId | SystemIconThemeId> {
+  label: string;
+  themes: ReadonlyMap<T, { readonly name: string }>;
+  inheritable?: false;
+  theme: T;
+  onChange: (theme: T) => void;
+  className?: string;
+}
+
+export interface InheritableThemeSelectProps<T extends ThemeId | FileIconThemeId | SystemIconThemeId> {
+  label: string;
+  themes: ReadonlyMap<T, { readonly name: string }>;
+  inheritable: true;
+  theme: T | null;
+  onChange: (theme: T | null) => void;
+  className?: string;
+}
+
 /**
- * A searchable select of the themes, grouped by where they come from.
+ * A searchable select of `themes`, grouped by where they come from.
  *
  * An inheritable select also offers to follow the interface's theme, which is `null`.
  */
-export function ThemeSelect(
-  props: { label: string } & (
-    | { inheritable: true; theme: ThemeId | null; onChange: (theme: ThemeId | null) => void }
-    | { inheritable?: false; theme: ThemeId; onChange: (theme: ThemeId) => void }
-  ),
+export function ThemeSelect<T extends ThemeId | FileIconThemeId | SystemIconThemeId>(
+  props: ThemeSelectProps<T> | InheritableThemeSelectProps<T>,
 ) {
-  const themes = useThemeGroups();
-  const groups = useMemo<readonly ThemeGroup[]>(
-    () => (props.inheritable ? [INHERITED, ...themes] : themes),
-    [props.inheritable, themes],
-  );
+  const { label, themes, theme, className } = props;
+  const inheritable = props.inheritable ?? false;
+  const plugins = usePluginStore((store) => store.plugins);
+  const groups = useMemo<readonly Group<T>[]>(() => {
+    const groups = new Map<string, { label: string | null; value: string; items: Item<T>[] }>();
+    for (const [id, { name }] of themes) {
+      const key = id.source === 'plugin' ? `plugin/${id.plugin}` : id.source;
+      let group = groups.get(key);
+      if (group === undefined) {
+        let label: string | null = null;
+        if (id.source === 'plugin') {
+          const plugin = plugins.find((other) => other.id === id.plugin);
+          label = plugin !== undefined && plugin.status !== 'invalid' ? plugin.manifest.name : id.plugin;
+        }
+        group = { label, value: key, items: [] };
+        groups.set(key, group);
+      }
+      group.items.push({ key: `${key}/${id.id}`, label: name, value: id });
+    }
+    return inheritable ? [INHERITED, ...groups.values()] : [...groups.values()];
+  }, [themes, plugins, inheritable]);
   const selected = useMemo(() => {
     const items = groups.flatMap((group) => group.items);
-    const fallback = props.inheritable ? null : DEFAULT_FRONTEND_SETTINGS.appearance.theme;
     return (
-      items.find((item) => isEqual(item.value, props.theme)) ??
-      items.find((item) => isEqual(item.value, fallback)) ??
+      items.find((item) => isEqual(item.value, theme)) ??
+      items.find(({ value }) =>
+        inheritable ? value === null : value?.source === 'elsewise' && value.id === 'elsewise',
+      ) ??
       null
     );
-  }, [groups, props.theme, props.inheritable]);
+  }, [groups, theme, inheritable]);
 
   return (
     <Combobox
       autoHighlight
-      isItemEqualToValue={(item: ThemeItem, value: ThemeItem) => isEqual(item.value, value.value)}
+      isItemEqualToValue={(item: Item<T>, value: Item<T>) => isEqual(item.value, value.value)}
       items={groups}
-      onValueChange={(item: ThemeItem | null) => {
+      onValueChange={(item: Item<T> | null) => {
         if (item === null) {
           return;
         }
@@ -71,7 +102,7 @@ export function ThemeSelect(
       }}
       value={selected}
     >
-      <ComboboxTrigger aria-label={props.label} autoWidth size="sm">
+      <ComboboxTrigger aria-label={label} autoWidth className={className} size="sm">
         <ComboboxValue />
       </ComboboxTrigger>
       {/* Theme names come from plugins and users, so the popup grows to fit the longest instead of the trigger. */}
@@ -79,13 +110,13 @@ export function ThemeSelect(
         <ComboboxInput placeholder="Search themes" />
         <ComboboxEmpty>No themes found</ComboboxEmpty>
         <ComboboxList>
-          {(group: ThemeGroup, index: number) => (
+          {(group: Group<T>, index: number) => (
             <Fragment key={group.value}>
               {index > 0 && <ComboboxSeparator />}
               <ComboboxGroup items={group.items}>
                 {group.label !== null && <ComboboxLabel>{group.label}</ComboboxLabel>}
                 <ComboboxCollection>
-                  {(item: ThemeItem) => (
+                  {(item: Item<T>) => (
                     <ComboboxItem key={item.key} value={item}>
                       {item.label}
                     </ComboboxItem>
@@ -98,28 +129,4 @@ export function ThemeSelect(
       </ComboboxContent>
     </Combobox>
   );
-}
-
-function useThemeGroups(): readonly ThemeGroup[] {
-  const themes = useLoadedThemes();
-  const plugins = usePluginStore((store) => store.plugins);
-
-  return useMemo(() => {
-    const groups = new Map<string, { label: string | null; value: string; items: ThemeItem[] }>();
-    for (const [id, theme] of themes) {
-      const key = id.source === 'plugin' ? `plugin/${id.plugin}` : id.source;
-      let group = groups.get(key);
-      if (group === undefined) {
-        let label: string | null = null;
-        if (id.source === 'plugin') {
-          const plugin = plugins.find((other) => other.id === id.plugin);
-          label = plugin !== undefined && plugin.status !== 'invalid' ? plugin.manifest.name : id.plugin;
-        }
-        group = { label, value: key, items: [] };
-        groups.set(key, group);
-      }
-      group.items.push({ key: `${key}/${id.id}`, label: theme.name, value: id });
-    }
-    return [...groups.values()];
-  }, [themes, plugins]);
 }

@@ -5,6 +5,9 @@ import { Toggle } from '@elsewise/components/components/toggle';
 import type { Brightness, Density } from '@elsewise/frontend-plugin';
 import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLoadedFileIconThemes } from '@/appearance/file-icons';
+import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
+import { useLoadedThemes } from '@/appearance/themes';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 
@@ -30,6 +33,9 @@ const MIN_THROW_SPEED = 4;
  */
 export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
+  const themes = useLoadedThemes();
+  const systemIconThemes = useLoadedSystemIconThemes();
+  const fileIconThemes = useLoadedFileIconThemes();
   const set = useUpdateFrontendSettingsSection('appearance');
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === 'true');
   const area = useRef<HTMLDivElement>(null);
@@ -79,7 +85,13 @@ export function DevToolsMenu() {
           >
             <Icon name="dev-tools" />
           </PopoverTrigger>
-          <PopoverContent align="start" aria-label="Dev tools" className="w-auto" side="top" sideOffset={8}>
+          <PopoverContent
+            align="start"
+            aria-label="Dev tools"
+            className="grid w-auto grid-cols-[auto_1fr] items-center gap-x-6"
+            side="top"
+            sideOffset={8}
+          >
             <DevToolsRow label="Brightness">
               <Options
                 onChange={(brightness) => set({ brightness })}
@@ -88,7 +100,31 @@ export function DevToolsMenu() {
               />
             </DevToolsRow>
             <DevToolsRow label="Theme">
-              <ThemeSelect label="Theme" onChange={(theme) => set({ theme })} theme={appearance.theme} />
+              <ThemeSelect
+                label="Theme"
+                themes={themes}
+                theme={appearance.theme}
+                onChange={(theme) => set({ theme })}
+                className="w-full"
+              />
+            </DevToolsRow>
+            <DevToolsRow label="System icons">
+              <ThemeSelect
+                label="System icons"
+                themes={systemIconThemes}
+                theme={appearance.systemIconTheme}
+                onChange={(systemIconTheme) => set({ systemIconTheme })}
+                className="w-full"
+              />
+            </DevToolsRow>
+            <DevToolsRow label="File icons">
+              <ThemeSelect
+                label="File icons"
+                themes={fileIconThemes}
+                theme={appearance.fileIconTheme}
+                onChange={(fileIconTheme) => set({ fileIconTheme })}
+                className="w-full"
+              />
             </DevToolsRow>
             <DevToolsRow label="Density">
               <Options onChange={(density) => set({ density })} options={DENSITY} value={appearance.density} />
@@ -176,9 +212,9 @@ function useThrow(area: RefObject<HTMLElement | null>, button: RefObject<HTMLEle
 
 function DevToolsRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6">
+    <div className="contents">
       <span className="text-muted-foreground">{label}</span>
-      <div className="flex gap-0.5">{children}</div>
+      <div className="flex justify-end gap-0.5">{children}</div>
     </div>
   );
 }

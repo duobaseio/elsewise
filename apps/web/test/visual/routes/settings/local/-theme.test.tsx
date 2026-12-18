@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { userThemesQuery } from '@/appearance/themes';
+import { useLoadedThemes, userThemesQuery } from '@/appearance/themes';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { pluginStore } from '../../../../plugins';
@@ -23,6 +23,9 @@ const PLUGIN: InstalledFrontendPlugin = {
   enabled: true,
   themes: [{ id: 'night', theme: NIGHT }],
   keymaps: [],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: '',
 };
 
@@ -57,20 +60,28 @@ async function open(theme: (typeof THEMES)[number], select: ReactNode) {
   await expect.element(page.getByRole('option', { name: 'Elsewise' })).toBeVisible();
 }
 
+function Fixed() {
+  return <ThemeSelect label="Theme" themes={useLoadedThemes()} theme={ELSEWISE} onChange={() => {}} />;
+}
+
+function Inheritable() {
+  return <ThemeSelect inheritable label="Theme" themes={useLoadedThemes()} theme={null} onChange={() => {}} />;
+}
+
 test.each(THEMES)('theme select (%s)', async (theme) => {
-  await open(theme, <ThemeSelect label="Theme" theme={ELSEWISE} onChange={() => {}} />);
+  await open(theme, <Fixed />);
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`theme-select-${theme}`);
 });
 
 test.each(THEMES)('theme select inheritable (%s)', async (theme) => {
-  await open(theme, <ThemeSelect inheritable label="Theme" theme={null} onChange={() => {}} />);
+  await open(theme, <Inheritable />);
 
   await expect(page.getByTestId('sheet')).toMatchScreenshot(`theme-select-inheritable-${theme}`);
 });
 
 test.each(THEMES)('theme select search (%s)', async (theme) => {
-  await open(theme, <ThemeSelect label="Theme" theme={ELSEWISE} onChange={() => {}} />);
+  await open(theme, <Fixed />);
   // Matches a theme in every group, including those below the popup's scroll height.
   await userEvent.fill(page.getByPlaceholder('Search themes'), 'night');
   await expect.element(page.getByRole('option', { name: 'Midnight' })).toBeVisible();

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { userThemesQuery } from '@/appearance/themes';
+import { useLoadedThemes, userThemesQuery } from '@/appearance/themes';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { pluginStore } from '../../../../test/plugins';
@@ -27,6 +27,9 @@ const PLUGIN: InstalledFrontendPlugin = {
   enabled: true,
   themes: [{ id: 'night', theme: NIGHT }],
   keymaps: [],
+  systemIconThemes: [],
+  fileIconThemes: [],
+  fileIcons: { icons: {} },
   url: '',
 };
 
@@ -39,11 +42,19 @@ async function mount(theme: ThemeId | null, others = false) {
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={store}>
-        <ThemeSelect inheritable label="Theme" theme={theme} onChange={onChange} />
+        <Inheritable theme={theme} onChange={onChange} />
       </PluginStoreContext>
     </QueryClientProvider>,
   );
   return onChange;
+}
+
+function Inheritable({ theme, onChange }: { theme: ThemeId | null; onChange: (theme: ThemeId | null) => void }) {
+  return <ThemeSelect inheritable label="Theme" themes={useLoadedThemes()} theme={theme} onChange={onChange} />;
+}
+
+function Fixed({ theme }: { theme: ThemeId }) {
+  return <ThemeSelect label="Theme" themes={useLoadedThemes()} theme={theme} onChange={() => {}} />;
 }
 
 function shown() {
@@ -127,7 +138,7 @@ describe('ThemeSelect', () => {
     await render(
       <QueryClientProvider client={client}>
         <PluginStoreContext value={new PluginStore()}>
-          <ThemeSelect label="Theme" theme={MISSING} onChange={() => {}} />
+          <Fixed theme={MISSING} />
         </PluginStoreContext>
       </QueryClientProvider>,
     );
@@ -141,7 +152,7 @@ describe('ThemeSelect', () => {
     await render(
       <QueryClientProvider client={client}>
         <PluginStoreContext value={new PluginStore()}>
-          <ThemeSelect label="Theme" theme={DRACULA} onChange={() => {}} />
+          <Fixed theme={DRACULA} />
         </PluginStoreContext>
       </QueryClientProvider>,
     );
