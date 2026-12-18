@@ -1,10 +1,18 @@
-import type { TerminalOptions, TerminalSession, TerminalSessionId, WorkspaceId } from '@elsewise/frontend-plugin';
+import type {
+  ProgramStatus,
+  TerminalOptions,
+  TerminalSession,
+  TerminalSessionId,
+  WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { KeyedMap } from '@/collections/keyed-map';
 
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
+  ProgramStatus_Blocked_Type as BlockedType,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
+  type ProgramStatus as ProgramStatusMessage,
   type Terminal as TerminalMessage,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 
@@ -56,6 +64,7 @@ export class SessionStore {
       program: options.program,
       args: [...(options.args ?? [])],
       restore: options.restore,
+      agentId: options.agent,
     });
     if (terminal === undefined) {
       throw new Error('The daemon sent no terminal.');
@@ -114,8 +123,34 @@ export class SessionStore {
       program: message.program,
       args: message.args,
       restore: message.restore,
+      agent: message.agentId,
+      statuses: message.statuses.map(mapStatus),
       state: message.state.case ?? 'stopped',
       exit: exit?.case === 'code' ? { code: exit.value } : exit?.case === 'signal' ? { signal: exit.value } : null,
     };
+  }
+}
+
+const WAITING_FOR = {
+  [BlockedType.UNSPECIFIED]: null,
+  [BlockedType.PERMISSION]: 'permission',
+  [BlockedType.QUESTION]: 'question',
+  [BlockedType.AUTH]: 'auth',
+} as const;
+
+function mapStatus({ id, state, app, title, message }: ProgramStatusMessage): ProgramStatus {
+  const details = { id, app, title, message };
+  switch (state.case) {
+    case 'working':
+      return { ...details, state: 'working', progress: state.value.progress?.percent ?? null };
+    case 'blocked':
+      return {
+        ...details,
+        state: 'blocked',
+        waitingFor: WAITING_FOR[state.value.type],
+        progress: state.value.progress?.percent ?? null,
+      };
+    default:
+      return { ...details, state: state.case ?? 'idle' };
   }
 }

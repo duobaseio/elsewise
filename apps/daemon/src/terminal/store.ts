@@ -28,6 +28,8 @@ const SUMMARY_COLUMNS = [
   'program',
   'args',
   'restore',
+  'agent_id',
+  'resume',
   'columns',
   'rows',
   'exit_code',
@@ -87,7 +89,16 @@ export class TerminalStore {
   createTerminal(
     values: Pick<
       Insertable<Terminal>,
-      'workspace_id' | 'name' | 'relative_path' | 'env' | 'program' | 'args' | 'restore' | 'columns' | 'rows'
+      | 'workspace_id'
+      | 'name'
+      | 'relative_path'
+      | 'env'
+      | 'program'
+      | 'args'
+      | 'restore'
+      | 'agent_id'
+      | 'columns'
+      | 'rows'
     >,
   ): Promise<TerminalRow> {
     return this.#db

@@ -18,6 +18,12 @@ service TerminalService {
   // Returns every terminal of a workspace.
   rpc GetTerminals(GetTerminalsRequest) returns (GetTerminalsResponse);
 
+  // Streams the terminals and every change to them.
+  //
+  // The first response sends every terminal. Each one after sends the terminals that were created or deleted, or whose
+  // state, clients, name or statuses changed.
+  rpc WatchTerminals(WatchTerminalsRequest) returns (stream WatchTerminalsResponse);
+
   // Updates a terminal.
   rpc UpdateTerminal(UpdateTerminalRequest) returns (UpdateTerminalResponse);
 
@@ -100,6 +106,12 @@ message CreateTerminalRequest {
   //
   // Defaults to true. Otherwise, attaching to the ended terminal sends its buffer and exit.
   bool restore = 7 [default = true];
+
+  // The agent to run (e.g. `@acme/agents/claude`).
+  //
+  // Empty runs the program. The agent supplies the program and its arguments, so an agent with a program fails with
+  // INVALID_ARGUMENT. An agent that does not exist fails with NOT_FOUND.
+  string agent_id = 8;
 }
 
 message CreateTerminalResponse {
@@ -117,6 +129,21 @@ message GetTerminalsRequest {
 message GetTerminalsResponse {
   // Terminals sorted by oldest first.
   repeated Terminal terminals = 1;
+}
+
+message WatchTerminalsRequest {
+  // The workspace whose terminals to watch.
+  //
+  // Empty watches the terminals of all workspaces.
+  string workspace_id = 1;
+}
+
+message WatchTerminalsResponse {
+  // The terminals that were created or changed, sorted by oldest first.
+  repeated Terminal terminals = 1;
+
+  // The ids of the terminals that were deleted.
+  repeated string deleted_terminal_ids = 2;
 }
 
 message UpdateTerminalRequest {
@@ -247,6 +274,16 @@ message Terminal {
   // Whether attaching starts the program again once it has ended.
   bool restore = 11;
 
+  // The agent the terminal runs.
+  //
+  // Empty when the terminal runs a program.
+  string agent_id = 12;
+
+  // The statuses the terminal's programs report, sorted by id.
+  //
+  // Empty unless reported.
+  repeated ProgramStatus statuses = 13;
+
   // The shell is running.
   message Running {}
 
@@ -258,6 +295,86 @@ message Terminal {
 
   // No shell is running.
   message Stopped {}
+}
+
+// A status a program reports through the Program Status Protocol (OSC 7501).
+message ProgramStatus {
+  // The arbitrary id given by the program (e.g. `agents/2`).
+  //
+  // Empty represents the program's own status.
+  string id = 1;
+
+  // State of the program.
+  oneof state {
+    Idle idle = 2;
+    Working working = 3;
+    Done done = 4;
+    Blocked blocked = 5;
+    Failed failed = 6;
+  }
+
+  // The identifier of the program (e.g. `claude-code`).
+  //
+  // Empty when unknown.
+  string app = 7;
+
+  // A short label.
+  //
+  // Empty when unknown.
+  string title = 8;
+
+  // One line on what the program is doing, waiting for or has finished.
+  //
+  // Empty when unknown.
+  string message = 9;
+
+  // The program is waiting for its next task.
+  message Idle {}
+
+  // The program is working.
+  message Working {
+    // How far the work is.
+    //
+    // Unset when unknown.
+    Progress progress = 1;
+  }
+
+  // The program finished its task.
+  message Done {}
+
+  // The program cannot continue until the user acts.
+  message Blocked {
+    // What the program is waiting for.
+    Type type = 1;
+
+    // How far the work is.
+    //
+    // Unset when unknown.
+    Progress progress = 2;
+
+    enum Type {
+      // When unknown.
+      TYPE_UNSPECIFIED = 0;
+
+      // The program asks for permission to do something.
+      TYPE_PERMISSION = 1;
+
+      // The program asks a question.
+      TYPE_QUESTION = 2;
+
+      // The program needs the user to sign in.
+      TYPE_AUTH = 3;
+    }
+  }
+
+  // The program's task failed.
+  message Failed {}
+
+  // How far a program's work is.
+  message Progress {
+    // From 0 to 100.
+    uint32 percent = 1;
+  }
 }
 
 // How a process exit.

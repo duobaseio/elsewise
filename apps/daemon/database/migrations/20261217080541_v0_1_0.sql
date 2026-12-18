@@ -36,6 +36,8 @@ CREATE TABLE `terminal` (
   `program` text NOT NULL,
   `args` text NOT NULL,
   `restore` integer NOT NULL,
+  `agent_id` text NULL,
+  `resume` text NULL,
   `columns` integer NOT NULL,
   `rows` integer NOT NULL,
   `exit_code` integer NULL,

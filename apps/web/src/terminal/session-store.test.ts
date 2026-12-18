@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {
+  ProgramStatus_Blocked_Type as BlockedType,
   CreateTerminalResponseSchema,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   DeleteTerminalsResponseSchema,
@@ -20,7 +21,22 @@ const OSAKA = { ...SINGAPORE, session: 'osaka-1' };
 // A store over a daemon that has tokyo-1 and osaka-1 in Singapore, recording what it reports.
 function setUp() {
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal', restore: true };
-  const other = { workspaceId: 'singapore', id: 'osaka-1', name: 'Terminal (1)', restore: true };
+  const other = {
+    workspaceId: 'singapore',
+    id: 'osaka-1',
+    name: 'Terminal (1)',
+    restore: true,
+    agentId: '@acme/agents/claude',
+    statuses: [
+      { state: { case: 'working' as const, value: { progress: { percent: 40 } } }, app: 'claude-code' },
+      {
+        id: 'agents/2',
+        state: { case: 'blocked' as const, value: { type: BlockedType.PERMISSION } },
+        title: 'Deploy',
+        message: 'Apply 3 changes?',
+      },
+    ],
+  };
   const createTerminal = vi.fn(async () => create(CreateTerminalResponseSchema, { terminal }));
   const getTerminals = vi.fn(async () => create(GetTerminalsResponseSchema, { terminals: [terminal, other] }));
   const updateTerminal = vi.fn(async ({ name }: { name: string }) =>
@@ -77,6 +93,8 @@ describe('add', () => {
       program: '',
       args: [],
       restore: true,
+      agent: '',
+      statuses: [],
       state: 'stopped',
       exit: null,
     });
@@ -92,6 +110,26 @@ describe('get', () => {
 
     expect(session?.name).toBe('Terminal');
     expect(store.sessions.get(TOKYO)).toEqual(session);
+  });
+
+  test('returns agent and statuses', async () => {
+    const { store } = setUp();
+
+    const session = await store.get(OSAKA);
+
+    expect(session?.agent).toBe('@acme/agents/claude');
+    expect(session?.statuses).toEqual([
+      { id: '', state: 'working', progress: 40, app: 'claude-code', title: '', message: '' },
+      {
+        id: 'agents/2',
+        state: 'blocked',
+        waitingFor: 'permission',
+        progress: null,
+        app: '',
+        title: 'Deploy',
+        message: 'Apply 3 changes?',
+      },
+    ]);
   });
 
   test('returns kept session without daemon', async () => {

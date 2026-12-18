@@ -1,5 +1,7 @@
 import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { Agents } from './agent';
 import type { Settings } from './settings';
+import type { Terminals } from './terminal';
 
 /**
  * Returns the payload sent in response to `payload`.
@@ -75,6 +77,16 @@ export interface Daemon {
    * The settings.
    */
   readonly settings: Settings;
+
+  /**
+   * The coding agents.
+   */
+  readonly agents: Agents;
+
+  /**
+   * The terminals.
+   */
+  readonly terminals: Terminals;
 
   /**
    * Handles the calls the plugin's frontend part makes to `method`. All calls are automatically namespaced to the

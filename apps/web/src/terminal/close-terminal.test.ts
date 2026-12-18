@@ -15,7 +15,18 @@ const PANEL = { id: 'terminal:1', type: 'terminal', tab: true, closable: true, s
 function open(state: TerminalSession['state'], confirmed = true) {
   const client = new QueryClient();
   const terminals = new TerminalManager(client, new DaemonsManager(client));
-  const session = { id: ID, name: 'Terminal', cwd: '', program: '', args: [], restore: true, state, exit: null };
+  const session = {
+    id: ID,
+    name: 'Terminal',
+    cwd: '',
+    program: '',
+    args: [],
+    restore: true,
+    agent: '',
+    statuses: [],
+    state,
+    exit: null,
+  };
   terminals.store.sessions.set(ID, session);
   const deleted = vi.spyOn(terminals, 'delete').mockResolvedValue();
   const asked = vi.spyOn(terminals, 'openCloseDialog').mockResolvedValue(confirmed);

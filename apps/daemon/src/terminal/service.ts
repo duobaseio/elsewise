@@ -19,6 +19,7 @@ import {
   type TerminalSchema,
   type TerminalService,
   type UpdateTerminalRequest,
+  type WatchTerminalsResponseSchema,
 } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { exec } from './exec';
 import type { Shell, ShellEvent, Size } from './shell';
@@ -28,6 +29,7 @@ import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
 type ExecEvent = MessageInitShape<typeof ExecResponseSchema>;
 type AttachEvent = MessageInitShape<typeof AttachTerminalResponseSchema>;
+type WatchEvent = MessageInitShape<typeof WatchTerminalsResponseSchema>;
 
 const DEFAULT_SIZE: Size = { columns: 80, rows: 24 };
 const MAX_CELLS = 65_535; // The most columns or rows a pseudoterminal's window size holds.
@@ -112,6 +114,10 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       ) {
         throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
       }
+      // TODO: Run the agent's program once the plugin host reports its agents to the daemon.
+      if (request.agentId !== '') {
+        throw new TransportError(Code.UNIMPLEMENTED, 'agents cannot be run yet');
+      }
 
       let name = request.name;
       if (name === '') {
@@ -129,11 +135,17 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
         program: request.program,
         args: JSON.stringify(request.args),
         restore: request.restore ? 1 : 0,
+        agent_id: request.agentId === '' ? null : request.agentId,
         columns: DEFAULT_SIZE.columns,
         rows: DEFAULT_SIZE.rows,
       });
       return { terminal: this.#terminalOf(terminal) };
     });
+  }
+
+  // TODO: Stream the terminals once shells report their state, clients and program statuses as they change.
+  watchTerminals(): AsyncIterable<WatchEvent> {
+    throw new TransportError(Code.UNIMPLEMENTED, 'terminals cannot be watched yet');
   }
 
   getTerminals(request: GetTerminalsRequest) {
@@ -360,6 +372,9 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       program: terminal.program,
       args: JSON.parse(terminal.args),
       restore: terminal.restore === 1,
+      agentId: terminal.agent_id ?? '',
+      // TODO: Send the statuses the shell's programs report through OSC 7501 once the shell parses them.
+      statuses: [],
     };
   }
 }
