@@ -1,4 +1,4 @@
-import type { DaemonSettings } from '@elsewise/daemon-plugin';
+import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
@@ -68,10 +68,21 @@ export class Shells {
   readonly #entries = new Map<string, Entry>();
   readonly #starting = new Map<string, Promise<Shell>>();
   readonly #deleting = new Set<string>(); // The terminals and workspaces whose shells may not start.
+  readonly #listeners = new Set<() => void>();
 
   constructor(store: TerminalStore, settings: () => DaemonSettings['terminal']) {
     this.#store = store;
     this.#settings = settings;
+  }
+
+  /**
+   * Calls `listener` when a shell's state, clients or statuses change. Returns a function that removes the listener.
+   */
+  onChange(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
   }
 
   /**
@@ -125,6 +136,13 @@ export class Shells {
    */
   clientsOf(terminalId: string): number {
     return this.#entries.get(terminalId)?.shell.clients ?? 0;
+  }
+
+  /**
+   * Returns the statuses the programs in the terminal's shell report, sorted by id.
+   */
+  statusesOf(terminalId: string): ProgramStatus[] {
+    return this.#entries.get(terminalId)?.shell.statuses ?? [];
   }
 
   /**
@@ -237,11 +255,18 @@ export class Shells {
     entry.finished = shell.exited.then((exit) => this.#finish(entry, exit));
     this.#entries.set(terminal.id, entry);
     shell.onEvent((event) => {
-      if (event.case === 'output') {
-        entry.timer ??= setTimeout(() => {
-          entry.timer = undefined;
-          this.#save(entry, {});
-        }, settings.saveDelay);
+      switch (event.case) {
+        case 'output':
+          entry.timer ??= setTimeout(() => {
+            entry.timer = undefined;
+            this.#save(entry, {});
+          }, settings.saveDelay);
+          break;
+        case 'clients':
+        case 'statuses':
+        case 'exit':
+          this.#notify();
+          break;
       }
     });
     await this.#store.updateTerminal(terminal.id, {
@@ -250,6 +275,7 @@ export class Shells {
       exit_code: null,
       exit_signal: null,
     });
+    this.#notify();
     return shell;
   }
 
@@ -282,6 +308,13 @@ export class Shells {
     } finally {
       this.#entries.delete(entry.terminal.id);
       entry.shell.dispose();
+      this.#notify();
+    }
+  }
+
+  #notify(): void {
+    for (const listener of this.#listeners) {
+      listener();
     }
   }
 

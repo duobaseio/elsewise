@@ -2,23 +2,27 @@ import type { Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
-import type { DaemonSettings } from '@elsewise/daemon-plugin';
+import { isEqual } from '@elsewise/core';
+import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import { attempt, attemptEach, errnoOf } from '../fs/error';
 import { toNativeAbsolutePath, toNativePathOrRoot } from '../fs/path';
 import {
   type AttachTerminalRequest,
   type AttachTerminalResponseSchema,
+  ProgramStatus_Blocked_Type as BlockedType,
   type CreateTerminalRequest,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type DeleteTerminalsRequest,
   type ExecRequest,
   type ExecResponseSchema,
   type GetTerminalsRequest,
+  type ProgramStatusSchema,
   type Size as SizeMessage,
   type TerminalSchema,
   type TerminalService,
   type UpdateTerminalRequest,
+  type WatchTerminalsRequest,
   type WatchTerminalsResponseSchema,
 } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { exec } from './exec';
@@ -29,6 +33,7 @@ import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
 type ExecEvent = MessageInitShape<typeof ExecResponseSchema>;
 type AttachEvent = MessageInitShape<typeof AttachTerminalResponseSchema>;
+type StatusInit = MessageInitShape<typeof ProgramStatusSchema>;
 type WatchEvent = MessageInitShape<typeof WatchTerminalsResponseSchema>;
 
 const DEFAULT_SIZE: Size = { columns: 80, rows: 24 };
@@ -41,18 +46,24 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   readonly #store: TerminalStore;
   readonly #shells: Shells;
   readonly #settings: () => DaemonSettings['terminal'];
+  readonly #listeners = new Set<() => void>();
 
   constructor(store: TerminalStore, settings: () => DaemonSettings['terminal']) {
     this.#store = store;
     this.#shells = new Shells(store, settings);
     this.#settings = settings;
+    this.#shells.onChange(() => this.#notify());
   }
 
   /**
    * Kills the shells of the workspace's terminals.
    */
-  killWorkspace(workspaceId: string, outcome: Exclude<Outcome, 'exited'>): Promise<() => void> {
-    return this.#shells.killWorkspace(workspaceId, outcome);
+  async killWorkspace(workspaceId: string, outcome: Exclude<Outcome, 'exited'>): Promise<() => void> {
+    const release = await this.#shells.killWorkspace(workspaceId, outcome);
+    return () => {
+      release();
+      this.#notify();
+    };
   }
 
   /**
@@ -139,13 +150,54 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
         columns: DEFAULT_SIZE.columns,
         rows: DEFAULT_SIZE.rows,
       });
+      this.#notify();
       return { terminal: this.#terminalOf(terminal) };
     });
   }
 
-  // TODO: Stream the terminals once shells report their state, clients and program statuses as they change.
-  watchTerminals(): AsyncIterable<WatchEvent> {
-    throw new TransportError(Code.UNIMPLEMENTED, 'terminals cannot be watched yet');
+  async *watchTerminals(request: WatchTerminalsRequest, { signal }: HandlerContext): AsyncGenerator<WatchEvent> {
+    const workspaceId = request.workspaceId === '' ? undefined : request.workspaceId;
+    await attempt(async () => {
+      if (workspaceId !== undefined && !(await this.#store.getWorkspace(workspaceId))) {
+        throw new TransportError(Code.NOT_FOUND, 'the workspace does not exist');
+      }
+    });
+
+    let dirty = true;
+    let wake: (() => void) | undefined;
+    const mark = () => {
+      dirty = true;
+      wake?.();
+    };
+    this.#listeners.add(mark);
+    signal.addEventListener('abort', mark, { once: true });
+
+    let sent: Map<string, TerminalInit> | undefined;
+    try {
+      while (!signal.aborted) {
+        if (dirty) {
+          dirty = false;
+          const rows = await attempt(() => this.#store.getTerminals(workspaceId));
+          const current = new Map(rows.map((row) => [row.id, this.#terminalOf(row)]));
+          const terminals = [...current].flatMap(([id, terminal]) =>
+            sent?.has(id) && isEqual(sent.get(id), terminal) ? [] : [terminal],
+          );
+          const deletedTerminalIds = [...(sent?.keys() ?? [])].filter((id) => !current.has(id));
+          if (!sent || terminals.length > 0 || deletedTerminalIds.length > 0) {
+            yield { terminals, deletedTerminalIds };
+          }
+          sent = current;
+          continue;
+        }
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+        wake = undefined;
+      }
+    } finally {
+      signal.removeEventListener('abort', mark);
+      this.#listeners.delete(mark);
+    }
   }
 
   getTerminals(request: GetTerminalsRequest) {
@@ -167,6 +219,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       if (!terminal) {
         throw new TransportError(Code.NOT_FOUND, 'the terminal does not exist');
       }
+      this.#notify();
       return { terminal: this.#terminalOf(terminal) };
     });
   }
@@ -182,6 +235,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
           release();
         }
       });
+      this.#notify();
       return {
         failures: failures.map(({ item, error }) => ({
           terminalId: item,
@@ -227,7 +281,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
     const shell = await attempt(() => this.#openShell(open.terminalId, { size: requestedSize, env: open.env }));
 
-    let queue: ShellEvent[] = [];
+    let queue: Exclude<ShellEvent, { case: 'statuses' }>[] = [];
     let queued = 0; // The bytes of output in the queue.
     let resyncing = false;
     let wake: (() => void) | undefined;
@@ -252,6 +306,8 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
         case 'buffer':
           resyncing = false;
           break;
+        case 'statuses':
+          return;
       }
       queue.push(event);
       notify();
@@ -349,6 +405,12 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
   }
 
+  #notify(): void {
+    for (const listener of this.#listeners) {
+      listener();
+    }
+  }
+
   async #refuseMissingTerminal(terminalId: string): Promise<TerminalRow> {
     const row = await this.#store.getTerminal(terminalId);
     if (!row) {
@@ -373,9 +435,29 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       args: JSON.parse(terminal.args),
       restore: terminal.restore === 1,
       agentId: terminal.agent_id ?? '',
-      // TODO: Send the statuses the shell's programs report through OSC 7501 once the shell parses them.
-      statuses: [],
+      statuses: this.#shells.statusesOf(terminal.id).map(statusOf),
     };
+  }
+}
+
+const BLOCKED_TYPES = {
+  permission: BlockedType.PERMISSION,
+  question: BlockedType.QUESTION,
+  auth: BlockedType.AUTH,
+};
+
+function statusOf(status: ProgramStatus): StatusInit {
+  const details = { id: status.id, app: status.app, title: status.title, message: status.message };
+  const progress = 'progress' in status && status.progress !== undefined ? { percent: status.progress } : undefined;
+  switch (status.state) {
+    case 'working':
+      return { ...details, state: { case: 'working', value: { progress } } };
+    case 'blocked': {
+      const type = status.waitingFor ? BLOCKED_TYPES[status.waitingFor] : BlockedType.UNSPECIFIED;
+      return { ...details, state: { case: 'blocked', value: { type, progress } } };
+    }
+    default:
+      return { ...details, state: { case: status.state, value: {} } };
   }
 }
 

@@ -248,7 +248,7 @@ message Terminal {
   // The display name.
   string name = 3;
 
-  // What state of the shell.
+  // The state of the shell.
   oneof state {
     Running running = 4;
     Exited exited = 5;

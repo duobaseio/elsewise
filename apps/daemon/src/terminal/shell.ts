@@ -1,9 +1,11 @@
 import os from 'node:os';
+import type { ProgramStatus } from '@elsewise/daemon-plugin';
 import { type IPty, spawn } from '@lydell/node-pty';
 import type { SerializeAddon } from '@xterm/addon-serialize';
 import serialize from '@xterm/addon-serialize';
 import type { Terminal } from '@xterm/headless';
 import xterm from '@xterm/headless';
+import { isStatusQuery, ProgramStatuses, parseStatusReport, STATUS_SUPPORT } from './status';
 
 /**
  * The size of a terminal in cells.
@@ -26,6 +28,7 @@ export type ShellEvent =
   | { case: 'size'; value: Size }
   | { case: 'clients'; value: number }
   | { case: 'buffer'; value: Uint8Array }
+  | { case: 'statuses'; value: ProgramStatus[] }
   | { case: 'exit'; value: Exit };
 
 export interface ShellOptions {
@@ -119,6 +122,7 @@ export class Shell {
   readonly #serializer: SerializeAddon;
   readonly #process: IPty;
   readonly #listeners = new Set<(event: ShellEvent) => void>();
+  readonly #statuses = new ProgramStatuses();
   #clients = 0;
   #exit: Exit | undefined;
   #pending = 0;
@@ -129,6 +133,31 @@ export class Shell {
     this.#terminal = terminal;
     this.#serializer = serializer;
     this.#process = process;
+
+    // OSC 7501: Program Status Protocol.
+    terminal.parser.registerOscHandler(7501, (data) => {
+      if (isStatusQuery(data)) {
+        this.write(Buffer.from(STATUS_SUPPORT));
+        return true;
+      }
+      const report = parseStatusReport(data);
+      this.#notifyStatuses(report !== undefined && this.#statuses.apply(report));
+      return true;
+    });
+
+    // OSC 133: Shell Integration.
+    // TODO: Enable OSC 133 across shells. Requires shell specific implementation (e.g. zsh).
+    terminal.parser.registerOscHandler(133, (data) => {
+      this.#notifyStatuses(data.startsWith('A') && this.#statuses.settle());
+      return false;
+    });
+
+    // RIS: Reset to Initial State.
+    terminal.parser.registerEscHandler({ final: 'c' }, () => {
+      this.#notifyStatuses(this.#statuses.clear());
+      return false;
+    });
+
     this.exited = new Promise((resolve) => {
       process.onData((chunk) => this.#write(chunk));
       process.onExit((event) => {
@@ -136,6 +165,7 @@ export class Shell {
         // Queued behind the output that arrived before the exit.
         this.#terminal.write('', () => {
           this.#exit = exit;
+          this.#notifyStatuses(this.#statuses.clear());
           this.#notify({ case: 'exit', value: exit });
           resolve(exit);
         });
@@ -193,6 +223,13 @@ export class Shell {
    */
   get clients(): number {
     return this.#clients;
+  }
+
+  /**
+   * The statuses the shell's programs report, sorted by id.
+   */
+  get statuses(): ProgramStatus[] {
+    return this.#statuses.list();
   }
 
   /**
@@ -328,6 +365,12 @@ export class Shell {
       }
       this.#notify({ case: 'output', value: output });
     });
+  }
+
+  #notifyStatuses(changed: boolean): void {
+    if (changed) {
+      this.#notify({ case: 'statuses', value: this.statuses });
+    }
   }
 
   #notify(event: ShellEvent): void {

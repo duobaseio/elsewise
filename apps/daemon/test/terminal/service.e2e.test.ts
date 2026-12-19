@@ -4,6 +4,7 @@ import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import {
   type AttachTerminalResponse,
+  ProgramStatus_Blocked_Type as BlockedType,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type ExecResponse,
   type Terminal,
@@ -142,6 +143,93 @@ describe('GetTerminals', () => {
 
   test('fails with NOT_FOUND for a workspace that does not exist', async () => {
     await expect(getTerminals('missing')).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+});
+
+describe('WatchTerminals', () => {
+  function watch(workspace = workspaceId) {
+    const { seen, ended } = collect(harness.client.watchTerminals({ workspaceId: workspace }));
+    return {
+      seen,
+      ended,
+      last: (terminalId: string) =>
+        seen.flatMap(({ terminals }) => terminals.filter((terminal) => terminal.id === terminalId)).at(-1),
+      deleted: () => seen.flatMap(({ deletedTerminalIds }) => deletedTerminalIds),
+    };
+  }
+
+  test('sends every terminal first, then the ones created, renamed and deleted', async () => {
+    const a = await create('a');
+    const watched = watch();
+    await expect.poll(() => watched.seen).toHaveLength(1);
+    expect(watched.seen[0]).toMatchObject({ terminals: [{ id: a.id, name: 'a' }], deletedTerminalIds: [] });
+
+    const b = await create('b');
+    await expect.poll(() => watched.last(b.id)).toMatchObject({ name: 'b' });
+    await harness.client.updateTerminal({ terminalId: a.id, name: 'renamed' });
+    await expect.poll(() => watched.last(a.id)).toMatchObject({ name: 'renamed' });
+    expect(watched.seen.at(-1)?.terminals.map((terminal) => terminal.id)).toEqual([a.id]);
+    await harness.client.deleteTerminals({ terminalIds: [b.id] });
+    await expect.poll(() => watched.deleted()).toEqual([b.id]);
+  });
+
+  test('sends an empty response first for a workspace without terminals', async () => {
+    const watched = watch();
+    await expect.poll(() => watched.seen).toEqual([expect.objectContaining({ terminals: [] })]);
+  });
+
+  test('sends the state and clients of a shell as they change', async () => {
+    const terminal = await create();
+    const watched = watch('');
+    const attached = attach(terminal.id);
+    await expect.poll(() => watched.last(terminal.id)).toMatchObject({ state: { case: 'running' }, clients: 1 });
+    attached.type('exit 3\r');
+    await expect
+      .poll(() => watched.last(terminal.id))
+      .toMatchObject({ state: { case: 'exited', value: { exit: { cause: { value: 3 } } } }, clients: 0 });
+  });
+
+  test('sends the statuses a program reports', async () => {
+    const script = [
+      "const report = (body) => process.stdout.write('\\x1b]7501;' + body + '\\x1b\\\\');",
+      "report('state=working:app=demo:progress=40:msg=' + Buffer.from('Building').toString('base64'));",
+      "report('state=blocked:kind=question:id=agents/2');",
+      "process.stdin.on('data', () => report('state=clear'));",
+    ].join(' ');
+    const { terminal } = await harness.client.createTerminal({
+      workspaceId,
+      program: process.execPath,
+      args: ['-e', script],
+    });
+    const watched = watch();
+    const attached = attach(terminal?.id ?? '');
+    await expect
+      .poll(() => watched.last(terminal?.id ?? '')?.statuses)
+      .toMatchObject([
+        {
+          id: '',
+          app: 'demo',
+          message: 'Building',
+          state: { case: 'working', value: { progress: { percent: 40 } } },
+        },
+        { id: 'agents/2', app: 'demo', state: { case: 'blocked', value: { type: BlockedType.QUESTION } } },
+      ]);
+    expect((await getTerminals())[0]?.statuses).toHaveLength(2);
+    attached.type('x\r');
+    await expect.poll(() => watched.last(terminal?.id ?? '')?.statuses).toEqual([]);
+  });
+
+  test('sends the terminals deleted with their project', async () => {
+    const other = await harness.workspace('Other');
+    const { terminal } = await harness.client.createTerminal({ workspaceId: other.id });
+    const watched = watch('');
+    await expect.poll(() => watched.seen).toHaveLength(1);
+    await harness.projects.deleteProjects({ projectIds: [other.projectId] });
+    await expect.poll(() => watched.deleted()).toEqual([terminal?.id]);
+  });
+
+  test('fails with NOT_FOUND for a workspace that does not exist', async () => {
+    await expect(watch('missing').ended).rejects.toMatchObject({ code: Code.NOT_FOUND });
   });
 });
 

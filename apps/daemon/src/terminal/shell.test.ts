@@ -158,3 +158,55 @@ describe('kill', () => {
     }
   });
 });
+
+describe('statuses', () => {
+  const osc = (body: string) => `process.stdout.write('\\x1b]7501;${body}\\x1b\\\\');`;
+  const wait = 'setInterval(() => {}, 1000);';
+
+  test('emits the statuses a program reports', async () => {
+    const { shell, events } = await start(`${osc('state=working:app=demo:progress=40')} ${wait}`);
+    await expect
+      .poll(() => shell.statuses)
+      .toEqual([{ id: '', state: 'working', app: 'demo', title: '', message: '', progress: 40 }]);
+    expect(events).toContainEqual({ case: 'statuses', value: shell.statuses });
+  });
+
+  test('deletes the statuses a program clears', async () => {
+    const { shell, events } = await start(
+      `${osc('state=working')} ${osc('state=done:id=agents/1')} ${osc('state=clear')} ${wait}`,
+    );
+    await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBe(3);
+    expect(shell.statuses).toEqual([]);
+  });
+
+  test('deletes the statuses that are working once the shell starts a prompt', async () => {
+    const { shell, events } = await start(`${osc('state=working')} process.stdout.write('\\x1b]133;A\\x07'); ${wait}`);
+    await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBeGreaterThan(1);
+    expect(shell.statuses).toEqual([]);
+  });
+
+  test('deletes every status once the terminal resets', async () => {
+    const { shell, events } = await start(`${osc('state=done')} process.stdout.write('\\x1bc'); ${wait}`);
+    await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBeGreaterThan(1);
+    expect(shell.statuses).toEqual([]);
+  });
+
+  test('deletes every status once the shell exits', async () => {
+    const { shell, events } = await start(`${osc('state=working')} ${osc('state=done:id=a')}`);
+    await shell.exited;
+    await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBeGreaterThan(1);
+    expect(shell.statuses).toEqual([]);
+  });
+
+  test('answers a program that asks whether statuses are supported', async () => {
+    const { shell, events } = await start(
+      [
+        'process.stdin.setRawMode(true);',
+        "process.stdin.on('data', (d) => { console.log('got ' + JSON.stringify(String(d))); process.exit(0) });",
+        osc('?'),
+      ].join(' '),
+    );
+    await shell.exited;
+    expect(text(events)).toContain('7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth');
+  });
+});
