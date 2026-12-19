@@ -179,7 +179,7 @@ describe('statuses', () => {
     expect(shell.statuses).toEqual([]);
   });
 
-  test('deletes the statuses that are working once the shell starts a prompt', async () => {
+  test('deletes the statuses that are working or blocked once the shell starts a prompt', async () => {
     const { shell, events } = await start(`${osc('state=working')} process.stdout.write('\\x1b]133;A\\x07'); ${wait}`);
     await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBeGreaterThan(1);
     expect(shell.statuses).toEqual([]);
@@ -198,7 +198,8 @@ describe('statuses', () => {
     expect(shell.statuses).toEqual([]);
   });
 
-  test('answers a program that asks whether statuses are supported', async () => {
+  // TODO: Run on Windows once the shell uses the console host bundled with node-pty. The one in Windows drops OSC input.
+  test.skipIf(process.platform === 'win32')('answers a program that asks whether statuses are supported', async () => {
     const { shell, events } = await start(
       [
         'process.stdin.setRawMode(true);',

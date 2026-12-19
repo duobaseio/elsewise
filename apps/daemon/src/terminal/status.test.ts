@@ -71,6 +71,7 @@ describe('parseStatusReport', () => {
     ['an unknown state', 'state=sleeping'],
     ['an empty id', 'state=idle:id='],
     ['an id with an empty segment', 'state=idle:id=agents//2'],
+    ['an id with a character that is not allowed', 'state=clear:id=a@b'],
     ['an id nested too deep', 'state=idle:id=a/b/c/d/e/f/g/h/i'],
     ['a text that is not base64', 'state=idle:msg=a'],
     ['a text that is not UTF-8', `state=idle:msg=${Buffer.from([0xff]).toString('base64')}`],

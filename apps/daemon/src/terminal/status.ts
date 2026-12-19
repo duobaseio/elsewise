@@ -61,6 +61,8 @@ export function parseStatusReport(data: string): StatusReport | undefined {
     const value = pair.slice(separator + 1).trim();
     if (separator !== -1 && KEY.test(key) && VALUE.test(value)) {
       pairs.set(key, value);
+    } else if (key === 'id') {
+      return undefined;
     }
   }
 

@@ -157,11 +157,11 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
 
   async *watchTerminals(request: WatchTerminalsRequest, { signal }: HandlerContext): AsyncGenerator<WatchEvent> {
     const workspaceId = request.workspaceId === '' ? undefined : request.workspaceId;
-    await attempt(async () => {
-      if (workspaceId !== undefined && !(await this.#store.getWorkspace(workspaceId))) {
-        throw new TransportError(Code.NOT_FOUND, 'the workspace does not exist');
-      }
-    });
+    const workspace =
+      workspaceId === undefined ? undefined : await attempt(() => this.#store.getWorkspace(workspaceId));
+    if (workspaceId !== undefined && !workspace) {
+      throw new TransportError(Code.NOT_FOUND, 'the workspace does not exist');
+    }
 
     let dirty = true;
     let wake: (() => void) | undefined;
