@@ -1,7 +1,7 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { TerminalExit, UserProjectSettings } from '@elsewise/frontend-plugin';
 import type { BidiCall, Client } from '@elsewise/transport';
-import type { IDisposable, ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
+import type { IDisposable, IFunctionIdentifier, ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import type {
   AttachTerminalRequestSchema,
   AttachTerminalResponse,
@@ -10,6 +10,18 @@ import type {
 
 type Request = MessageInitShape<typeof AttachTerminalRequestSchema>;
 type Call = BidiCall<Request, AttachTerminalResponse>;
+
+/**
+ * The queries the daemon answers and should be ignored by the frontend.
+ */
+const QUERIES: IFunctionIdentifier[] = [
+  { final: 'c' },
+  { prefix: '>', final: 'c' },
+  { final: 'n' },
+  { prefix: '?', final: 'n' },
+  { intermediates: '$', final: 'p' },
+  { prefix: '?', intermediates: '$', final: 'p' },
+];
 
 /**
  * A terminal's attachment to a PTY managed by the daemon.
@@ -44,6 +56,8 @@ export class TerminalAttachment implements ITerminalAddon {
 
     const encoder = new TextEncoder();
     this.#disposables.push(
+      ...QUERIES.map((query) => terminal.parser.registerCsiHandler(query, () => true)),
+      terminal.parser.registerDcsHandler({ intermediates: '$', final: 'q' }, () => true),
       terminal.onData((data) => this.#send({ event: { case: 'input', value: encoder.encode(data) } })),
       terminal.onBinary((data) =>
         this.#send({ event: { case: 'input', value: Uint8Array.from(data, (char) => char.charCodeAt(0)) } }),

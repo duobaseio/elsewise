@@ -56,6 +56,30 @@ describe('start', () => {
     expect(buffer.indexOf('old')).toBeLessThan(buffer.indexOf('shell exited'));
     expect(buffer.indexOf('shell exited')).toBeLessThan(buffer.indexOf('new'));
   });
+
+  test('answers a program that asks the terminal for the cursor position', async () => {
+    const { shell, events } = await start(
+      [
+        'process.stdin.setRawMode(true);',
+        "process.stdin.on('data', (d) => { console.log('got ' + JSON.stringify(String(d))); process.exit(0) });",
+        "process.stdout.write('\\x1b[6n');",
+      ].join(' '),
+    );
+    await shell.exited;
+    expect(text(events)).toMatch(/got "\\u001b\[\d+;\d+R"/);
+  });
+
+  test('answers the cursor position with an emoji as two columns', async () => {
+    const { shell, events } = await start(
+      [
+        'process.stdin.setRawMode(true);',
+        "process.stdin.on('data', (d) => { console.log('got ' + JSON.stringify(String(d))); process.exit(0) });",
+        "process.stdout.write('🦀\\x1b[6n');",
+      ].join(' '),
+    );
+    await shell.exited;
+    expect(text(events)).toMatch(/got "\\u001b\[\d+;3R"/);
+  });
 });
 
 describe('attach', () => {
@@ -198,8 +222,7 @@ describe('statuses', () => {
     expect(shell.statuses).toEqual([]);
   });
 
-  // TODO: Run on Windows once the shell uses the console host bundled with node-pty. The one in Windows drops OSC input.
-  test.skipIf(process.platform === 'win32')('answers a program that asks whether statuses are supported', async () => {
+  test('answers a program that asks whether statuses are supported', async () => {
     const { shell, events } = await start(
       [
         'process.stdin.setRawMode(true);',

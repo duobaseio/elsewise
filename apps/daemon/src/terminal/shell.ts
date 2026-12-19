@@ -3,6 +3,7 @@ import type { ProgramStatus } from '@elsewise/daemon-plugin';
 import { type IPty, spawn } from '@lydell/node-pty';
 import type { SerializeAddon } from '@xterm/addon-serialize';
 import serialize from '@xterm/addon-serialize';
+import unicode11 from '@xterm/addon-unicode11';
 import type { Terminal } from '@xterm/headless';
 import xterm from '@xterm/headless';
 import { isStatusQuery, ProgramStatuses, parseStatusReport, STATUS_SUPPORT } from './status';
@@ -134,6 +135,8 @@ export class Shell {
     this.#serializer = serializer;
     this.#process = process;
 
+    terminal.onData((data) => this.write(Buffer.from(data)));
+
     // OSC 7501: Program Status Protocol.
     terminal.parser.registerOscHandler(7501, (data) => {
       if (isStatusQuery(data)) {
@@ -187,6 +190,8 @@ export class Shell {
     });
     const serializer = new serialize.SerializeAddon();
     terminal.loadAddon(serializer);
+    terminal.loadAddon(new unicode11.Unicode11Addon());
+    terminal.unicode.activeVersion = '11';
     try {
       if (restore) {
         await apply(terminal, restore.buffer);
@@ -203,6 +208,7 @@ export class Shell {
         cwd: options.cwd,
         env: options.env,
         encoding: null,
+        useConptyDll: globalThis.process.platform === 'win32',
       });
       return new Shell(terminal, serializer, process);
     } catch (error) {

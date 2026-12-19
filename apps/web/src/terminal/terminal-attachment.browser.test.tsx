@@ -61,6 +61,20 @@ describe('activate', () => {
     expect(sent.at(-1)).toEqual({ event: { case: 'input', value: new TextEncoder().encode('ls\r') } });
   });
 
+  test.each([
+    ['the device attributes', '\x1b[c'],
+    ['the cursor position', '\x1b[6n'],
+    ['a mode', '\x1b[?2004$p'],
+    ['a setting', '\x1bP$qm\x1b\\'],
+  ])('sends no answer to output that asks for %s', async (_, query) => {
+    const { respond, sent, xterm } = await attach();
+
+    respond({ case: 'output', value: new TextEncoder().encode(`${query}done`) });
+
+    await expect.poll(() => line(xterm, 0)).toBe('done');
+    expect(sent.filter(({ event }) => event?.case === 'input')).toEqual([]);
+  });
+
   test('calls onStart on first output', async () => {
     const { onStart, respond } = await attach();
 
