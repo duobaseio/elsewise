@@ -163,7 +163,7 @@ describe('statuses', () => {
   const osc = (body: string) => `process.stdout.write('\\x1b]7501;${body}\\x1b\\\\');`;
   const wait = 'setInterval(() => {}, 1000);';
 
-  test('emits the statuses a program reports', async () => {
+  test('calls listener with the statuses a program reports', async () => {
     const { shell, events } = await start(`${osc('state=working:app=demo:progress=40')} ${wait}`);
     await expect
       .poll(() => shell.statuses)
