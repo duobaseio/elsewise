@@ -1,8 +1,10 @@
+import os from 'node:os';
+import path from 'node:path';
 import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
-import { mergeEnvironment } from '../environment';
+import { mergeEnvironment, pathOf } from '../environment';
 import { type Exit, Shell, type Size } from './shell';
 import type { TerminalRow, TerminalStore } from './store';
 
@@ -229,11 +231,18 @@ export class Shells {
         : program === ''
           ? await loginShell()
           : { program, args };
+    const merged = mergeEnvironment([
+      process.env,
+      { COLORTERM: 'truecolor' },
+      settings.environment,
+      options.env ?? {},
+      env,
+    ]);
     const shell = await Shell.start({
-      program: command.program,
+      program: await resolveProgram(command.program, merged),
       args: command.args,
       cwd,
-      env: mergeEnvironment([process.env, { COLORTERM: 'truecolor' }, settings.environment, options.env ?? {}, env]),
+      env: merged,
       size,
       scrollback: settings.scrollback,
       restore: terminal.buffer
@@ -333,6 +342,18 @@ export class Shells {
       });
     return entry.saving;
   }
+}
+
+/**
+ * Returns the program as a pseudoterminal will start it.
+ */
+async function resolveProgram(program: string, env: Record<string, string>): Promise<string> {
+  if (process.platform !== 'win32' || /[\\/]/.test(program)) {
+    return program;
+  }
+  const pathExt = Object.entries(env).find(([name]) => name.toUpperCase() === 'PATHEXT')?.[1];
+  const cwd = path.join(os.tmpdir(), 'elsewise-no-such-folder');
+  return (await whichCommand(program, { cwd, path: pathOf(env), pathExt })) ?? program;
 }
 
 /**

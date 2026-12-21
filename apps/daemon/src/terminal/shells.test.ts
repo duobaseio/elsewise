@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -10,13 +11,14 @@ import { TerminalStore } from './store';
 const SIZE = { columns: 80, rows: 24 };
 
 let db: DatabaseHandle;
+let store: TerminalStore;
 let shells: Shells;
 let workspaceId: string;
 let terminalId: string;
 
 beforeEach(async () => {
   db = openDatabase(':memory:', MIGRATIONS);
-  const store = new TerminalStore(db.database);
+  store = new TerminalStore(db.database);
   shells = new Shells(store, () => ({ ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 100, saveDelay: 50 }));
   const { workspace } = await new ProjectStore(db.database).createProject({
     name: 'Demo',
@@ -46,6 +48,16 @@ afterEach(async () => {
 function start() {
   return shells.start(terminalId, process.cwd(), { size: SIZE });
 }
+
+describe('start', () => {
+  test('runs a program given by its name in the PATH of its environment', async () => {
+    const args = JSON.stringify(['-e', "console.log('named'); setInterval(() => {}, 1000);"]);
+    await store.updateTerminal(terminalId, { program: 'node', args });
+    const env = { PATH: path.dirname(process.execPath) };
+    const shell = await shells.start(terminalId, process.cwd(), { size: SIZE, env });
+    await expect.poll(async () => Buffer.from(await shell.snapshot()).toString()).toContain('named');
+  });
+});
 
 describe('kill', () => {
   test('refuses to start the shell again until released', async () => {
