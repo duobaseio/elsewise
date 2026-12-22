@@ -149,7 +149,6 @@ export class Shell {
     });
 
     // OSC 133: Shell Integration.
-    // TODO: Enable OSC 133 across shells. Requires shell specific implementation (e.g. zsh).
     terminal.parser.registerOscHandler(133, (data) => {
       this.#notifyStatuses(data.startsWith('A') && this.#statuses.settle());
       return false;

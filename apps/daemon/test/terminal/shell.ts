@@ -30,7 +30,7 @@ export class TestShell {
    */
   async start(program: string, args: string[], env: Record<string, string> = {}): Promise<void> {
     const integrations = new ShellIntegrations(path.join(this.home, 'terminal', 'integration'));
-    const { ZDOTDIR: _, ...inherited } = process.env;
+    const { XDG_CONFIG_HOME: _config, ZDOTDIR: _zdotdir, ...inherited } = process.env;
     const command = await integrations.apply({
       program,
       args,
