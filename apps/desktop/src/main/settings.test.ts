@@ -21,7 +21,7 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
 });
 
 const FILE = path.join(frontendConfigDir(), 'settings.json');
-const PLUGIN_FILE = path.join(frontendConfigDir(), 'plugins', '@acme', 'hello', 'settings.json');
+const PLUGIN_FILE = path.join(frontendConfigDir(), 'plugin', '@acme', 'hello', 'settings.json');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -564,7 +564,7 @@ describe('user project settings', () => {
 
 describe('user project plugin settings', () => {
   const PROJECT = { daemon: 'local', project: 'p' };
-  const FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'plugins', '@acme', 'hello', 'settings.json');
+  const FILE = path.join(frontendConfigDir(), 'projects', 'local', 'p', 'plugin', '@acme', 'hello', 'settings.json');
 
   test('returns undefined without file', () => {
     expect(handler('settings:plugin-user-project')({}, '@acme/hello', PROJECT)).toBeUndefined();

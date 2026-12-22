@@ -25,7 +25,7 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 const RENDERER = path.join(__dirname, '../renderer');
-const PLUGINS = path.join(frontendDataDir(), 'plugins');
+const PLUGINS = path.join(frontendDataDir(), 'plugin');
 const PLUGIN = /^\/plugins\/(?<id>@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)\/(?<subpath>.*)$/;
 const FILE_ICON_THEMES = path.join(frontendConfigDir(), 'file-icon-themes');
 const FILE_ICON_THEME = /^\/file-icon-themes\/(?<id>[A-Za-z0-9][A-Za-z0-9._-]*)\/(?<subpath>.*)$/;
@@ -33,7 +33,7 @@ const FILE_ICON_THEME = /^\/file-icon-themes\/(?<id>[A-Za-z0-9][A-Za-z0-9._-]*)\
 /**
  * Serves `app://elsewise/` from three folders:
  *
- * - `/plugins/<id>/<path>` → `<frontend data folder>/plugins/<id>/<path>`, an installed plugin's folder
+ * - `/plugins/<id>/<path>` → `<frontend data folder>/plugin/<id>/<path>`, an installed plugin's folder
  * - `/file-icon-themes/<id>/<path>` → `<frontend config folder>/file-icon-themes/<id>/<path>`, a user's file icon
  *   theme's folder
  * - any other `<path>` → `<renderer>/<path>`, the Elsewise applications

@@ -105,5 +105,5 @@ export function readPluginProjectSettings(workspaceNativePath: string, plugin: s
 }
 
 function pluginFile(workspaceNativePath: string, plugin: string): string {
-  return pluginSettingsFile(path.join(workspaceNativePath, '.elsewise', 'plugins'), plugin);
+  return pluginSettingsFile(path.join(workspaceNativePath, '.elsewise', 'plugin'), plugin);
 }

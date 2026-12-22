@@ -1,5 +1,5 @@
 // Dev runner for the Electron shell (no electron-vite — plain glue):
-//   1. bundle main/preload with esbuild, and the daemon that main starts into out/daemon
+//   1. bundle main/preload with esbuild, and the daemon that main starts into out-dev/daemon
 //   2. wait for the web app's Vite dev server to be reachable
 //   3. launch Electron pointed at it
 //   4. rebuild + restart Electron when main/preload or daemon sources change
@@ -70,7 +70,7 @@ async function startElectron() {
   }
 
   await stopElectron();
-  electron = spawn(electronPath, ['.'], {
+  electron = spawn(electronPath, ['out-dev/main/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

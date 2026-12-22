@@ -21,8 +21,8 @@ const RENDERER_URL = `http://localhost:${process.env.ELSEWISE_RUN_PORT ?? 43100}
 
 // Where the app keeps its config and data under a home folder, per platform.
 const APP_DIRS = {
-  darwin: ['Library/Application Support/io.duobase.elsewise'],
-  linux: ['.config/elsewise', '.local/share/elsewise'],
+  darwin: ['Library/Application Support/io.duobase.elsewise-dev'],
+  linux: ['.config/elsewise-dev', '.local/share/elsewise-dev'],
 }[process.platform] ?? [];
 
 // What `seed` copies of each. The Chromium profile is large and is rebuilt on launch.
@@ -96,13 +96,13 @@ async function serve() {
       } catch {
         return `ERROR: no renderer at ${RENDERER_URL}. Start it as SKILL.md says under "Run".`;
       }
-      if (!existsSync(path.join(DESKTOP, 'out/main/index.js')) || !existsSync(path.join(DESKTOP, 'out/daemon/daemon.mjs'))) {
-        return 'ERROR: apps/desktop/out is missing. See "Build" in SKILL.md.';
+      if (!existsSync(path.join(DESKTOP, 'out-dev/main/index.js')) || !existsSync(path.join(DESKTOP, 'out-dev/daemon/daemon.mjs'))) {
+        return 'ERROR: apps/desktop/out-dev is missing. See "Build" in SKILL.md.';
       }
 
       app = await _electron.launch({
         executablePath: electronPath,
-        args: ['.'],
+        args: ['out-dev/main/index.js'],
         cwd: DESKTOP,
         env: { ...process.env, HOME, ELECTRON_RENDERER_URL: RENDERER_URL },
         timeout: 30_000,

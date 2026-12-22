@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const ORGANIZATION = 'duobase';
-const APPLICATION = 'elsewise';
+const APPLICATION = typeof ELSEWISE_PRODUCTION !== 'undefined' && ELSEWISE_PRODUCTION ? 'elsewise' : 'elsewise-dev';
 
 /**
  * Returns the directory where the user-facing settings and configuration live.
@@ -83,3 +83,5 @@ function xdg(variable: string, fallback: string): string {
   const home = process.env[variable];
   return home && path.isAbsolute(home) ? home : path.join(os.homedir(), fallback);
 }
+
+declare const ELSEWISE_PRODUCTION: boolean | undefined;

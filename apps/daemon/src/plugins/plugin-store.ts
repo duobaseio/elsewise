@@ -10,8 +10,8 @@ import type { DaemonManager } from './daemon-manager';
 /**
  * The installed plugins, loaded from the data directory, whose daemon parts run in the plugin host.
  *
- * A load returns each plugin's folder in `plugins/` with its `manifest.json`, and whether `plugins.json` enables it. It
- * rejects a malformed `plugins.json` rather than repair it.
+ * A load returns each plugin's folder in `plugin/` with its `manifest.json`, and whether `plugin/manifest.json` enables
+ * it. It rejects a malformed `plugin/manifest.json` rather than repair it.
  */
 export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, Plugin, EnabledSnapshot> {
   protected readonly part = 'daemon';

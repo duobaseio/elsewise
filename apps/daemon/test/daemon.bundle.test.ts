@@ -84,14 +84,14 @@ afterAll(async () => {
 
 describe('plugin host', () => {
   test('enables plugin of daemon', async () => {
-    const folder = path.join(root, 'data', 'plugins', '@test/a', 'daemon');
+    const folder = path.join(root, 'data', 'plugin', '@test/a', 'daemon');
 
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
   });
 
   test('disables plugins on disconnect', async () => {
     const data = path.join(root, 'host-data');
-    const folder = path.join(data, 'plugins', '@test/a', 'daemon');
+    const folder = path.join(data, 'plugin', '@test/a', 'daemon');
     await installPlugin(data);
 
     const host = forkHost(data, '20000');
@@ -105,7 +105,7 @@ describe('plugin host', () => {
 
   test('exits after close timeout when enable hangs', async () => {
     const data = path.join(root, 'hung-data');
-    const folder = path.join(data, 'plugins', '@test/a', 'daemon');
+    const folder = path.join(data, 'plugin', '@test/a', 'daemon');
     await installPlugin(data);
     await fs.writeFile(
       path.join(folder, 'main.js'),
@@ -132,7 +132,7 @@ export default () => ({
 
   test.skipIf(process.platform === 'win32')('ignores SIGINT and SIGTERM', async () => {
     const data = path.join(root, 'signal-data');
-    const folder = path.join(data, 'plugins', '@test/a', 'daemon');
+    const folder = path.join(data, 'plugin', '@test/a', 'daemon');
     await installPlugin(data);
 
     const host = forkHost(data, '20000');
@@ -213,7 +213,7 @@ function forkHost(data: string, closeTimeout: string): ChildProcess {
 
 // Installs a plugin that writes `enabled` and `disabled` beside its main module.
 async function installPlugin(data: string): Promise<void> {
-  const plugin = path.join(data, 'plugins', '@test/a');
+  const plugin = path.join(data, 'plugin', '@test/a');
   await fs.mkdir(path.join(plugin, 'daemon'), { recursive: true });
   await fs.writeFile(
     path.join(plugin, 'manifest.json'),
@@ -231,7 +231,7 @@ export default () => ({
 });
 `,
   );
-  await fs.writeFile(path.join(data, 'plugins.json'), JSON.stringify([{ id: '@test/a', enabled: true }]));
+  await fs.writeFile(path.join(data, 'plugin', 'manifest.json'), JSON.stringify([{ id: '@test/a', enabled: true }]));
 }
 
 function textOf(responses: AttachTerminalResponse[]): string {

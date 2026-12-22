@@ -8,7 +8,10 @@ export default defineConfig({
   test: {
     projects: [
       { test: { name: 'node', include: ['src/**/*.test.ts'], exclude: [ELECTRON_TESTS] } },
-      { test: { name: 'electron', include: [ELECTRON_TESTS], testTimeout: 60_000, hookTimeout: 60_000 } },
+      {
+        define: { ELSEWISE_PRODUCTION: 'true' },
+        test: { name: 'electron', include: [ELECTRON_TESTS], testTimeout: 60_000, hookTimeout: 60_000 },
+      },
     ],
   },
 });

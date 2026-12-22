@@ -103,7 +103,7 @@ function pluginSettingsFile(root: string, plugin: unknown): string {
     throw new Error(`settings: invalid plugin id ${JSON.stringify(plugin)}`);
   }
 
-  return path.join(root, 'plugins', id.data, 'settings.json');
+  return path.join(root, 'plugin', id.data, 'settings.json');
 }
 
 function userFile(folder: 'themes' | 'keymaps', id: unknown): string {

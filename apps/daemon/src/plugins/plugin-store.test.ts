@@ -86,7 +86,7 @@ async function install(
   await flag(id, enabled);
 }
 
-// Flags the plugin `id` in `plugins.json`.
+// Flags the plugin `id` in `plugin/manifest.json`.
 async function flag(id: string, enabled: boolean): Promise<void> {
   let entries: unknown[] = [];
   try {
@@ -164,7 +164,8 @@ describe('loadAll', () => {
     expect(store.plugins).toEqual([]);
   });
 
-  test('rejects malformed plugins.json', async () => {
+  test('rejects malformed plugin/manifest.json', async () => {
+    await fs.mkdir(data.plugins);
     await fs.writeFile(data.pluginsManifest, '[1]');
 
     await expect(store.loadAll()).rejects.toThrow();

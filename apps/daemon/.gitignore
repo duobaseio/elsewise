@@ -3,5 +3,6 @@ src/gen/
 
 # The bundled daemon.
 dist/
+dist-dev/
 
 tsconfig.tsbuildinfo

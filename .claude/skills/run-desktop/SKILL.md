@@ -13,7 +13,7 @@ All paths are relative to the repository root.
 
 ## Build
 
-The driver launches `apps/desktop/out`, which `pnpm dev` builds. Without a previous `pnpm dev`, build it as
+The driver launches `apps/desktop/out-dev`, which `pnpm dev` builds. Without a previous `pnpm dev`, build it as
 `apps/desktop/scripts/dev.mjs` does:
 
 ```bash

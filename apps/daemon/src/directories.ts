@@ -72,7 +72,7 @@ export function configDirectory(root: string): ConfigDirectory {
   return {
     root,
     settings: path.join(root, 'settings.json'),
-    plugins: path.join(root, 'plugins'),
+    plugins: path.join(root, 'plugin'),
   };
 }
 
@@ -83,8 +83,8 @@ export function dataDirectory(root: string): DataDirectory {
   return {
     root,
     database: path.join(root, 'elsewise.db'),
-    plugins: path.join(root, 'plugins'),
-    pluginsManifest: path.join(root, 'plugins.json'),
+    plugins: path.join(root, 'plugin'),
+    pluginsManifest: path.join(root, 'plugin', 'manifest.json'),
     terminalIntegration: path.join(root, 'terminal', 'integration'),
   };
 }

@@ -19,8 +19,9 @@ let entries: string;
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'elsewise-'));
-  folder = path.join(root, 'plugins');
-  entries = path.join(root, 'plugins.json');
+  folder = path.join(root, 'plugin');
+  entries = path.join(folder, 'manifest.json');
+  fs.mkdirSync(folder);
 });
 
 afterEach(() => {
@@ -67,6 +68,8 @@ describe('readPluginsSync', () => {
   });
 
   test('reads none without folder', () => {
+    fs.rmdirSync(folder);
+
     expect(readPluginsSync(folder, entries)).toEqual([]);
   });
 

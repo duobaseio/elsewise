@@ -1,4 +1,5 @@
 # Compiled main/preload and packaged app
 out/
+out-dev/
 dist/
 *.tsbuildinfo

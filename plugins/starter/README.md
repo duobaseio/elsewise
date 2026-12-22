@@ -154,11 +154,13 @@ Elsewise loads plugins from its data folder:
 | Windows  | `%LOCALAPPDATA%\duobase\elsewise\data`                          |
 | Linux    | `$XDG_DATA_HOME/elsewise`, by default `~/.local/share/elsewise` |
 
+An Elsewise run with `pnpm dev` uses `elsewise-dev` in place of `elsewise` in these paths.
+
 ```
 <data folder>/
 ├── frontend/
-│   ├── plugins.json
-│   └── plugins/
+│   └── plugin/
+│       ├── manifest.json
 │       └── @<scope>/
 │           └── <name>/
 │               ├── manifest.json
@@ -170,8 +172,8 @@ Elsewise loads plugins from its data folder:
 │                   ├── file-icon-themes/
 │                   └── file-icons/
 └── daemon/
-    ├── plugins.json
-    └── plugins/
+    └── plugin/
+        ├── manifest.json
         └── @<scope>/
             └── <name>/
                 ├── manifest.json
@@ -179,12 +181,12 @@ Elsewise loads plugins from its data folder:
                     └── main.js
 ```
 
-`plugins.json` lists which plugins are enabled on that side.
+`plugin/manifest.json` lists which plugins are enabled on that side.
 
 ### Hot-reloading plugins (WIP)
 
-`plugin.mjs add` installs a plugin under development. It links the parts rather than copying them, so a rebuild needs
-no second `add`, but a change to the manifest needs a rebuild and `add`:
+`plugin.mjs add` installs a plugin under development into the Elsewise that `pnpm dev` runs. It links the parts rather
+than copying them, so a rebuild needs no second `add`, but a change to the manifest needs a rebuild and `add`:
 
 ```bash
 pnpm build
