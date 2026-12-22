@@ -18,9 +18,9 @@ describe.skipIf(!ZSH)('zsh', () => {
     await shell.close();
   });
 
-  test('sends a sequence at each prompt and command', async () => {
+  test.each(['-l', '-il'])('sends a sequence at each prompt and command with %s', async (arg) => {
     await fs.writeFile(path.join(shell.home, '.zshrc'), '');
-    await shell.start(zsh, ['-l']);
+    await shell.start(zsh, [arg]);
     shell.write('echo $((20 + 1))\r');
     await expect.poll(() => shell.output).toContain(`${osc133('D;0')}${osc133('A')}`);
     expect(shell.output).toContain(osc133('C'));

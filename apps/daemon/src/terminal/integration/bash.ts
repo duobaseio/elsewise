@@ -30,7 +30,7 @@ if builtin shopt -q promptvars &&
 fi
 `;
 
-const ARGS = new Set(['-i', '-l', '--login']);
+const ARGS = /^(-[il]+|--login)$/;
 
 /**
  * The integration for bash.
@@ -39,11 +39,11 @@ export const bash: ShellIntegration = {
   files: { bashrc: BASHRC },
 
   load({ program, args, env }, folder) {
-    if (process.platform === 'win32' || !args.every((arg) => ARGS.has(arg))) {
+    if (process.platform === 'win32' || !args.every((arg) => ARGS.test(arg))) {
       return undefined;
     }
     const integrated = { ...env };
-    if (args.some((arg) => arg !== '-i')) {
+    if (args.some((arg) => arg.includes('l'))) {
       integrated.ELSEWISE_BASH_LOGIN = '1';
     }
     return { program, args: ['--rcfile', path.join(folder, 'bashrc')], env: integrated };

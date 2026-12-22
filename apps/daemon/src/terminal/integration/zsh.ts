@@ -28,7 +28,7 @@ fi
 }
 `;
 
-const ARGS = new Set(['-i', '-l', '--login', '--interactive']);
+const ARGS = /^(-[il]+|--login|--interactive)$/;
 
 /**
  * The integration for zsh.
@@ -37,7 +37,7 @@ export const zsh: ShellIntegration = {
   files: { '.zshenv': ZSHENV },
 
   load({ program, args, env }, folder) {
-    if (process.platform === 'win32' || !args.every((arg) => ARGS.has(arg))) {
+    if (process.platform === 'win32' || !args.every((arg) => ARGS.test(arg))) {
       return undefined;
     }
     const integrated: Record<string, string> = { ...env, ZDOTDIR: folder };

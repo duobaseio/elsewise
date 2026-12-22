@@ -30,10 +30,10 @@ describe.skipIf(!BASH)('bash', () => {
     await expect.poll(() => shell.screen()).toContain('loaded rc');
   });
 
-  test('reads the profile in place of the startup file as a login shell', async () => {
+  test.each(['-l', '-il'])('reads the profile in place of the startup file with %s', async (arg) => {
     await fs.writeFile(path.join(shell.home, '.bash_profile'), 'echo "loaded profile"\n');
     await fs.writeFile(path.join(shell.home, '.bashrc'), 'echo "loaded rc"\n');
-    await shell.start(bash, ['-l']);
+    await shell.start(bash, [arg]);
     await expect.poll(() => shell.screen()).toContain('loaded profile');
     expect(await shell.screen()).not.toContain('loaded rc');
   });
