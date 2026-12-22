@@ -1,7 +1,11 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { whichCommand } from 'which-command';
+import { osc133 } from '../../test/terminal/shell';
 import { type DatabaseHandle, openDatabase } from '../database/database';
 import { MIGRATIONS } from '../gen/migrations';
 import { ProjectStore } from '../project/store';
@@ -9,17 +13,22 @@ import { Shells } from './shells';
 import { TerminalStore } from './store';
 
 const SIZE = { columns: 80, rows: 24 };
+const BASH = process.platform === 'win32' ? undefined : await whichCommand('bash');
 
 let db: DatabaseHandle;
 let store: TerminalStore;
 let shells: Shells;
+let settings: DaemonSettings['terminal'];
+let home: string;
 let workspaceId: string;
 let terminalId: string;
 
 beforeEach(async () => {
   db = openDatabase(':memory:', MIGRATIONS);
   store = new TerminalStore(db.database);
-  shells = new Shells(store, () => ({ ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 100, saveDelay: 50 }));
+  home = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-shells-')));
+  settings = { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 100, saveDelay: 50 };
+  shells = new Shells(store, () => settings, path.join(home, 'terminal', 'integration'));
   const { workspace } = await new ProjectStore(db.database).createProject({
     name: 'Demo',
     folder: 'demo',
@@ -43,6 +52,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await shells.close();
   await db.close();
+  await fs.rm(home, { recursive: true, force: true });
 });
 
 function start() {
@@ -56,6 +66,17 @@ describe('start', () => {
     const env = { PATH: path.dirname(process.execPath) };
     const shell = await shells.start(terminalId, process.cwd(), { size: SIZE, env });
     await expect.poll(async () => Buffer.from(await shell.snapshot()).toString()).toContain('named');
+  });
+
+  test.skipIf(!BASH)('starts the shell of the settings with its integration', async () => {
+    settings = { ...settings, shell: BASH ?? null };
+    const shell = await shells.start(terminalId, home, { size: SIZE, env: { HOME: home } });
+    let output = '';
+    shell.onEvent((event) => {
+      output += event.case === 'output' ? Buffer.from(event.value).toString('latin1') : '';
+    });
+    shell.write(Buffer.from('echo $((20 + 1))\r'));
+    await expect.poll(() => output.split('21\r\n')[1]).toContain(osc133('A'));
   });
 });
 
