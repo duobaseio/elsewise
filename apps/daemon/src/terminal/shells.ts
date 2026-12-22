@@ -5,6 +5,7 @@ import { Code, TransportError } from '@elsewise/transport';
 import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
 import { mergeEnvironment, pathOf } from '../environment';
+import { type ShellCommand, ShellIntegrations } from './integration/integrations';
 import { type Exit, Shell, type Size } from './shell';
 import type { TerminalRow, TerminalStore } from './store';
 
@@ -67,14 +68,16 @@ export interface StartOptions {
 export class Shells {
   readonly #store: TerminalStore;
   readonly #settings: () => DaemonSettings['terminal'];
+  readonly #integrations: ShellIntegrations;
   readonly #entries = new Map<string, Entry>();
   readonly #starting = new Map<string, Promise<Shell>>();
   readonly #deleting = new Set<string>(); // The terminals and workspaces whose shells may not start.
   readonly #listeners = new Set<() => void>();
 
-  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal']) {
+  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationDirectory: string) {
     this.#store = store;
     this.#settings = settings;
+    this.#integrations = new ShellIntegrations(integrationDirectory);
   }
 
   /**
@@ -222,15 +225,9 @@ export class Shells {
     }
     const size = options.size ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
-    const [program = '', ...args] = parseArgsStringToArgv(settings.shell ?? '');
+    const [shellProgram = '', ...shellArgs] = parseArgsStringToArgv(settings.shell ?? '');
     // TODO: Set `OSC7577_TOKEN`, save the command a program reports through OSC 7577 to the row's `resume`, and run it
     // here in place of the program.
-    const command =
-      terminal.program !== ''
-        ? { program: terminal.program, args: JSON.parse(terminal.args) }
-        : program === ''
-          ? await loginShell()
-          : { program, args };
     const merged = mergeEnvironment([
       process.env,
       { COLORTERM: 'truecolor' },
@@ -238,11 +235,18 @@ export class Shells {
       options.env ?? {},
       env,
     ]);
+    let command: ShellCommand;
+    if (terminal.program !== '') {
+      command = { program: terminal.program, args: JSON.parse(terminal.args), env: merged };
+    } else {
+      const userShell = shellProgram === '' ? await loginShell() : { program: shellProgram, args: shellArgs };
+      command = await this.#integrations.apply({ ...userShell, env: merged });
+    }
     const shell = await Shell.start({
-      program: await resolveProgram(command.program, merged),
+      program: await resolveProgram(command.program, command.env),
       args: command.args,
       cwd,
-      env: merged,
+      env: command.env,
       size,
       scrollback: settings.scrollback,
       restore: terminal.buffer

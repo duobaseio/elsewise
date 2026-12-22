@@ -86,7 +86,11 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
   const git = new GitServiceImpl(watcher, () => settings.current.git);
 
-  const terminal = new TerminalServiceImpl(new TerminalStore(database), () => settings.current.terminal);
+  const terminal = new TerminalServiceImpl(
+    new TerminalStore(database),
+    () => settings.current.terminal,
+    data.terminalIntegration,
+  );
   settings.onChange((current) => terminal.setScrollback(current.terminal.scrollback));
 
   const project = new ProjectServiceImpl(
