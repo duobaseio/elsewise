@@ -46,6 +46,11 @@ the daemon reads it to learn where to connect. Logs go to stderr.
 | `ELSEWISE_DAEMON_DATA`   | The data directory. Unset uses `daemonDataDir()` from `@elsewise/core/node`. |
 | `ELSEWISE_DAEMON_CODE`   | Where new projects and workspaces go. Unset uses `projectDir()` from core.   |
 
+The directories core returns are named `elsewise` in a production build and `elsewise-dev` in any other, so a daemon
+under development never opens the installed application's data. `pnpm build` is the production build and writes `dist/`.
+The desktop app's `pnpm dev` runs `scripts/build.mjs` without `--production`, which writes `dist-dev/`, so neither build
+replaces the other.
+
 A client offers two WebSocket subprotocols, the one header a browser's `WebSocket` can set: `elsewise.daemon.v1`,
 and `elsewise.daemon.token.<token>` with the token as printed. The daemon refuses the upgrade without both and
 selects `elsewise.daemon.v1`, so the token is never echoed. The token goes into a subprotocol name untransformed, so
@@ -63,12 +68,12 @@ on. The bundles import those as they are published, so a native addon, or a pack
 
 The plugins' daemon parts run in the plugin host, a process of its own, so a plugin that hangs or crashes leaves the
 services running. `PluginSupervisor` forks `plugins/plugin-host` from beside `main`, with the data directory and the
-close timeout as its arguments and its output on the daemon's stderr. The host reads `plugins/` and `plugins.json` there
-and enables the plugins through the `PluginStore`. It logs an uncaught error and keeps running, and ignores `SIGINT` and
-`SIGTERM`, which the daemon acts on. When it exits by itself the supervisor restarts it, and stops after three crashes
-in five minutes. The daemon's close disconnects the host, which disables its plugins and exits; the host does the same
-when the daemon dies. A host that takes longer than the close timeout, 20 seconds, exits by itself, and the supervisor
-kills it.
+close timeout as its arguments and its output on the daemon's stderr. The host reads `plugin/` there, which holds the
+installed plugins and `manifest.json`, the list of which are enabled, and enables the plugins through the `PluginStore`.
+It logs an uncaught error and keeps running, and ignores `SIGINT` and `SIGTERM`, which the daemon acts on. When it
+exits by itself the supervisor restarts it, and stops after three crashes in five minutes. The daemon's close
+disconnects the host, which disables its plugins and exits; the host does the same when the daemon dies. A host that
+takes longer than the close timeout, 20 seconds, exits by itself, and the supervisor kills it.
 
 The fork's IPC channel carries a `Channel` over an `IpcWire`, so it uses the `advanced` serialization and nothing else
 may send over it. The supervisor registers the channel with the daemon, which serves the host every service a WebSocket
@@ -120,7 +125,7 @@ Tests set the settings by writing `settings.json` before the daemon starts.
 
 ### Plugin settings
 
-A plugin's settings are the JSON object in `plugins/<id>/settings.json` in the config directory, whose shape is the
+A plugin's settings are the JSON object in `plugin/<id>/settings.json` in the config directory, whose shape is the
 plugin's own. `GetPluginSettings` returns the file and `UpdatePluginSettings` edits it as `UpdateSettings` edits the
 daemon's, without a schema to refuse a path or a value. Nothing watches the file, so a hand edit is not reported.
 `WatchPluginSettings` sends a plugin's settings after each `UpdatePluginSettings` that changes them, and nothing when
@@ -137,7 +142,7 @@ or by git, and every `fileSystem.pollInterval`, which is what reaches a root the
 `UpdateProjectSettings` edits it as `UpdateSettings` edits the daemon's, where unsetting a setting makes it inherited.
 `src/settings/updates.ts` holds what the two share.
 
-A plugin's project settings are the JSON object in the workspace's `.elsewise/plugins/<id>/settings.json`.
+A plugin's project settings are the JSON object in the workspace's `.elsewise/plugin/<id>/settings.json`.
 `GetPluginProjectSettings` and `UpdatePluginProjectSettings` are to it what `GetPluginSettings` and
 `UpdatePluginSettings` are to the plugin's file in the config directory, and nothing watches it either. The plugin host
 reaches both through `Settings.pluginProject` and `updatePluginProject`.

@@ -10,7 +10,7 @@ const { DATA, files } = vi.hoisted(() => ({
   // The files on disk, by `file:` url. Electron's `net.fetch` rejects for any other.
   files: new Map<string, string>(),
 }));
-const PLUGINS = path.join(DATA, 'plugins');
+const PLUGINS = path.join(DATA, 'plugin');
 const FILE_ICON_THEMES = path.join(DATA, 'config', 'file-icon-themes');
 const RENDERER = path.join(__dirname, '../renderer');
 

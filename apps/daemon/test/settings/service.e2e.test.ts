@@ -60,7 +60,7 @@ async function readProjectSettings(workspaceNativePath: string): Promise<unknown
 }
 
 function pluginFile(workspaceNativePath: string): string {
-  return path.join(workspaceNativePath, '.elsewise', 'plugins', '@acme', 'hello', 'settings.json');
+  return path.join(workspaceNativePath, '.elsewise', 'plugin', '@acme', 'hello', 'settings.json');
 }
 
 function update(...updates: [string[], unknown][]) {

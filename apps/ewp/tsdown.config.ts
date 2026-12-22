@@ -6,4 +6,5 @@ export default defineConfig({
   platform: 'node',
   fixedExtension: false,
   hash: false,
+  define: { ELSEWISE_PRODUCTION: 'true' },
 });

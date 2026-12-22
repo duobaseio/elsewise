@@ -7,7 +7,7 @@ import { type InstalledPlugin, type InvalidPlugin, PluginEntry } from '../plugin
 /**
  * Returns the plugins in `folder`, enabled as `pluginsManifest` says.
  *
- * A plugin's folder is `<folder>/<id>` (e.g. `plugins/@elsewise/git`). Any other folder directly in `folder` is
+ * A plugin's folder is `<folder>/<id>` (e.g. `plugin/@elsewise/git`). Any other folder directly in `folder` is
  * reported as an invalid plugin.
  *
  * Disables every plugin if `pluginsManifest` does not exist. Throws an error if it is malformed.
@@ -30,7 +30,7 @@ export function readPluginsSync(
   pluginsManifest: string,
   id?: unknown,
 ): (InstalledPlugin | InvalidPlugin)[] | InstalledPlugin | InvalidPlugin | undefined {
-  // No `plugins.json` means no entries, so every plugin is disabled.
+  // No `plugin/manifest.json` means no entries, so every plugin is disabled.
   let entries: PluginEntry[] = [];
   try {
     entries = parsePluginEntries(JSON.parse(fs.readFileSync(pluginsManifest, 'utf8')));

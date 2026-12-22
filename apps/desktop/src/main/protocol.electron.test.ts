@@ -23,7 +23,7 @@ let home: string;
 let app: ElectronApplication | undefined;
 
 beforeAll(async () => {
-  execFileSync(process.execPath, ['scripts/bundle.mjs'], { cwd: DESKTOP, stdio: 'inherit' });
+  execFileSync(process.execPath, ['scripts/bundle.mjs', '--production'], { cwd: DESKTOP, stdio: 'inherit' });
 
   servers = [];
   [dev, other] = await Promise.all(
@@ -46,13 +46,15 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  // Where each platform's data folder is looked up, so the app, which inherits these, leaves the real one alone.
+  // Where each platform's config and data folders are looked up, so the app, which inherits these, leaves the real ones
+  // alone.
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'elsewise-test-'));
   vi.stubEnv('HOME', home);
+  vi.stubEnv('XDG_CONFIG_HOME', path.join(home, 'config'));
   vi.stubEnv('XDG_DATA_HOME', path.join(home, 'data'));
   vi.stubEnv('LOCALAPPDATA', home);
 
-  const plugin = path.join(frontendDataDir(), 'plugins', '@acme', 'test', 'frontend');
+  const plugin = path.join(frontendDataDir(), 'plugin', '@acme', 'test', 'frontend');
   fs.mkdirSync(plugin, { recursive: true });
   fs.writeFileSync(path.join(plugin, 'main.js'), 'export const loaded = true;');
   fs.writeFileSync(path.join(plugin, 'page.html'), '<!doctype html><title>test</title>');

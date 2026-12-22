@@ -12,7 +12,7 @@
   "description": "The Elsewise daemon.",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs --production",
     "generate": "buf generate && tsx scripts/codegen.ts",
     "migration": "cd database && atlas migrate diff --env local",
     "migration:check": "tsx scripts/migration-check.ts",

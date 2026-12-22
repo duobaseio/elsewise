@@ -7,20 +7,20 @@ import { ipcMain } from 'electron';
 import { readJsonFolder } from '../fs/json-folder';
 import { readFileIcons, readFileIconThemes, readSystemIconThemes } from './icons';
 
-const PLUGINS = path.join(frontendDataDir(), 'plugins.json');
-const ROOT = path.join(frontendDataDir(), 'plugins');
+const PLUGINS = path.join(frontendDataDir(), 'plugin', 'manifest.json');
+const ROOT = path.join(frontendDataDir(), 'plugin');
 
 /**
  * Handles the renderer's `plugins:list`, `plugins:get` and `plugins:set`.
  *
- * A list returns each plugin's folder in `<frontend data folder>/plugins` with its `manifest.json`, the themes, keymaps
- * and icons in its frontend part, and whether `<frontend data folder>/plugins.json` enables it. A get returns only the
- * folder with the id, or `undefined` if there is none.
+ * A list returns each plugin's folder in `<frontend data folder>/plugin` with its `manifest.json`, the themes, keymaps
+ * and icons in its frontend part, and whether `<frontend data folder>/plugin/manifest.json` enables it. A get returns
+ * only the folder with the id, or `undefined` if there is none.
  *
- * A set replaces `plugins.json`.
+ * A set replaces `plugin/manifest.json`.
  *
- * All reject a malformed `plugins.json` rather than repair it, so a set never silently overwrites entries a list
- * dropped.
+ * All reject a malformed `plugin/manifest.json` rather than repair it, so a set never silently overwrites entries a
+ * list dropped.
  */
 export function handlePlugins(): void {
   ipcMain.handle('plugins:list', (): (InstalledFrontendPlugin | InvalidPlugin)[] =>

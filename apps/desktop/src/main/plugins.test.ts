@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { frontendDataDir } from '@elsewise/core/node';
 import { ipcMain } from 'electron';
-import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { handlePlugins } from './plugins';
 
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() } }));
@@ -15,8 +15,8 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
   return { ...(await importOriginal<typeof import('@elsewise/core/node')>()), frontendDataDir: () => data };
 });
 
-const ENTRIES_FILE = path.join(frontendDataDir(), 'plugins.json');
-const PLUGINS_FOLDER = path.join(frontendDataDir(), 'plugins');
+const ENTRIES_FILE = path.join(frontendDataDir(), 'plugin', 'manifest.json');
+const PLUGINS_FOLDER = path.join(frontendDataDir(), 'plugin');
 const ENTRY = { id: '@acme/hello', enabled: true };
 const MANIFEST = {
   id: '@acme/hello',
@@ -41,8 +41,11 @@ const MALFORMED: [string, unknown, RegExp][] = [
   ['has two entries with the same id', [ENTRY, { ...ENTRY, enabled: false }], /share the id @acme\/hello/],
 ];
 
+beforeEach(() => {
+  fs.mkdirSync(PLUGINS_FOLDER);
+});
+
 afterEach(() => {
-  fs.rmSync(ENTRIES_FILE, { recursive: true, force: true });
   fs.rmSync(PLUGINS_FOLDER, { recursive: true, force: true });
   vi.restoreAllMocks();
 });
@@ -81,7 +84,7 @@ function frontend(folder: string, file: string, content: unknown) {
 
 describe('plugins:list', () => {
   test('returns no plugins when the plugins folder does not exist', () => {
-    fs.writeFileSync(ENTRIES_FILE, JSON.stringify([ENTRY]));
+    fs.rmdirSync(PLUGINS_FOLDER);
 
     expect(handler('plugins:list')()).toEqual([]);
   });
