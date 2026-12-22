@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { replaceFile } from '../../fs/file';
 import { bash } from './bash';
+import { powershell } from './powershell';
 import { zsh } from './zsh';
 
 /**
@@ -32,7 +33,7 @@ export interface ShellIntegration {
   load(command: ShellCommand, folder: string): ShellCommand | undefined;
 }
 
-const INTEGRATIONS: Record<string, ShellIntegration> = { bash, zsh };
+const INTEGRATIONS: Record<string, ShellIntegration> = { bash, powershell, pwsh: powershell, zsh };
 
 /**
  * The integrations of the shells the daemon starts, with their files in one directory.
