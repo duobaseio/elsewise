@@ -316,10 +316,10 @@ describe('enable', () => {
       `),
     );
 
-    await settings.setPluginFrontend('b', { greeting: 'other' });
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('b', { greeting: 'other' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     await store.disable('a');
-    await settings.setPluginFrontend('a', { greeting: 'bye' });
+    await settings.plugins.setFrontend('a', { greeting: 'bye' });
 
     expect(events).toEqual(['greeting hi with application']);
   });

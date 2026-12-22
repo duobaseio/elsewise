@@ -49,7 +49,7 @@ try {
       daemon = manager;
       start(manager);
 
-      manager.settings.watchPluginDaemon().catch((error: unknown) => {
+      manager.settings.plugins.watchDaemon().catch((error: unknown) => {
         if (running) {
           console.error("Plugin host failed to watch the plugins' settings", error);
         }

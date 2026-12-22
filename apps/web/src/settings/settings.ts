@@ -11,8 +11,9 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { LANGUAGES } from '@/settings/languages';
 import { useProjectSettings, useUserProjectSettings } from '@/settings/project-settings';
 
@@ -133,17 +134,12 @@ export function useEditorSettings<K extends keyof EditorLanguageSettings>(
  */
 export function useUpdateFrontendSettings(): (update: (settings: FrontendSettings) => FrontendSettings) => void {
   const client = useQueryClient();
-  const { mutate } = useMutation({
-    mutationFn: async (next: FrontendSettings) => window.bridge?.settings?.setFrontend(next),
-    onError: (error: unknown) => {
-      console.error('settings: save failed', error);
-    },
-  });
+  const { settings } = useApplicationManager();
 
   return (update) => {
     const next = client.setQueryData(frontendSettingsQuery.queryKey, (current) => current && update(current));
     if (next) {
-      mutate(next);
+      settings.setFrontend(next).catch((error: unknown) => console.error('settings: save failed', error));
     }
   };
 }

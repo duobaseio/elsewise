@@ -9,7 +9,7 @@ import {
   type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { SettingsManager } from '@/settings/settings-manager';
@@ -272,139 +272,118 @@ describe('onFrontendChange', () => {
   });
 });
 
-describe('plugin settings', () => {
-  const PROJECT = { daemon: 'local', project: 'p' };
+describe('userProject', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-  function bridge() {
-    const settings = {
-      pluginFrontend: vi.fn(async () => ({ greeting: 'hi' })),
-      setPluginFrontend: vi.fn(async () => {}),
-      userProject: vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } })),
-      pluginUserProject: vi.fn(async () => ({ greeting: 'hello' })),
-      setPluginUserProject: vi.fn(async () => {}),
-    };
-    vi.stubGlobal('window', { bridge: { settings } });
-    return settings;
-  }
+  test('returns user project by project', async () => {
+    const userProject = vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } }));
+    vi.stubGlobal('window', { bridge: { settings: { userProject } } });
+    const settings = new SettingsManager(DAEMONS);
+
+    expect(await settings.userProject({ daemon: 'local', project: 'p' })).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(userProject.mock.calls).toEqual([[{ daemon: 'local', project: 'p' }]]);
+  });
+});
+
+describe('project', () => {
+  test('returns project by workspace', async () => {
+    const daemon = { projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })) };
+    const client = new QueryClient();
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
+    const settings = new SettingsManager(new DaemonsManager(client));
+
+    expect(await settings.project({ daemon: 'local', project: 'p', workspace: 'w' })).toEqual({
+      fileTree: { hidden: ['out/'] },
+    });
+    expect(daemon.projectSettings.mock.calls).toEqual([['p', 'w']]);
+  });
+});
+
+describe('daemon', () => {
+  test('returns daemon settings by daemon id', async () => {
+    const daemon = { settings: { ...DEFAULT_DAEMON_SETTINGS } };
+    const client = new QueryClient();
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
+    const settings = new SettingsManager(new DaemonsManager(client));
+
+    expect(await settings.daemon('local')).toBe(daemon.settings);
+  });
+});
+
+describe('setUserProject', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  test('returns and sets by plugin id', async () => {
-    const stored = bridge();
+  test('saves through bridge', async () => {
+    const setUserProject = vi.fn(async () => {});
+    vi.stubGlobal('window', { bridge: { settings: { setUserProject } } });
     const settings = new SettingsManager(DAEMONS);
 
-    expect(await settings.pluginFrontend('@acme/hello')).toEqual({ greeting: 'hi' });
-    expect(stored.pluginFrontend.mock.calls).toEqual([['@acme/hello']]);
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
+    await settings.setUserProject(PROJECT, { editor: { tabSize: 2 } });
 
-    expect(stored.setPluginFrontend.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
+    expect(setUserProject.mock.calls).toEqual([[PROJECT, { editor: { tabSize: 2 } }]]);
   });
 
-  test('calls plugin frontend listener after set', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn(() => expect(stored.setPluginFrontend).toHaveBeenCalledOnce());
-    settings.onPluginFrontendChange(listener);
-
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
-
-    expect(listener.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
-  });
-
-  test('skips plugin frontend listener when unchanged', async () => {
-    bridge();
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onPluginFrontendChange(listener);
-
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'hi' });
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('stops calling plugin frontend listener on dispose', async () => {
-    bridge();
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onPluginFrontendChange(listener)();
-
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('returns and sets user project by plugin id and project', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-
-    expect(await settings.pluginUserProject('@acme/hello', PROJECT)).toEqual({ greeting: 'hello' });
-    await settings.setPluginUserProject('@acme/hello', PROJECT, { greeting: 'bye' });
-
-    expect(stored.pluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT]]);
-    expect(stored.setPluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT, { greeting: 'bye' }]]);
-  });
-
-  // Returns settings over a connected `local` daemon, and the daemon.
-  function connected() {
-    const daemon = {
-      settings: { ...DEFAULT_DAEMON_SETTINGS },
-      pluginSettings: vi.fn(async () => ({ greeting: 'hey' })),
-      updatePluginSettings: vi.fn(async () => {}),
-      projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })),
-      pluginProjectSettings: vi.fn(async () => ({ greeting: 'yo' })),
-      updatePluginProjectSettings: vi.fn(async () => {}),
-    };
-    const client = new QueryClient();
-    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
-    return { daemon, settings: new SettingsManager(new DaemonsManager(client)) };
-  }
-
-  test('returns user project by project', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-
-    expect(await settings.userProject(PROJECT)).toEqual({ fileTree: { hidden: ['dist/'] } });
-    expect(stored.userProject.mock.calls).toEqual([[PROJECT]]);
-  });
-
-  test('returns project by workspace', async () => {
-    const { daemon, settings } = connected();
-
-    expect(await settings.project({ ...PROJECT, workspace: 'w' })).toEqual({
-      fileTree: { hidden: ['out/'] },
+  test('rejects when save fails', async () => {
+    const setUserProject = vi.fn(async () => {
+      throw new Error('Disk full');
     });
-    expect(daemon.projectSettings.mock.calls).toEqual([['p', 'w']]);
+    vi.stubGlobal('window', { bridge: { settings: { setUserProject } } });
+    const settings = new SettingsManager(DAEMONS);
+
+    await expect(settings.setUserProject(PROJECT, {})).rejects.toThrow('Disk full');
+  });
+});
+
+describe('onUserProjectChange', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+
+  beforeEach(() => {
+    vi.stubGlobal('window', {});
   });
 
-  test('returns daemon settings by daemon id', async () => {
-    const { daemon, settings } = connected();
-
-    expect(await settings.daemon('local')).toBe(daemon.settings);
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  test('returns and updates daemon by plugin id and daemon', async () => {
-    const { daemon, settings } = connected();
-    const updates = [{ path: ['greeting'], value: 'bye' }];
+  test('calls listener with project and settings', async () => {
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    settings.onUserProjectChange(listener);
 
-    expect(await settings.pluginDaemon('@acme/hello', 'local')).toEqual({ greeting: 'hey' });
-    await settings.updatePluginDaemon('@acme/hello', 'local', updates);
+    await settings.setUserProject(PROJECT, { editor: { tabSize: 2 } });
 
-    expect(daemon.pluginSettings.mock.calls).toEqual([['@acme/hello']]);
-    expect(daemon.updatePluginSettings.mock.calls).toEqual([['@acme/hello', updates]]);
+    expect(listener.mock.calls).toEqual([[PROJECT, { editor: { tabSize: 2 } }]]);
   });
 
-  test('returns and updates project by plugin id and workspace', async () => {
-    const { daemon, settings } = connected();
-    const workspace = { ...PROJECT, workspace: 'w' };
-    const updates = [{ path: ['greeting'], value: undefined }];
+  test('stops calling removed listener', async () => {
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    const unsubscribe = settings.onUserProjectChange(listener);
 
-    expect(await settings.pluginProject('@acme/hello', workspace)).toEqual({ greeting: 'yo' });
-    await settings.updatePluginProject('@acme/hello', workspace, updates);
+    await unsubscribe();
+    await settings.setUserProject(PROJECT, {});
 
-    expect(daemon.pluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
-    expect(daemon.updatePluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w', updates]]);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test('continues after listener throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const settings = new SettingsManager(DAEMONS);
+    const listener = vi.fn();
+    settings.onUserProjectChange(() => {
+      throw new Error('Broken');
+    });
+    settings.onUserProjectChange(listener);
+
+    await settings.setUserProject(PROJECT, {});
+
+    expect(listener).toHaveBeenCalledOnce();
   });
 });
 

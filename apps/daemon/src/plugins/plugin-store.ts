@@ -56,7 +56,7 @@ export class PluginStore extends PluginResolver<InstalledPlugin, DaemonManager, 
 
     if (plugin.onPluginDaemonSettingsChange) {
       listeners.add(
-        daemon.settings.onPluginDaemonChange((changed, settings) => {
+        daemon.settings.plugins.onDaemonChange((changed, settings) => {
           if (changed === id) {
             this.call(id, 'onPluginDaemonSettingsChange', () =>
               plugin.onPluginDaemonSettingsChange?.(daemon, settings),

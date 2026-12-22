@@ -95,7 +95,7 @@ function RootComponent() {
       languageServers: new LanguageServers(application.editor),
     };
   });
-  const { appearance, commands, settings } = application;
+  const { appearance, commands } = application;
 
   useCurrentTheme(appearance);
   useCurrentFonts();
@@ -107,10 +107,6 @@ function RootComponent() {
   useEffect(() => {
     commands.selected = keymap;
   }, [commands, keymap]);
-
-  useEffect(() => {
-    settings.frontend = frontend;
-  }, [settings, frontend]);
 
   useEffect(() => installApplicationKeys(window, commands), [commands]);
 

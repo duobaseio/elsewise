@@ -137,7 +137,7 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onPluginFrontendSettingsChange) {
       listeners.add(
-        application.settings.onPluginFrontendChange((changed, settings) => {
+        application.settings.plugins.onFrontendChange((changed, settings) => {
           if (changed === id) {
             this.call(id, 'onPluginFrontendSettingsChange', () =>
               plugin.onPluginFrontendSettingsChange?.(application, settings),

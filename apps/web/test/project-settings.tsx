@@ -70,10 +70,7 @@ export async function mount(
     },
   };
 
-  const files: Record<string, Record<string, Record<string, unknown>>> = {
-    main: structuredClone(main) as Record<string, Record<string, unknown>>,
-    feature: structuredClone(feature) as Record<string, Record<string, unknown>>,
-  };
+  const files: Record<string, Record<string, Record<string, unknown>>> = { main, feature };
   const changed: Record<string, () => void> = {};
   const update = vi.fn(
     async ({
@@ -86,8 +83,10 @@ export async function mount(
       for (const { path, value } of updates) {
         const [section = '', key = ''] = path;
         const file = files[workspaceId] ?? {};
-        file[section] = { ...file[section], [key]: value.case === 'json' ? JSON.parse(value.value) : undefined };
-        files[workspaceId] = file;
+        files[workspaceId] = {
+          ...file,
+          [section]: { ...file[section], [key]: value.case === 'json' ? JSON.parse(value.value) : undefined },
+        };
       }
       changed[workspaceId]?.();
       return {};

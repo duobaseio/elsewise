@@ -17,5 +17,5 @@ export {
 } from '@elsewise/plugin';
 export type { Agent, AgentCommand, AgentRun, Agents, AgentTerminal } from './agent';
 export type { CallHandler, Daemon, Plugin, StreamHandler } from './plugin';
-export type { Settings } from './settings';
+export type { PluginSettings, Settings } from './settings';
 export type { ProgramStatus, TerminalResume, Terminals } from './terminal';

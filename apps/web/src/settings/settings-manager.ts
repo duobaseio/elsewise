@@ -3,10 +3,7 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type Disposable,
   type FrontendSettings,
-  type Json,
-  type JsonSerializable,
   type LocalSettingsPanel,
-  type PluginId,
   type ProjectId,
   type ProjectSettings,
   type ProjectSettingsPanel,
@@ -14,31 +11,29 @@ import {
   type Scope,
   type Settings,
   type SettingsLanguagePreview,
-  type SettingUpdate,
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import { replaceEqualDeep } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
+import { PluginSettingsManager } from '@/settings/plugin-settings-manager';
 
-/**
- * The settings as plugins see them.
- */
 export class SettingsManager implements Settings {
   readonly #listeners = new Set<() => void>();
   readonly #frontendListeners = new Set<(settings: FrontendSettings) => void>();
-  readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
-  #sourceFrontend: FrontendSettings;
-  #currentFrontend: FrontendSettings;
+  readonly #userProjectListeners = new Set<(project: ProjectId, settings: UserProjectSettings) => void>();
+  readonly #daemons: DaemonsManager;
+  readonly plugins: PluginSettingsManager;
   #addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
   #currentLocalPanels: readonly LocalSettingsPanel[] = [];
   #currentRemotePanels: readonly RemoteSettingsPanel[] = [];
   #currentProjectPanels: readonly ProjectSettingsPanel[] = [];
   #addedPreviews: readonly (readonly SettingsLanguagePreview[])[] = [];
   #currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
-  readonly #daemons: DaemonsManager;
+  #currentFrontend: FrontendSettings;
 
   constructor(
     daemons: DaemonsManager,
@@ -46,72 +41,10 @@ export class SettingsManager implements Settings {
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
     this.#daemons = daemons;
+    this.plugins = new PluginSettingsManager(daemons);
     this.#addedPanels = [defaults];
     this.#updatePanels();
-    this.#sourceFrontend = frontend;
-    this.#currentFrontend = this.#freeze(structuredClone(frontend));
-  }
-
-  get frontend(): FrontendSettings {
-    return this.#currentFrontend;
-  }
-
-  /**
-   * Sets the frontend's settings to a frozen copy of `settings`, and calls the listeners only if they changed.
-   */
-  set frontend(settings: FrontendSettings) {
-    if (settings === this.#sourceFrontend) {
-      return;
-    }
-
-    this.#sourceFrontend = settings;
-    this.#currentFrontend = this.#freeze(structuredClone(settings));
-    for (const listener of this.#frontendListeners) {
-      try {
-        listener(this.#currentFrontend);
-      } catch (error) {
-        console.error('Frontend settings listener failed', error);
-      }
-    }
-  }
-
-  onFrontendChange(listener: (settings: FrontendSettings) => void): Disposable {
-    this.#frontendListeners.add(listener);
-    return () => {
-      this.#frontendListeners.delete(listener);
-    };
-  }
-
-  #freeze<T>(value: T): T {
-    if (typeof value === 'object' && value !== null) {
-      for (const child of Object.values(value)) {
-        this.#freeze(child);
-      }
-      Object.freeze(value);
-    }
-    return value;
-  }
-
-  async daemon(daemon: string): Promise<DaemonSettings> {
-    return (await this.#daemons.get(daemon)).settings;
-  }
-
-  onDaemonChange(listener: (id: string, settings: DaemonSettings) => void): Disposable {
-    // TODO: Listen again when the daemon reconnects, and to every connected daemon once remote daemons exist.
-    let disposed = false;
-    let stop = () => {};
-    this.#daemons.get(LOCAL_DAEMON_ID).then(
-      (daemon) => {
-        if (!disposed) {
-          stop = daemon.onSettingsChange(() => listener(LOCAL_DAEMON_ID, daemon.settings));
-        }
-      },
-      (error: unknown) => console.error('Listening to the settings of the local daemon failed', error),
-    );
-    return () => {
-      disposed = true;
-      stop();
-    };
+    this.#currentFrontend = frontend;
   }
 
   /**
@@ -220,7 +153,7 @@ export class SettingsManager implements Settings {
       languages[name] = { ...languages[name], ...values };
     }
 
-    return this.#freeze({
+    return {
       ...frontend,
       editor: {
         ...frontend.editor,
@@ -239,7 +172,58 @@ export class SettingsManager implements Settings {
           project.workspace?.defaultBranchPrefix ??
           frontend.workspace.defaultBranchPrefix,
       },
-    });
+    };
+  }
+
+  get frontend(): FrontendSettings {
+    return this.#currentFrontend;
+  }
+
+  async setFrontend(settings: FrontendSettings): Promise<void> {
+    const frontend = replaceEqualDeep(this.#currentFrontend, settings);
+    if (frontend === this.#currentFrontend) {
+      return;
+    }
+
+    this.#currentFrontend = frontend;
+    for (const listener of this.#frontendListeners) {
+      try {
+        listener(frontend);
+      } catch (error) {
+        console.error('Frontend settings listener failed', error);
+      }
+    }
+
+    await window.bridge?.settings?.setFrontend(frontend);
+  }
+
+  onFrontendChange(listener: (settings: FrontendSettings) => void): Disposable {
+    this.#frontendListeners.add(listener);
+    return () => {
+      this.#frontendListeners.delete(listener);
+    };
+  }
+
+  async daemon(daemon: string): Promise<DaemonSettings> {
+    return (await this.#daemons.get(daemon)).settings;
+  }
+
+  onDaemonChange(listener: (id: string, settings: DaemonSettings) => void): Disposable {
+    // TODO: Listen again when the daemon reconnects, and to every connected daemon once remote daemons exist.
+    let disposed = false;
+    let stop = () => {};
+    this.#daemons.get(LOCAL_DAEMON_ID).then(
+      (daemon) => {
+        if (!disposed) {
+          stop = daemon.onSettingsChange(() => listener(LOCAL_DAEMON_ID, daemon.settings));
+        }
+      },
+      (error: unknown) => console.error('Listening to the settings of the local daemon failed', error),
+    );
+    return () => {
+      disposed = true;
+      stop();
+    };
   }
 
   async project(workspace: WorkspaceId): Promise<ProjectSettings> {
@@ -251,61 +235,23 @@ export class SettingsManager implements Settings {
     return (await window.bridge?.settings?.userProject(project)) ?? {};
   }
 
-  async pluginFrontend(plugin: PluginId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginFrontend(plugin);
-  }
-
-  async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
-    const before = JSON.stringify(await window.bridge?.settings?.pluginFrontend(plugin));
-    await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
-    if (JSON.stringify(value) === before) {
-      return;
-    }
-
-    for (const listener of this.#pluginFrontendListeners) {
+  async setUserProject(project: ProjectId, settings: UserProjectSettings): Promise<void> {
+    for (const listener of this.#userProjectListeners) {
       try {
-        listener(plugin, value);
+        listener(project, settings);
       } catch (error) {
-        console.error('Plugin frontend settings listener failed', error);
+        console.error('User project settings listener failed', error);
       }
     }
+
+    await window.bridge?.settings?.setUserProject(project, settings);
   }
 
-  onPluginFrontendChange(listener: (plugin: PluginId, settings: Json) => void): Disposable {
-    this.#pluginFrontendListeners.add(listener);
+  onUserProjectChange(listener: (project: ProjectId, settings: UserProjectSettings) => void): Disposable {
+    this.#userProjectListeners.add(listener);
     return () => {
-      this.#pluginFrontendListeners.delete(listener);
+      this.#userProjectListeners.delete(listener);
     };
-  }
-
-  async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {
-    return (await this.#daemons.get(daemon)).pluginSettings(plugin);
-  }
-
-  async updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
-    await (await this.#daemons.get(daemon)).updatePluginSettings(plugin, updates);
-  }
-
-  async pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    return daemon.pluginProjectSettings(plugin, workspace.project, workspace.workspace);
-  }
-
-  async updatePluginProject(
-    plugin: PluginId,
-    workspace: WorkspaceId,
-    updates: readonly SettingUpdate[],
-  ): Promise<void> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    await daemon.updatePluginProjectSettings(plugin, workspace.project, workspace.workspace, updates);
-  }
-
-  async pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginUserProject(plugin, project);
-  }
-
-  async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
-    await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
   }
 
   #updatePreviews() {

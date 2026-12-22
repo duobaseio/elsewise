@@ -420,9 +420,9 @@ export default () => ({
     const daemon = new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, client));
     await store.enableAll(daemon);
 
-    await daemon.settings.watchPluginDaemon();
+    await daemon.settings.plugins.watchDaemon();
     await store.disableAll();
-    await daemon.settings.watchPluginDaemon();
+    await daemon.settings.plugins.watchDaemon();
 
     expect(events).toEqual([`greeting hi ${DEFAULT_DAEMON_SETTINGS.terminal.scrollback}`]);
   });
