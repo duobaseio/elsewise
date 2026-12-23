@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { type Exit, type Restore, Shell, type ShellEvent } from './shell';
+import { type Exit, Shell, type ShellEvent, type ShellOptions } from './shell';
 
 const shells: Shell[] = [];
 
@@ -13,7 +13,10 @@ afterEach(async () => {
 /**
  * Starts node running the script.
  */
-async function start(script: string, restore?: Restore): Promise<{ shell: Shell; events: ShellEvent[] }> {
+async function start(
+  script: string,
+  options: Partial<ShellOptions> = {},
+): Promise<{ shell: Shell; events: ShellEvent[] }> {
   const shell = await Shell.start({
     program: process.execPath,
     args: ['-e', script],
@@ -21,7 +24,7 @@ async function start(script: string, restore?: Restore): Promise<{ shell: Shell;
     env: process.env,
     size: { columns: 80, rows: 24 },
     scrollback: 100,
-    restore,
+    ...options,
   });
   shells.push(shell);
   const events: ShellEvent[] = [];
@@ -50,7 +53,7 @@ describe('start', () => {
     const first = await start("console.log('old'); process.exit(1)");
     await first.shell.exited;
     const restore = { buffer: await first.shell.snapshot(), size: { columns: 80, rows: 24 }, marker: 'shell exited' };
-    const { shell } = await start("console.log('new'); process.exit(0)", restore);
+    const { shell } = await start("console.log('new'); process.exit(0)", { restore });
     await shell.exited;
     const buffer = Buffer.from(await shell.snapshot()).toString();
     expect(buffer.indexOf('old')).toBeLessThan(buffer.indexOf('shell exited'));
@@ -79,6 +82,67 @@ describe('start', () => {
     );
     await shell.exited;
     expect(text(events)).toMatch(/got "\\u001b\[\d+;3R"/);
+  });
+
+  describe('commandLine', () => {
+    const echo = [
+      'process.stdin.setRawMode(true);',
+      "process.stdin.on('data', (d) => d == 'p' ? prompt() : console.log('got ' + JSON.stringify(String(d))));",
+      "const prompt = () => process.stdout.write('\\x1b]133;A\\x07prompted \\x1b[?2004h\\x1b]133;B\\x07');",
+      "console.log('ready');",
+    ].join(' ');
+
+    test('types it once at the first prompt', async () => {
+      const { shell, events } = await start(echo, { commandLine: 'claude -c' });
+      await expect.poll(() => text(events)).toContain('ready');
+      shell.write(Buffer.from('p'));
+      const line = 'got "\\u001b[200~claude -c\\u001b[201~\\r"';
+      await expect.poll(() => text(events).split('prompted')[1]).toContain(line);
+      shell.write(Buffer.from('p'));
+      await expect.poll(() => text(events).split('prompted')).toHaveLength(3);
+      shell.write(Buffer.from('x'));
+      await expect.poll(() => text(events)).toContain('got "x"');
+      expect(text(events).split('claude -c')).toHaveLength(2);
+    });
+
+    test('types it once a slow prompt has ended', async () => {
+      const script = [
+        'process.stdin.setRawMode(true);',
+        "process.stdin.on('data', (d) => console.log('got ' + JSON.stringify(String(d))));",
+        "process.stdout.write('\\x1b]133;A\\x07slow ');",
+        "setTimeout(() => process.stdout.write('drawn \\x1b]133;B\\x07'), 1000);",
+      ].join(' ');
+      const { events } = await start(script, { commandLine: 'claude -c' });
+      await expect.poll(() => text(events)).toContain('got "claude -c\\r"');
+      expect(text(events)).toMatch(/drawn .*got/s);
+    });
+
+    test('waits for the prompt when bracketed paste mode turns off again', async () => {
+      const program = [
+        "process.stdout.write('\\x1b[?2004h');",
+        "setTimeout(() => process.stdout.write('\\x1b[?2004l'), 100);",
+        "setTimeout(() => console.log('waited'), 1500);",
+      ].join(' ');
+      const { shell, events } = await start(`${echo} ${program}`, { commandLine: 'claude -c' });
+      await expect.poll(() => text(events)).toContain('waited');
+      expect(text(events)).not.toContain('claude -c');
+      shell.write(Buffer.from('p'));
+      await expect.poll(() => text(events).split('prompted')[1]).toContain('claude -c');
+    });
+
+    test('leaves a question asked before the prompt to the user', async () => {
+      const question = "process.stdout.write('update? [Y/n] '); setTimeout(() => console.log('waited'), 1500);";
+      const { shell, events } = await start(`${echo} ${question}`, { commandLine: 'claude -c' });
+      await expect.poll(() => text(events)).toContain('waited');
+      expect(text(events)).not.toContain('claude -c');
+      shell.write(Buffer.from('p'));
+      await expect.poll(() => text(events).split('prompted')[1]).toContain('claude -c');
+    });
+
+    test('types it in a shell that reads input without sending OSC 133', async () => {
+      const { events } = await start(`${echo} process.stdout.write('\\x1b[?2004h');`, { commandLine: 'claude -c' });
+      await expect.poll(() => text(events)).toContain('claude -c');
+    });
   });
 });
 

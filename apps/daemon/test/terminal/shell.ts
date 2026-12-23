@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { mergeEnvironment } from '../../src/environment';
-import { ShellIntegrations } from '../../src/terminal/integration/integrations';
+import { ShellIntegrations } from '../../src/terminal/integrations/integrations';
 import { Shell } from '../../src/terminal/shell';
 
 /**
@@ -28,21 +28,42 @@ export class TestShell {
   /**
    * Starts the shell in the home folder with the variables added to its environment.
    */
-  async start(program: string, args: string[], env: Record<string, string> = {}): Promise<void> {
-    const integrations = new ShellIntegrations(path.join(this.home, 'terminal', 'integration'));
+  async start(program: string, args: string[], env: Record<string, string> = {}, words?: string[]): Promise<void> {
+    const integrations = new ShellIntegrations(path.join(this.home, 'terminal', 'integrations'));
     const { XDG_CONFIG_HOME: _config, ZDOTDIR: _zdotdir, ...inherited } = process.env;
     const command = await integrations.apply({
       program,
       args,
       env: mergeEnvironment([inherited, { HOME: this.home }, env]),
     });
-    const shell = await Shell.start({ ...command, cwd: this.home, size: { columns: 80, rows: 24 }, scrollback: 100 });
+    const shell = await Shell.start({
+      ...command,
+      cwd: this.home,
+      size: { columns: 80, rows: 24 },
+      scrollback: 100,
+      commandLine: words && integrations.commandLine(program, words),
+    });
     shell.onEvent((event) => {
       if (event.case === 'output') {
         this.#output += Buffer.from(event.value).toString('latin1');
       }
     });
     this.#shell = shell;
+  }
+
+  /**
+   * Starts the shell and types a program that saves the arguments it receives.
+   */
+  typeArguments(shell: string, shellArgs: string[], args: string[]): Promise<void> {
+    const script = "fs.writeFileSync('received.json', JSON.stringify(process.argv.slice(1)))";
+    return this.start(shell, shellArgs, {}, [process.execPath, '-e', script, '--', ...args]);
+  }
+
+  /**
+   * Returns the arguments the typed program received.
+   */
+  async receivedArguments(): Promise<string[]> {
+    return JSON.parse(await fs.readFile(path.join(this.home, 'received.json'), 'utf8'));
   }
 
   /**
@@ -75,6 +96,21 @@ export class TestShell {
     await fs.rm(this.home, { recursive: true, force: true });
   }
 }
+
+/**
+ * Arguments that a shell changes unless they are quoted.
+ */
+export const ARGUMENTS = [
+  '',
+  'a b',
+  '$HOME `id` $(id)',
+  `it's "quoted"`,
+  '"a b"',
+  'c:\\my dir\\',
+  '!! * ~',
+  '--x=1;',
+  '“é” ‘🦀’',
+];
 
 /**
  * Returns the OSC 133 sequence with the body.

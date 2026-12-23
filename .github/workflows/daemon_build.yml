@@ -51,6 +51,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Install fish
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fish
+      - name: Install Nushell
+        if: runner.os == 'Linux'
+        uses: hustcer/setup-nu@v3
+        with:
+          version: 0.118.0
       - run: pnpm --filter @elsewise/daemon check
       - run: pnpm --filter @elsewise/daemon typecheck
       - run: pnpm --filter @elsewise/daemon test
