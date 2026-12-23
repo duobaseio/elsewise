@@ -9,6 +9,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import { absolutePath } from '@/fs/commands';
+import { useFileHandleStore } from '@/fs/file-handle-store';
 import { useGitStatusStore } from '@/git/git-status-store';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
@@ -22,11 +23,10 @@ const GIT_STATUS_COLORS: Partial<Record<FileTreeGitStatus['status'], string>> = 
 
 export function FileHeader(props: Pick<IDockviewPanelHeaderProps<{ path: string }>, 'api' | 'params'>) {
   const { daemon, project, workspace } = route.useParams();
-  const { docks, files, settings } = useApplicationManager();
+  const { docks, settings } = useApplicationManager();
   const { path } = props.params;
 
-  const subscribeFiles = useCallback((listener: () => void) => files.onChange(listener), [files]);
-  const file = useSyncExternalStore(subscribeFiles, () => files.get({ daemon, project, workspace }, path));
+  const file = useFileHandleStore({ daemon, project, workspace }, path);
   const subscribe = useCallback((listener: () => void) => file?.onChange(listener) ?? (() => {}), [file]);
   const dirty = useSyncExternalStore(subscribe, () => file?.document != null);
   const subscribeSettings = useCallback((listener: () => void) => settings.onFrontendChange(listener), [settings]);

@@ -2,6 +2,9 @@ import { createDialogHandle } from '@elsewise/components/components/dialog';
 import { isEqual } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
+import { reaction, runInAction } from 'mobx';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { KeyedMap } from '@/collection/keyed-map';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { FileHandle } from './file-handle';
@@ -30,7 +33,6 @@ export class FileHandleStore {
     ([{ daemon, project, workspace }, relativePath]) => [daemon, project, workspace, relativePath],
   );
   readonly #references = new Map<FileHandle, number>();
-  readonly #changeListeners = new Set<() => void>();
 
   /**
    * Opens the close dialog for `file`.
@@ -77,7 +79,6 @@ export class FileHandleStore {
     }
 
     this.#references.set(handle, (this.#references.get(handle) ?? 0) + 1);
-    this.#notify();
     return handle;
   }
 
@@ -96,7 +97,6 @@ export class FileHandleStore {
     if (this.get(workspace, handle.relativePath) === handle) {
       this.#handles.delete([workspace, handle.relativePath]);
     }
-    this.#notify();
   }
 
   /**
@@ -109,34 +109,32 @@ export class FileHandleStore {
         isEqual(other, workspace) && (path === source || (source.endsWith('/') && path.startsWith(source))),
     );
 
-    for (const [key] of moved) {
-      this.#handles.delete(key);
-    }
+    runInAction(() => {
+      for (const [key] of moved) {
+        this.#handles.delete(key);
+      }
 
-    for (const [[, path], handle] of moved) {
-      const relativePath = destination + path.slice(source.length);
-      this.#handles.set([workspace, relativePath], handle);
-      handle.move(relativePath);
-    }
-
-    if (moved.length > 0) {
-      this.#notify();
-    }
+      for (const [[, path], handle] of moved) {
+        const relativePath = destination + path.slice(source.length);
+        this.#handles.set([workspace, relativePath], handle);
+        handle.move(relativePath);
+      }
+    });
   }
+}
 
-  /**
-   * Calls `listener` whenever a handle is opened, closed or moved.
-   *
-   * To stop, call the returned function.
-   */
-  onChange(listener: () => void): () => void {
-    this.#changeListeners.add(listener);
-    return () => this.#changeListeners.delete(listener);
-  }
-
-  #notify(): void {
-    for (const listener of this.#changeListeners) {
-      listener();
-    }
-  }
+export function useFileHandleStore(
+  { daemon, project, workspace }: WorkspaceId,
+  relativePath: string,
+): FileHandle | null {
+  const { files } = useApplicationManager();
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      reaction(
+        () => files.get({ daemon, project, workspace }, relativePath),
+        () => listener(),
+      ),
+    [files, daemon, project, workspace, relativePath],
+  );
+  return useSyncExternalStore(subscribe, () => files.get({ daemon, project, workspace }, relativePath));
 }
