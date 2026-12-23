@@ -88,10 +88,10 @@ export function WorkspaceItem({
               label="Workspace name"
               name={workspace.name}
               onCancel={() => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
               }}
               onRename={(name) => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
                 projects.workspaces
                   .rename(pluginWorkspace.id, name)
                   .catch((error: Error) =>
