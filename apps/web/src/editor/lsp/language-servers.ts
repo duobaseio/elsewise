@@ -51,7 +51,7 @@ export class LanguageServers {
       },
     );
   }
-  
+
   find(language: string): LanguageServer | undefined {
     return this.#editor.languages.servers.get().find((server) => Object.hasOwn(server.languages, language));
   }
