@@ -132,14 +132,6 @@ export class PluginStore extends PluginResolver<
       );
     }
 
-    if (plugin.onWorkspaceChange) {
-      listeners.add(
-        application.projects.workspaces.onActiveChange((workspace) =>
-          this.call(id, 'onWorkspaceChange', () => plugin.onWorkspaceChange?.(application, workspace)),
-        ),
-      );
-    }
-
     if (plugin.onTerminalOpen || plugin.onTerminalClose) {
       const scopes = new Map<TerminalView['terminal'], CustomScope>();
       listeners.add(

@@ -16,7 +16,7 @@ import { runPanelKeys } from '@/command/keymap/keymap';
 import { useDaemon } from '@/daemon/daemons-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 import { useWorkspace } from '@/projects/workspace-manager';
-import { useWorkspaceState, useWorkspaceStateStore } from '@/projects/workspace-state-store';
+import { useWorkspaceState } from '@/projects/workspace-state-store';
 import { DraggableDock } from './-dock/draggable-dock';
 import { Panel } from './-dock/panel';
 import { Tab } from './-dock/tab';
@@ -37,7 +37,7 @@ const THEME = { name: 'elsewise', className: 'dockview-theme-elsewise' };
 
 function WorkspaceRoute() {
   const { daemon, project, workspace } = Route.useParams();
-  const store = useWorkspaceStateStore();
+  const store = useApplicationManager().projects.workspaces.states;
   const { dock: layout } = useWorkspaceState({ daemon, project, workspace });
   const onLayoutChange = useCallback(
     (layout: SerializedDockview) => store.update({ daemon, project, workspace }, { dock: layout }),

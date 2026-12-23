@@ -19,7 +19,6 @@ import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 import { useWorkspace } from '@/projects/workspace-manager';
-import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';
 
 import { usePanelFocus } from '../-dock/panel';
@@ -195,8 +194,8 @@ function useWorkspaceTree(
   workspace: Workspace | undefined,
   panel: string,
 ): FileTreeModel {
-  const { docks, fileTree, git } = useApplicationManager();
-  const store = useWorkspaceStateStore();
+  const { docks, fileTree, git, projects } = useApplicationManager();
+  const store = projects.workspaces.states;
   const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
   const [watcher, setWatcher] = useState<DirectoryWatcher | null>(null);

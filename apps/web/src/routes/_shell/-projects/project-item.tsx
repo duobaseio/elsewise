@@ -28,7 +28,7 @@ import { NameInput } from '@/components/name-input';
 import type { Project } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
-import { mapProject, useProjectContextMenu, useProjectIcons, useProjectSidebarItems } from '@/projects/project-manager';
+import { mapProject, useProject } from '@/projects/project-manager';
 import { useRenaming } from '@/projects/sidebar-store';
 import { workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceItem } from './workspace-item';
@@ -46,8 +46,8 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
   const { setExpanded } = useUpdateProjectLayout(daemonId);
   const row = useRef<HTMLDivElement>(null);
   const newRow = useRef<HTMLLIElement>(null);
-  const items = useProjectSidebarItems();
-  const menu = useProjectContextMenu();
+  const items = useProject(({ sidebarItems }) => sidebarItems);
+  const menu = useProject(({ contextMenu }) => contextMenu);
   const { commands, projects, sidebar } = useApplicationManager();
 
   const workspaces = useQuery(workspacesQuery(daemonId, project.id));
@@ -158,7 +158,7 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
 }
 
 function ProjectItemIcon({ project, stateId }: { project: PluginProject; stateId: string }) {
-  const icons = useProjectIcons();
+  const icons = useProject(({ icons }) => icons);
   const { state } = project;
 
   let icon: ReactNode = <LetterIcon letters={letterform(project.name)} tint={null} />;

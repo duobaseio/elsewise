@@ -449,7 +449,7 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const workspace = target ?? this.#application.projects.workspaces.active;
+        const workspace = target ?? this.#application.projects.workspaces.active.get();
         if (workspace === null) {
           return false;
         }

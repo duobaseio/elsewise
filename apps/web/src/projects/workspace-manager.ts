@@ -1,3 +1,4 @@
+import { isEqual } from '@elsewise/core';
 import {
   type ContextMenuGroup,
   DEFAULT_ROUTES,
@@ -5,6 +6,7 @@ import {
   type ExistingWorkspace,
   type NewWorkspace,
   type ProjectId,
+  type ReadonlySignal,
   type Scope,
   type Workspace,
   type WorkspaceAggregateStatus,
@@ -16,7 +18,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { reaction } from 'mobx';
+import { observable } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -26,7 +28,9 @@ import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/projec
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';
 import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
+import { useSignal } from '@/signals';
 
+// TODO: This wacky query needs to go.
 /**
  * Returns the query for the workspaces of the project with `projectId` on the daemon with `daemonId`, the main one
  * first.
@@ -52,18 +56,17 @@ interface StatusEntry {
  * The workspaces as plugins see them.
  */
 export class WorkspaceManager implements Workspaces {
+  readonly states: WorkspaceStateStore;
   readonly #listeners = new Set<() => void>();
-  readonly #activeListeners = new Set<(workspace: Workspace | null) => void>();
   readonly #statuses = new Set<StatusEntry>();
   readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item');
   readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu');
-  #shown: WorkspaceId | null = null;
-  #lastActive: Workspace | null = null;
-  #routing = 0;
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
   readonly #router: AnyRouter;
-  readonly #states: WorkspaceStateStore;
+  readonly #active = observable.box<Workspace | null>(null, { deep: false });
+  #shown: WorkspaceId | null = null;
+  #routing = 0;
 
   constructor(
     client: QueryClient,
@@ -71,19 +74,14 @@ export class WorkspaceManager implements Workspaces {
     router: AnyRouter,
     states = new WorkspaceStateStore(undefined),
   ) {
+    this.states = states;
     this.#client = client;
     this.#daemons = daemons;
     this.#router = router;
-    this.#states = states;
-    // TODO: Remove once the sidebar items and context menu are exposed as signals.
-    reaction(
-      () => [this.#addedSidebarItems.items.get(), this.#contextMenus.groups.get()],
-      () => this.#notify(),
-    );
     router.subscribe('onResolved', () => void this.#onNavigate());
     client.getQueryCache().subscribe((event) => {
       if (event.type === 'updated') {
-        this.#notifyActive();
+        this.#updateActive();
       }
     });
     void this.#onNavigate();
@@ -117,18 +115,28 @@ export class WorkspaceManager implements Workspaces {
     }
 
     this.#notify();
-    this.#notifyActive();
+    this.#updateActive();
   }
 
-  get active(): Workspace | null {
-    const shown = this.#shown;
-    const message = shown
-      ? this.#client
-          .getQueryData(workspacesQuery(shown.daemon, shown.project).queryKey)
-          ?.find((workspace) => workspace.id === shown.workspace)
-      : undefined;
+  #updateActive() {
+    let active: Workspace | null = null;
+    if (this.#shown !== null) {
+      const { daemon, project, workspace } = this.#shown;
+      const message = this.#client
+        .getQueryData(workspacesQuery(daemon, project).queryKey)
+        ?.find(({ id }) => id === workspace);
+      if (message !== undefined) {
+        active = mapWorkspace(daemon, message);
+      }
+    }
 
-    return shown && message ? mapWorkspace(shown.daemon, message) : null;
+    if (!isEqual(active, this.#active.get())) {
+      this.#active.set(active);
+    }
+  }
+
+  get active(): ReadonlySignal<Workspace | null> {
+    return this.#active;
   }
 
   async list(project: ProjectId): Promise<readonly Workspace[]> {
@@ -208,7 +216,7 @@ export class WorkspaceManager implements Workspaces {
       workspace,
       main ? DEFAULT_ROUTES.workspace(workspace.daemon, workspace.project, main.id) : DEFAULT_ROUTES.home,
     );
-    await this.#states.delete(workspace);
+    await this.states.delete(workspace);
 
     updateProjectLayout(this.#client, workspace.daemon).removeWorkspace(workspace.project, workspace.workspace);
 
@@ -294,8 +302,8 @@ export class WorkspaceManager implements Workspaces {
   /**
    * The sidebar items that plugins added, from right to left.
    */
-  get sidebarItems(): readonly WorkspaceSidebarItem[] {
-    return this.#addedSidebarItems.items.get();
+  get sidebarItems(): ReadonlySignal<readonly WorkspaceSidebarItem[]> {
+    return this.#addedSidebarItems.items;
   }
 
   addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void {
@@ -309,8 +317,8 @@ export class WorkspaceManager implements Workspaces {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.get();
+  get contextMenu(): ReadonlySignal<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -322,39 +330,13 @@ export class WorkspaceManager implements Workspaces {
   }
 
   /**
-   * Calls `listener` with the workspace shown when another is shown or it changes.
-   */
-  onActiveChange(listener: (workspace: Workspace | null) => void): Disposable {
-    this.#activeListeners.add(listener);
-    return () => {
-      this.#activeListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` when a workspace's status changes, or sidebar items or context menu groups are added or removed.
+   * Calls `listener` when a workspace's status changes.
    */
   onChange(listener: () => void): Disposable {
     this.#listeners.add(listener);
     return () => {
       this.#listeners.delete(listener);
     };
-  }
-
-  #notifyActive() {
-    const active = this.active;
-    if (same(active, this.#lastActive)) {
-      return;
-    }
-
-    this.#lastActive = active;
-    for (const listener of this.#activeListeners) {
-      try {
-        listener(active);
-      } catch (error) {
-        console.error('Active workspace listener failed', error);
-      }
-    }
   }
 
   #notify() {
@@ -375,16 +357,6 @@ function routed(router: AnyRouter): WorkspaceId | null {
   return typeof daemon === 'string' && typeof project === 'string' && typeof workspace === 'string'
     ? { daemon, project, workspace }
     : null;
-}
-
-function same(a: Workspace | null, b: Workspace | null) {
-  return a === null || b === null
-    ? a === b
-    : contains(a.id, b.id) &&
-        a.name === b.name &&
-        a.state === b.state &&
-        a.main === b.main &&
-        a.absolutePath === b.absolutePath;
 }
 
 function shown(shown: WorkspaceId | null, workspace: WorkspaceId) {
@@ -433,7 +405,6 @@ export function useWorkspace(workspace: WorkspaceId): Workspace | undefined {
  * Returns the status of `workspace`.
  */
 export function useWorkspaceStatus(workspace: WorkspaceId): WorkspaceAggregateStatus {
-  // TODO: Read a signal once the hooks have a way to read state for one id. Until then this stays on listeners.
   const workspaces = useApplicationManager().projects.workspaces;
   const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
   return useSyncExternalStore(subscribe, () => workspaces.status(workspace));
@@ -443,16 +414,12 @@ export function useWorkspaceStatus(workspace: WorkspaceId): WorkspaceAggregateSt
  * Returns the sidebar items that plugins added to the workspaces, from right to left.
  */
 export function useWorkspaceSidebarItems(): readonly WorkspaceSidebarItem[] {
-  const workspaces = useApplicationManager().projects.workspaces;
-  const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
-  return useSyncExternalStore(subscribe, () => workspaces.sidebarItems);
+  return useSignal(useApplicationManager().projects.workspaces.sidebarItems);
 }
 
 /**
  * Returns the groups of the workspaces' context menu.
  */
 export function useWorkspaceContextMenu(): readonly ContextMenuGroup[] {
-  const workspaces = useApplicationManager().projects.workspaces;
-  const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
-  return useSyncExternalStore(subscribe, () => workspaces.contextMenu);
+  return useSignal(useApplicationManager().projects.workspaces.contextMenu);
 }

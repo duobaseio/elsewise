@@ -11,7 +11,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { AnyRouter } from '@tanstack/react-router';
-import { observable } from 'mobx';
+import { observable, reaction } from 'mobx';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
@@ -67,13 +67,16 @@ export class FileTreeManager implements FileTree {
   constructor(router: AnyRouter, workspaces: WorkspaceManager) {
     this.#router = router;
     this.#workspaces = workspaces;
-    workspaces.onActiveChange((active) => {
-      const revealing = this.revealing.get();
-      if (revealing !== null && !isEqual(active?.id, revealing.workspace)) {
-        this.revealing.set(null);
-        revealing.resolve(false);
-      }
-    });
+    reaction(
+      () => workspaces.active.get(),
+      (active) => {
+        const revealing = this.revealing.get();
+        if (revealing !== null && !isEqual(active?.id, revealing.workspace)) {
+          this.revealing.set(null);
+          revealing.resolve(false);
+        }
+      },
+    );
   }
 
   /**
@@ -126,7 +129,7 @@ export class FileTreeManager implements FileTree {
       return false;
     }
 
-    if (!isEqual(this.#workspaces.active?.id, workspace)) {
+    if (!isEqual(this.#workspaces.active.get()?.id, workspace)) {
       const to: string = DEFAULT_ROUTES.workspace(workspace.daemon, workspace.project, workspace.workspace);
       await this.#router.navigate({ to });
       const params: Record<string, unknown> = this.#router.state.matches.at(-1)?.params ?? {};

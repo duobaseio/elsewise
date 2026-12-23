@@ -10,7 +10,6 @@ import type { FileTree } from './file-tree';
 import type { FrontendSettings } from './frontend-settings';
 import type { Platform } from './platform';
 import type { Projects } from './projects/projects';
-import type { Workspace } from './projects/workspaces';
 import type { Settings } from './settings';
 import type { Terminals, TerminalView } from './terminal';
 import type { ThemeVariant } from './theme';
@@ -99,13 +98,6 @@ export interface Plugin {
    * Called with the plugin's new frontend settings when they change.
    */
   onPluginFrontendSettingsChange?(app: Application, settings: Json): void;
-
-  // TODO: We lack Daemon streaming RPC support for finding out about workspace opens/closes.
-
-  /**
-   * Called with the workspace shown when another is shown, or it changes.
-   */
-  onWorkspaceChange?(app: Application, workspace: Workspace | null): void;
 
   /**
    * Called with a terminal when it opens.

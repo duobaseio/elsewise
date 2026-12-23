@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { ContextMenuGroup } from '../context-menu';
 import type { ProjectId } from './projects';
 import type { WorkspaceSidebarItem } from './sidebar';
@@ -20,7 +20,7 @@ export interface Workspaces {
   /**
    * The workspace shown, or null on a page without one, e.g. the settings.
    */
-  readonly active: Workspace | null;
+  readonly active: ReadonlySignal<Workspace | null>;
 
   /**
    * Returns the workspaces of `project`, the main one first.

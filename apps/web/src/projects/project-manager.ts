@@ -2,7 +2,6 @@ import {
   type CloneProgress,
   type ContextMenuGroup,
   DEFAULT_ROUTES,
-  type Disposable,
   type DropdownMenuGroup,
   type DropdownMenuItem,
   type DropdownMenuSubmenuItem,
@@ -15,14 +14,13 @@ import {
   type ProjectSidebarItem,
   type ProjectSource,
   type Projects,
+  type ReadonlySignal,
   type RepositoryGroup,
   type RepositorySource,
   type Scope,
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { reaction } from 'mobx';
-import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
 import { byOrderThenId } from '@/collection/order';
@@ -36,6 +34,7 @@ import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { useSignal } from '@/signals';
 
 /**
  * Returns the query for every project on the daemon with `daemonId`.
@@ -55,7 +54,6 @@ export function projectsQuery(daemonId: string) {
  */
 export class ProjectManager implements Projects {
   readonly workspaces: WorkspaceManager;
-  readonly #listeners = new Set<() => void>();
   readonly #addedIcons = new SortedSet<ProjectIcon>('Project icon');
   readonly #addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item');
   readonly #contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, 'Context menu');
@@ -77,17 +75,6 @@ export class ProjectManager implements Projects {
     this.#states = states;
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.#addedSources.add(DEFAULT_SOURCES);
-    // TODO: Remove once the icons, sidebar items, sources and menus are exposed as signals.
-    reaction(
-      () => [
-        this.#addedIcons.items.get(),
-        this.#addedSidebarItems.items.get(),
-        this.#addedSources.items.get(),
-        this.#contextMenus.groups.get(),
-        this.#sourceMenus.groups.get(),
-      ],
-      () => this.#notify(),
-    );
   }
 
   async list(daemonId: string): Promise<readonly Project[]> {
@@ -179,8 +166,8 @@ export class ProjectManager implements Projects {
   /**
    * The icons that plugins added, in the order they are tried.
    */
-  get icons(): readonly ProjectIcon[] {
-    return this.#addedIcons.items.get();
+  get icons(): ReadonlySignal<readonly ProjectIcon[]> {
+    return this.#addedIcons.items;
   }
 
   addIcons(scope: Scope, icons: readonly ProjectIcon[]): void {
@@ -194,8 +181,8 @@ export class ProjectManager implements Projects {
   /**
    * The sidebar items that plugins added, from right to left.
    */
-  get sidebarItems(): readonly ProjectSidebarItem[] {
-    return this.#addedSidebarItems.items.get();
+  get sidebarItems(): ReadonlySignal<readonly ProjectSidebarItem[]> {
+    return this.#addedSidebarItems.items;
   }
 
   addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void {
@@ -209,8 +196,8 @@ export class ProjectManager implements Projects {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.get();
+  get contextMenu(): ReadonlySignal<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -224,8 +211,8 @@ export class ProjectManager implements Projects {
   /**
    * The sources, one per id, by id.
    */
-  get sources(): readonly ProjectSource[] {
-    return this.#addedSources.items.get();
+  get sources(): ReadonlySignal<readonly ProjectSource[]> {
+    return this.#addedSources.items;
   }
 
   addSources(scope: Scope, sources: readonly ProjectSource[]): void {
@@ -239,8 +226,8 @@ export class ProjectManager implements Projects {
   /**
    * The source menu's groups, one per id, in order of first addition.
    */
-  get sourceMenu(): readonly DropdownMenuGroup[] {
-    return this.#sourceMenus.groups.get();
+  get sourceMenu(): ReadonlySignal<readonly DropdownMenuGroup[]> {
+    return this.#sourceMenus.groups;
   }
 
   addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
@@ -289,23 +276,6 @@ export class ProjectManager implements Projects {
 
     return [...merged.values()].filter((group) => group.items.length > 0).sort(byOrderThenId);
   }
-
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Project listener failed', error);
-      }
-    }
-  }
 }
 
 function mapProgress({ phase, percent }: Progress): CloneProgress {
@@ -342,47 +312,6 @@ export function mapProject(daemon: string, message: ProjectMessage | undefined):
   };
 }
 
-/**
- * Returns the icons that plugins added to the projects, in the order they are tried.
- */
-export function useProjectIcons(): readonly ProjectIcon[] {
-  const projects = useApplicationManager().projects;
-  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.icons);
-}
-
-/**
- * Returns the sidebar items that plugins added to the projects, from right to left.
- */
-export function useProjectSidebarItems(): readonly ProjectSidebarItem[] {
-  const projects = useApplicationManager().projects;
-  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.sidebarItems);
-}
-
-/**
- * Returns the groups of the projects' context menu.
- */
-export function useProjectContextMenu(): readonly ContextMenuGroup[] {
-  const projects = useApplicationManager().projects;
-  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.contextMenu);
-}
-
-/**
- * Returns the groups of the menu from which a project can be added.
- */
-export function useProjectSourceMenu(): readonly DropdownMenuGroup[] {
-  const projects = useApplicationManager().projects;
-  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.sourceMenu);
-}
-
-/**
- * Returns the sources from which a project can be added.
- */
-export function useProjectSources(): readonly ProjectSource[] {
-  const projects = useApplicationManager().projects;
-  const subscribe = useCallback((listener: () => void) => projects.onChange(listener), [projects]);
-  return useSyncExternalStore(subscribe, () => projects.sources);
+export function useProject<T>(select: (projects: ProjectManager) => ReadonlySignal<T>): T {
+  return useSignal(select(useApplicationManager().projects));
 }

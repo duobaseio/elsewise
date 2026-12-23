@@ -452,7 +452,7 @@ export class DockManager implements Dock {
   }
 
   get workspace(): Workspace {
-    const active = this.#application.projects.workspaces.active;
+    const active = this.#application.projects.workspaces.active.get();
     if (isEqual(active?.id, this.workspaceId)) {
       this.#resolved = active;
     }

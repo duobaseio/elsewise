@@ -1,6 +1,7 @@
 import { DEFAULT_WORKSPACE_STATE, type WorkspaceState, type WorkspacesBridge } from '@elsewise/bridge';
 import type { ProjectId, WorkspaceId } from '@elsewise/frontend-plugin';
-import { createContext, use, useContext } from 'react';
+import { use } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { KeyedMap } from '@/collection/keyed-map';
 
 const SAVE_DELAY = 500;
@@ -118,20 +119,10 @@ export class WorkspaceStateStore {
   }
 }
 
-export const WorkspaceStateStoreContext = createContext<WorkspaceStateStore | null>(null);
-
 /**
  * Returns the state of `workspace`, suspending until it has loaded.
  */
 export function useWorkspaceState(workspace: WorkspaceId): WorkspaceState {
-  const store = useWorkspaceStateStore();
-  return store.get(workspace) ?? use(store.load(workspace));
-}
-
-export function useWorkspaceStateStore(): WorkspaceStateStore {
-  const store = useContext(WorkspaceStateStoreContext);
-  if (store === null) {
-    throw new Error('Missing WorkspaceStateStoreContext');
-  }
-  return store;
+  const { states } = useApplicationManager().projects.workspaces;
+  return states.get(workspace) ?? use(states.load(workspace));
 }

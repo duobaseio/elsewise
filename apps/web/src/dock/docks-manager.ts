@@ -65,7 +65,10 @@ export class DocksManager implements Docks {
       () => this.#contextMenus.groups.get(),
       () => this.#notify(this.#contextMenuListeners),
     );
-    application.projects.workspaces.onActiveChange(() => this.#update());
+    reaction(
+      () => application.projects.workspaces.active.get(),
+      () => this.#update(),
+    );
   }
 
   /**
@@ -220,7 +223,8 @@ export class DocksManager implements Docks {
   // There is a slight gap between when the dock manager is attached and workspaces.active is updated.
   #update() {
     const dock =
-      this.#attached !== null && isEqual(this.#application.projects.workspaces.active?.id, this.#attached.workspaceId)
+      this.#attached !== null &&
+      isEqual(this.#application.projects.workspaces.active.get()?.id, this.#attached.workspaceId)
         ? this.#attached
         : null;
     if (this.active !== dock) {
