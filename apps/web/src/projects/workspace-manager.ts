@@ -2,7 +2,6 @@ import { isEqual } from '@elsewise/core';
 import {
   type ContextMenuGroup,
   DEFAULT_ROUTES,
-  type Disposable,
   type ExistingWorkspace,
   type NewWorkspace,
   type ProjectId,
@@ -18,10 +17,11 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { observable } from 'mobx';
+import { observable, reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
+import { KeyedMap } from '@/collection/keyed-map';
 import { SortedSet } from '@/collection/sorted-set';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
@@ -47,9 +47,9 @@ export function workspacesQuery(daemonId: string, projectId: string) {
 
 // A status added to a workspace.
 interface StatusEntry {
-  readonly workspace: WorkspaceId;
+  readonly key: symbol;
   // A completion is idle once the workspace is shown.
-  status: WorkspaceStatus;
+  readonly status: WorkspaceStatus;
 }
 
 /**
@@ -57,8 +57,11 @@ interface StatusEntry {
  */
 export class WorkspaceManager implements Workspaces {
   readonly states: WorkspaceStateStore;
-  readonly #listeners = new Set<() => void>();
-  readonly #statuses = new Set<StatusEntry>();
+  readonly #statuses = new KeyedMap<WorkspaceId, readonly StatusEntry[]>(({ daemon, project, workspace }) => [
+    daemon,
+    project,
+    workspace,
+  ]);
   readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item');
   readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu');
   readonly #client: QueryClient;
@@ -108,13 +111,10 @@ export class WorkspaceManager implements Workspaces {
     }
 
     this.#shown = id;
-    for (const entry of this.#statuses) {
-      if (id && contains(id, entry.workspace) && entry.status === 'complete') {
-        entry.status = 'idle';
-      }
+    if (id) {
+      this.resetStatus(id);
     }
 
-    this.#notify();
     this.#updateActive();
   }
 
@@ -230,30 +230,17 @@ export class WorkspaceManager implements Workspaces {
       await this.#router.navigate({ to });
     }
 
-    let removed = false;
-    for (const entry of this.#statuses) {
-      if (contains(id, entry.workspace)) {
-        this.#statuses.delete(entry);
-        removed = true;
+    for (const added of [...this.#statuses.keys()]) {
+      if (contains(id, added)) {
+        this.#statuses.delete(added);
       }
-    }
-    if (removed) {
-      this.#notify();
     }
   }
 
   status(workspace: WorkspaceId): WorkspaceAggregateStatus {
-    let running = false;
-    let complete = false;
-    for (const entry of this.#statuses) {
-      if (!contains(workspace, entry.workspace)) {
-        continue;
-      }
-
-      running ||= entry.status === 'running';
-      complete ||= entry.status === 'complete';
-    }
-
+    const entries = this.#statuses.get(workspace) ?? [];
+    const running = entries.some(({ status }) => status === 'running');
+    const complete = entries.some(({ status }) => status === 'complete');
     if (complete) {
       return running ? 'partial' : 'complete';
     }
@@ -262,40 +249,42 @@ export class WorkspaceManager implements Workspaces {
   }
 
   addStatus(workspace: WorkspaceId, status: WorkspaceStatus): WorkspaceStatusHandle {
-    const entry: StatusEntry = {
-      workspace,
-      status: status === 'complete' && shown(this.#shown, workspace) ? 'idle' : status,
-    };
-    this.#statuses.add(entry);
-    this.#notify();
+    const key = Symbol();
+    this.#statuses.set(workspace, [
+      ...(this.#statuses.get(workspace) ?? []),
+      { key, status: status === 'complete' && shown(this.#shown, workspace) ? 'idle' : status },
+    ]);
 
     return {
       set: (status) => {
         const next = status === 'complete' && shown(this.#shown, workspace) ? 'idle' : status;
-        if (this.#statuses.has(entry) && entry.status !== next) {
-          entry.status = next;
-          this.#notify();
+        const entries = this.#statuses.get(workspace);
+        if (entries?.some((entry) => entry.key === key && entry.status !== next)) {
+          this.#statuses.set(
+            workspace,
+            entries.map((entry) => (entry.key === key ? { key, status: next } : entry)),
+          );
         }
       },
       dispose: () => {
-        if (this.#statuses.delete(entry)) {
-          this.#notify();
+        const entries = this.#statuses.get(workspace);
+        if (entries !== undefined) {
+          this.#statuses.set(
+            workspace,
+            entries.filter((entry) => entry.key !== key),
+          );
         }
       },
     };
   }
 
   resetStatus(workspace: WorkspaceId): void {
-    let changed = false;
-    for (const entry of this.#statuses) {
-      if (contains(workspace, entry.workspace) && entry.status === 'complete') {
-        entry.status = 'idle';
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      this.#notify();
+    const entries = this.#statuses.get(workspace);
+    if (entries?.some(({ status }) => status === 'complete')) {
+      this.#statuses.set(
+        workspace,
+        entries.map((entry) => (entry.status === 'complete' ? { ...entry, status: 'idle' } : entry)),
+      );
     }
   }
 
@@ -327,26 +316,6 @@ export class WorkspaceManager implements Workspaces {
     }
 
     scope.add(this.#contextMenus.add(groups));
-  }
-
-  /**
-   * Calls `listener` when a workspace's status changes.
-   */
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Workspace listener failed', error);
-      }
-    }
   }
 }
 
@@ -388,9 +357,6 @@ export function mapWorkspace(daemon: string, message: WorkspaceMessage | undefin
   };
 }
 
-/**
- * Returns a `workspace`, or undefined until it has loaded or when it does not exist.
- */
 export function useWorkspace(workspace: WorkspaceId): Workspace | undefined {
   return useQuery({
     ...workspacesQuery(workspace.daemon, workspace.project),
@@ -401,13 +367,17 @@ export function useWorkspace(workspace: WorkspaceId): Workspace | undefined {
   }).data;
 }
 
-/**
- * Returns the status of `workspace`.
- */
-export function useWorkspaceStatus(workspace: WorkspaceId): WorkspaceAggregateStatus {
-  const workspaces = useApplicationManager().projects.workspaces;
-  const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
-  return useSyncExternalStore(subscribe, () => workspaces.status(workspace));
+export function useWorkspaceStatus({ daemon, project, workspace }: WorkspaceId): WorkspaceAggregateStatus {
+  const { workspaces } = useApplicationManager().projects;
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      reaction(
+        () => workspaces.status({ daemon, project, workspace }),
+        () => listener(),
+      ),
+    [workspaces, daemon, project, workspace],
+  );
+  return useSyncExternalStore(subscribe, () => workspaces.status({ daemon, project, workspace }));
 }
 
 /**
