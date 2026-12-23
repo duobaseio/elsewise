@@ -18,7 +18,8 @@ import { cn } from '@elsewise/components/lib/utils';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useCommandManager } from '@/command/command-manager';
+import { useApplicationManager } from '@/application-context';
+import { useKeymap } from '@/command/command-manager';
 import { eventKeys } from '@/command/keymap/keys';
 import { SearchAction, SearchOption } from '@/components/search-controls';
 import { scroll } from '@/editor/scroll';
@@ -111,10 +112,8 @@ export function SearchBar({ view, onChange }: { view: EditorView; onChange: Moun
   const field = useRef<HTMLInputElement>(null);
   const typed = useRef<string | null>(null);
   const replaceId = useId();
-  const commands = useCommandManager();
-  const openReplace = useCommandManager(
-    (commands) => commands.keymap.commands.get(DEFAULT_COMMANDS.editor.search.replace)?.[0],
-  );
+  const { commands } = useApplicationManager();
+  const openReplace = useKeymap(({ commands }) => commands.get(DEFAULT_COMMANDS.editor.search.replace)?.[0]);
 
   // `openSearchPanel` focuses the field and selects its text, but that does not work with a React-rendered bar:
   // * On the first open, the field has not been rendered yet, so the bar focuses it on mount.
@@ -177,7 +176,10 @@ export function SearchBar({ view, onChange }: { view: EditorView; onChange: Moun
   function keydown(event: KeyboardEvent<HTMLElement>) {
     // Runs the search commands bound to the key since the editor's keys only fire in the document.
     const ran = eventKeys(event.nativeEvent, PLATFORM).some((key) =>
-      commands.keymap.keys.editor.get(key)?.some((id) => PANEL.includes(id) && commands.run(id, view)),
+      commands.keymap
+        .get()
+        .keys.editor.get(key)
+        ?.some((id) => PANEL.includes(id) && commands.run(id, view)),
     );
     if (ran || runScopeHandlers(view, event.nativeEvent, 'search-panel')) {
       event.preventDefault();

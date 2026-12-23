@@ -21,7 +21,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { useCommandManager } from '@/command/command-manager';
+import { useKeymap } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
 import { actions } from '@/editor/actions';
 import { drawActiveLine } from '@/editor/active-line';
@@ -134,8 +134,8 @@ export function useEditorExtensions(
 ): EditorExtensions {
   // Calls the same hooks whatever the source, so that a change of source keeps their order.
   const { editor: editorManager } = useApplicationManager();
-  const commands = useCommandManager();
-  const bindings = useCommandManager((commands) => commands.keymap.keys.editor);
+  const { commands } = useApplicationManager();
+  const bindings = useKeymap(({ keys }) => keys.editor);
   const keys = useMemo(() => editorKeymap(commands, bindings), [commands, bindings]);
   const theme = useThemeExtension();
   const { name, language } = useLanguage(relativePath);

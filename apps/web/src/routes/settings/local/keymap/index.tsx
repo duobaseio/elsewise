@@ -3,7 +3,7 @@ import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { CommandGroup } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useCommandManager } from '@/command/command-manager';
+import { useCommandManager, useKeymap } from '@/command/command-manager';
 import { normalizeKey } from '@/command/keymap/keys';
 import type { Conflict } from './-command-row';
 import { type CommandFilter, CommandSearch } from './-command-search';
@@ -49,9 +49,9 @@ export function Keymap() {
 }
 
 function useSections(filter: CommandFilter): readonly Section[] {
-  const groups = useCommandManager((manager) => manager.groups);
-  const commands = useCommandManager((manager) => manager.commands);
-  const keys = useCommandManager((manager) => manager.keymap.commands);
+  const groups = useCommandManager(({ groups }) => groups);
+  const commands = useCommandManager(({ commands }) => commands);
+  const keys = useKeymap(({ commands }) => commands);
   // The search's text, trimmed and lowercased, and its key as CodeMirror normalizes it.
   const text = 'text' in filter ? filter.text.trim().toLowerCase() : '';
   const key =
@@ -99,9 +99,9 @@ function useSections(filter: CommandFilter): readonly Section[] {
 }
 
 function useConflicts(): ReadonlyMap<string, readonly Conflict[]> {
-  const commands = useCommandManager((manager) => manager.commands);
-  const keys = useCommandManager((manager) => manager.keymap.commands);
-  const bound = useCommandManager((manager) => manager.keymap.keys);
+  const commands = useCommandManager(({ commands }) => commands);
+  const keys = useKeymap(({ commands }) => commands);
+  const bound = useKeymap(({ keys }) => keys);
 
   // The keys each command conflicts over with other commands in its scope. Keys compare as CodeMirror normalizes them, so
   // `Mod-k` and `Meta-k` are the same key on a Mac.

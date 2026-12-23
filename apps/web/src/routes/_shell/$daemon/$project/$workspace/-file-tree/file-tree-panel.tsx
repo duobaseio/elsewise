@@ -9,7 +9,6 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { reaction } from 'mobx';
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { useCommandManager } from '@/command/command-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runFileTreeKeys } from '@/command/keymap/keymap';
 import type { DaemonManager } from '@/daemon/daemon-manager';
@@ -39,7 +38,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
   const pathTooltips = useFrontendSettings(id, (settings) => settings.fileTree.pathTooltips);
   const workspace = useWorkspace(id);
 
-  const commands = useCommandManager();
+  const { commands } = useApplicationManager();
   const { fileTree } = useApplicationManager();
   const menu = useFileTreeManager(({ contextMenu }) => contextMenu);
   const clipboard = useFileTreeManager(({ clipboard }) => clipboard);

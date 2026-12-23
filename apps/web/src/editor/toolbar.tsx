@@ -15,7 +15,7 @@ import {
 import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApplicationManager } from '@/application-context';
-import { useCommandManager } from '@/command/command-manager';
+import { useCommandManager, useKeymap } from '@/command/command-manager';
 import { CompareToolbarItem } from '@/editor/diff/compare';
 import { useEditor } from '@/editor/editor-manager';
 import { DiagnosticsSummary } from '@/editor/scrollbar-markers/diagnostics-summary';
@@ -119,9 +119,9 @@ export function useToolbarExtension(): { toolbar: Extension; portal: ReactNode }
 function Toolbar({ view, onChange }: EditorToolbarProps) {
   const added = useEditor(({ toolbarItems }) => toolbarItems);
   const application = useApplicationManager();
-  const commands = useCommandManager();
-  const registered = useCommandManager((commands) => commands.commands);
-  const keys = useCommandManager((commands) => commands.keymap.commands);
+  const { commands } = useApplicationManager();
+  const registered = useCommandManager(({ commands }) => commands);
+  const keys = useKeymap(({ commands }) => commands);
   const [states, setStates] = useState<ReadonlyMap<string, { enabled: boolean; active?: boolean }>>(new Map());
 
   const entries = useMemo(() => {

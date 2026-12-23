@@ -32,7 +32,6 @@ import {
   isProject,
   isTerminalView,
   isWorkspace,
-  useCommandManager,
 } from '@/command/command-manager';
 
 export interface CommandContextMenuProps {
@@ -96,7 +95,7 @@ export function CommandContextMenu({
 }: CommandContextMenuProps) {
   const [groups, setGroups] = useState<readonly Group[]>([]);
   const application = useApplicationManager();
-  const commands = useCommandManager();
+  const { commands } = useApplicationManager();
   const clicked = useRef<(() => void) | null>(null);
 
   // Opens only when `opens` allows it and there is something to show.
@@ -186,7 +185,7 @@ function resolve(
         continue;
       }
 
-      const command = commands.commands.get(item.command);
+      const command = commands.commands.get().get(item.command);
       if (command === undefined) {
         console.warn(`Unknown command ${item.command} in context menu`);
         continue;
@@ -243,7 +242,7 @@ function resolve(
           type: 'item',
           id: command.id,
           label: item.label ?? command.label,
-          key: commands.keymap.commands.get(command.id)?.[0],
+          key: commands.keymap.get().commands.get(command.id)?.[0],
           disabled: enabled === false,
           active,
           order: item.order ?? Number.POSITIVE_INFINITY,

@@ -8,7 +8,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { cn } from '@elsewise/components/lib/utils';
 import type { Command, CommandGroup } from '@elsewise/frontend-plugin';
 import { type FocusEvent, Fragment, type KeyboardEvent, useState } from 'react';
-import { useCommandManager } from '@/command/command-manager';
+import { useKeymap } from '@/command/command-manager';
 import { useSelectedKeymap, useUpdateKeymap } from '@/command/keymap/keymap';
 import { CommandRow, type Conflict } from './-command-row';
 
@@ -40,7 +40,7 @@ export function CommandSections({
 }) {
   const { keymap: selected } = useSelectedKeymap();
   const { update, undo, redo, canUndo, canRedo } = useUpdateKeymap();
-  const keys = useCommandManager((manager) => manager.keymap.commands);
+  const keys = useKeymap(({ commands }) => commands);
 
   const [collapsed, collapse] = useState<readonly string[]>([]);
   const [selection, setSelection] = useState<string>();

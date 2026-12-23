@@ -6,7 +6,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/co
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { useCommandManager } from '@/command/command-manager';
 import type { DiffState } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
 
@@ -44,7 +43,7 @@ export interface DiffHeaderProps {
 
 export function DiffHeader({ view, base, target, diff }: DiffHeaderProps) {
   const application = useApplicationManager();
-  const commands = useCommandManager();
+  const { commands } = useApplicationManager();
   const subscribe = useCallback((listener: () => void) => diff.onChange(listener), [diff]);
   const layout = useSyncExternalStore(subscribe, () => diff.layout);
   const [controls, setControls] = useState<ReadonlyMap<string, Control>>(new Map());
@@ -55,7 +54,7 @@ export function DiffHeader({ view, base, target, diff }: DiffHeaderProps) {
       const next = new Map<string, Control>();
       if (editor !== null) {
         for (const [id] of GROUPS.flat()) {
-          const command = commands.commands.get(id);
+          const command = commands.commands.get().get(id);
           if (command?.scope !== 'editor') {
             continue;
           }

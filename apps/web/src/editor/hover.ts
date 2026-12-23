@@ -221,7 +221,7 @@ export async function diagnosticsSection(
   // Returns the command's first key, after a space, or nothing if it has none.
   const commands = view.state.facet(COMMANDS);
   const key = (id: string) => {
-    const binding = commands?.keymap.commands.get(id)?.[0];
+    const binding = commands?.keymap.get().commands.get(id)?.[0];
     return binding === undefined
       ? []
       : [' ', Object.assign(document.createElement('kbd'), { textContent: formatKey(binding) })];

@@ -96,14 +96,6 @@ export class PluginStore extends PluginResolver<
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
-    if (plugin.onKeymapChange) {
-      listeners.add(
-        application.commands.onKeymapChange((keymap) =>
-          this.call(id, 'onKeymapChange', () => plugin.onKeymapChange?.(application, keymap)),
-        ),
-      );
-    }
-
     if (plugin.onFrontendSettingsChange) {
       listeners.add(
         application.settings.onFrontendChange((settings) =>

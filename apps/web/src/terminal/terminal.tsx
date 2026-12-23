@@ -9,7 +9,6 @@ import type { ITerminalAddon, ITheme, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAppearance } from '@/appearance/appearance-manager';
 import { useApplicationManager } from '@/application-context';
-import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { monoFontStack } from '@/settings/fonts';
@@ -30,7 +29,7 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
   const host = useRef<HTMLDivElement>(null);
   const [terminal, setTerminal] = useState<{ xterm: XTerm; fit: FitAddon } | null>(null);
   const ligatures = useRef<LigaturesAddon>(null);
-  const commands = useCommandManager();
+  const { commands } = useApplicationManager();
   const { terminals } = useApplicationManager();
   const [keymap] = useState(() =>
     terminalKeymap(commands, () => (session === undefined ? null : terminals.get(session))),

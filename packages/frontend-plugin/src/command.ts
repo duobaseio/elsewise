@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { Scope } from '@elsewise/plugin';
+import type { ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { Panel } from './dock/panels';
 import type { FileTreeSelection } from './file-tree';
 import type { Key, Keys } from './keymap';
@@ -435,7 +435,7 @@ export interface Commands {
   /**
    * The active keymap.
    */
-  readonly keymap: ActiveKeymap;
+  readonly keymap: ReadonlySignal<ActiveKeymap>;
 
   /**
    * Adds `groups`.

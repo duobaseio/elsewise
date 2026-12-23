@@ -1,6 +1,6 @@
 import type { DaemonSettings, Json, ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
-import type { ActiveKeymap, Commands } from './command';
+import type { Commands } from './command';
 import type { Daemons } from './daemon';
 import type { Diffs } from './diff';
 import type { Dock, Docks } from './dock/docks';
@@ -78,11 +78,6 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, app: Application): void | Promise<void>;
-
-  /**
-   * Called with the new keymap when it changes.
-   */
-  onKeymapChange?(app: Application, keymap: ActiveKeymap): void;
 
   /**
    * Called with the frontend's new settings when they change.

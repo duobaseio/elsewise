@@ -7,7 +7,7 @@ import { type ISearchOptions, type ISearchResultChangeEvent, SearchAddon } from 
 import type { Terminal } from '@xterm/xterm';
 import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppearance } from '@/appearance/appearance-manager';
-import { useCommandManager } from '@/command/command-manager';
+import { useKeymap } from '@/command/command-manager';
 import { eventKeys } from '@/command/keymap/keys';
 import { SearchAction, SearchOption } from '@/components/search-controls';
 import { FIND } from '@/terminal/search/commands';
@@ -145,7 +145,7 @@ export function SearchBar({
 }) {
   const { query, caseSensitive, wholeWord, regex } = current;
   const [results, setResults] = useState({ resultIndex: -1, resultCount: 0 });
-  const keys = useCommandManager((commands) => commands.keymap.keys.terminal);
+  const keys = useKeymap(({ keys }) => keys.terminal);
   const options: ISearchOptions = { caseSensitive, wholeWord, regex, decorations };
   const valid = !regex || isRegex(query);
   const typed = useRef<string | null>(null);

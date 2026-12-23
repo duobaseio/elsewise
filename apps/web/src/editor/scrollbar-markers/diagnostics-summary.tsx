@@ -5,7 +5,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/co
 import { DEFAULT_COMMANDS, type EditorToolbarProps } from '@elsewise/frontend-plugin';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useCommandManager } from '@/command/command-manager';
+import { useApplicationManager } from '@/application-context';
+import { useKeymap } from '@/command/command-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { useFrontendSettings } from '@/settings/settings';
 
@@ -38,12 +39,10 @@ export function DiagnosticsSummary({ view, onChange }: EditorToolbarProps) {
     }
     return counts;
   }, [found]);
-  const commands = useCommandManager();
+  const { commands } = useApplicationManager();
   const keys = {
-    previous: useCommandManager(
-      (commands) => commands.keymap.commands.get(DEFAULT_COMMANDS.editor.diagnostics.previous)?.[0],
-    ),
-    next: useCommandManager((commands) => commands.keymap.commands.get(DEFAULT_COMMANDS.editor.diagnostics.next)?.[0]),
+    previous: useKeymap(({ commands }) => commands.get(DEFAULT_COMMANDS.editor.diagnostics.previous)?.[0]),
+    next: useKeymap(({ commands }) => commands.get(DEFAULT_COMMANDS.editor.diagnostics.next)?.[0]),
   };
 
   const total = COUNTED.reduce((sum, severity) => sum + counts[severity], 0);
