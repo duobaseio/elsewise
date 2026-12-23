@@ -13,9 +13,10 @@ import type {
   TerminalView,
   Theme,
 } from '@elsewise/frontend-plugin';
-import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import { fileIconWarnings } from '@/appearance/file-icons';
 import type { ApplicationManager } from '@/application-manager';
+import { useSignal } from '@/signals';
 
 export type Plugin = PluginSnapshot<EnabledPlugin>;
 
@@ -204,16 +205,18 @@ export class PluginStore extends PluginResolver<
 
 export const PluginStoreContext = createContext<PluginStore | null>(null);
 
-export function usePluginStore(): PluginStore;
-export function usePluginStore<T>(select: (plugins: PluginStore) => T): T;
-export function usePluginStore<T>(select?: (plugins: PluginStore) => T): PluginStore | T {
+export function usePluginStore(): PluginStore {
   const plugins = useContext(PluginStoreContext);
   if (plugins === null) {
     throw new Error('Missing PluginStoreContext');
   }
 
-  const subscribe = useCallback((listener: () => void) => plugins.plugins.subscribe(listener), [plugins]);
-  const snapshot = () => (select === undefined ? plugins : select(plugins));
-  // A server render, as in the hooks' Node tests, reads the same snapshot.
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+  return plugins;
+}
+
+/**
+ * Returns the installed plugins, and renders the component again when one is loaded, enabled or disabled.
+ */
+export function useInstalledPlugins(): readonly Plugin[] {
+  return useSignal(usePluginStore().plugins);
 }

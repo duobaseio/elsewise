@@ -48,7 +48,7 @@ import {
   useRenameKeymap,
   useSelectedKeymap,
 } from '@/command/keymap/keymap';
-import { usePluginStore } from '@/plugins/plugin-store';
+import { useInstalledPlugins } from '@/plugins/plugin-store';
 import { useUpdateFrontendSettings } from '@/settings/settings';
 
 export const KEYMAP_TERMS = {
@@ -271,7 +271,7 @@ export function KeymapActions({
 
 function useKeymapGroups(): readonly KeymapGroup[] {
   const keymaps = useLoadedKeymaps();
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useInstalledPlugins();
 
   return useMemo(() => {
     const groups = new Map<string, { label: string | null; value: string; items: KeymapItem[] }>();

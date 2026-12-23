@@ -58,7 +58,7 @@ function setUp() {
     vi.stubGlobal('window', { bridge: { plugins: { get: async () => installed(id, url) } } });
     await store.load(id);
     await store.enable(id, application);
-    return store.plugins.find((plugin) => plugin.id === id)?.status;
+    return store.plugins.get().find((plugin) => plugin.id === id)?.status;
   }
   return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
@@ -416,7 +416,7 @@ describe('loadAll', () => {
     const store = new PluginStore();
     await store.loadAll();
 
-    expect(store.plugins).toEqual([]);
+    expect(store.plugins.get()).toEqual([]);
   });
 
   test('logs unreadable themes, keymaps, icon themes and file icons of enabled plugins', async () => {
@@ -498,7 +498,7 @@ describe('loadAll', () => {
     const store = new PluginStore();
     await store.loadAll();
 
-    expect(store.plugins).toEqual([
+    expect(store.plugins.get()).toEqual([
       {
         id: 'a',
         status: 'enabled',

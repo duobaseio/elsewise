@@ -20,5 +20,6 @@ export function useSignal<T, R>(signal: ReadonlySignal<T>, map?: (value: T) => R
       ),
     [signal],
   );
-  return useSyncExternalStore(subscribe, () => (map === undefined ? signal.get() : map(signal.get())));
+  const read = () => (map === undefined ? signal.get() : map(signal.get()));
+  return useSyncExternalStore(subscribe, read, read);
 }

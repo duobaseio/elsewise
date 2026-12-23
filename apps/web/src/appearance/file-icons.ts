@@ -4,9 +4,11 @@ import { isEqual } from '@elsewise/core';
 import type { FileIconThemeId } from '@elsewise/frontend-plugin';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
-import { usePluginStore } from '@/plugins/plugin-store';
+import { KeyedMap } from '@/collection/keyed-map';
+import { useInstalledPlugins } from '@/plugins/plugin-store';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
+
+// TODO: This needs to go.
 
 /**
  * A file icon theme bundled with Elsewise.
@@ -66,7 +68,7 @@ export function useLoadedFileIconThemes(): ReadonlyMap<
   FileIconThemeId,
   LoadedFileIconTheme | LoadedBundledFileIconTheme
 > {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useInstalledPlugins();
   const user = useSuspenseQuery(userFileIconThemesQuery).data;
 
   return useMemo(() => {
@@ -100,7 +102,7 @@ export function useActiveFileIcons(): FileIcons {
   const selected = useFrontendSettings(undefined, (settings) => settings.appearance.fileIconTheme);
   const brightness = useBrightness();
   const theme = useLoadedFileIconThemes().get(selected) ?? ELSEWISE;
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useInstalledPlugins();
 
   const merged = useMemo(
     () => mergeFileIcons(plugins.flatMap((plugin) => (plugin.status === 'enabled' ? [plugin] : []))),
