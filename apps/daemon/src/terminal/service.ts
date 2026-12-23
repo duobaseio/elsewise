@@ -48,9 +48,9 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   readonly #settings: () => DaemonSettings['terminal'];
   readonly #listeners = new Set<() => void>();
 
-  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationDirectory: string) {
+  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationsDirectory: string) {
     this.#store = store;
-    this.#shells = new Shells(store, settings, integrationDirectory);
+    this.#shells = new Shells(store, settings, integrationsDirectory);
     this.#settings = settings;
     this.#shells.onChange(() => this.#notify());
   }

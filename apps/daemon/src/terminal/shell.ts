@@ -67,6 +67,11 @@ export interface ShellOptions {
    * The buffer of the last shell, restored before the new shell's output.
    */
   restore?: Restore;
+
+  /**
+   * The command line typed at the shell's first prompt.
+   */
+  commandLine?: string;
 }
 
 export interface Restore {
@@ -106,6 +111,9 @@ const RESUME_BYTES = PAUSE_BYTES / 4;
 
 // Represents how long a killed shell has to exit before it is killed with SIGKILL.
 const KILL_TIMEOUT = 1_000;
+
+// Represents how long a shell that sends no OSC 133 B reads input before the command line is typed.
+const UNMARKED_TIMEOUT = 1_000;
 
 /**
  * A shell running in a pseudoterminal with the headless terminal.
@@ -209,7 +217,11 @@ export class Shell {
         encoding: null,
         useConptyDll: globalThis.process.platform === 'win32',
       });
-      return new Shell(terminal, serializer, process);
+      const shell = new Shell(terminal, serializer, process);
+      if (options.commandLine !== undefined) {
+        shell.#type(options.commandLine);
+      }
+      return shell;
     } catch (error) {
       terminal.dispose();
       throw error;
@@ -350,6 +362,37 @@ export class Shell {
       this.#listeners.clear();
       this.#terminal.dispose();
     }
+  }
+
+  /**
+   * Types the command line once the shell reads input at its first prompt.
+   */
+  #type(commandLine: string): void {
+    const { parser } = this.#terminal;
+    let timer: NodeJS.Timeout | undefined;
+    void this.exited.then(() => clearTimeout(timer));
+
+    const type = () => {
+      clearTimeout(timer);
+      prompt.dispose();
+      paste.dispose();
+      const pasted = this.#terminal.modes.bracketedPasteMode;
+      this.write(Buffer.from(pasted ? `\x1b[200~${commandLine}\x1b[201~\r` : `${commandLine}\r`));
+    };
+
+    const prompt = parser.registerOscHandler(133, (data) => {
+      if (data.startsWith('B')) {
+        type();
+      }
+      return false;
+    });
+    const paste = parser.registerCsiHandler({ prefix: '?', final: 'h' }, (params) => {
+      if (params.includes(2004)) {
+        clearTimeout(timer);
+        timer = setTimeout(() => this.#terminal.modes.bracketedPasteMode && type(), UNMARKED_TIMEOUT);
+      }
+      return false;
+    });
   }
 
   #write(chunk: string | Uint8Array): void {

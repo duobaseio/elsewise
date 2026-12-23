@@ -95,6 +95,10 @@ modules with its plugins, so a plugin cannot choose the code.
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first
 `AttachTerminal` and never by `CreateTerminal`. `GetDefaultShell` returns the shell it is when the settings name none.
+A terminal's program runs without a shell, so the terminal ends with it. An agent is typed into the user's shell at the
+first prompt instead, so the user is back in the shell once it ends. Each shell in `src/terminal/integrations/` quotes
+the command line its own way. If the user's shell is not one of them, the agent runs in zsh on macOS, bash on Linux and
+PowerShell on Windows.
 `src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`) with a headless xterm (`@xterm/headless`) that
 keeps the buffer, so an attaching client gets the shell's size, the number of clients, one serialized snapshot
 (`@xterm/addon-serialize`) and then the live output. The attach that starts the shell may give variables, which go over

@@ -89,7 +89,7 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const terminal = new TerminalServiceImpl(
     new TerminalStore(database),
     () => settings.current.terminal,
-    data.terminalIntegration,
+    data.terminalIntegrations,
   );
   settings.onChange((current) => terminal.setScrollback(current.terminal.scrollback));
 

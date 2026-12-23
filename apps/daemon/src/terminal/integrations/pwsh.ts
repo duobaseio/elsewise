@@ -1,9 +1,15 @@
 import type { ShellIntegration } from './integrations';
 
-// TODO: Remove the Get-PSReadLineOption call once PSReadLine runs a command typed while it is still loading.
-// https://github.com/PowerShell/PSReadLine/pull/3983
 const SCRIPT = `& {
-  if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { return }
+  if ($function:PSConsoleHostReadLine) { $null = Get-PSReadLineOption }
+  if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
+    $global:_elsewise = $function:prompt
+    function global:prompt {
+      Write-Host ('{0}]133;A{1}' -f [char]27, [char]7) -NoNewline
+      '{0}{1}]133;B{2}' -f "$(@(& $global:_elsewise)[0])", [char]27, [char]7
+    }
+    return
+  }
   Set-StrictMode -Off
   $global:_elsewise = @{ Prompt = $function:prompt; ReadLine = $function:PSConsoleHostReadLine }
   function global:prompt {
@@ -22,10 +28,11 @@ const SCRIPT = `& {
     $global:_elsewise.Started = $true
     [Console]::Write('{0}]133;A{1}', [char]27, [char]7)
     if (-not $_elsewise_ok) { Write-Error 'failed' -ErrorAction Ignore }
-    & $global:_elsewise.Prompt
+    $_elsewise_text = try { "$(@(& $global:_elsewise.Prompt)[0])" } catch { }
+    if (-not $_elsewise_text) { $_elsewise_text = 'PS>' }
+    '{0}{1}]133;B{2}' -f $_elsewise_text, [char]27, [char]7
   }
   if ($global:_elsewise.ReadLine) {
-    $null = Get-PSReadLineOption
     function global:PSConsoleHostReadLine {
       $_elsewise_line = & $global:_elsewise.ReadLine
       if ($_elsewise_line) {
@@ -40,12 +47,12 @@ const SCRIPT = `& {
   }
 }`;
 
-const ARGS = /^-(l|login|nologo|noprofile)$/i;
+const ARGS = /^(-(l|login|nologo|noprofile|executionpolicy|ep)|bypass|remotesigned|unrestricted)$/i;
 
 /**
- * The integration for PowerShell, both `pwsh` and Windows PowerShell.
+ * The integration for PowerShell.
  */
-export const powershell: ShellIntegration = {
+export const pwsh: ShellIntegration = {
   files: {},
 
   load({ program, args, env }) {
@@ -53,5 +60,12 @@ export const powershell: ShellIntegration = {
       return undefined;
     }
     return { program, args: [...args, '-NoExit', '-Command', SCRIPT], env };
+  },
+
+  commandLine(words) {
+    const line = words
+      .map((word) => (/^-{0,2}[a-z][\w-]*$/i.test(word) ? word : `'${word.replace(/['‘’‚‛]/g, '$&$&')}'`))
+      .join(' ');
+    return line.startsWith("'") ? `& ${line}` : line;
   },
 };

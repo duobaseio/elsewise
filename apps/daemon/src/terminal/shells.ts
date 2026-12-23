@@ -5,7 +5,7 @@ import { Code, TransportError } from '@elsewise/transport';
 import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
 import { mergeEnvironment, pathOf } from '../environment';
-import { type ShellCommand, ShellIntegrations } from './integration/integrations';
+import { type ShellCommand, ShellIntegrations } from './integrations/integrations';
 import { type Exit, Shell, type Size } from './shell';
 import type { TerminalRow, TerminalStore } from './store';
 
@@ -60,6 +60,11 @@ export interface StartOptions {
    * The variables added to the shell's environment.
    */
   env?: Record<string, string>;
+
+  /**
+   * The program and its arguments to type into the login shell.
+   */
+  typed?: string[];
 }
 
 /**
@@ -74,10 +79,10 @@ export class Shells {
   readonly #deleting = new Set<string>(); // The terminals and workspaces whose shells may not start.
   readonly #listeners = new Set<() => void>();
 
-  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationDirectory: string) {
+  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationsDirectory: string) {
     this.#store = store;
     this.#settings = settings;
-    this.#integrations = new ShellIntegrations(integrationDirectory);
+    this.#integrations = new ShellIntegrations(integrationsDirectory);
   }
 
   /**
@@ -236,10 +241,21 @@ export class Shells {
       env,
     ]);
     let command: ShellCommand;
+    let commandLine: string | undefined;
     if (terminal.program !== '') {
       command = { program: terminal.program, args: JSON.parse(terminal.args), env: merged };
     } else {
-      const userShell = shellProgram === '' ? await loginShell() : { program: shellProgram, args: shellArgs };
+      let userShell = shellProgram === '' ? await loginShell() : { program: shellProgram, args: shellArgs };
+      if (options.typed) {
+        if (options.typed.some((word) => /\p{Cc}/u.test(word))) {
+          throw new TransportError(Code.INVALID_ARGUMENT, 'the program and its arguments must be a single line');
+        }
+        commandLine = this.#integrations.commandLine(userShell.program, options.typed);
+        if (commandLine === undefined) {
+          userShell = await fallbackShell();
+          commandLine = this.#integrations.commandLine(userShell.program, options.typed);
+        }
+      }
       command = await this.#integrations.apply({ ...userShell, env: merged });
     }
     const shell = await Shell.start({
@@ -256,6 +272,7 @@ export class Shells {
             marker: markerOf(terminal),
           }
         : undefined,
+      commandLine,
     });
     const entry: Entry = {
       terminal: { id: terminal.id, workspace_id: terminal.workspace_id },
@@ -369,6 +386,16 @@ export async function loginShell(): Promise<{ program: string; args: string[] }>
     return { program, args: [] };
   }
   return { program: process.env.SHELL || '/bin/sh', args: ['-l'] };
+}
+
+/**
+ * Returns the shell a program is typed into when the user's own has no integration.
+ */
+async function fallbackShell(): Promise<{ program: string; args: string[] }> {
+  if (process.platform === 'win32') {
+    return loginShell();
+  }
+  return { program: process.platform === 'darwin' ? 'zsh' : 'bash', args: ['-l'] };
 }
 
 /**

@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -28,7 +29,7 @@ beforeEach(async () => {
   store = new TerminalStore(db.database);
   home = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-shells-')));
   settings = { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 100, saveDelay: 50 };
-  shells = new Shells(store, () => settings, path.join(home, 'terminal', 'integration'));
+  shells = new Shells(store, () => settings, path.join(home, 'terminal', 'integrations'));
   const { workspace } = await new ProjectStore(db.database).createProject({
     name: 'Demo',
     folder: 'demo',
@@ -77,6 +78,20 @@ describe('start', () => {
     });
     shell.write(Buffer.from('echo $((20 + 1))\r'));
     await expect.poll(() => output.split('21\r\n')[1]).toContain(osc133('A'));
+  });
+
+  test('falls back to a supported shell to type a program', { timeout: 60_000 }, async () => {
+    settings = { ...settings, shell: process.platform === 'win32' ? 'cmd.exe' : '/bin/sh' };
+    await fs.writeFile(path.join(home, '.zshrc'), '');
+    const typed = ['echo', "it's typed"];
+    const shell = await shells.start(terminalId, home, { size: SIZE, env: { HOME: home }, typed });
+    const screen = async () => stripVTControlCharacters(Buffer.from(await shell.snapshot()).toString());
+    await expect.poll(screen, { timeout: 30_000 }).toMatch(/^it's typed/m);
+  });
+
+  test('fails with INVALID_ARGUMENT for a typed program with a line break', async () => {
+    const started = shells.start(terminalId, home, { size: SIZE, typed: ['echo', 'a\nb'] });
+    await expect(started).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
   });
 });
 

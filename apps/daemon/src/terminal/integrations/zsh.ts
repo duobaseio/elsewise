@@ -1,4 +1,5 @@
 import type { ShellIntegration } from './integrations';
+import { unixCommandLine } from './unix';
 
 const ZSHENV = `if (( \${+ELSEWISE_USER_ZDOTDIR} )); then
   export ZDOTDIR="$ELSEWISE_USER_ZDOTDIR"
@@ -16,6 +17,9 @@ fi
       [[ -z "\${_elsewise_running-}" ]] || builtin print -n "\\e]133;D;$code\\a"
       _elsewise_running=
       builtin print -n '\\e]133;A\\a'
+      builtin emulate -L zsh
+      [[ "$zle_bracketed_paste" == *'133;B'* ]] ||
+        zle_bracketed_paste=("$zle_bracketed_paste[1]"$'\\e]133;B\\a' "$zle_bracketed_paste[2]")
     }
     _elsewise_preexec() {
       _elsewise_running=1
@@ -46,4 +50,6 @@ export const zsh: ShellIntegration = {
     }
     return { program, args, env: integrated };
   },
+
+  commandLine: unixCommandLine,
 };
