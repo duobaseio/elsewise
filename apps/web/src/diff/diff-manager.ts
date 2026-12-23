@@ -1,21 +1,16 @@
-import type { DiffSource, Diffs, Disposable, Scope } from '@elsewise/frontend-plugin';
-import { useCallback, useSyncExternalStore } from 'react';
+import type { DiffSource, Diffs, Scope, Signal } from '@elsewise/frontend-plugin';
 import { useApplicationManager } from '@/application-context';
 import { SortedSet } from '@/collection/sorted-set';
+import { useSignal } from '@/signals';
 
 /**
  * The sources that files can be diffed against as plugins see them.
  */
 export class DiffManager implements Diffs {
-  readonly #listeners = new Set<() => void>();
-  readonly #added = new SortedSet<DiffSource>('Diff source', () => this.#notify());
+  readonly #added = new SortedSet<DiffSource>('Diff source');
 
-  list(): readonly DiffSource[] {
+  get sources(): Signal<readonly DiffSource[]> {
     return this.#added.items;
-  }
-
-  get(id: string): DiffSource | null {
-    return this.#added.items.find((source) => source.id === id) ?? null;
   }
 
   addSources(scope: Scope, sources: readonly DiffSource[]): void {
@@ -25,33 +20,8 @@ export class DiffManager implements Diffs {
 
     scope.add(this.#added.add(sources));
   }
-
-  /**
-   * Calls `listener` when sources are added or removed.
-   */
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Diff listener failed', error);
-      }
-    }
-  }
 }
 
-/**
- * Returns what `select` reads of the diff sources.
- */
-export function useDiffManager<T>(select: (diffs: DiffManager) => T): T {
-  const diffs = useApplicationManager().diffs;
-  const subscribe = useCallback((listener: () => void) => diffs.onChange(listener), [diffs]);
-  return useSyncExternalStore(subscribe, () => select(diffs));
+export function useDiffs<T>(select: (diffs: DiffManager) => Signal<T>): T {
+  return useSignal(select(useApplicationManager().diffs));
 }

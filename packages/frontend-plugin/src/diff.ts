@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { FileContent, Scope } from '@elsewise/plugin';
+import type { FileContent, Scope, Signal } from '@elsewise/plugin';
 import type { Application } from './plugin';
 import type { WorkspaceId } from './projects/workspaces';
 
@@ -17,14 +17,9 @@ export const DEFAULT_DIFF_SOURCES = {
  */
 export interface Diffs {
   /**
-   * Returns the sources, by id.
+   * The sources, by id.
    */
-  list(): readonly DiffSource[];
-
-  /**
-   * Returns the source with `id`, or null if there is none.
-   */
-  get(id: string): DiffSource | null;
+  readonly sources: Signal<readonly DiffSource[]>;
 
   /**
    * Adds `sources` against which a file can be diffed. A source whose id already exists is ignored.

@@ -79,7 +79,7 @@ export class EditorManager implements Editor {
 
   setDiff(view: EditorView, id: string | null): void {
     const diff = view.state.facet(EDITOR_DIFF);
-    if (diff !== null && (id === null || this.#diffs.get(id) !== null)) {
+    if (diff !== null && (id === null || this.#diffs.sources.get().some((source) => source.id === id))) {
       diff.source = id;
     }
   }

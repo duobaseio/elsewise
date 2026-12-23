@@ -1,4 +1,5 @@
-import type { Disposable } from '@elsewise/frontend-plugin';
+import type { Disposable, Signal } from '@elsewise/frontend-plugin';
+import { computed, observable } from 'mobx';
 import { byOrderThenId } from '@/collection/order';
 
 /**
@@ -7,43 +8,41 @@ import { byOrderThenId } from '@/collection/order';
  * Items without `order` are last.
  */
 export class SortedSet<T extends { readonly id: string; readonly order?: number }> {
-  #added: readonly (readonly T[])[] = [];
-  #current: readonly T[] = [];
+  readonly items: Signal<readonly T[]>;
+  readonly #added = observable.box<readonly (readonly T[])[]>([], { deep: false });
   readonly #kind: string;
-  readonly #onChange: () => void;
 
-  constructor(kind: string, onChange: () => void) {
+  constructor(kind: string) {
     this.#kind = kind;
-    this.#onChange = onChange;
-  }
-
-  get items(): readonly T[] {
-    return this.#current;
+    this.items = computed(
+      () => {
+        const ids = new Set<string>();
+        const items: T[] = [];
+        for (const item of this.#added.get().flat()) {
+          if (!ids.has(item.id)) {
+            ids.add(item.id);
+            items.push(item);
+          }
+        }
+        return items.sort(byOrderThenId);
+      },
+      { keepAlive: true },
+    );
   }
 
   add(items: readonly T[]): Disposable {
     const added = [...items];
-    this.#added = [...this.#added, added];
-    this.#update();
-    return () => {
-      this.#added = this.#added.filter((other) => other !== added);
-      this.#update();
-    };
-  }
-
-  #update() {
-    const ids = new Set<string>();
-    const items: T[] = [];
-    for (const item of this.#added.flat()) {
-      if (ids.has(item.id)) {
-        console.warn(`${this.#kind} ${item.id} was already added`);
-        continue;
+    const ids = new Set(this.items.get().map(({ id }) => id));
+    for (const { id } of added) {
+      if (ids.has(id)) {
+        console.warn(`${this.#kind} ${id} was already added`);
       }
-
-      ids.add(item.id);
-      items.push(item);
+      ids.add(id);
     }
-    this.#current = items.sort(byOrderThenId);
-    this.#onChange();
+
+    this.#added.set([...this.#added.get(), added]);
+    return () => {
+      this.#added.set(this.#added.get().filter((other) => other !== added));
+    };
   }
 }

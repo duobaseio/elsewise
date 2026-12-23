@@ -3,7 +3,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import type { EditorToolbarProps } from '@elsewise/frontend-plugin';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { useDiffManager } from '@/diff/diff-manager';
+import { useDiffs } from '@/diff/diff-manager';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
 
@@ -12,7 +12,7 @@ import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
  */
 export function CompareToolbarItem({ view, onChange }: EditorToolbarProps) {
   const listen = useCallback((listener: () => void) => onChange(() => listener()), [onChange]);
-  const sources = useDiffManager((diffs) => diffs.list());
+  const sources = useDiffs(({ sources }) => sources);
   const comparing = useSyncExternalStore(listen, () => view.state.facet(EDITOR_DIFF)?.source != null);
   const ref = useMemo(() => ({ current: view }), [view]);
 
