@@ -46,27 +46,27 @@ interface TerminalEntry {
  */
 export class TerminalManager implements Terminals {
   readonly store: SessionStore;
+  readonly renaming = observable.box<TerminalSessionId | null>(null, { deep: false });
   /**
    * Asks whether to close a terminal whose program runs.
    */
   readonly closeDialog = createDialogHandle<TerminalSession>();
-  readonly renaming = observable.box<TerminalSessionId | null>(null, { deep: false });
-  readonly #openListeners = new Set<(view: TerminalView) => void>();
-  readonly #closeListeners = new Set<(view: TerminalView) => void>();
-  readonly #sessionListeners = new Set<(view: TerminalView) => void>();
   readonly #entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
   readonly #opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
-  readonly #client: QueryClient;
-  readonly #daemons: DaemonsManager;
   #resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
+  readonly #openListeners = new Set<(view: TerminalView) => void>();
+  readonly #closeListeners = new Set<(view: TerminalView) => void>();
+  readonly #sessionListeners = new Set<(view: TerminalView) => void>();
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonsManager;
 
   constructor(client: QueryClient, daemons: DaemonsManager) {
+    this.store = new SessionStore(client, daemons);
     this.#client = client;
     this.#daemons = daemons;
-    this.store = new SessionStore(client, daemons);
   }
 
   /**

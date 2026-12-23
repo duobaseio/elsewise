@@ -1,7 +1,6 @@
 import { type ProjectId, ProjectSettings, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import { queryOptions, skipToken } from '@tanstack/react-query';
-import { createContext } from 'react';
 import { KeyedMap } from '@/collection/keyed-map';
 import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 
@@ -125,5 +124,3 @@ export class ProjectSettingsStore {
     }
   }
 }
-
-export const ProjectSettingsStoreContext = createContext<ProjectSettingsStore | null>(null);

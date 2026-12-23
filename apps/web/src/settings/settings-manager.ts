@@ -21,12 +21,12 @@ import { useApplicationManager } from '@/application-context';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
 import { PluginSettingsManager } from '@/settings/plugin-settings-manager';
+import type { ProjectSettingsStore } from '@/settings/project-settings-store';
 import { useSignal } from '@/signals';
 
 export class SettingsManager implements Settings {
-  readonly #userProjectListeners = new Set<(project: ProjectId, settings: UserProjectSettings) => void>();
-  readonly #daemons: DaemonsManager;
   readonly plugins: PluginSettingsManager;
+  readonly projects: ProjectSettingsStore;
   readonly #addedPanels = observable.box<
     readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[]
   >([], { deep: false });
@@ -68,16 +68,20 @@ export class SettingsManager implements Settings {
     { keepAlive: true },
   );
   readonly #frontend: IObservableValue<FrontendSettings>;
+  readonly #userProjectListeners = new Set<(project: ProjectId, settings: UserProjectSettings) => void>();
+  readonly #daemons: DaemonsManager;
 
   constructor(
     daemons: DaemonsManager,
+    projects: ProjectSettingsStore,
     defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[] = [],
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
-    this.#daemons = daemons;
     this.plugins = new PluginSettingsManager(daemons);
+    this.projects = projects;
     this.#addedPanels.set([defaults]);
     this.#frontend = observable.box(frontend, { deep: false });
+    this.#daemons = daemons;
   }
 
   /**

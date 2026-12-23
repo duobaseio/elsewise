@@ -64,12 +64,12 @@ export class WorkspaceManager implements Workspaces {
   ]);
   readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item');
   readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu');
-  readonly #client: QueryClient;
-  readonly #daemons: DaemonsManager;
-  readonly #router: AnyRouter;
   readonly #active = observable.box<Workspace | null>(null, { deep: false });
   #shown: WorkspaceId | null = null;
   #routing = 0;
+  readonly #client: QueryClient;
+  readonly #daemons: DaemonsManager;
+  readonly #router: AnyRouter;
 
   constructor(
     client: QueryClient,

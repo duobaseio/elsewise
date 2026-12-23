@@ -22,6 +22,7 @@ import { addPanel, movePanel } from './placement';
  * A workspace's dock, read from its dockview.
  */
 export class DockManager implements Dock {
+  readonly workspaceId: WorkspaceId;
   readonly #disposables: DockviewIDisposable[];
   readonly #store: DockStore;
   readonly #closing = new Map<string, Promise<boolean>>();
@@ -29,7 +30,6 @@ export class DockManager implements Dock {
   #changed = false;
   #disposed = false;
   #resolved: Workspace | null = null;
-  readonly workspaceId: WorkspaceId;
   readonly #dockview: DockviewApi;
   readonly #application: ApplicationManager;
 

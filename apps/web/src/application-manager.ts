@@ -20,27 +20,27 @@ import type { TerminalManager } from '@/terminal/terminal-manager';
  * The application, which owns its parts and creates its commands.
  */
 export class ApplicationManager implements Application {
+  readonly router: AnyRouter;
+  readonly daemons: DaemonsManager;
+  readonly settings: SettingsManager;
+  readonly appearance: AppearanceManager;
+  readonly projects: ProjectManager;
+  readonly diffs: DiffManager;
+  readonly editor: EditorManager;
+  readonly terminals: TerminalManager;
+  readonly fileTree: FileTreeManager;
   readonly platform = new PlatformManager();
   readonly commands: CommandManager;
   readonly sidebar = new SidebarStore();
   readonly files = new FileHandleStore();
   readonly git = new GitStatusStore();
   readonly docks: DocksManager;
-  readonly appearance: AppearanceManager;
-  readonly router: AnyRouter;
-  readonly settings: SettingsManager;
-  readonly daemons: DaemonsManager;
-  readonly projects: ProjectManager;
-  readonly diffs: DiffManager;
-  readonly editor: EditorManager;
-  readonly terminals: TerminalManager;
-  readonly fileTree: FileTreeManager;
 
   constructor(
-    appearance: AppearanceManager,
     router: AnyRouter,
-    settings: SettingsManager,
     daemons: DaemonsManager,
+    settings: SettingsManager,
+    appearance: AppearanceManager,
     projects: ProjectManager,
     diffs: DiffManager,
     editor: EditorManager,
@@ -49,10 +49,10 @@ export class ApplicationManager implements Application {
     selected: Keymap,
     platform?: Platform,
   ) {
-    this.appearance = appearance;
     this.router = router;
-    this.settings = settings;
     this.daemons = daemons;
+    this.settings = settings;
+    this.appearance = appearance;
     this.projects = projects;
     this.diffs = diffs;
     this.editor = editor;

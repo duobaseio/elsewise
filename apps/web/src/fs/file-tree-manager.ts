@@ -37,6 +37,11 @@ export interface FileTreeReveal {
  * The file tree as plugins see it.
  */
 export class FileTreeManager implements FileTree {
+  readonly clipboard = observable.box<FileTreeClipboard | null>(null, { deep: false });
+  readonly renaming = observable.box<{ readonly workspace: WorkspaceId; readonly path: string } | null>(null, {
+    deep: false,
+  });
+  readonly revealing = observable.box<FileTreeReveal | null>(null, { deep: false });
   readonly newDialog = createDialogHandle<{
     readonly workspace: Workspace;
     readonly folder: string;
@@ -55,11 +60,6 @@ export class FileTreeManager implements FileTree {
     readonly cut: boolean;
     readonly entries: readonly PasteEntry[];
   }>();
-  readonly clipboard = observable.box<FileTreeClipboard | null>(null, { deep: false });
-  readonly renaming = observable.box<{ readonly workspace: WorkspaceId; readonly path: string } | null>(null, {
-    deep: false,
-  });
-  readonly revealing = observable.box<FileTreeReveal | null>(null, { deep: false });
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #router: AnyRouter;
   readonly #workspaces: WorkspaceManager;

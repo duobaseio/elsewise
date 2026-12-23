@@ -23,7 +23,7 @@ import { ProjectManager } from '@/projects/project-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
 import { type FileRouteTypes, routeTree } from '@/routeTree.gen';
 import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
-import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import { ProjectSettingsStore } from '@/settings/project-settings-store';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 
@@ -45,7 +45,6 @@ configure({ enforceActions: 'never', isolateGlobalState: true });
 const queryClient = new QueryClient();
 const plugins = new PluginStore();
 const workspaces = new WorkspaceStateStore(window.bridge?.workspaces);
-const projectSettings = new ProjectSettingsStore((id) => queryClient.query(daemonQuery(id)));
 
 // TODO: Disable the plugins and save the workspaces on reloads from the menu or DevTools
 import.meta.hot?.on('vite:beforeFullReload', () => Promise.all([plugins.dispose(), workspaces.flush()]));
@@ -72,15 +71,16 @@ const projects = new ProjectManager(queryClient, daemons, router, workspaces);
 const diffs = new DiffManager();
 const settings = new SettingsManager(
   daemons,
+  new ProjectSettingsStore((id) => queryClient.query(daemonQuery(id))),
   [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
   frontend,
 );
 const appearance = new AppearanceManager(systemBrightness(), settings.frontend, plugins.plugins, themes);
 const application = new ApplicationManager(
-  appearance,
   router,
-  settings,
   daemons,
+  settings,
+  appearance,
   projects,
   diffs,
   new EditorManager(diffs),
@@ -142,13 +142,11 @@ if (root && !root.innerHTML) {
   createRoot(root).render(
     <QueryClientProvider client={queryClient}>
       <PluginStoreContext value={plugins}>
-        <ProjectSettingsStoreContext value={projectSettings}>
-          <ApplicationManagerContext value={application}>
-            <LanguageServersContext value={languageServers}>
-              <RouterProvider router={router} />
-            </LanguageServersContext>
-          </ApplicationManagerContext>
-        </ProjectSettingsStoreContext>
+        <ApplicationManagerContext value={application}>
+          <LanguageServersContext value={languageServers}>
+            <RouterProvider router={router} />
+          </LanguageServersContext>
+        </ApplicationManagerContext>
       </PluginStoreContext>
     </QueryClientProvider>,
   );

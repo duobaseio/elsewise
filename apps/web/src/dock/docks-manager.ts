@@ -38,19 +38,19 @@ const DEFAULT_PANEL_MENU_GROUPS: readonly PanelMenuGroup[] = [
  */
 export class DocksManager implements Docks {
   active: DockManager | null = null;
-  readonly #openListeners = new Set<(dock: Dock, panel: Panel) => void>();
-  readonly #closeListeners = new Set<(dock: Dock, panel: Panel) => void>();
-  readonly #changeListeners = new Set<(dock: Dock | null) => void>();
   readonly #sources = observable.box<readonly CustomPanelSource[]>([], { deep: false });
-  #pendingPanelSources = true;
-  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu');
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
-  #attached: DockManager | null = null;
-  #addedComponents: readonly (readonly PanelComponent[])[] = [];
-  #currentComponents: readonly PanelComponent[] = [];
   readonly #focusRequest = observable.box<{ readonly panel: string; readonly monotonic: number } | null>(null, {
     deep: false,
   });
+  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
+  #pendingPanelSources = true;
+  #attached: DockManager | null = null;
+  #addedComponents: readonly (readonly PanelComponent[])[] = [];
+  #currentComponents: readonly PanelComponent[] = [];
+  readonly #openListeners = new Set<(dock: Dock, panel: Panel) => void>();
+  readonly #closeListeners = new Set<(dock: Dock, panel: Panel) => void>();
+  readonly #changeListeners = new Set<(dock: Dock | null) => void>();
   readonly #application: ApplicationManager;
 
   constructor(application: ApplicationManager) {
