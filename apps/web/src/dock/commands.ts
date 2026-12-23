@@ -231,7 +231,7 @@ export const PANEL_TERMINAL_RENAME: PanelCommand = {
       return false;
     }
 
-    terminals.renaming = panel.session;
+    terminals.renaming.set(panel.session);
     return true;
   },
 };

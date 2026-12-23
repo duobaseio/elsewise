@@ -1,7 +1,9 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
+import { isEqual } from '@elsewise/core';
 import type {
   ContextMenuGroup,
   Disposable,
+  ReadonlySignal,
   Scope,
   TerminalExit,
   TerminalSession,
@@ -9,10 +11,11 @@ import type {
   Terminals,
   TerminalView,
   UserProjectSettings,
+  WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
-import { reaction } from 'mobx';
+import { observable, reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -20,6 +23,7 @@ import { KeyedMap } from '@/collection/keyed-map';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { useSignal } from '@/signals';
 import { DEFAULT_CONTEXT_MENU } from '@/terminal/context-menu/default-context-menu';
 import { SessionStore } from '@/terminal/session-store';
 import { TerminalAttachment } from '@/terminal/terminal-attachment';
@@ -46,29 +50,23 @@ export class TerminalManager implements Terminals {
    * Asks whether to close a terminal whose program runs.
    */
   readonly closeDialog = createDialogHandle<TerminalSession>();
-  #resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
-  readonly #listeners = new Set<() => void>();
+  readonly renaming = observable.box<TerminalSessionId | null>(null, { deep: false });
   readonly #openListeners = new Set<(view: TerminalView) => void>();
   readonly #closeListeners = new Set<(view: TerminalView) => void>();
   readonly #sessionListeners = new Set<(view: TerminalView) => void>();
   readonly #entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
   readonly #opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
-  #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
-  #current: TerminalSessionId | null = null;
-  #currentRenaming: TerminalSessionId | null = null;
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
+  #resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
+  #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
+  #current: TerminalSessionId | null = null;
 
   constructor(client: QueryClient, daemons: DaemonsManager) {
     this.#client = client;
     this.#daemons = daemons;
     this.store = new SessionStore(client, daemons);
-    // TODO: Remove once the context menu is exposed as a signal.
-    reaction(
-      () => this.#contextMenus.groups.get(),
-      () => this.#notify(),
-    );
   }
 
   /**
@@ -142,7 +140,6 @@ export class TerminalManager implements Terminals {
           });
 
           this.#notifyOf(this.#openListeners, { session, terminal: entry.xterm });
-          this.#notify();
           return entry;
         },
         (error: unknown) => {
@@ -161,7 +158,6 @@ export class TerminalManager implements Terminals {
     const entry = this.#entries.get(id);
     if (entry !== undefined) {
       this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
-      this.#notify();
     }
   }
 
@@ -178,7 +174,6 @@ export class TerminalManager implements Terminals {
         this.#notifyOf(this.#closeListeners, { session, terminal: entry.xterm });
       }
     }
-    this.#notify();
   }
 
   async #attach(entry: TerminalEntry) {
@@ -220,7 +215,6 @@ export class TerminalManager implements Terminals {
       const session: TerminalSession = { ...started, state: 'running', exit: null };
       this.store.sessions.set(session.id, session);
       this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
-      this.#notify();
     }
   }
 
@@ -233,7 +227,6 @@ export class TerminalManager implements Terminals {
     const session: TerminalSession = { ...exited, state: 'exited', exit };
     this.store.sessions.set(session.id, session);
     this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
-    this.#notify();
 
     // Close terminal if login shell, keep program since the output is usually relevant.
     if (session.program === '') {
@@ -279,8 +272,8 @@ export class TerminalManager implements Terminals {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.get();
+  get contextMenu(): ReadonlySignal<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   /**
@@ -289,7 +282,6 @@ export class TerminalManager implements Terminals {
   activate(session: TerminalSessionId): void {
     if (this.#current?.daemon !== session.daemon || this.#current.session !== session.session) {
       this.#current = session;
-      this.#notify();
     }
   }
 
@@ -299,20 +291,7 @@ export class TerminalManager implements Terminals {
   deactivate(session: TerminalSessionId): void {
     if (this.#current?.daemon === session.daemon && this.#current.session === session.session) {
       this.#current = null;
-      this.#notify();
     }
-  }
-
-  /**
-   * The session whose name is edited in its panel's header.
-   */
-  get renaming(): TerminalSessionId | null {
-    return this.#currentRenaming;
-  }
-
-  set renaming(renaming: TerminalSessionId | null) {
-    this.#currentRenaming = renaming;
-    this.#notify();
   }
 
   /**
@@ -342,13 +321,6 @@ export class TerminalManager implements Terminals {
     this.#sessionListeners.add(listener);
     return () => {
       this.#sessionListeners.delete(listener);
-    };
-  }
-
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
     };
   }
 
@@ -388,22 +360,36 @@ export class TerminalManager implements Terminals {
       }
     }
   }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Terminal listener failed', error);
-      }
-    }
-  }
 }
 
-export function useTerminalManager(): TerminalManager;
-export function useTerminalManager<T>(select: (terminal: TerminalManager) => T): T;
-export function useTerminalManager<T>(select?: (terminal: TerminalManager) => T): TerminalManager | T {
-  const terminals = useApplicationManager().terminals;
-  const subscribe = useCallback((listener: () => void) => terminals.onChange(listener), [terminals]);
-  return useSyncExternalStore(subscribe, () => (select === undefined ? terminals : select(terminals)));
+export function useTerminalManager<T>(select: (terminals: TerminalManager) => ReadonlySignal<T>): T {
+  return useSignal(select(useApplicationManager().terminals));
+}
+
+export function useTerminalSession(
+  { daemon, project, workspace }: WorkspaceId,
+  session: string | undefined,
+): TerminalSession | null {
+  const { terminals } = useApplicationManager();
+  const read = useCallback(
+    () => (session === undefined ? null : (terminals.get({ daemon, project, workspace, session })?.session ?? null)),
+    [terminals, daemon, project, workspace, session],
+  );
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      reaction(
+        () => read(),
+        () => listener(),
+      ),
+    [read],
+  );
+  return useSyncExternalStore(subscribe, read);
+}
+
+export function useTerminalRenaming({ daemon, project, workspace }: WorkspaceId, session: string | undefined): boolean {
+  const { terminals } = useApplicationManager();
+  return useSignal(
+    terminals.renaming,
+    (renamed) => session !== undefined && isEqual(renamed, { daemon, project, workspace, session }),
+  );
 }

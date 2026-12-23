@@ -8,6 +8,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon, ITheme, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAppearance } from '@/appearance/appearance-manager';
+import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
@@ -15,7 +16,6 @@ import { monoFontStack } from '@/settings/fonts';
 import { useFrontendSettings } from '@/settings/settings';
 import { TerminalContextMenu } from '@/terminal/context-menu/context-menu';
 import { TerminalSearch } from '@/terminal/search/search-bar';
-import { useTerminalManager } from '@/terminal/terminal-manager';
 
 import '@xterm/xterm/css/xterm.css';
 import './terminal.css';
@@ -31,7 +31,7 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
   const [terminal, setTerminal] = useState<{ xterm: XTerm; fit: FitAddon } | null>(null);
   const ligatures = useRef<LigaturesAddon>(null);
   const commands = useCommandManager();
-  const terminals = useTerminalManager();
+  const { terminals } = useApplicationManager();
   const [keymap] = useState(() =>
     terminalKeymap(commands, () => (session === undefined ? null : terminals.get(session))),
   );

@@ -23,7 +23,7 @@ export function TerminalContextMenu({
   render: CommandContextMenuProps['render'];
 }) {
   const { terminals } = useApplicationManager();
-  const menu = useTerminalManager((manager) => manager.contextMenu);
+  const menu = useTerminalManager(({ contextMenu }) => contextMenu);
   return (
     <CommandContextMenu
       menu={menu}

@@ -12,7 +12,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import type { DockManager } from '@/dock/dock-manager';
-import { useTerminalManager } from '@/terminal/terminal-manager';
+import { useTerminalRenaming, useTerminalSession } from '@/terminal/terminal-manager';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 
@@ -24,12 +24,8 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
   const { daemon, project, workspace } = route.useParams();
   const { docks, terminals } = useApplicationManager();
   const { session } = props.params;
-  const name = useTerminalManager((manager) =>
-    session === undefined ? undefined : manager.get({ daemon, project, workspace, session })?.session.name,
-  );
-  const renaming = useTerminalManager(
-    ({ renaming }) => session !== undefined && isEqual(renaming, { daemon, project, workspace, session }),
-  );
+  const name = useTerminalSession({ daemon, project, workspace }, session)?.name;
+  const renaming = useTerminalRenaming({ daemon, project, workspace }, session);
   const title = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -66,7 +62,7 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
           open={renaming}
           onOpenChange={(open) => {
             if (!open) {
-              terminals.renaming = null;
+              terminals.renaming.set(null);
             }
           }}
         >
@@ -84,11 +80,11 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
               label="Session name"
               name={name ?? props.api.title ?? ''}
               onCancel={() => {
-                terminals.renaming = null;
+                terminals.renaming.set(null);
                 terminals.get({ daemon, project, workspace, session })?.terminal.focus();
               }}
               onRename={(renamed) => {
-                terminals.renaming = null;
+                terminals.renaming.set(null);
                 terminals.get({ daemon, project, workspace, session })?.terminal.focus();
                 terminals
                   .rename({ daemon, project, workspace, session }, renamed)
