@@ -17,7 +17,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import {
-  installApplicationKeys,
+  addApplicationKeys,
   type LoadedKeymap,
   resolveKeymap,
   runFileTreeKeys,
@@ -131,7 +131,7 @@ function install(...added: ApplicationCommand[]) {
   for (const command of added) {
     commands.add(APPLICATION_SCOPE, [command]);
   }
-  const dispose = installApplicationKeys(window, commands);
+  const dispose = addApplicationKeys(window, commands);
   return { window, dispose };
 }
 
@@ -216,7 +216,7 @@ describe('installApplicationKeys', () => {
     window.addEventListener('keydown', (event) => event.preventDefault());
     const commands = builtInCommands();
     commands.add(APPLICATION_SCOPE, [command('a', run)]);
-    installApplicationKeys(window, commands);
+    addApplicationKeys(window, commands);
     window.dispatchEvent(press());
 
     expect(run).not.toHaveBeenCalled();

@@ -16,12 +16,13 @@ import {
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import { useMemo, useReducer, useRef } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
+import { useApplicationManager } from '@/application-context';
+import { KeyedMap } from '@/collection/keyed-map';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
-import { usePluginStore } from '@/plugins/plugin-store';
-import { frontendSettingsQuery, useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
+import { type Plugin, useInstalledPlugins } from '@/plugins/plugin-store';
+import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 
 // Commands that still run when their keybindings are pressed while a terminal has focus.
 // TODO: Let users and plugins change the list once we implement it in terminal settings.
@@ -119,27 +120,36 @@ export function useSelectedKeymap(): LoadedKeymap {
  * Returns Elsewise's keymaps, then the user's and the enabled plugins', leaving out the ones that could not be read.
  */
 export function useLoadedKeymaps(): ReadonlyMap<KeymapId, Keymap> {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useInstalledPlugins();
   const user = useSuspenseQuery(userKeymapsQuery).data;
 
-  return useMemo(() => {
-    const keymaps = new KeyedMap(keyOf, BUNDLED_KEYMAPS);
+  return useMemo(() => loadedKeymaps(user, plugins), [plugins, user]);
+}
 
-    for (const entry of user) {
-      if (!('error' in entry)) {
-        keymaps.set({ source: 'user', id: entry.id }, entry.keymap);
+// TODO: Move into CommandManager once it derives the selected keymap, and have useLoadedKeymaps read the manager.
+/**
+ * Returns Elsewise's keymaps, then `user`'s and the enabled `plugins`', leaving out the ones that could not be read.
+ */
+export function loadedKeymaps(
+  user: readonly ({ readonly id: string; readonly keymap: Keymap } | { readonly id: string; readonly error: string })[],
+  plugins: readonly Plugin[],
+): ReadonlyMap<KeymapId, Keymap> {
+  const keymaps = new KeyedMap(keyOf, BUNDLED_KEYMAPS);
+
+  for (const entry of user) {
+    if (!('error' in entry)) {
+      keymaps.set({ source: 'user', id: entry.id }, entry.keymap);
+    }
+  }
+
+  for (const plugin of plugins) {
+    if (plugin.status === 'enabled') {
+      for (const { id, keymap } of plugin.keymaps) {
+        keymaps.set({ source: 'plugin', plugin: plugin.id, id }, keymap);
       }
     }
-
-    for (const plugin of plugins) {
-      if (plugin.status === 'enabled') {
-        for (const { id, keymap } of plugin.keymaps) {
-          keymaps.set({ source: 'plugin', plugin: plugin.id, id }, keymap);
-        }
-      }
-    }
-    return keymaps;
-  }, [plugins, user]);
+  }
+  return keymaps;
 }
 
 /**
@@ -149,6 +159,7 @@ export function useUpdateKeymap(): KeymapChanges {
   const selected = useFrontendSettings(undefined, (settings) => settings.keymap);
   const keymaps = useLoadedKeymaps();
   const client = useQueryClient();
+  const { settings } = useApplicationManager();
   const copy = useCopyKeymap();
 
   const save = useSaveKeymap();
@@ -162,7 +173,7 @@ export function useUpdateKeymap(): KeymapChanges {
   }
 
   const write = (change: (changes: Changes) => Changes | undefined) => {
-    const id = client.getQueryData(frontendSettingsQuery.queryKey)?.keymap ?? selected;
+    const id = settings.frontend.get().keymap;
     const user =
       id.source === 'user'
         ? client.getQueryData(userKeymapsQuery.queryKey)?.find((entry) => entry.id === id.id)
@@ -317,14 +328,19 @@ function keyOf(id: KeymapId): readonly unknown[] {
  *
  * Returns a disposable that stops it.
  */
-export function installApplicationKeys(window: Window, commands: CommandManager): () => void {
+export function addApplicationKeys(window: Window, commands: CommandManager): () => void {
   const listener = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing) {
       return;
     }
 
     for (const key of eventKeys(event, PLATFORM)) {
-      if (commands.keymap.keys.application.get(key)?.some((id) => commands.run(id))) {
+      if (
+        commands.keymap
+          .get()
+          .keys.application.get(key)
+          ?.some((id) => commands.run(id))
+      ) {
         event.preventDefault();
         return;
       }
@@ -343,7 +359,7 @@ export function runSidebarKeys(commands: CommandManager, target: Project | Works
     return;
   }
 
-  const keys = isWorkspace(target) ? commands.keymap.keys.workspace : commands.keymap.keys.project;
+  const keys = isWorkspace(target) ? commands.keymap.get().keys.workspace : commands.keymap.get().keys.project;
   for (const key of eventKeys(event, PLATFORM)) {
     if (keys.get(key)?.some((id) => commands.run(id, target))) {
       event.preventDefault();
@@ -361,7 +377,12 @@ export function runPanelKeys(commands: CommandManager, event: KeyboardEvent): vo
   }
 
   for (const key of eventKeys(event, PLATFORM)) {
-    if (commands.keymap.keys.panel.get(key)?.some((id) => commands.run(id))) {
+    if (
+      commands.keymap
+        .get()
+        .keys.panel.get(key)
+        ?.some((id) => commands.run(id))
+    ) {
       event.preventDefault();
       return;
     }
@@ -385,7 +406,12 @@ export function runFileTreeKeys(commands: CommandManager, selection: FileTreeSel
   }
 
   for (const key of eventKeys(event, PLATFORM)) {
-    if (commands.keymap.keys.fileTree.get(key)?.some((id) => commands.run(id, selection))) {
+    if (
+      commands.keymap
+        .get()
+        .keys.fileTree.get(key)
+        ?.some((id) => commands.run(id, selection))
+    ) {
       event.preventDefault();
       return;
     }
@@ -427,13 +453,24 @@ export function terminalKeymap(
 
         const view = viewOf(terminal);
         for (const key of eventKeys(event, PLATFORM)) {
-          if (view !== null && commands.keymap.keys.terminal.get(key)?.some((id) => commands.run(id, view))) {
+          if (
+            view !== null &&
+            commands.keymap
+              .get()
+              .keys.terminal.get(key)
+              ?.some((id) => commands.run(id, view))
+          ) {
             // Chromium would also paste on its own paste event, which xterm listens for, so the text would land twice.
             event.preventDefault();
             return false;
           }
 
-          if (commands.keymap.keys.panel.get(key)?.some((id) => TERMINAL_ALLOWED_COMMANDS.includes(id))) {
+          if (
+            commands.keymap
+              .get()
+              .keys.panel.get(key)
+              ?.some((id) => TERMINAL_ALLOWED_COMMANDS.includes(id))
+          ) {
             return false;
           }
         }

@@ -7,7 +7,6 @@ import type { Dock, Docks } from './dock/docks';
 import type { Panel } from './dock/panels';
 import type { Editor } from './editor/editor';
 import type { FileTree } from './file-tree';
-import type { FrontendSettings } from './frontend-settings';
 import type { Platform } from './platform';
 import type { Projects } from './projects/projects';
 import type { Settings } from './settings';
@@ -78,11 +77,6 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, app: Application): void | Promise<void>;
-
-  /**
-   * Called with the frontend's new settings when they change.
-   */
-  onFrontendSettingsChange?(app: Application, settings: FrontendSettings): void;
 
   /**
    * Called with a daemon's id and its new settings when they change.

@@ -1,8 +1,8 @@
+import { isEqual } from '@elsewise/core';
 import {
   type ApplicationCommand,
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
-  DEFAULT_FRONTEND_SETTINGS,
   DEFAULT_KEYS,
   DEFAULT_ROUTES,
   type EditorLanguageSettings,
@@ -11,11 +11,12 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { reaction } from 'mobx';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { LANGUAGES } from '@/settings/languages';
 import { useProjectSettings, useUserProjectSettings } from '@/settings/project-settings';
+import { useSignal } from '@/signals';
 
 export const OPEN_SETTINGS: ApplicationCommand = {
   scope: 'application',
@@ -35,17 +36,6 @@ export const OPEN_SETTINGS: ApplicationCommand = {
 // TODO: All these should go through the settings manager.
 
 /**
- * The application's settings.
- */
-export const frontendSettingsQuery = queryOptions({
-  queryKey: ['settings'],
-  queryFn: async (): Promise<FrontendSettings> =>
-    (await window.bridge?.settings?.frontend()) ?? DEFAULT_FRONTEND_SETTINGS,
-  staleTime: 'static',
-  gcTime: Number.POSITIVE_INFINITY,
-});
-
-/**
  * Returns the resolved frontend settings for the given workspace.
  */
 export function useFrontendSettings(workspace: WorkspaceId | undefined): FrontendSettings;
@@ -57,16 +47,27 @@ export function useFrontendSettings<T>(
   workspace: WorkspaceId | undefined,
   select?: (settings: FrontendSettings) => T,
 ): FrontendSettings | T {
+  const { settings } = useApplicationManager();
   const projectSettings = useProjectSettings(workspace);
   const userSettings = useUserProjectSettings(workspace);
-
-  return useSuspenseQuery({
-    ...frontendSettingsQuery,
-    select: (frontend) => {
-      const settings = resolveFrontendSettings(frontend, projectSettings, userSettings);
-      return select === undefined ? settings : select(settings);
-    },
-  }).data;
+  const last = useRef<{ readonly value: FrontendSettings | T } | null>(null);
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      reaction(
+        () => settings.frontend.get(),
+        () => listener(),
+      ),
+    [settings],
+  );
+  const read = () => {
+    const resolved = resolveFrontendSettings(settings.frontend.get(), projectSettings, userSettings);
+    const value = select === undefined ? resolved : select(resolved);
+    if (last.current === null || !isEqual(last.current.value, value)) {
+      last.current = { value };
+    }
+    return last.current.value;
+  };
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 /**
@@ -133,14 +134,12 @@ export function useEditorSettings<K extends keyof EditorLanguageSettings>(
  * Returns a function that applies `update` to the settings.
  */
 export function useUpdateFrontendSettings(): (update: (settings: FrontendSettings) => FrontendSettings) => void {
-  const client = useQueryClient();
   const { settings } = useApplicationManager();
 
   return (update) => {
-    const next = client.setQueryData(frontendSettingsQuery.queryKey, (current) => current && update(current));
-    if (next) {
-      settings.setFrontend(next).catch((error: unknown) => console.error('settings: save failed', error));
-    }
+    settings
+      .setFrontend(update(settings.frontend.get()))
+      .catch((error: unknown) => console.error('settings: save failed', error));
   };
 }
 
@@ -154,21 +153,9 @@ export function useUpdateFrontendSettingsSection<S extends keyof FrontendSetting
   return (changes) => update((settings) => ({ ...settings, [section]: { ...settings[section], ...changes } }));
 }
 
-const SYSTEM_DARK = '(prefers-color-scheme: dark)';
-
 /**
  * Returns the brightness.
  */
 export function useBrightness(): 'light' | 'dark' {
-  const brightness = useFrontendSettings(undefined, (settings) => settings.appearance.brightness);
-  const systemDark = useSyncExternalStore(
-    (onChange) => {
-      const query = matchMedia(SYSTEM_DARK);
-      query.addEventListener('change', onChange);
-      return () => query.removeEventListener('change', onChange);
-    },
-    () => matchMedia(SYSTEM_DARK).matches,
-  );
-
-  return brightness === 'system' ? (systemDark ? 'dark' : 'light') : brightness;
+  return useSignal(useApplicationManager().appearance.brightness);
 }

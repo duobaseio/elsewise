@@ -22,7 +22,7 @@ export function openTerminal(
     .addTerminal(
       {
         cwd: relativePath.slice(0, Math.max(relativePath.lastIndexOf('/'), 0)),
-        closeConfirmation: settings.frontend.terminal.closeConfirmation,
+        closeConfirmation: settings.frontend.get().terminal.closeConfirmation,
       },
       panel?.tab === true ? { tab: 'last', with: panel } : { edge: 'bottom' },
     )

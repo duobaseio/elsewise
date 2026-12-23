@@ -102,7 +102,7 @@ function AddTabAction(props: IDockviewHeaderActionsProps) {
 
     dock
       .addTerminal(
-        { closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+        { closeConfirmation: application.settings.frontend.get().terminal.closeConfirmation },
         { tab: 'last', with: last },
       )
       .catch((error: Error) =>

@@ -96,14 +96,6 @@ export class PluginStore extends PluginResolver<
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
-    if (plugin.onFrontendSettingsChange) {
-      listeners.add(
-        application.settings.onFrontendChange((settings) =>
-          this.call(id, 'onFrontendSettingsChange', () => plugin.onFrontendSettingsChange?.(application, settings)),
-        ),
-      );
-    }
-
     if (plugin.onDaemonSettingsChange) {
       listeners.add(
         application.settings.onDaemonChange((daemon, settings) =>

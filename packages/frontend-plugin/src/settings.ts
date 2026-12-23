@@ -4,6 +4,7 @@ import type {
   JsonSerializable,
   PluginId,
   ProjectSettings,
+  ReadonlySignal,
   Scope,
   SettingUpdate,
 } from '@elsewise/plugin';
@@ -26,7 +27,7 @@ export interface Settings {
    * The frontend's unresolved settings, i.e. without merging a project's settings and user project settings. See
    * {@link resolvedFrontend}.
    */
-  readonly frontend: FrontendSettings;
+  readonly frontend: ReadonlySignal<FrontendSettings>;
 
   /**
    * Returns `daemon`'s unresolved settings, i.e. without merging a project's settings.

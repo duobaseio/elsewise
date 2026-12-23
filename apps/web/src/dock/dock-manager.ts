@@ -13,6 +13,7 @@ import type {
   WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type DockviewApi, type DockviewIDisposable, Orientation, type SerializedDockview } from 'dockview-react';
+import { reaction } from 'mobx';
 import type { ApplicationManager } from '@/application-manager';
 import { DockStore, isCustomPanel } from './dock-store';
 import { addPanel, movePanel } from './placement';
@@ -90,7 +91,12 @@ export class DockManager implements Dock {
           onChange();
         }
       }),
-      { dispose: application.settings.onFrontendChange(() => this.#update()) },
+      {
+        dispose: reaction(
+          () => application.settings.frontend.get(),
+          () => this.#update(),
+        ),
+      },
     ];
     this.#update();
   }
@@ -407,7 +413,7 @@ export class DockManager implements Dock {
   }
 
   #closeWithSuccessor(panel: Panel) {
-    const activation = this.#application.settings.frontend.workspace.closeActivation;
+    const activation = this.#application.settings.frontend.get().workspace.closeActivation;
     const tabs = this.groups.find((group) => group.shown?.id === panel.id)?.panels;
     if (tabs !== undefined && activation !== 'recent') {
       const index = tabs.findIndex((tab) => tab.id === panel.id);
@@ -434,7 +440,7 @@ export class DockManager implements Dock {
     const files = this.panels.filter(
       (panel): panel is FilePanel => panel.type === 'file' && panel.relativePath !== undefined,
     );
-    const names = this.#application.settings.frontend.workspace.uniqueTabNames
+    const names = this.#application.settings.frontend.get().workspace.uniqueTabNames
       ? uniqueFileNames(files.map((file) => file.relativePath))
       : null;
     for (const { id, relativePath } of files) {
