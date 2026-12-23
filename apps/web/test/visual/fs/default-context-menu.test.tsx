@@ -1,4 +1,6 @@
 import type { FileTreeSelection, Workspace } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -6,9 +8,6 @@ import { ApplicationManagerContext } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
-import { builtInApplication } from '../../commands';
-
-import { THEMES } from '../../sheet';
 
 const WORKSPACE: Workspace = {
   id: { daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' },
@@ -40,8 +39,8 @@ async function open(theme: 'light' | 'dark', paths: readonly string[]) {
     delete document.documentElement.dataset.brightness;
     window.bridge = undefined;
   });
-  const application = builtInApplication();
-  application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['README.md'] };
+  const application = testApplication();
+  application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['README.md'] });
   const target: { current: FileTreeSelection } = {
     current: { workspace: WORKSPACE, entries: paths.map((relativePath) => ({ relativePath })) },
   };

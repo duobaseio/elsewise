@@ -2,13 +2,14 @@ import { create } from '@bufbuild/protobuf';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { testApplication } from '@test/application';
+import { reaction } from 'mobx';
 import { describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
-import { builtInApplication } from '../../test/commands';
 
 const WORKSPACE: WorkspaceId = { daemon: 'local', project: 'p', workspace: 'w' };
 const OTHER: WorkspaceId = { ...WORKSPACE, workspace: 'other' };
@@ -41,10 +42,10 @@ describe('reveal', () => {
       history: createMemoryHistory(),
     });
     const projects = new ProjectManager(client, new DaemonsManager(client), router);
-    const { fileTree } = builtInApplication({ router, projects });
+    const { fileTree } = testApplication({ router, projects });
     await router.navigate({ to: `/${WORKSPACE.daemon}/${WORKSPACE.project}/${WORKSPACE.workspace}` });
     await router.load();
-    await vi.waitFor(() => expect(projects.workspaces.active?.id).toEqual(WORKSPACE));
+    await vi.waitFor(() => expect(projects.workspaces.active.get()?.id).toEqual(WORKSPACE));
     return { fileTree, router };
   }
 
@@ -54,9 +55,9 @@ describe('reveal', () => {
 
     const revealed = fileTree.reveal(WORKSPACE, 'src/a.ts');
     void revealed.then(settled);
-    await vi.waitFor(() => expect(fileTree.revealing).toMatchObject({ workspace: WORKSPACE, path: 'src/a.ts' }));
+    await vi.waitFor(() => expect(fileTree.revealing.get()).toMatchObject({ workspace: WORKSPACE, path: 'src/a.ts' }));
     expect(settled).not.toHaveBeenCalled();
-    fileTree.revealing?.resolve(true);
+    fileTree.revealing.get()?.resolve(true);
 
     await expect(revealed).resolves.toBe(true);
   });
@@ -65,20 +66,23 @@ describe('reveal', () => {
     const { fileTree } = await shown();
 
     void fileTree.reveal(WORKSPACE, 'a.ts');
-    await vi.waitFor(() => expect(fileTree.revealing?.focus).toBe(true));
+    await vi.waitFor(() => expect(fileTree.revealing.get()?.focus).toBe(true));
     void fileTree.reveal(WORKSPACE, 'b.ts', { focus: false });
 
-    await vi.waitFor(() => expect(fileTree.revealing).toMatchObject({ path: 'b.ts', focus: false }));
+    await vi.waitFor(() => expect(fileTree.revealing.get()).toMatchObject({ path: 'b.ts', focus: false }));
   });
 
   test('calls listener with path to reveal', async () => {
     const { fileTree } = await shown();
     const listener = vi.fn();
-    fileTree.onChange(listener);
+    reaction(
+      () => fileTree.revealing.get(),
+      (revealing) => listener(revealing),
+    );
 
     void fileTree.reveal(WORKSPACE, 'a.ts');
 
-    await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ path: 'a.ts' })));
   });
 
   test('shows other workspace', async () => {
@@ -86,7 +90,7 @@ describe('reveal', () => {
 
     void fileTree.reveal(OTHER, 'a.ts');
 
-    await vi.waitFor(() => expect(fileTree.revealing?.workspace).toEqual(OTHER));
+    await vi.waitFor(() => expect(fileTree.revealing.get()?.workspace).toEqual(OTHER));
     expect(router.state.location.pathname).toBe('/local/p/other');
   });
 
@@ -96,7 +100,7 @@ describe('reveal', () => {
 
     void fileTree.reveal(WORKSPACE, 'a.ts');
 
-    await vi.waitFor(() => expect(fileTree.revealing).not.toBeNull());
+    await vi.waitFor(() => expect(fileTree.revealing.get()).not.toBeNull());
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -104,13 +108,13 @@ describe('reveal', () => {
     const { fileTree } = await shown();
 
     await expect(fileTree.reveal({ ...WORKSPACE, workspace: 'gone' }, 'a.ts')).resolves.toBe(false);
-    expect(fileTree.revealing).toBeNull();
+    expect(fileTree.revealing.get()).toBeNull();
   });
 
   test('returns false for replaced reveal', async () => {
     const { fileTree } = await shown();
     const first = fileTree.reveal(WORKSPACE, 'a.ts');
-    await vi.waitFor(() => expect(fileTree.revealing).not.toBeNull());
+    await vi.waitFor(() => expect(fileTree.revealing.get()).not.toBeNull());
 
     void fileTree.reveal(WORKSPACE, 'b.ts');
 
@@ -121,17 +125,17 @@ describe('reveal', () => {
     const { fileTree } = await shown();
 
     await expect(fileTree.reveal(REDIRECTED, 'a.ts')).resolves.toBe(false);
-    expect(fileTree.revealing).toBeNull();
+    expect(fileTree.revealing.get()).toBeNull();
   });
 
   test('returns false once other workspace is shown', async () => {
     const { fileTree, router } = await shown();
     const revealed = fileTree.reveal(WORKSPACE, 'a.ts');
-    await vi.waitFor(() => expect(fileTree.revealing).not.toBeNull());
+    await vi.waitFor(() => expect(fileTree.revealing.get()).not.toBeNull());
 
     await router.navigate({ to: `/${OTHER.daemon}/${OTHER.project}/${OTHER.workspace}` });
 
     await expect(revealed).resolves.toBe(false);
-    expect(fileTree.revealing).toBeNull();
+    expect(fileTree.revealing.get()).toBeNull();
   });
 });

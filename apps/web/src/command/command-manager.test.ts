@@ -19,7 +19,10 @@ import {
   type WorkspaceCommand,
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { EMPTY_KEYMAP } from '@test/commands';
 import { Terminal as XTerm } from '@xterm/xterm';
+import { reaction } from 'mobx';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandManager } from '@/command/command-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
@@ -28,7 +31,6 @@ import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { CreateTerminalResponseSchema } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication, EMPTY_KEYMAP } from '../../test/commands';
 
 const APPLICATION = DEFAULT_COMMAND_GROUPS.application.id;
 const EDITOR = DEFAULT_COMMAND_GROUPS.editor.id;
@@ -74,7 +76,7 @@ function commands(
   platform: Platform = 'linux',
   terminals?: TerminalManager,
 ): CommandManager {
-  return builtInApplication({ editor, terminals }, platform).commands;
+  return testApplication({ editor, terminals }, platform).commands;
 }
 
 // Returns commands on `platform` with an editor command for each id in `keys`, with those default keys, added in order.
@@ -128,8 +130,8 @@ describe('add', () => {
     } as const;
     manager.add(APPLICATION_SCOPE, [rename]);
 
-    expect(manager.commands.get('@example/rename')).toBe(rename);
-    expect(manager.commands.get('rename')).toBeUndefined();
+    expect(manager.commands.get().get('@example/rename')).toBe(rename);
+    expect(manager.commands.get().get('rename')).toBeUndefined();
   });
 
   test('rejects existing id', () => {
@@ -139,7 +141,7 @@ describe('add', () => {
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
     ]);
 
-    expect(manager.commands.get('rename')?.label).toBe('First');
+    expect(manager.commands.get().get('rename')?.label).toBe('First');
     expect(warn).toHaveBeenCalledWith('Command rename already exists');
   });
 
@@ -150,7 +152,7 @@ describe('add', () => {
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
     ]);
 
-    expect(manager.commands.get('rename')?.label).toBe('First');
+    expect(manager.commands.get().get('rename')?.label).toBe('First');
   });
 
   test('rejects unknown group', () => {
@@ -159,13 +161,13 @@ describe('add', () => {
       { id: 'rename', label: 'Rename', scope: 'editor', group: '@example/plugin', run: () => true },
     ]);
 
-    expect(manager.commands.has('rename')).toBe(false);
+    expect(manager.commands.get().has('rename')).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
   });
 
   test('rejects built-in id', () => {
     const manager = commands();
-    const builtIn = manager.commands.get('@elsewise/application/settings/open');
+    const builtIn = manager.commands.get().get('@elsewise/application/settings/open');
     manager.add(APPLICATION_SCOPE, [
       {
         id: '@elsewise/application/settings/open',
@@ -176,7 +178,7 @@ describe('add', () => {
       },
     ]);
 
-    expect(manager.commands.get('@elsewise/application/settings/open')).toBe(builtIn);
+    expect(manager.commands.get().get('@elsewise/application/settings/open')).toBe(builtIn);
   });
 
   test('removes only disposed commands', async () => {
@@ -189,8 +191,8 @@ describe('add', () => {
     ]);
     await scope.dispose();
 
-    expect(manager.commands.get('rename')?.label).toBe('First');
-    expect(manager.commands.get('format')).toBeUndefined();
+    expect(manager.commands.get().get('rename')?.label).toBe('First');
+    expect(manager.commands.get().get('format')).toBeUndefined();
   });
 
   test('forgets rejected command', async () => {
@@ -202,13 +204,13 @@ describe('add', () => {
     ]);
     await scope.dispose();
 
-    expect(manager.commands.get('rename')).toBeUndefined();
+    expect(manager.commands.get().get('rename')).toBeUndefined();
   });
 
-  test('calls listeners', async () => {
+  test('notifies on add and dispose', async () => {
     const manager = commands();
     const listener = vi.fn();
-    manager.onChange(listener);
+    reaction(() => manager.commands.get(), listener);
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
     await scope.dispose();
@@ -224,7 +226,7 @@ describe('add', () => {
     manager.add(scope, added);
     await scope.dispose();
 
-    expect(manager.commands.get('rename')).toBe(added[0]);
+    expect(manager.commands.get().get('rename')).toBe(added[0]);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -234,7 +236,7 @@ describe('add', () => {
     const manager = commands();
     manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
 
-    expect(manager.commands.has('rename')).toBe(false);
+    expect(manager.commands.get().has('rename')).toBe(false);
   });
 });
 
@@ -243,8 +245,8 @@ describe('addGroups', () => {
     const manager = commands();
     manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'Example' }]);
 
-    expect([...manager.groups.keys()].slice(-2)).toEqual([DEFAULT_COMMAND_GROUPS.panel.id, '@example/plugin']);
-    expect(manager.groups.get('@example/plugin')?.label).toBe('Example');
+    expect([...manager.groups.get().keys()].slice(-2)).toEqual([DEFAULT_COMMAND_GROUPS.panel.id, '@example/plugin']);
+    expect(manager.groups.get().get('@example/plugin')?.label).toBe('Example');
   });
 
   test('rejects existing id', () => {
@@ -252,7 +254,7 @@ describe('addGroups', () => {
     manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'First' }]);
     manager.addGroups(APPLICATION_SCOPE, [{ id: '@example/plugin', label: 'Second' }]);
 
-    expect(manager.groups.get('@example/plugin')?.label).toBe('First');
+    expect(manager.groups.get().get('@example/plugin')?.label).toBe('First');
     expect(warn).toHaveBeenCalledOnce();
   });
 
@@ -263,7 +265,7 @@ describe('addGroups', () => {
       { id: '@example/tone', in: '@example/plugin', label: 'Tone' },
     ]);
 
-    expect(manager.groups.get('@example/tone')?.in).toBe('@example/plugin');
+    expect(manager.groups.get().get('@example/tone')?.in).toBe('@example/plugin');
   });
 
   test('rejects group in unknown group', () => {
@@ -273,8 +275,8 @@ describe('addGroups', () => {
       { id: '@example/plugin', label: 'Example' },
     ]);
 
-    expect(manager.groups.has('@example/tone')).toBe(false);
-    expect(manager.groups.has('@example/plugin')).toBe(true);
+    expect(manager.groups.get().has('@example/tone')).toBe(false);
+    expect(manager.groups.get().has('@example/plugin')).toBe(true);
     expect(warn).toHaveBeenCalledOnce();
   });
 
@@ -293,9 +295,9 @@ describe('addGroups', () => {
     ]);
     await scope.dispose();
 
-    expect([...manager.groups.keys()].filter((id) => id.length === 1)).toEqual(['d']);
-    expect(manager.commands.has('inC')).toBe(false);
-    expect(manager.commands.has('inD')).toBe(true);
+    expect([...manager.groups.get().keys()].filter((id) => id.length === 1)).toEqual(['d']);
+    expect(manager.commands.get().has('inC')).toBe(false);
+    expect(manager.commands.get().has('inD')).toBe(true);
   });
 
   test('keeps disposing commands after group removed some', async () => {
@@ -310,13 +312,13 @@ describe('addGroups', () => {
     await groupScope.dispose();
     await commandScope.dispose();
 
-    expect(manager.commands.has('inEditor')).toBe(false);
+    expect(manager.commands.get().has('inEditor')).toBe(false);
   });
 
-  test('calls listeners', async () => {
+  test('notifies on add and dispose', async () => {
     const manager = commands();
     const listener = vi.fn();
-    manager.onChange(listener);
+    reaction(() => manager.groups.get(), listener);
     const scope = APPLICATION_SCOPE.child();
     manager.addGroups(scope, [{ id: 'a', label: 'A' }]);
     await scope.dispose();
@@ -331,7 +333,7 @@ describe('addGroups', () => {
     const manager = commands();
     manager.addGroups(scope, [{ id: '@example/plugin', label: 'Example' }]);
 
-    expect(manager.groups.has('@example/plugin')).toBe(false);
+    expect(manager.groups.get().has('@example/plugin')).toBe(false);
   });
 });
 
@@ -409,7 +411,7 @@ describe('run', () => {
     expect(manager.run('c')).toBe(false);
     expect(run).not.toHaveBeenCalled();
 
-    editor.activate(active);
+    editor.active.set(active);
     expect(manager.run('c')).toBe(true);
     expect(run.mock.lastCall?.[1]).toBe(active);
 
@@ -451,7 +453,7 @@ describe('run', () => {
   });
 
   test('runs panel command against panel, else active panel', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const run = vi.fn<PanelCommand['run']>(() => true);
     application.commands.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'panel', group: APPLICATION, run }]);
 
@@ -539,18 +541,19 @@ describe('run', () => {
 describe('keymap', () => {
   test('follows selected keymap', () => {
     const manager = bound({ rename: ['Shift-F6'] });
-    manager.selected = { name: 'Eclipse', keys: { rename: ['Alt-r'] } };
+    manager.selected.set({ name: 'Eclipse', keys: { rename: ['Alt-r'] } });
 
-    expect(manager.keymap.name).toBe('Eclipse');
-    expect(manager.keymap.commands.get('rename')).toEqual(['Alt-r']);
-    expect(manager.keymap.keys.editor.get('Alt-r')).toEqual(['rename']);
+    expect(manager.keymap.get().name).toBe('Eclipse');
+    expect(manager.keymap.get().commands.get('rename')).toEqual(['Alt-r']);
+    expect(manager.keymap.get().keys.editor.get('Alt-r')).toEqual(['rename']);
   });
 
   test('lists later-added command first', () => {
-    expect(bound({ first: ['Mod-k'], second: ['Ctrl-k'] }).keymap.keys.editor.get('Ctrl-k')).toEqual([
-      'second',
-      'first',
-    ]);
+    expect(
+      bound({ first: ['Mod-k'], second: ['Ctrl-k'] })
+        .keymap.get()
+        .keys.editor.get('Ctrl-k'),
+    ).toEqual(['second', 'first']);
   });
 
   test('follows added commands', async () => {
@@ -560,31 +563,32 @@ describe('keymap', () => {
       { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-k'], run: () => true },
     ]);
 
-    expect(manager.keymap.keys.editor.get('Ctrl-k')).toEqual(['rename']);
+    expect(manager.keymap.get().keys.editor.get('Ctrl-k')).toEqual(['rename']);
 
     await scope.dispose();
-    expect(manager.keymap.keys.editor.has('Ctrl-k')).toBe(false);
+    expect(manager.keymap.get().keys.editor.has('Ctrl-k')).toBe(false);
   });
-});
 
-describe('onKeymapChange', () => {
   test('calls listener with changed keymap', () => {
     const manager = commands();
     const listener = vi.fn();
-    manager.onKeymapChange(listener);
+    reaction(
+      () => manager.keymap.get(),
+      (keymap) => listener(keymap),
+    );
     manager.add(APPLICATION_SCOPE, [
       { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-r'], run: () => true },
     ]);
 
-    expect(listener).toHaveBeenCalledExactlyOnceWith(manager.keymap);
-    expect(manager.keymap.commands.get('rename')).toEqual(['Mod-r']);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(manager.keymap.get());
+    expect(manager.keymap.get().commands.get('rename')).toEqual(['Mod-r']);
   });
 
   test('ignores unchanged keymap', () => {
     const manager = bound({ format: ['Shift-F6'] });
     const listener = vi.fn();
-    manager.onKeymapChange(listener);
-    manager.selected = { ...EMPTY_KEYMAP, keys: { format: ['Shift-F6'] } };
+    reaction(() => manager.keymap.get(), listener);
+    manager.selected.set({ ...EMPTY_KEYMAP, keys: { format: ['Shift-F6'] } });
     manager.add(APPLICATION_SCOPE, [
       {
         id: 'format',
@@ -597,20 +601,5 @@ describe('onKeymapChange', () => {
     ]);
 
     expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('continues past throwing listener', () => {
-    const manager = commands();
-    const listener = vi.fn();
-    manager.onKeymapChange(() => {
-      throw new Error('failed');
-    });
-    manager.onKeymapChange(listener);
-    manager.add(APPLICATION_SCOPE, [
-      { id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, defaultKeys: ['Mod-r'], run: () => true },
-    ]);
-
-    expect(error).toHaveBeenCalledOnce();
-    expect(listener).toHaveBeenCalledOnce();
   });
 });

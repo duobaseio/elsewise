@@ -3,6 +3,7 @@ import { languages } from '@codemirror/language-data';
 import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { DocumentHighlightParams } from 'vscode-languageserver-protocol';
@@ -10,7 +11,6 @@ import { diagnostics } from '@/editor/diagnostics';
 import { highlightUsages } from '@/editor/lsp/highlights';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
-import { StubTransport } from '../../../test/stub-transport';
 
 const URI = 'file:///worktree/main.rs';
 

@@ -2,13 +2,12 @@ import type { InstalledFrontendPlugin, LoadedFileIconTheme } from '@elsewise/bri
 import { FileIcon, FileIconProvider } from '@elsewise/components/components/file-icon';
 import { FileTree, useFileTree } from '@elsewise/components/components/file-tree';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { useActiveFileIcons, userFileIconThemesQuery } from '@/appearance/file-icons';
-import { PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { pluginStore } from '../../test/plugins';
 
 function svg(id: string): string {
   return `data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20id%3D%22${id}%22%2F%3E`;
@@ -36,23 +35,22 @@ const PLUGIN: InstalledFrontendPlugin = {
 // that updates the appearance settings.
 async function mount(appearance: Partial<FrontendSettings['appearance']>) {
   const client = new QueryClient();
-  const set = (appearance: Partial<FrontendSettings['appearance']>) =>
-    client.setQueryData(frontendSettingsQuery.queryKey, {
-      ...DEFAULT_FRONTEND_SETTINGS,
-      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, ...appearance },
-    });
-  set(appearance);
   client.setQueryData(userFileIconThemesQuery.queryKey, [{ id: 'flat', theme: FLAT }]);
+  const plugins = await pluginStore([PLUGIN]);
+  const settings = (appearance: Partial<FrontendSettings['appearance']>): FrontendSettings => ({
+    ...DEFAULT_FRONTEND_SETTINGS,
+    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, ...appearance },
+  });
+  const application = testApplication({ client, plugins, frontend: settings(appearance) });
 
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={await pluginStore([PLUGIN])}>
-        <Harness />
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client} plugins={plugins}>
+      <Harness />
+    </Providers>,
   );
   await vi.waitFor(() => expect(tree().querySelectorAll('[data-type="item"]')).toHaveLength(3));
-  return set;
+  return (appearance: Partial<FrontendSettings['appearance']>) =>
+    application.settings.setFrontend(settings(appearance));
 }
 
 function Harness() {
@@ -111,7 +109,7 @@ describe('useActiveFileIcons', () => {
     expect(tab('ts')).toBeUndefined();
     expect(row('src/main.ts')).toBeUndefined();
 
-    set({ brightness: 'light', fileIconTheme: { source: 'user', id: 'flat' } });
+    await set({ brightness: 'light', fileIconTheme: { source: 'user', id: 'flat' } });
 
     await vi.waitFor(() => expect(tab('ts')).toBe(svg('ts-light')));
     await vi.waitFor(() => expect(row('src/main.ts')).toBe(svg('ts-light')));
@@ -122,7 +120,7 @@ describe('useActiveFileIcons', () => {
     const set = await mount({ brightness: 'light', fileIconTheme: { source: 'user', id: 'flat' } });
     await vi.waitFor(() => expect(row('src/main.ts')).toBe(svg('ts-light')));
 
-    set({ brightness: 'dark', fileIconTheme: { source: 'user', id: 'flat' } });
+    await set({ brightness: 'dark', fileIconTheme: { source: 'user', id: 'flat' } });
 
     await vi.waitFor(() => expect(tab('ts')).toBe(svg('ts-dark')));
     await vi.waitFor(() => expect(row('src/main.ts')).toBe(svg('ts-dark')));

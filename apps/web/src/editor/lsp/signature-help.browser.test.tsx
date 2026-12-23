@@ -5,10 +5,10 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
 import { tags as t } from '@lezer/highlight';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { SignatureHelp } from 'vscode-languageserver-protocol';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree/');
 

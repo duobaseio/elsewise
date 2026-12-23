@@ -1,5 +1,8 @@
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { testApplication } from '@test/application';
+import { addFile, FILE } from '@test/dock';
+import { stubComponents } from '@test/dock-stubs';
 import type { DockviewApi } from 'dockview-react';
 import { useEffect, useRef } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -7,9 +10,6 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { scroll, scrollbarsKeepFocus, scrollKeepsPosition } from '@/editor/scroll';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
-import { builtInApplication } from '../../test/commands';
-import { addFile, FILE } from '../../test/dock';
-import { stubComponents } from '../../test/dock-stubs';
 
 const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
 
@@ -192,7 +192,7 @@ describe('scrollKeepsPosition', () => {
   // Mounts a dock whose file and another are editors of a long document in one group, and returns it with the
   // file's editor, scrolled.
   async function dock() {
-    const application = builtInApplication({
+    const application = testApplication({
       panelComponents: stubComponents({
         file: {
           panel: () => {

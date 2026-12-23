@@ -1,17 +1,13 @@
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type Keymap as KeymapFile } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Keymap } from '@/routes/settings/local/keymap';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from '../../../../../commands';
-import { THEMES } from '../../../../../sheet';
 
 const SETTINGS = '@elsewise/application/settings/open';
 
@@ -32,37 +28,30 @@ async function mount(theme: (typeof THEMES)[number], settings = DEFAULT_FRONTEND
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
-  const application = builtInApplication();
+  const application = testApplication({ client, frontend: settings });
   if (settings.keymap.source === 'user') {
-    application.commands.selected = MINE;
+    application.commands.selected.set(MINE);
   }
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
-        <ApplicationManagerContext value={application}>
-          <main
-            className="overflow-y-auto bg-background font-sans text-foreground [container-type:size]"
-            data-brightness={theme}
-            data-testid="sheet"
-            style={{ width: 800, height: 600 }}
-          >
-            <Keymap />
-          </main>
-        </ApplicationManagerContext>
+        <main
+          className="overflow-y-auto bg-background font-sans text-foreground [container-type:size]"
+          data-brightness={theme}
+          data-testid="sheet"
+          style={{ width: 800, height: 600 }}
+        >
+          <Keymap />
+        </main>
       ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Keymap', exact: true })).toBeVisible();
 }

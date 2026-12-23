@@ -2,11 +2,11 @@ import { forEachDiagnostic, type Diagnostic as LintDiagnostic, linter } from '@c
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { EditorDiagnostic, LanguageServer } from '@elsewise/frontend-plugin';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Diagnostic, DocumentDiagnosticParams, InitializeParams } from 'vscode-languageserver-protocol';
 import { pullAllDiagnostics } from '@/editor/lsp/diagnostics';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree/');
 const URI = 'file:///worktree/main.toy';

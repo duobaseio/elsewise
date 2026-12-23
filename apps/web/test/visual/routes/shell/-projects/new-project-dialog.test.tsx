@@ -1,11 +1,10 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { RepositorySource } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
+import { mount } from '@test/projects';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount } from '../../../../projects';
-
-import { THEMES } from '../../../../sheet';
 
 function Mark() {
   return (

@@ -1,24 +1,11 @@
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
-import { DaemonsManager } from '@/daemon/daemons-manager';
-import { DiffManager } from '@/diff/diff-manager';
-import { EditorManager } from '@/editor/editor-manager';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Language } from '@/routes/settings/local/editor/$language';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsManager } from '@/settings/settings-manager';
-import { builtInApplication } from '../../../../../commands';
-
-import { THEMES } from '../../../../../sheet';
 
 // Mounts the page of `language`, `width` wide, with `languages` listed, and waits for its heading `label`.
 async function mount(
@@ -30,18 +17,12 @@ async function mount(
 ) {
   await page.viewport(width, 640);
   // The preview takes the editor's colors for the brightness in the settings.
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-    editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
-  });
-  const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsManager(new DaemonsManager(client));
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
-    editor,
-    settings,
+  const application = testApplication({
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+      editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
+    },
   });
   const router = createRouter({
     routeTree: createRootRoute({
@@ -59,17 +40,9 @@ async function mount(
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <LanguageServersContext value={new LanguageServers(editor)}>
-            <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-              <RouterProvider router={router} />
-            </WorkspaceStateStoreContext>
-          </LanguageServersContext>
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: label })).toBeVisible();
 }

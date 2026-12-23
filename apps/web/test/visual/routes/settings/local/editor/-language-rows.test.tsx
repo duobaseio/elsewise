@@ -1,10 +1,10 @@
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { EDITOR_TERMS } from '@/routes/settings/local/editor';
 import { LanguageRows } from '@/routes/settings/local/editor/-language-rows';
-import { THEMES } from '../../../../../sheet';
 
 test.each(THEMES)('language rows overridden (%s)', async (theme) => {
   await render(

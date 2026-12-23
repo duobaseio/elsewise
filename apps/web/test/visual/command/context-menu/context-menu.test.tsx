@@ -1,15 +1,17 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { type ApplicationCommand, type ContextMenuGroup, DEFAULT_COMMAND_GROUPS } from '@elsewise/frontend-plugin';
+import {
+  type ApplicationCommand,
+  type ContextMenuGroup,
+  DEFAULT_COMMAND_GROUPS,
+  DEFAULT_FRONTEND_SETTINGS,
+} from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
-import { builtInApplication } from '../../../commands';
-
-import { THEMES } from '../../../sheet';
 
 const COMMANDS: ApplicationCommand[] = [
   {
@@ -107,8 +109,11 @@ test.each(THEMES)('context menu open submenu (%s)', async (theme) => {
   onTestFinished(() => {
     delete document.documentElement.dataset.brightness;
   });
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+  const application = testApplication({
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+    },
   });
   const commands = application.commands;
   commands.add(APPLICATION_SCOPE, COMMANDS);

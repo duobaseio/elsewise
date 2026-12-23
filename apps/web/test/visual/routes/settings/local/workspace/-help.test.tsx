@@ -1,10 +1,9 @@
+import { THEMES } from '@test/sheet';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from '@/routes/settings/local/workspace/-help';
-
-import { THEMES } from '../../../../../sheet';
 
 const HELPS: Record<string, ReactNode> = {
   'unique-tab-names-help': <UniqueTabNamesHelp enabled />,

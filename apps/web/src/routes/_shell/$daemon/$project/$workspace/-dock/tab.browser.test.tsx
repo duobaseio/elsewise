@@ -3,6 +3,9 @@ import { Popover, PopoverContent } from '@elsewise/components/components/popover
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { CustomPanelSource } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { labels } from '@test/context-menu';
+import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '@test/dock';
 import type { DockviewApi } from 'dockview-react';
 import { useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -14,9 +17,6 @@ import { NameInput } from '@/components/name-input';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { useTerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { labels } from '../../../../../../../test/context-menu';
-import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../../test/dock';
 import { WorkspaceDock } from '../route';
 
 import 'dockview-react/dist/styles/dockview.css';
@@ -36,10 +36,10 @@ const CLOSE_PANEL = PLATFORM === 'mac' ? '{Meta>}w{/Meta}' : '{Control>}{F4}{/Co
 // A header with a close button, and a field in a popover while a terminal session is renamed, as a terminal's has.
 function RenamedHeader() {
   const { terminals } = useApplicationManager();
-  const renaming = useTerminalManager((manager) => manager.renaming !== null);
+  const renaming = useTerminalManager(({ renaming }) => renaming) !== null;
   const anchor = useRef<HTMLSpanElement>(null);
   const stop = () => {
-    terminals.renaming = null;
+    terminals.renaming.set(null);
   };
   return (
     <>
@@ -56,12 +56,12 @@ function RenamedHeader() {
 // An application whose dock shows the workspace, with the file beside the file tree, and a field outside the dock.
 async function mount() {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   let api: DockviewApi | undefined;
   await render(
@@ -275,7 +275,7 @@ describe('Tab', () => {
         scope: 'panel',
         group: '@elsewise/panel',
         run: ({ terminals }: ApplicationManager) => {
-          terminals.renaming = { ...WORKSPACE, session: 'any' };
+          terminals.renaming.set({ ...WORKSPACE, session: 'any' });
           return true;
         },
       },
@@ -304,18 +304,18 @@ describe('Tab', () => {
     await userEvent.click(page.getByText('second.ts'));
 
     expect(dock.activePanel).toEqual(second);
-    expect(application.docks.focusRequest?.panel).toBe(second.id);
+    expect(application.docks.focusRequest.get()?.panel).toBe(second.id);
   });
 
   test('asks panel of clicked tab that is active to take focus', async () => {
     const { application, dock } = await mount();
     addFiles(dock);
-    const before = application.docks.focusRequest?.monotonic ?? 0;
+    const before = application.docks.focusRequest.get()?.monotonic ?? 0;
 
     await userEvent.click(page.getByText('$workspace.tsx'));
 
-    expect(application.docks.focusRequest?.panel).toBe(FILE.id);
-    expect(application.docks.focusRequest?.monotonic).toBeGreaterThan(before);
+    expect(application.docks.focusRequest.get()?.panel).toBe(FILE.id);
+    expect(application.docks.focusRequest.get()?.monotonic).toBeGreaterThan(before);
   });
 
   test('closes tabs in a row by key', async () => {
@@ -389,8 +389,9 @@ describe('Tab', () => {
 
   test('shows no tooltip while tab tooltips are off', async () => {
     const mounted = await mount();
-    const { frontend } = mounted.application.settings;
-    mounted.application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, tabTooltips: false } };
+    const { settings } = mounted.application;
+    const frontend = settings.frontend.get();
+    await settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, tabTooltips: false } });
 
     await hoverReport(mounted);
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -414,7 +415,7 @@ describe('Tab', () => {
     await hoverReport(mounted, RenamedHeader);
     await expect.element(page.getByText('Report tooltip')).toBeVisible();
 
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
 
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await vi.waitFor(() => expect(page.getByText('Report tooltip').elements()).toHaveLength(0));
@@ -428,7 +429,7 @@ describe('Tab', () => {
     mounted.dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
     await expect.element(page.getByText('Report header')).toBeVisible();
 
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -438,7 +439,7 @@ describe('Tab', () => {
   test('shows tooltip again after popover of header closes', async () => {
     const mounted = await mount();
     await hoverReport(mounted, RenamedHeader);
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await vi.waitFor(() => expect(page.getByRole('textbox', { name: 'Name' }).elements()).toHaveLength(0));

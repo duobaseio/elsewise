@@ -1,6 +1,6 @@
+import { choose, mount, PAGES, target } from '@test/project-settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { choose, mount, PAGES, target } from '../../../../../../test/project-settings';
 
 describe('TargetSelect', () => {
   test('edits user settings by default', async () => {

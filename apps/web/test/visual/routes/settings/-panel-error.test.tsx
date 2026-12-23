@@ -1,9 +1,8 @@
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { PanelError } from '@/routes/settings/-panel-error';
-
-import { THEMES } from '../../../sheet';
 
 test.each(THEMES)('panel error (%s)', async (theme) => {
   render(

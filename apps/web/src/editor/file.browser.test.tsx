@@ -2,11 +2,12 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
+import { fakeFileSystem } from '@test/fake-file-system';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { EDITOR_OPEN_FILE_MANAGER, EDITOR_OPEN_TERMINAL, EDITOR_REVEAL_FILE_TREE, editorFile } from '@/editor/file';
 import { FileHandle } from '@/fs/file-handle';
-import { builtInApplication, builtInCommands, commandsExtension } from '../../test/commands';
-import { fakeFileSystem } from '../../test/fake-file-system';
 
 const SAVE = DEFAULT_COMMANDS.editor.file.save;
 
@@ -28,7 +29,7 @@ async function open(content: string, lineSeparator = '\n') {
   fake.report('main.ts');
   await expect.poll(() => file.state.type).toBe('text');
 
-  const commands = builtInCommands();
+  const commands = testApplication().commands;
   const view = new EditorView({
     state: EditorState.create({
       doc: content,
@@ -214,7 +215,7 @@ describe('EDITOR_SAVE', () => {
     const file = new FileHandle(fake.fileSystem, '/repo', 'main.ts');
     fake.report('main.ts');
     await expect.poll(() => file.state.type).toBe('text');
-    const commands = builtInCommands();
+    const commands = testApplication().commands;
     const view = new EditorView({
       state: EditorState.create({
         doc: 'let a;\r\n',
@@ -239,7 +240,7 @@ function shown() {
   const plain = new EditorView();
   views.push(view, plain);
 
-  const application = builtInApplication();
+  const application = testApplication();
   const workspaceId = { daemon: 'local', project: 'p', workspace: 'w' };
   const addTerminal = vi.fn().mockResolvedValue(null);
   application.docks.active = {
@@ -325,7 +326,7 @@ describe('EDITOR_OPEN_TERMINAL', () => {
     expect(EDITOR_OPEN_TERMINAL.run(application, view)).toBe(true);
 
     expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
-      { cwd: 'src', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { cwd: 'src', closeConfirmation: application.settings.frontend.get().terminal.closeConfirmation },
       { tab: 'last', with: PANEL },
     );
   });

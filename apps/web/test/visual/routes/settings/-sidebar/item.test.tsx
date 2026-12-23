@@ -4,12 +4,12 @@ import {
   SidebarGroupContent,
   SidebarMenu,
 } from '@elsewise/components/components/sidebar';
+import { mount, WORDS } from '@test/settings-sidebar';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Item } from '@/routes/settings/-sidebar/item';
 import { linkTo } from '@/settings/default-panels';
-import { mount, WORDS } from '../../../../settings-sidebar';
-import { THEMES } from '../../../../sheet';
 
 test.each(THEMES)('item entries (%s)', async (theme) => {
   const [words, spelling] = WORDS;

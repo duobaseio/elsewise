@@ -2,26 +2,19 @@ import { openSearchPanel, search } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import {
-  DEFAULT_COMMAND_GROUPS,
-  DEFAULT_FRONTEND_SETTINGS,
-  type EditorCommand,
-  type EditorToolbarProps,
-} from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { DEFAULT_COMMAND_GROUPS, type EditorCommand, type EditorToolbarProps } from '@elsewise/frontend-plugin';
+import { Providers, testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { CommandManager } from '@/command/command-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { METRICS } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication, commandsExtension } from '../../test/commands';
 
 // An icon.
 function Dot(props: ComponentProps<'svg'>) {
@@ -51,30 +44,26 @@ const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
 // Mounts `DOC` in an editor 200px high with the toolbar of `editor` and `application`, and `extensions`.
 function mount(
   editor = new EditorManager(new DiffManager()),
-  application = builtInApplication({ editor }),
+  application = testApplication({ editor }),
   extensions: Extension = [],
 ): Promise<EditorView> {
   let resolve!: (view: EditorView) => void;
   const ready = new Promise<EditorView>((r) => {
     resolve = r;
   });
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <Probe
-          extensions={[
-            diagnostics,
-            METRICS,
-            commandsExtension(application.commands),
-            EditorView.theme({ '&': { height: '200px' } }),
-            extensions,
-          ]}
-          resolve={resolve}
-        />
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application}>
+      <Probe
+        extensions={[
+          diagnostics,
+          METRICS,
+          commandsExtension(application.commands),
+          EditorView.theme({ '&': { height: '200px' } }),
+          extensions,
+        ]}
+        resolve={resolve}
+      />
+    </Providers>,
   );
   return ready;
 }
@@ -126,7 +115,7 @@ afterEach(() => {
 describe('useToolbarExtension', () => {
   test('orders items from right edge, unordered left', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a');
     command(application.commands, 'b');
     command(application.commands, 'c');
@@ -142,7 +131,7 @@ describe('useToolbarExtension', () => {
 
   test('tabs from left to right', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a');
     command(application.commands, 'b');
     editor.addToolbarItems(APPLICATION_SCOPE, [
@@ -159,7 +148,7 @@ describe('useToolbarExtension', () => {
 
   test('hides command not shown, following edits', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a', { shown: (_, view) => view.state.doc.length === 0 });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     const view = await mount(editor, application);
@@ -173,7 +162,7 @@ describe('useToolbarExtension', () => {
 
   test('disables command not enabled', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a', { enabled: () => false });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     await mount(editor, application);
@@ -183,7 +172,7 @@ describe('useToolbarExtension', () => {
 
   test('presses active command', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a', { active: () => true });
     command(application.commands, 'b', { active: () => false });
     command(application.commands, 'c');
@@ -200,7 +189,7 @@ describe('useToolbarExtension', () => {
 
   test('runs active command, keeping editor focused', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run, active: () => false });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -215,7 +204,7 @@ describe('useToolbarExtension', () => {
 
   test('runs command, keeping editor focused', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     const run = vi.fn(() => true);
     command(application.commands, 'a', { run });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -230,7 +219,7 @@ describe('useToolbarExtension', () => {
 
   test('shows label and key in tooltip', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug', defaultKeys: ['Shift-F9'] });
     editor.addToolbarItems(APPLICATION_SCOPE, [{ type: 'command', command: 'a', icon: Dot }]);
     await mount(editor, application);
@@ -246,7 +235,7 @@ describe('useToolbarExtension', () => {
 
   test('shows neighbouring tooltip instantly', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a', { label: 'Shrug' });
     command(application.commands, 'b', { label: 'Wave' });
     editor.addToolbarItems(APPLICATION_SCOPE, [
@@ -264,7 +253,7 @@ describe('useToolbarExtension', () => {
 
   test('removes items once disposed', async () => {
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a');
     const scope = APPLICATION_SCOPE.child();
     editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: Dot }]);
@@ -290,7 +279,7 @@ describe('useToolbarExtension', () => {
   test('skips duplicate id, first wins', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const editor = new EditorManager(new DiffManager());
-    const application = builtInApplication({ editor });
+    const application = testApplication({ editor });
     command(application.commands, 'a');
     editor.addToolbarItems(APPLICATION_SCOPE, [
       { type: 'command', command: 'a', icon: Dot },

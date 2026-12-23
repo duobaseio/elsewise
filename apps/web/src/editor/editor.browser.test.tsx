@@ -3,6 +3,7 @@ import { indentUnit, LanguageDescription, LanguageSupport, StreamLanguage } from
 import { findNext, openSearchPanel, SearchQuery, setSearchQuery } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import type { UserTheme } from '@elsewise/bridge';
 import { DEFAULT_FILE_ICONS, FileIconProvider } from '@elsewise/components/components/file-icon';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import {
@@ -16,54 +17,48 @@ import {
   type FrontendSettings,
   type LanguageServer,
 } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { Providers, testApplication } from '@test/application';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { fileIcons } from '@/editor/lsp/references';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from '../../test/commands';
-import { StubTransport } from '../../test/stub-transport';
 
-const { EDITOR } = vi.hoisted(() => ({
-  EDITOR: {
-    searchMatch: '#A1B2C3',
-    searchMatchSelected: '#00000000',
-    searchMatchSelectedBorder: '#C3B2A1',
-    tokens: {
-      keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
-      comment: { color: '#D0E0F0', italic: true, underline: true },
-    },
+const EDITOR = {
+  searchMatch: '#A1B2C3',
+  searchMatchSelected: '#00000000',
+  searchMatchSelectedBorder: '#C3B2A1',
+  tokens: {
+    keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
+    comment: { color: '#D0E0F0', italic: true, underline: true },
   },
-}));
-
-// Replaces the editor's colors with test colors, since a test cannot add a theme to the bundled ones.
-vi.mock('@/appearance/themes', async (original) => {
-  const actual = await original<typeof import('@/appearance/themes')>();
-  const elsewise = actual.resolveActiveTheme(undefined, 'light');
-  // The same object on every call, as the real hook returns while the theme stays the same.
-  const theme = { ...elsewise, editor: { ...elsewise.editor, ...EDITOR } };
-  return { ...actual, useActiveTheme: () => theme };
-});
+};
 
 const SETTINGS: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
-  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light' },
+  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light', theme: { source: 'user', id: 'test' } },
   editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, visualGuides: [] },
 };
 
-function shell(children: ReactNode) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-}
+// The user's theme that the settings select, which has the test colors.
+const THEMES: readonly UserTheme[] = [
+  {
+    id: 'test',
+    theme: {
+      name: 'Test',
+      light: {
+        interface: {},
+        // `fn` is a declaration keyword, which would otherwise keep Elsewise's color.
+        editor: { ...EDITOR, tokens: { ...EDITOR.tokens, declarationKeyword: EDITOR.tokens.keyword } },
+        terminal: {},
+      },
+    },
+  },
+];
 
 async function mountEditor(
   code: string,
@@ -71,22 +66,17 @@ async function mountEditor(
   editor = new EditorManager(new DiffManager()),
   root?: URL,
 ): Promise<EditorView> {
-  const application = builtInApplication({ editor });
   const screen = await render(
-    shell(
-      <ApplicationManagerContext value={application}>
-        <LanguageServersContext value={new LanguageServers(editor)}>
-          <div style={{ height: 300 }}>
-            <Editor
-              content={{ label: 'Current', code }}
-              relativePath={path}
-              root={root}
-              diff={new DiffState(null, 'unified')}
-            />
-          </div>
-        </LanguageServersContext>
-      </ApplicationManagerContext>,
-    ),
+    <Providers application={testApplication({ editor, frontend: SETTINGS, themes: THEMES })}>
+      <div style={{ height: 300 }}>
+        <Editor
+          content={{ label: 'Current', code }}
+          relativePath={path}
+          root={root}
+          diff={new DiffState(null, 'unified')}
+        />
+      </div>
+    </Providers>,
   );
   await expect.element(screen.getByText(code.split('\n')[0])).toBeVisible();
   const view = EditorView.findFromDOM(screen.container.querySelector('.cm-editor') as HTMLElement);
@@ -174,23 +164,19 @@ async function mountDiff(
   editor = new EditorManager(diffs),
 ) {
   const diff = new DiffState(source, layout);
-  const application = builtInApplication({ diffs, editor });
+  const application = testApplication({ diffs, editor, frontend: SETTINGS, themes: THEMES });
   const commands = application.commands;
   const screen = await render(
-    shell(
-      <ApplicationManagerContext value={application}>
-        <LanguageServersContext value={new LanguageServers(editor)}>
-          <div style={{ height: 300 }}>
-            <Editor
-              workspace={{ daemon: 'local', project: 'project', workspace: 'workspace' }}
-              relativePath="main.txt"
-              content={{ label: 'Current', code: CODE }}
-              diff={diff}
-            />
-          </div>
-        </LanguageServersContext>
-      </ApplicationManagerContext>,
-    ),
+    <Providers application={application}>
+      <div style={{ height: 300 }}>
+        <Editor
+          workspace={{ daemon: 'local', project: 'project', workspace: 'workspace' }}
+          relativePath="main.txt"
+          content={{ label: 'Current', code: CODE }}
+          diff={diff}
+        />
+      </div>
+    </Providers>,
   );
   await expect.element(screen.getByText('alpha').first()).toBeVisible();
   const find = (selector: string) => {
@@ -285,23 +271,18 @@ describe('Editor', () => {
 
   test('passes file icons to usages list', async () => {
     const icons = { ...DEFAULT_FILE_ICONS };
-    const editor = new EditorManager(new DiffManager());
     const screen = await render(
-      shell(
+      <Providers application={testApplication({ frontend: SETTINGS, themes: THEMES })}>
         <FileIconProvider icons={icons}>
-          <ApplicationManagerContext value={builtInApplication({ editor })}>
-            <LanguageServersContext value={new LanguageServers(editor)}>
-              <div style={{ height: 300 }}>
-                <Editor
-                  content={{ label: 'Current', code: 'fn main() {}' }}
-                  relativePath="main.rs"
-                  diff={new DiffState(null, 'unified')}
-                />
-              </div>
-            </LanguageServersContext>
-          </ApplicationManagerContext>
-        </FileIconProvider>,
-      ),
+          <div style={{ height: 300 }}>
+            <Editor
+              content={{ label: 'Current', code: 'fn main() {}' }}
+              relativePath="main.rs"
+              diff={new DiffState(null, 'unified')}
+            />
+          </div>
+        </FileIconProvider>
+      </Providers>,
     );
     await expect.element(screen.getByText('fn main() {}')).toBeVisible();
 

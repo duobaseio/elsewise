@@ -1,13 +1,14 @@
 import { create } from '@bufbuild/protobuf';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import {
   CopyEntriesResponseSchema,
@@ -17,9 +18,6 @@ import {
 } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { MoveResponseSchema } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import { PasteEntriesDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/paste-entries-dialog';
-import { builtInApplication } from '../../../../commands';
-
-import { THEMES } from '../../../../sheet';
 
 const WORKSPACE: Workspace = {
   id: { daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' },
@@ -67,21 +65,18 @@ async function open(
       },
     });
   };
-  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries, getDirectory },
     git: { move: async () => create(MoveResponseSchema) },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ client });
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <PasteEntriesDialog />
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <PasteEntriesDialog />
+    </Providers>,
   );
   const full = { ...clipboard, workspace: WORKSPACE.id };
-  application.fileTree.clipboard = full;
+  application.fileTree.clipboard.set(full);
   application.fileTree.pasteDialog.openWithPayload({ workspace: WORKSPACE, folder, clipboard: full });
   await expect.element(page.getByRole('dialog')).toBeVisible();
   // The backdrop covers the page, so its shot holds the dialog and its suggestions.

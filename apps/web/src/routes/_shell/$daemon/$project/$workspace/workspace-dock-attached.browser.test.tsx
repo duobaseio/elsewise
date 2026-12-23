@@ -1,29 +1,27 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient } from '@tanstack/react-query';
+import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { addFile, FILE, FILE_TREE, showWorkspace, WORKSPACE, workspaceRouter } from '@test/dock';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { SettingsManager } from '@/settings/settings-manager';
-import { builtInApplication } from '../../../../../../test/commands';
-import { addFile, FILE, FILE_TREE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../test/dock';
 import { WorkspaceDock } from './route';
 
 import 'dockview-react/dist/styles/dockview.css';
 
-// A dock attached to an application that shows its workspace, with `settings` if given.
-async function mount(settings?: SettingsManager) {
+// A dock attached to an application that shows its workspace, with the settings `frontend` if given.
+async function mount(frontend?: FrontendSettings) {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
-    settings,
+    frontend,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   await render(
     <ApplicationManagerContext value={application}>
@@ -66,12 +64,10 @@ test('shows file tree hidden through dock in tool stripe', async () => {
 });
 
 test('adds terminal with close confirmation as set', async () => {
-  const dock = await mount(
-    new SettingsManager(new DaemonsManager(new QueryClient()), [], {
-      ...DEFAULT_FRONTEND_SETTINGS,
-      terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, closeConfirmation: true },
-    }),
-  );
+  const dock = await mount({
+    ...DEFAULT_FRONTEND_SETTINGS,
+    terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, closeConfirmation: true },
+  });
   const added = vi.spyOn(dock, 'addTerminal').mockResolvedValue(null);
 
   await page.getByRole('button', { name: 'New tab' }).click();

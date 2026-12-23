@@ -6,6 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import type { DockviewPanelApi } from 'dockview-react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
@@ -14,8 +16,6 @@ import { ApplicationManagerContext } from '@/application-context';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { TerminalHeader } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../../commands';
-import { THEMES } from '../../../sheet';
 
 const SESSION = { daemon: 'local', project: 'elsewise', workspace: 'singapore', session: 'a' };
 
@@ -54,13 +54,13 @@ test.each(THEMES)('terminal header while session is renamed (%s)', async (theme)
   const client = new QueryClient();
   const terminals = new TerminalManager(client, new DaemonsManager(client));
   await render(
-    <ApplicationManagerContext value={builtInApplication({ router, terminals })}>
+    <ApplicationManagerContext value={testApplication({ router, terminals })}>
       <RouterProvider router={router} />
     </ApplicationManagerContext>,
   );
   await expect.element(page.getByText('Terminal')).toBeVisible();
 
-  terminals.renaming = SESSION;
+  terminals.renaming.set(SESSION);
   await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
   await new Promise((resolve) => setTimeout(resolve, 300));
 

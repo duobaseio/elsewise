@@ -6,13 +6,12 @@ import {
   type TerminalPanel,
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '@test/dock';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { DaemonsManager } from '@/daemon/daemons-manager';
-import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../test/commands';
-import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';
 
@@ -38,12 +37,13 @@ async function mount(close?: PanelComponent['close'], closeActivation: CloseActi
   const created = vi
     .spyOn(terminals.store, 'add')
     .mockResolvedValue({ id: { ...WORKSPACE, session: '2' }, name: 'Terminal', state: 'idle' } as never);
-  const application = builtInApplication({
+  const application = testApplication({
+    client,
     daemons,
-    settings: new SettingsManager(daemons, [], {
+    frontend: {
       ...DEFAULT_FRONTEND_SETTINGS,
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, closeActivation },
-    }),
+    },
     terminals,
     panelComponents: [
       { type: 'file', header: () => null, panel: () => null, close },
@@ -393,11 +393,9 @@ describe('titles', () => {
 
   test('keeps names without folder prefix', async () => {
     const mounted = await mount();
-    const { frontend } = mounted.application.settings;
-    mounted.application.settings.frontend = {
-      ...frontend,
-      workspace: { ...frontend.workspace, uniqueTabNames: false },
-    };
+    const { settings } = mounted.application;
+    const frontend = settings.frontend.get();
+    await settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, uniqueTabNames: false } });
 
     const titles = add(mounted, 'src/routes/index.tsx', 'src/settings/index.tsx');
 
@@ -413,7 +411,7 @@ describe('titles', () => {
     new DockManager(
       WORKSPACE,
       dockview,
-      builtInApplication(),
+      testApplication(),
       () => {},
       () => {},
       () => {},
@@ -426,12 +424,10 @@ describe('titles', () => {
   test('follows unique tab names setting', async () => {
     const mounted = await mount();
     const titles = add(mounted, 'src/routes/index.tsx', 'src/settings/index.tsx');
-    const { frontend } = mounted.application.settings;
+    const { settings } = mounted.application;
+    const frontend = settings.frontend.get();
 
-    mounted.application.settings.frontend = {
-      ...frontend,
-      workspace: { ...frontend.workspace, uniqueTabNames: false },
-    };
+    await settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, uniqueTabNames: false } });
 
     expect(titles()).toEqual(['index.tsx', 'index.tsx']);
   });

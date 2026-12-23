@@ -2,6 +2,8 @@ import { create } from '@bufbuild/protobuf';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { stubComponents } from '@test/dock-stubs';
 import { useEffect, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -14,8 +16,6 @@ import {
   CreateDirectoryResponseSchema,
   WriteFileResponseSchema,
 } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { stubComponents } from '../../../../../../../test/dock-stubs';
 import { usePanelFocus } from '../-dock/panel';
 import { WorkspaceDock } from '../route';
 import { NewEntryDialog } from './new-entry-dialog';
@@ -42,7 +42,7 @@ async function mount({
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { writeFile, createDirectory },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>
@@ -74,7 +74,7 @@ async function mountWithDock(): Promise<ApplicationManager> {
       createDirectory: async () => create(CreateDirectoryResponseSchema),
     },
   } as unknown as DaemonManager);
-  const application = builtInApplication({
+  const application = testApplication({
     daemons,
     panelComponents: stubComponents({
       file: { panel: Editor },

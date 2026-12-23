@@ -9,6 +9,9 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { formatKey } from '@elsewise/components/lib/platform';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Diagnostic, Hover } from 'vscode-languageserver-protocol';
 import { actions, EDITOR_APPLY_TOP_FIX, EDITOR_SHOW_ACTIONS } from '@/editor/actions';
@@ -17,8 +20,6 @@ import { COMMANDS } from '@/editor/editor-manager';
 import { EDITOR_SHOW_HOVER, hover as editorHover } from '@/editor/hover';
 import { highlightUsages } from '@/editor/lsp/highlights';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { builtInCommands, commandsExtension } from '../../../test/commands';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree/');
 const URI = 'file:///worktree/main.rs';
@@ -96,7 +97,7 @@ afterEach(() => {
 async function open(
   fake: StubTransport,
   extensions: Extension = [],
-  commands = builtInCommands(),
+  commands = testApplication().commands,
 ): Promise<EditorView> {
   const server: LanguageServer = { id: 'rust', name: 'Rust', languages: { Rust: 'rust' }, start: () => fake };
   const instance = new LanguageServerInstance(server, ROOT);
@@ -322,8 +323,11 @@ describe('serverHover', () => {
   });
 
   test('hints command keys', async () => {
-    const commands = builtInCommands();
-    commands.selected = { name: 'Test', keys: { [EDITOR_APPLY_TOP_FIX.id]: ['Mod-k'], [EDITOR_SHOW_ACTIONS.id]: [] } };
+    const commands = testApplication().commands;
+    commands.selected.set({
+      name: 'Test',
+      keys: { [EDITOR_APPLY_TOP_FIX.id]: ['Mod-k'], [EDITOR_SHOW_ACTIONS.id]: [] },
+    });
     const view = await open(
       transport(null, [DIAGNOSTIC], () => [FIX]),
       [],

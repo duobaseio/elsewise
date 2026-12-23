@@ -1,5 +1,9 @@
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
+import { DOC, labels, menuitem, mount, open } from '@test/context-menu';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { DiffManager } from '@/diff/diff-manager';
@@ -8,14 +12,11 @@ import { EDITOR_COPY, EDITOR_CUT, EDITOR_PASTE } from '@/editor/context-menu/def
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { builtInApplication, builtInCommands, commandsExtension } from '../../../test/commands';
-import { DOC, labels, menuitem, mount, open } from '../../../test/context-menu';
-import { StubTransport } from '../../../test/stub-transport';
 
 // Returns a view with the built-in menu and commands, and `extensions`, e.g. a language server's.
 function mountBuiltIn(extensions: Extension = []): Promise<EditorView> {
   const editor = new EditorManager(new DiffManager());
-  const application = builtInApplication({ editor });
+  const application = testApplication({ editor });
   return mount(editor, application, [commandsExtension(application.commands), diagnostics, actions(), extensions]);
 }
 
@@ -304,7 +305,7 @@ describe('EDITOR_CUT', () => {
     const view = await mountBuiltIn();
     view.dispatch({ selection: { anchor: 0, head: 2 } });
 
-    builtInCommands().run(EDITOR_CUT.id, view);
+    testApplication().commands.run(EDITOR_CUT.id, view);
 
     expect(called).toEqual(['cut']);
   });
@@ -314,7 +315,7 @@ describe('EDITOR_CUT', () => {
     const view = await mountBuiltIn(EditorState.readOnly.of(true));
     view.dispatch({ selection: { anchor: 0, head: 2 } });
 
-    expect(builtInCommands().run(EDITOR_CUT.id, view)).toBe(false);
+    expect(testApplication().commands.run(EDITOR_CUT.id, view)).toBe(false);
     expect(called).toEqual([]);
   });
 });
@@ -325,9 +326,9 @@ describe('EDITOR_COPY', () => {
     const view = await mountBuiltIn();
     view.dispatch({ selection: { anchor: 0, head: 2 } });
 
-    builtInCommands().run(EDITOR_COPY.id, view);
+    testApplication().commands.run(EDITOR_COPY.id, view);
     view.dispatch({ selection: { anchor: 0 } });
-    builtInCommands().run(EDITOR_COPY.id, view);
+    testApplication().commands.run(EDITOR_COPY.id, view);
 
     expect(called).toEqual(['copy', 'copy']);
   });
@@ -337,7 +338,7 @@ describe('EDITOR_PASTE', () => {
   test('asks bridge to paste', async () => {
     const called = bridge();
 
-    builtInCommands().run(EDITOR_PASTE.id, await mountBuiltIn());
+    testApplication().commands.run(EDITOR_PASTE.id, await mountBuiltIn());
 
     expect(called).toEqual(['paste']);
   });
@@ -345,7 +346,9 @@ describe('EDITOR_PASTE', () => {
   test('disables in read-only document', async () => {
     const called = bridge();
 
-    expect(builtInCommands().run(EDITOR_PASTE.id, await mountBuiltIn(EditorState.readOnly.of(true)))).toBe(false);
+    expect(testApplication().commands.run(EDITOR_PASTE.id, await mountBuiltIn(EditorState.readOnly.of(true)))).toBe(
+      false,
+    );
     expect(called).toEqual([]);
   });
 });

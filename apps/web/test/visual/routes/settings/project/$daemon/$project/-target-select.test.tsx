@@ -1,8 +1,8 @@
+import { mount, PROJECT } from '@test/project-page';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { TargetRow } from '@/routes/settings/project/$daemon/$project/-target-select';
-import { mount, PROJECT } from '../../../../../../project-page';
-import { THEMES } from '../../../../../../sheet';
 
 test.each(THEMES)('target select (%s)', async (theme) => {
   // The popup is portalled to the body, outside the sheet's brightness, so the page takes it as the app does.

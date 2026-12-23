@@ -1,8 +1,8 @@
+import { DENSITIES, THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { CommandRow } from '@/routes/settings/local/keymap/-command-row';
-import { DENSITIES, THEMES } from '../../../../../sheet';
 
 // Renders a command's row on a sheet in `density` and `theme`, `height` tall.
 async function mount(density: (typeof DENSITIES)[number], theme: (typeof THEMES)[number], height: number) {

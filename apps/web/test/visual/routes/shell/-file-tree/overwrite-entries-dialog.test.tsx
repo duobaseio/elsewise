@@ -1,5 +1,7 @@
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -7,9 +9,6 @@ import { ApplicationManagerContext } from '@/application-context';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { PasteEntry } from '@/fs/paste';
 import { OverwriteEntriesDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/overwrite-entries-dialog';
-import { builtInApplication } from '../../../../commands';
-
-import { THEMES } from '../../../../sheet';
 
 const WORKSPACE: Workspace = {
   id: { daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' },
@@ -33,7 +32,7 @@ async function open(theme: 'light' | 'dark', entries: readonly PasteEntry[]) {
     delete document.documentElement.dataset.brightness;
   });
   await page.viewport(560, 400);
-  const application = builtInApplication();
+  const application = testApplication();
   await render(
     <QueryClientProvider client={new QueryClient()}>
       <ApplicationManagerContext value={application}>

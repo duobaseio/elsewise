@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'vitest';
 import {
   cancel,
   content,
@@ -16,7 +15,8 @@ import {
   shown,
   strip,
   tab,
-} from '../../../../../../../test/dock-drag';
+} from '@test/dock-drag';
+import { describe, expect, test } from 'vitest';
 
 describe('DraggableDock', () => {
   test('reorders tab within group', async () => {

@@ -3,6 +3,8 @@ import { openSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
 import { useEffect, useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -11,11 +13,10 @@ import { ApplicationManagerContext } from '@/application-context';
 import { diagnostics } from '@/editor/diagnostics';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { useSearchExtension } from '@/editor/search/search-bar';
-import { builtInApplication, commandsExtension } from '../../../test/commands';
 
 const DOC = 'let a = 1;\nlet b = 2;\nLet c = 3;\nletter\n';
 
-function mount(extensions: Extension[] = [], application = builtInApplication()): Promise<EditorView> {
+function mount(extensions: Extension[] = [], application = testApplication()): Promise<EditorView> {
   let resolve!: (view: EditorView) => void;
   const ready = new Promise<EditorView>((r) => {
     resolve = r;
@@ -288,10 +289,10 @@ describe('SearchBar', () => {
   });
 
   test('shows selected keymap key on toggle replace', async () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const view = await mount([], application);
     openSearchPanel(view);
-    application.commands.selected = { name: 'Test', keys: { [DEFAULT_COMMANDS.editor.search.replace]: ['Mod-e'] } };
+    application.commands.selected.set({ name: 'Test', keys: { [DEFAULT_COMMANDS.editor.search.replace]: ['Mod-e'] } });
 
     await userEvent.hover(page.getByRole('button', { name: 'Toggle replace' }));
     await expect.element(page.getByText('⌘E'), { timeout: 2000 }).toBeVisible();

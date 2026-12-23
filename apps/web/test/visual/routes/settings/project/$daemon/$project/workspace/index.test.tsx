@@ -1,8 +1,8 @@
+import { mount } from '@test/project-page';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { ProjectWorkspace } from '@/routes/settings/project/$daemon/$project/workspace';
-import { mount } from '../../../../../../../project-page';
-import { THEMES } from '../../../../../../../sheet';
 
 test.each(THEMES)('project workspace for user (%s)', async (theme) => {
   await mount(theme, { path: 'workspace', entry: 'workspace', component: ProjectWorkspace, width: 800 });

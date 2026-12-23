@@ -1,9 +1,9 @@
 import { toast } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Panel } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '@test/dock';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { builtInApplication } from '../../test/commands';
-import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
 import {
   PANEL_CLOSE,
   PANEL_CLOSE_ALL,
@@ -41,7 +41,7 @@ async function mount(close?: PanelComponent['close']) {
   addTerminal(dockview);
   dockview.getPanel(FILE.id)?.api.setActive();
 
-  const application = builtInApplication({
+  const application = testApplication({
     panelComponents: [
       { type: 'file', header: () => null, panel: () => null, close },
       { type: 'terminal', header: () => null, panel: () => null },
@@ -302,7 +302,7 @@ describe('PANEL_SPLIT_MOVE_DOWN', () => {
 
 // An application whose shown dock is of a workspace at /p/w on `daemon`, without panels.
 function shown(daemon = 'local') {
-  const application = builtInApplication();
+  const application = testApplication();
   application.docks.active = {
     workspace: { id: { ...WORKSPACE, daemon }, name: 'w', state: 'ok', main: false, absolutePath: '/p/w' },
     groups: [],
@@ -438,7 +438,7 @@ describe('PANEL_FILE_OPEN_FILE_MANAGER', () => {
 describe('PANEL_FILE_OPEN_TERMINAL', () => {
   test('shows and enables for file in present workspace only', () => {
     const application = shown();
-    const missing = builtInApplication();
+    const missing = testApplication();
     missing.docks.active = { workspace: { state: 'missing' } } as never;
 
     for (const check of [PANEL_FILE_OPEN_TERMINAL.shown, PANEL_FILE_OPEN_TERMINAL.enabled]) {
@@ -457,7 +457,7 @@ describe('PANEL_FILE_OPEN_TERMINAL', () => {
     expect(PANEL_FILE_OPEN_TERMINAL.run(application, panel)).toBe(true);
 
     expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
-      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.get().terminal.closeConfirmation },
       { tab: 'last', with: panel },
     );
   });
@@ -494,6 +494,6 @@ describe('PANEL_TERMINAL_RENAME', () => {
 
     expect(PANEL_TERMINAL_RENAME.run(application, TERMINAL)).toBe(true);
 
-    expect(application.terminals.renaming).toEqual(TERMINAL.session);
+    expect(application.terminals.renaming.get()).toEqual(TERMINAL.session);
   });
 });

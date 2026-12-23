@@ -1,6 +1,6 @@
 import type { Layout, Panel, Placement } from '@elsewise/frontend-plugin';
+import { mount as mountDock, WORKSPACE } from '@test/dock';
 import { describe, expect, test } from 'vitest';
-import { mount as mountDock, WORKSPACE } from '../../test/dock';
 import { DockStore } from './dock-store';
 import { addPanel, movePanel } from './placement';
 

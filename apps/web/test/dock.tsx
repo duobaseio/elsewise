@@ -15,7 +15,7 @@ import { ApplicationManagerContext } from '@/application-context';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
-import { builtInApplication } from './commands';
+import { testApplication } from './application';
 
 import 'dockview-react/dist/styles/dockview.css';
 
@@ -76,7 +76,7 @@ export function addFile(dockview: DockviewApi) {
 export async function mount(onReady?: (dockview: DockviewApi) => void): Promise<DockviewApi> {
   let api: DockviewApi | undefined;
   await render(
-    <ApplicationManagerContext value={builtInApplication()}>
+    <ApplicationManagerContext value={testApplication()}>
       <div style={{ width: 1100, height: 700 }}>
         <WorkspaceDock
           onDockviewReady={(ready) => {

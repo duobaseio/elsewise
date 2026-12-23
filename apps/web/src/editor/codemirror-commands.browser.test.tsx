@@ -3,9 +3,9 @@ import { foldGutter, LanguageDescription, type LanguageSupport } from '@codemirr
 import { languages } from '@codemirror/language-data';
 import { EditorState, StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { commandsExtension } from '@test/commands';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { commandsExtension } from '../../test/commands';
 
 const DOC = 'fn main() {\n    let a = 1;\n}\n';
 

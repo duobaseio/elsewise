@@ -1,17 +1,16 @@
 import { create } from '@bufbuild/protobuf';
 import { toast } from '@elsewise/components/components/toast';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { FILE, mount as mountDock } from '@test/dock';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DeleteEntriesResponseSchema } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { FILE, mount as mountDock } from '../../../../../../../test/dock';
 import { DeleteEntriesDialog } from './delete-entries-dialog';
 
 const SELECTION: FileTreeSelection = {
@@ -28,17 +27,14 @@ const SELECTION: FileTreeSelection = {
 // Renders the dialog over a daemon whose deleteEntries is `deleteEntries`, and returns the application to open it with.
 async function mount(deleteEntries: DaemonManager['fileSystem']['deleteEntries']): Promise<ApplicationManager> {
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { deleteEntries },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ client });
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <DeleteEntriesDialog />
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <DeleteEntriesDialog />
+    </Providers>,
   );
   return application;
 }
@@ -123,13 +119,13 @@ describe('DeleteEntriesDialog', () => {
       create(DeleteEntriesResponseSchema, { failures: [{ relativePath: 'README.md', message: 'denied' }] }),
     );
     const workspace = SELECTION.workspace.id;
-    application.fileTree.clipboard = { cut: false, workspace, paths: ['src/main.ts', 'README.md', 'docs/a.md'] };
+    application.fileTree.clipboard.set({ cut: false, workspace, paths: ['src/main.ts', 'README.md', 'docs/a.md'] });
     application.fileTree.deleteDialog.openWithPayload(SELECTION);
 
     await userEvent.click(page.getByRole('button', { name: 'Delete' }));
 
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['README.md', 'docs/a.md']);
+    expect(application.fileTree.clipboard.get()?.paths).toEqual(['README.md', 'docs/a.md']);
   });
 
   test('closes panels at and under deleted paths', async () => {

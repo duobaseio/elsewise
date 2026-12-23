@@ -1,9 +1,5 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { describe, expect, test, vi } from 'vitest';
-import { DaemonsManager } from '@/daemon/daemons-manager';
-import { FILE_MANAGER } from '@/projects/commands';
-import { ProjectManager } from '@/projects/project-manager';
-import { builtInApplication } from '../../test/commands';
+import { testApplication } from '@test/application';
 import {
   addTerminal,
   FILE,
@@ -13,7 +9,12 @@ import {
   TERMINAL,
   WORKSPACE,
   workspaceRouter,
-} from '../../test/dock';
+} from '@test/dock';
+import { reaction } from 'mobx';
+import { describe, expect, test, vi } from 'vitest';
+import { DaemonsManager } from '@/daemon/daemons-manager';
+import { FILE_MANAGER } from '@/projects/commands';
+import { ProjectManager } from '@/projects/project-manager';
 import type { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';
 
@@ -25,14 +26,14 @@ function settle() {
 // An application that shows the workspace if `shown`, whose docks have `panelComponents`.
 async function applicationOf(shown: boolean, panelComponents: readonly PanelComponent[] = []) {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents,
   });
   if (shown) {
     await showWorkspace(router);
-    await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+    await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
   }
   return application;
 }
@@ -103,7 +104,7 @@ describe('addPanelSources', () => {
     docks.addPanelSources(APPLICATION_SCOPE, [REPORT]);
     docks.addPanelSources(APPLICATION_SCOPE, [TOOL]);
 
-    expect(docks.panelSources).toEqual([REPORT, TOOL]);
+    expect(docks.panelSources.get()).toEqual([REPORT, TOOL]);
   });
 
   test('omits source whose id already exists', async () => {
@@ -113,7 +114,7 @@ describe('addPanelSources', () => {
 
     docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, tab: false }, TOOL]);
 
-    expect(docks.panelSources).toEqual([REPORT, TOOL]);
+    expect(docks.panelSources.get()).toEqual([REPORT, TOOL]);
     expect(warned).toHaveBeenCalledExactlyOnceWith('Panel source @example/report already exists');
   });
 
@@ -123,7 +124,7 @@ describe('addPanelSources', () => {
 
     docks.addPanelSources(APPLICATION_SCOPE, [{ ...REPORT, id: id as never }]);
 
-    expect(docks.panelSources).toEqual([]);
+    expect(docks.panelSources.get()).toEqual([]);
     expect(warned).toHaveBeenCalledExactlyOnceWith(`Panel source ${id} is not namespaced`);
   });
 
@@ -135,7 +136,7 @@ describe('addPanelSources', () => {
     docks.addPanelSources(scope, [TOOL]);
     await scope.dispose();
 
-    expect(docks.panelSources).toEqual([REPORT]);
+    expect(docks.panelSources.get()).toEqual([REPORT]);
   });
 
   test('keeps source of same id that was added after omitted one is disposed', async () => {
@@ -147,7 +148,7 @@ describe('addPanelSources', () => {
     docks.addPanelSources(scope, [{ ...REPORT, tab: false }]);
     await scope.dispose();
 
-    expect(docks.panelSources).toEqual([REPORT]);
+    expect(docks.panelSources.get()).toEqual([REPORT]);
   });
 
   test('closes panels of disposed sources without asking', async () => {
@@ -165,13 +166,11 @@ describe('addPanelSources', () => {
     expect(report).not.toBeNull();
     expect(close).not.toHaveBeenCalled();
   });
-});
 
-describe('onPanelSourcesChange', () => {
   test('reports added and removed sources', async () => {
     const { docks } = await applicationOf(false);
     const changed = vi.fn();
-    docks.onPanelSourcesChange(changed);
+    reaction(() => docks.panelSources.get(), changed);
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelSources(scope, [REPORT]);
@@ -187,7 +186,9 @@ describe('addPanelMenu', () => {
   test('lists built-in group', async () => {
     const { docks } = await applicationOf(false);
 
-    expect(docks.panelMenu).toEqual([{ id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM] }]);
+    expect(docks.panelMenu.get()).toEqual([
+      { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM] },
+    ]);
   });
 
   test('merges items into group of same id', async () => {
@@ -197,7 +198,7 @@ describe('addPanelMenu', () => {
       { id: '@elsewise/dock/panel-menu/terminals', items: [{ source: REPORT.id }] },
     ]);
 
-    expect(docks.panelMenu).toEqual([
+    expect(docks.panelMenu.get()).toEqual([
       { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM, { source: REPORT.id }] },
     ]);
   });
@@ -209,7 +210,7 @@ describe('addPanelMenu', () => {
     docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
     await scope.dispose();
 
-    expect(docks.panelMenu).toHaveLength(1);
+    expect(docks.panelMenu.get()).toHaveLength(1);
   });
 
   test('warns of differing order as panel menu group', async () => {
@@ -222,13 +223,11 @@ describe('addPanelMenu', () => {
       'Panel menu group @elsewise/dock/panel-menu/terminals already has order 10, ignoring 20',
     );
   });
-});
 
-describe('onPanelMenuChange', () => {
   test('reports added and removed groups', async () => {
     const { docks } = await applicationOf(false);
     const changed = vi.fn();
-    docks.onPanelMenuChange(changed);
+    reaction(() => docks.panelMenu.get(), changed);
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
@@ -242,7 +241,7 @@ describe('addContextMenu', () => {
   test('lists built-in groups', async () => {
     const { docks } = await applicationOf(false);
 
-    expect(docks.contextMenu).toEqual([
+    expect(docks.contextMenu.get()).toEqual([
       {
         id: '@elsewise/dock/context-menu/close',
         order: 10,
@@ -315,18 +314,16 @@ describe('addContextMenu', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    expect(docks.contextMenu).toHaveLength(10);
+    expect(docks.contextMenu.get()).toHaveLength(10);
     await scope.dispose();
 
-    expect(docks.contextMenu).toHaveLength(9);
+    expect(docks.contextMenu.get()).toHaveLength(9);
   });
-});
 
-describe('onContextMenuChange', () => {
   test('reports added and removed groups', async () => {
     const { docks } = await applicationOf(false);
     const changed = vi.fn();
-    docks.onContextMenuChange(changed);
+    reaction(() => docks.contextMenu.get(), changed);
 
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
@@ -345,7 +342,7 @@ describe('requestPanelFocus', () => {
       application.docks.attach(WORKSPACE, ready);
     });
 
-    expect(application.docks.focusRequest?.panel).toBe(FILE.id);
+    expect(application.docks.focusRequest.get()?.panel).toBe(FILE.id);
   });
 
   test('asks panel that becomes active', async () => {
@@ -353,7 +350,7 @@ describe('requestPanelFocus', () => {
 
     attached.activate(FILE_TREE);
 
-    expect(docks.focusRequest?.panel).toBe(FILE_TREE.id);
+    expect(docks.focusRequest.get()?.panel).toBe(FILE_TREE.id);
   });
 
   test('asks panel that becomes active once another closes', async () => {
@@ -362,7 +359,7 @@ describe('requestPanelFocus', () => {
 
     await attached.close(FILE);
 
-    expect(docks.focusRequest?.panel).toBe(attached.activePanel?.id);
+    expect(docks.focusRequest.get()?.panel).toBe(attached.activePanel?.id);
     expect(attached.activePanel).not.toEqual(FILE);
   });
 
@@ -373,23 +370,23 @@ describe('requestPanelFocus', () => {
     attached.hide(FILE_TREE);
 
     expect(attached.activePanel).toEqual(FILE);
-    expect(docks.focusRequest?.panel).toBe(FILE.id);
+    expect(docks.focusRequest.get()?.panel).toBe(FILE.id);
   });
 
   test('asks active panel again when it is activated', async () => {
     const { docks, attached } = await mount();
     attached.activate(FILE);
-    const before = docks.focusRequest;
+    const before = docks.focusRequest.get();
 
     attached.activate(FILE);
 
-    expect(docks.focusRequest).toEqual({ panel: FILE.id, monotonic: (before?.monotonic ?? 0) + 1 });
+    expect(docks.focusRequest.get()).toEqual({ panel: FILE.id, monotonic: (before?.monotonic ?? 0) + 1 });
   });
 
   test('reports request', async () => {
     const { docks } = await mount();
     const changed = vi.fn();
-    docks.onFocusRequestChange(changed);
+    reaction(() => docks.focusRequest.get(), changed);
 
     docks.requestPanelFocus(FILE.id);
 

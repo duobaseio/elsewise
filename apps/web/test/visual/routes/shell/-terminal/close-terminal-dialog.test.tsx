@@ -1,11 +1,10 @@
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { CloseTerminalDialog } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/close-terminal-dialog';
-import { builtInApplication } from '../../../../commands';
-
-import { THEMES } from '../../../../sheet';
 
 test.each(THEMES)('close terminal dialog (%s)', async (theme) => {
   // The dialog is portalled to the body, outside any sheet's brightness, so the page takes it as the app does.
@@ -14,7 +13,7 @@ test.each(THEMES)('close terminal dialog (%s)', async (theme) => {
     delete document.documentElement.dataset.brightness;
   });
   await page.viewport(560, 320);
-  const application = builtInApplication();
+  const application = testApplication();
   await render(
     <ApplicationManagerContext value={application}>
       <CloseTerminalDialog />

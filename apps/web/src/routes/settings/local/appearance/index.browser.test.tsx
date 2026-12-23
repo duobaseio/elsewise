@@ -1,14 +1,12 @@
 import { HighlightProvider } from '@elsewise/components/components/settings';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { frontendSettingsQuery } from '@/settings/settings';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -40,7 +38,6 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   // The page links to its siblings, so it needs a router around it.
   const router = createRouter({
     routeTree: createRootRoute({
@@ -52,14 +49,11 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
+  const application = testApplication({ client, frontend: settings });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
   return save;

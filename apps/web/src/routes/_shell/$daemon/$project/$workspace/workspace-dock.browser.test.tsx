@@ -1,10 +1,10 @@
+import { testApplication } from '@test/application';
+import { addFile } from '@test/dock';
+import { stubComponents } from '@test/dock-stubs';
 import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
-import { builtInApplication } from '../../../../../../test/commands';
-import { addFile } from '../../../../../../test/dock';
-import { stubComponents } from '../../../../../../test/dock-stubs';
 import { FileTreeHeader } from './-file-tree/file-tree-header';
 import { WorkspaceDock } from './route';
 
@@ -16,7 +16,7 @@ async function mount(layout?: unknown, width = 1100) {
   let api: DockviewApi | undefined;
   let saved: SerializedDockview | undefined;
   const screen = await render(
-    <ApplicationManagerContext value={builtInApplication({ panelComponents: COMPONENTS })}>
+    <ApplicationManagerContext value={testApplication({ panelComponents: COMPONENTS })}>
       <div style={{ width, height: 700 }}>
         <WorkspaceDock
           layout={layout}

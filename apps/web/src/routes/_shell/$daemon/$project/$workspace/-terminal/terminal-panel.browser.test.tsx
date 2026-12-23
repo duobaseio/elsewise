@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -9,12 +9,14 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { stubComponents } from '@test/dock-stubs';
+import { SETTINGS, terminals } from '@test/terminal';
 import type { Terminal } from '@xterm/xterm';
 import type { DockviewApi } from 'dockview-react';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
@@ -23,13 +25,8 @@ import {
   GetTerminalsResponseSchema,
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { stubComponents } from '../../../../../../../test/dock-stubs';
-import { SETTINGS, terminals } from '../../../../../../../test/terminal';
 import { FileHeader } from '../-file/file-header';
 import { FileTreeHeader } from '../-file-tree/file-tree-header';
 import { WorkspaceDock } from '../route';
@@ -60,11 +57,10 @@ function setUp(program = '') {
       undefined as never,
       undefined as never,
       undefined as never,
-      { watchSettings: async function* () {} } as never,
+      { watchSettings: async function* () {}, watchProjectSettings: async function* () {} } as never,
       fake.client,
     ),
   );
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
 }
 
@@ -91,8 +87,10 @@ async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unk
     routeTree: root.addChildren([shell.addChildren([workspace])]),
     history: createMemoryHistory({ initialEntries: [`/${LOCAL_DAEMON_ID}/elsewise/singapore`] }),
   });
-  const application = builtInApplication({
+  const application = testApplication({
+    client,
     router,
+    frontend: SETTINGS,
     terminals: manager,
     panelComponents: stubComponents({
       fileTree: { header: FileTreeHeader },
@@ -101,13 +99,9 @@ async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unk
     }),
   });
   const screen = await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <RouterProvider router={router} />
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.poll(() => api).toBeDefined();
   return { api: api as DockviewApi, application, unmount: () => screen.unmount() };
@@ -186,7 +180,7 @@ test('renames session from field and focuses terminal', async () => {
   const { api } = await mount(setup);
   const id = await show(setup, api);
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
   await userEvent.keyboard('{Enter}');
 
@@ -204,7 +198,7 @@ test('leaves close button unfocused once session of hidden terminal is renamed',
   // The context menu that starts the rename leaves the focus on the tab's first button.
   page.getByRole('button', { name: 'Close Terminal' }).element().focus();
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
   await userEvent.keyboard('{Enter}');
 
@@ -217,7 +211,7 @@ test('opens rename popover below tab from its left edge', async () => {
   const { api } = await mount(setup);
   const id = await show(setup, api);
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
 
   const tab = document.querySelector('.dv-tab[data-tab-panel-id="terminal:tokyo-1"]') as HTMLElement;

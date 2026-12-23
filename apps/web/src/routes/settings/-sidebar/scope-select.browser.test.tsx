@@ -1,7 +1,7 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { mount, PANELS, sidebar } from '@test/settings';
 import { describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import { mount, PANELS, sidebar } from '../../../../test/settings';
 
 describe('ScopeSelect', () => {
   const LOCAL = { mac: 'This Mac', windows: 'This PC', linux: 'This machine' }[PLATFORM];

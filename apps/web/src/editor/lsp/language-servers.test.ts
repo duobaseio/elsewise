@@ -2,11 +2,12 @@ import { EditorState, Facet } from '@codemirror/state';
 import { toast } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { LanguageServer, LanguageServerTransport } from '@elsewise/frontend-plugin';
+import { StubTransport } from '@test/stub-transport';
+import { reaction } from 'mobx';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServerInstance, LanguageServers, serverUri } from '@/editor/lsp/language-servers';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree');
 const URI = new URL('file:///worktree/main.toy');
@@ -76,23 +77,21 @@ describe('find', () => {
 
     expect(new LanguageServers(editor).find('Other')).toBeUndefined();
   });
-});
 
-describe('onChange', () => {
-  test('notifies on add and remove until disposed', async () => {
+  test('follows added and removed servers', async () => {
     const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const unsubscribe = new LanguageServers(editor).onChange(listener);
+    const servers = new LanguageServers(editor);
+    const found: unknown[] = [];
+    reaction(
+      () => servers.find('Toy'),
+      (server) => found.push(server),
+    );
+    const added = server(() => new StubTransport());
     const scope = APPLICATION_SCOPE.child();
-    editor.languages.addServers(scope, [server(() => new StubTransport())]);
+    editor.languages.addServers(scope, [added]);
     await scope.dispose();
 
-    expect(listener).toHaveBeenCalledTimes(2);
-
-    unsubscribe();
-    editor.languages.addServers(APPLICATION_SCOPE, [server(() => new StubTransport())]);
-
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(found).toEqual([added, undefined]);
   });
 });
 

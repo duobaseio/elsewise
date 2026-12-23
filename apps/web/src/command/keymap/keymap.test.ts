@@ -12,9 +12,12 @@ import {
   type PanelCommand,
 } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { ApplicationManagerContext } from '@/application-context';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import {
   addApplicationKeys,
@@ -30,9 +33,6 @@ import {
   useUpdateKeymap,
 } from '@/command/keymap/keymap';
 import { PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication, builtInCommands } from '../../../test/commands';
-import { pluginStore } from '../../../test/plugins';
 
 const ELSEWISE: LoadedKeymap = { id: { source: 'elsewise', id: 'elsewise' }, keymap: Keymap.parse(elsewise) };
 
@@ -89,8 +89,8 @@ async function keymaps(
   return [...(await loaded(plugins, user))].filter(([id]) => id.source !== 'elsewise');
 }
 
-// Returns what `use` returns with `selected` selected, `plugins` installed and the user's `keymaps`, and the client and
-// bridge it updates.
+// Returns what `use` returns with `selected` selected, `plugins` installed and the user's `keymaps`, and the settings,
+// client and bridge it updates.
 async function probe<T>(
   use: () => T,
   selected: KeymapId,
@@ -106,17 +106,25 @@ async function probe<T>(
   vi.stubGlobal('window', { bridge: { settings: bridge } });
   const store = await pluginStore(plugins);
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, { ...DEFAULT_FRONTEND_SETTINGS, keymap: selected });
   client.setQueryData(userKeymapsQuery.queryKey, user);
+  const application = testApplication({
+    client,
+    plugins: store,
+    frontend: { ...DEFAULT_FRONTEND_SETTINGS, keymap: selected },
+  });
   const result: { current?: T } = {};
   renderToString(
     createElement(
       QueryClientProvider,
       { client },
-      createElement(PluginStoreContext, { value: store }, createElement(Probe<T>, { use, result })),
+      createElement(
+        PluginStoreContext,
+        { value: store },
+        createElement(ApplicationManagerContext, { value: application }, createElement(Probe<T>, { use, result })),
+      ),
     ),
   );
-  return { result: result.current as T, client, bridge };
+  return { result: result.current as T, settings: application.settings, client, bridge };
 }
 
 function Probe<T>({ use, result }: { use: () => T; result: { current?: T } }) {
@@ -127,7 +135,7 @@ function Probe<T>({ use, result }: { use: () => T; result: { current?: T } }) {
 // Returns a window with application keys installed for `added`, which are added in order.
 function install(...added: ApplicationCommand[]) {
   const window = new EventTarget() as Window;
-  const commands = builtInCommands();
+  const commands = testApplication().commands;
   for (const command of added) {
     commands.add(APPLICATION_SCOPE, [command]);
   }
@@ -214,7 +222,7 @@ describe('installApplicationKeys', () => {
     const run = vi.fn(() => true);
     const window = new EventTarget() as Window;
     window.addEventListener('keydown', (event) => event.preventDefault());
-    const commands = builtInCommands();
+    const commands = testApplication().commands;
     commands.add(APPLICATION_SCOPE, [command('a', run)]);
     addApplicationKeys(window, commands);
     window.dispatchEvent(press());
@@ -258,7 +266,7 @@ describe('runPanelKeys', () => {
   // Returns the commands of an application whose shown dock has the panel active, with a panel command bound to Ctrl-k
   // that runs `run`.
   function bound(run: PanelCommand['run'], enabled = true) {
-    const application = builtInApplication();
+    const application = testApplication();
     application.docks.active = { activePanel: PANEL } as never;
     application.commands.add(APPLICATION_SCOPE, [
       {
@@ -331,7 +339,7 @@ describe('runFileTreeKeys', () => {
 
   // Returns commands with a file tree command bound to Ctrl-k that runs `run`.
   function bound(run: FileTreeCommand['run']) {
-    const commands = builtInCommands();
+    const commands = testApplication().commands;
     commands.add(APPLICATION_SCOPE, [
       {
         id: 'a',
@@ -448,6 +456,7 @@ describe('useUpdateKeymap', () => {
     const unreadable = { id: 'theirs', error: 'theirs.json is not JSON' };
     const {
       result: { update },
+      settings,
       client,
       bridge,
     } = await probe(
@@ -461,13 +470,14 @@ describe('useUpdateKeymap', () => {
     const keymap = { name: 'Eclipse', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'mine', keymap }, unreadable]);
     await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('mine', keymap));
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'mine' });
+    expect(settings.frontend.get().keymap).toEqual({ source: 'user', id: 'mine' });
     expect(bridge.setFrontend).not.toHaveBeenCalled();
   });
 
   test('copies then selects', async () => {
     const {
       result: { update },
+      settings,
       client,
       bridge,
     } = await probe(useUpdateKeymap, ECLIPSE.id, [
@@ -477,7 +487,7 @@ describe('useUpdateKeymap', () => {
 
     const keymap = { name: 'Eclipse copy', keys: KEYS };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
+    expect(settings.frontend.get().keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
     await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
@@ -545,6 +555,7 @@ describe('useUpdateKeymap', () => {
   test('clears history on keymap change', async () => {
     const {
       result: { update, undo },
+      settings,
       client,
       bridge,
     } = await probe(
@@ -557,10 +568,7 @@ describe('useUpdateKeymap', () => {
       ],
     );
     update((keys) => ({ ...keys, ...KEYS }));
-    client.setQueryData(frontendSettingsQuery.queryKey, {
-      ...DEFAULT_FRONTEND_SETTINGS,
-      keymap: { source: 'user', id: 'other' },
-    });
+    await settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'other' } });
     undo();
 
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([
@@ -590,15 +598,12 @@ describe('useUpdateKeymap', () => {
 
 describe('useCopyKeymap', () => {
   test('copies bundled keymap and selects copy', async () => {
-    const { result: copy, client, bridge } = await probe(useCopyKeymap, ELSEWISE.id, []);
+    const { result: copy, settings, client, bridge } = await probe(useCopyKeymap, ELSEWISE.id, []);
 
     expect(copy(ELSEWISE.keymap)).toBe('elsewise-copy');
     const keymap = { name: 'Elsewise copy', keys: ELSEWISE.keymap.keys };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'elsewise-copy', keymap }]);
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({
-      source: 'user',
-      id: 'elsewise-copy',
-    });
+    expect(settings.frontend.get().keymap).toEqual({ source: 'user', id: 'elsewise-copy' });
     await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy', keymap));
     await vi.waitFor(() =>
       expect(bridge.setFrontend).toHaveBeenCalledExactlyOnceWith({
@@ -611,6 +616,7 @@ describe('useCopyKeymap', () => {
   test('copies plugin keymap', async () => {
     const {
       result: copy,
+      settings,
       client,
       bridge,
     } = await probe(useCopyKeymap, ECLIPSE.id, [
@@ -620,21 +626,18 @@ describe('useCopyKeymap', () => {
     expect(copy(ECLIPSE.keymap)).toBe('eclipse-copy');
     const keymap = { name: 'Eclipse copy', keys: {} };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([{ id: 'eclipse-copy', keymap }]);
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
+    expect(settings.frontend.get().keymap).toEqual({ source: 'user', id: 'eclipse-copy' });
     await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('eclipse-copy', keymap));
   });
 
   test('numbers taken copy', async () => {
     const taken = { id: 'elsewise-copy', error: 'elsewise-copy.json is not JSON' };
-    const { result: copy, client, bridge } = await probe(useCopyKeymap, ELSEWISE.id, [], [taken]);
+    const { result: copy, settings, client, bridge } = await probe(useCopyKeymap, ELSEWISE.id, [], [taken]);
 
     expect(copy(ELSEWISE.keymap)).toBe('elsewise-copy-1');
     const keymap = { name: 'Elsewise copy (1)', keys: ELSEWISE.keymap.keys };
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([taken, { id: 'elsewise-copy-1', keymap }]);
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual({
-      source: 'user',
-      id: 'elsewise-copy-1',
-    });
+    expect(settings.frontend.get().keymap).toEqual({ source: 'user', id: 'elsewise-copy-1' });
     await vi.waitFor(() => expect(bridge.setUserKeymap).toHaveBeenCalledExactlyOnceWith('elsewise-copy-1', keymap));
   });
 
@@ -680,6 +683,7 @@ describe('useDeleteKeymap', () => {
     const other = { id: 'other', keymap: ECLIPSE.keymap };
     const {
       result: remove,
+      settings,
       client,
       bridge,
     } = await probe(
@@ -691,7 +695,7 @@ describe('useDeleteKeymap', () => {
     remove('mine');
 
     expect(client.getQueryData(userKeymapsQuery.queryKey)).toEqual([other]);
-    expect(client.getQueryData(frontendSettingsQuery.queryKey)?.keymap).toEqual(DEFAULT_FRONTEND_SETTINGS.keymap);
+    expect(settings.frontend.get().keymap).toEqual(DEFAULT_FRONTEND_SETTINGS.keymap);
     await vi.waitFor(() => expect(bridge.deleteUserKeymap).toHaveBeenCalledExactlyOnceWith('mine'));
     await vi.waitFor(() => expect(bridge.setFrontend).toHaveBeenCalledExactlyOnceWith(DEFAULT_FRONTEND_SETTINGS));
   });

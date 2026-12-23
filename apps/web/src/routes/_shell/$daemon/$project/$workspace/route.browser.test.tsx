@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -7,19 +7,16 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { WORKSPACE } from '@test/dock';
 import { StrictMode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
+import { daemonQuery } from '@/daemon/daemons-manager';
 import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
-import { ProjectManager } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
-import { builtInApplication } from '../../../../../../test/commands';
-import { WORKSPACE } from '../../../../../../test/dock';
 import { Route } from './route';
 
 import 'dockview-react/dist/styles/dockview.css';
@@ -32,6 +29,7 @@ test('reattaches dock when effects rerun', async () => {
       watchDirectories: () => ({ send: async () => {}, close() {}, cancel() {}, responses: (async function* () {})() }),
     },
     git: { watchStatus: async function* () {} },
+    settingsService: { watchProjectSettings: async function* () {} },
   } as unknown as DaemonManager);
   client.setQueryData(workspacesQuery(WORKSPACE.daemon, WORKSPACE.project).queryKey, [
     create(WorkspaceSchema, { projectId: WORKSPACE.project, id: WORKSPACE.workspace, name: 'w' }),
@@ -49,23 +47,15 @@ test('reattaches dock when effects rerun', async () => {
       initialEntries: [`/${WORKSPACE.daemon}/${WORKSPACE.project}/${WORKSPACE.workspace}`],
     }),
   });
-  const application = builtInApplication({
-    router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
-    panelComponents: DEFAULT_PANEL_COMPONENTS,
-  });
+  const application = testApplication({ client, router, panelComponents: DEFAULT_PANEL_COMPONENTS });
 
   await render(
     <StrictMode>
-      <ApplicationManagerContext value={application}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <QueryClientProvider client={client}>
-            <div style={{ width: 1100, height: 700 }}>
-              <RouterProvider router={router} />
-            </div>
-          </QueryClientProvider>
-        </WorkspaceStateStoreContext>
-      </ApplicationManagerContext>
+      <Providers application={application} client={client}>
+        <div style={{ width: 1100, height: 700 }}>
+          <RouterProvider router={router} />
+        </div>
+      </Providers>
     </StrictMode>,
   );
 

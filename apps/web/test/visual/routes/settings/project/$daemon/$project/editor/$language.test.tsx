@@ -1,9 +1,9 @@
+import { settlePreview } from '@test/preview';
+import { mount } from '@test/project-page';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { ProjectLanguage } from '@/routes/settings/project/$daemon/$project/editor/$language';
-import { settlePreview } from '../../../../../../../preview';
-import { mount } from '../../../../../../../project-page';
-import { THEMES } from '../../../../../../../sheet';
 
 test.each(THEMES)('project language (%s)', async (theme) => {
   // Wide enough for the preview's longest line.

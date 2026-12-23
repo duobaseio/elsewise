@@ -1,17 +1,5 @@
+import { cancel, content, drop, fills, frames, group, hold, model, mount, move, tab } from '@test/dock-drag';
 import { afterEach, describe, expect, test } from 'vitest';
-import {
-  cancel,
-  content,
-  drop,
-  fills,
-  frames,
-  group,
-  hold,
-  model,
-  mount,
-  move,
-  tab,
-} from '../../../../../../../test/dock-drag';
 import { edge } from './droppable-edges';
 
 const boxes: Element[] = [];

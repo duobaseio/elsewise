@@ -9,6 +9,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { reaction } from 'mobx';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
@@ -73,7 +74,7 @@ function setup() {
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();
-    await vi.waitFor(() => expect(projects.workspaces.active?.id).toEqual(workspace));
+    await vi.waitFor(() => expect(projects.workspaces.active.get()?.id).toEqual(workspace));
   };
   return { projects, client, router, daemon, show };
 }
@@ -392,22 +393,25 @@ describe('addSources', () => {
   test('starts with built-in sources', () => {
     const { projects } = setup();
 
-    expect(projects.sources.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCES.import, DEFAULT_PROJECT_SOURCES.new]);
+    expect(projects.sources.get().map(({ id }) => id)).toEqual([
+      DEFAULT_PROJECT_SOURCES.import,
+      DEFAULT_PROJECT_SOURCES.new,
+    ]);
   });
 
   test('adds sources until disposed, notifying', async () => {
     const { projects } = setup();
     const notify = vi.fn();
-    projects.onChange(notify);
+    reaction(() => projects.sources.get(), notify);
     const a = source('@test/a');
     const scope = APPLICATION_SCOPE.child();
     projects.addSources(scope, [a]);
 
-    expect(projects.sources).toContain(a);
+    expect(projects.sources.get()).toContain(a);
 
     await scope.dispose();
 
-    expect(projects.sources).not.toContain(a);
+    expect(projects.sources.get()).not.toContain(a);
     expect(notify).toHaveBeenCalledTimes(2);
   });
 
@@ -418,7 +422,7 @@ describe('addSources', () => {
     projects.addSources(APPLICATION_SCOPE, [first]);
     projects.addSources(APPLICATION_SCOPE, [source('@test/a', 'second')]);
 
-    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([first]);
+    expect(projects.sources.get().filter(({ id }) => id === '@test/a')).toEqual([first]);
     expect(warn).toHaveBeenCalledWith('Project source @test/a was already added');
   });
 
@@ -432,7 +436,7 @@ describe('addSources', () => {
 
     await scope.dispose();
 
-    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([second]);
+    expect(projects.sources.get().filter(({ id }) => id === '@test/a')).toEqual([second]);
   });
 });
 
@@ -440,22 +444,22 @@ describe('addSourceMenu', () => {
   test('starts with built-in group', () => {
     const { projects } = setup();
 
-    expect(projects.sourceMenu.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
+    expect(projects.sourceMenu.get().map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
   });
 
   test('adds groups until disposed, notifying', async () => {
     const { projects } = setup();
     const notify = vi.fn();
-    projects.onChange(notify);
+    reaction(() => projects.sourceMenu.get(), notify);
     const group = { id: 'test', items: [{ value: '@test/a' }] };
     const scope = APPLICATION_SCOPE.child();
     projects.addSourceMenu(scope, [group]);
 
-    expect(projects.sourceMenu.at(-1)).toEqual(group);
+    expect(projects.sourceMenu.get().at(-1)).toEqual(group);
 
     await scope.dispose();
 
-    expect(projects.sourceMenu.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
+    expect(projects.sourceMenu.get().map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
     expect(notify).toHaveBeenCalledTimes(2);
   });
 });

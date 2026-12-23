@@ -1,8 +1,8 @@
+import { mount } from '@test/settings-sidebar';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Search } from '@/routes/settings/-sidebar/search';
-import { mount } from '../../../../settings-sidebar';
-import { THEMES } from '../../../../sheet';
 
 test.each(THEMES)('search results (%s)', async (theme) => {
   await mount(theme, <Search />, { height: 300 });

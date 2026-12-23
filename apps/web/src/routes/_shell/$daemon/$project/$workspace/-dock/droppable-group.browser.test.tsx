@@ -1,5 +1,5 @@
+import { cancel, content, dispatch, drop, hold, mount, pointer, tab } from '@test/dock-drag';
 import { describe, expect, test } from 'vitest';
-import { cancel, content, dispatch, drop, hold, mount, pointer, tab } from '../../../../../../../test/dock-drag';
 
 describe('DroppableGroup', () => {
   test('resizes strip with tabs that slide', async () => {

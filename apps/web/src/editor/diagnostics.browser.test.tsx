@@ -3,10 +3,11 @@ import { setDiagnostics } from '@codemirror/lint';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { DEFAULT_COMMANDS, type EditorDiagnostic } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { diagnostics } from '@/editor/diagnostics';
 import { hover } from '@/editor/hover';
-import { builtInCommands, commandsExtension } from '../../test/commands';
 
 const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
 
@@ -20,7 +21,7 @@ afterEach(() => {
 
 // Opens `DOC` in an editor 200px high with `initial` diagnostics, and returns it with the built-in commands.
 function open(initial: EditorDiagnostic[]) {
-  const commands = builtInCommands();
+  const commands = testApplication().commands;
   const view = new EditorView({
     state: EditorState.create({
       doc: DOC,

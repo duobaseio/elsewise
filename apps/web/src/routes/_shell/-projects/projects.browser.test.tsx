@@ -2,11 +2,11 @@ import { DEFAULT_PROJECT_LAYOUT } from '@elsewise/bridge';
 import { toast } from '@elsewise/components/components/toast';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMAND_GROUPS, type ProjectCommand, type WorkspaceCommand } from '@elsewise/frontend-plugin';
+import { mount } from '@test/projects';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { FILE_MANAGER } from '@/projects/commands';
 import { IMPORT_FOLDER } from '@/projects/default-sources';
-import { mount } from '../../../../test/projects';
 
 afterEach(() => {
   window.bridge = undefined;

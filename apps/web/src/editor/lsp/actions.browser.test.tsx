@@ -4,13 +4,13 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { CodeActionParams } from 'vscode-languageserver-protocol';
 import { actions as editorActions } from '@/editor/actions';
 import { diagnostics } from '@/editor/diagnostics';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { commandsExtension } from '../../../test/commands';
-import { StubTransport } from '../../../test/stub-transport';
 
 const URI = 'file:///worktree/main.ts';
 

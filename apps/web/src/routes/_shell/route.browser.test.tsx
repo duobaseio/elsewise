@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { testApplication } from '@test/application';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { OPEN_SETTINGS } from '@/settings/settings';
-import { builtInApplication } from '../../../test/commands';
 import { Route } from './route';
 
 test('sizes settings button by density, keeping icon in place', async () => {
@@ -18,7 +18,7 @@ test('sizes settings button by density, keeping icon in place', async () => {
   });
   await render(
     <QueryClientProvider client={new QueryClient()}>
-      <ApplicationManagerContext value={builtInApplication()}>
+      <ApplicationManagerContext value={testApplication()}>
         <RouterProvider router={router} />
       </ApplicationManagerContext>
     </QueryClientProvider>,

@@ -1,6 +1,6 @@
 import { Code } from '@elsewise/transport';
+import { fakeFileSystem } from '@test/fake-file-system';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { fakeFileSystem } from '../../test/fake-file-system';
 import { FileHandle } from './file-handle';
 
 function open(content?: string | Uint8Array) {

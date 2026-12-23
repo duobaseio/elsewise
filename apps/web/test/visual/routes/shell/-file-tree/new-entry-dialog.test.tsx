@@ -2,6 +2,8 @@ import { create } from '@bufbuild/protobuf';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -13,9 +15,6 @@ import {
   WriteFileResponseSchema,
 } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { NewEntryDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/new-entry-dialog';
-import { builtInApplication } from '../../../../commands';
-
-import { THEMES } from '../../../../sheet';
 
 const WORKSPACE: Workspace = {
   id: { daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' },
@@ -44,7 +43,7 @@ async function open(
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { writeFile, createDirectory: async () => create(CreateDirectoryResponseSchema) },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ daemons });
   await render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>

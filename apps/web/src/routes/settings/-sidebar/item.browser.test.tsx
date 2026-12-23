@@ -1,6 +1,6 @@
+import { chevron, LANGUAGES, mount, PANELS, sidebar } from '@test/settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { chevron, LANGUAGES, mount, PANELS, sidebar } from '../../../../test/settings';
 
 describe('Item', () => {
   test('lists panels in panel under it, expanded on demand or when open', async () => {

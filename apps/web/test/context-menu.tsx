@@ -12,7 +12,7 @@ import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorContextMenu, RIGHT_CLICK_CONTEXT_MENU } from '@/editor/context-menu/context-menu';
 import { EditorManager } from '@/editor/editor-manager';
-import { builtInApplication } from './commands';
+import { testApplication } from './application';
 
 /**
  * The Rust document that `mount` opens.
@@ -24,7 +24,7 @@ export const DOC = 'fn main() {\n    let a = 1;\n}\n';
  */
 export async function mount(
   editor = new EditorManager(new DiffManager()),
-  application = builtInApplication({ editor }),
+  application = testApplication({ editor }),
   extensions: Extension = [],
 ): Promise<EditorView> {
   const rust = await (LanguageDescription.matchFilename(languages, 'main.rs') as LanguageDescription).load();

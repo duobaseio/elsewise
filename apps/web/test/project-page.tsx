@@ -3,7 +3,7 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -14,20 +14,11 @@ import {
 } from '@tanstack/react-router';
 import type { FunctionComponent } from 'react';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { DiffManager } from '@/diff/diff-manager';
-import { EditorManager } from '@/editor/editor-manager';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Route as ProjectRoute } from '@/routes/settings/project/$daemon/$project/route';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from './commands';
+import { Providers, testApplication } from './application';
 
 export const PROJECT = { daemon: LOCAL_DAEMON_ID, project: 'forui' };
 
@@ -53,10 +44,6 @@ export async function mount(
 ) {
   // The preview takes the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
   client.setQueryData(userProjectSettingsQuery(PROJECT).queryKey, user);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
@@ -70,10 +57,12 @@ export async function mount(
       }),
     },
   } as unknown as DaemonManager);
-  const editor = new EditorManager(new DiffManager());
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
-    editor,
+  const application = testApplication({
+    client,
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+    },
   });
 
   const root = createRootRoute({
@@ -103,16 +92,8 @@ export async function mount(
     }),
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <LanguageServersContext value={new LanguageServers(editor)}>
-            <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-              <RouterProvider router={router} />
-            </WorkspaceStateStoreContext>
-          </LanguageServersContext>
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
 }

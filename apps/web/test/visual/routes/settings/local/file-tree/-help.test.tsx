@@ -1,10 +1,9 @@
+import { THEMES } from '@test/sheet';
 import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { GitStatusBadgesHelp, IndentGuidesHelp, PathTooltipsHelp } from '@/routes/settings/local/file-tree/-help';
-
-import { THEMES } from '../../../../../sheet';
 
 const HELPS: Record<string, ReactNode> = {
   'git-status-badges-help': <GitStatusBadgesHelp enabled>Requires a git repository.</GitStatusBadgesHelp>,

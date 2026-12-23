@@ -9,14 +9,14 @@ import {
   type Panel,
   type TerminalView,
 } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { group, item, labels, menuitem, submenu } from '@test/context-menu';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
-import { builtInApplication } from '../../../test/commands';
-import { group, item, labels, menuitem, submenu } from '../../../test/context-menu';
 
 // Shows `menu` with `application` and the `rest` of the props, over a target that `open` right-clicks.
 async function mount(
@@ -44,7 +44,7 @@ function command(
 
 // Returns an application whose commands include `added`.
 function setUp(added: readonly Command[]): ApplicationManager {
-  const application = builtInApplication();
+  const application = testApplication();
   application.commands.add(APPLICATION_SCOPE, added);
   return application;
 }

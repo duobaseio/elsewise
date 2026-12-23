@@ -1,15 +1,14 @@
 import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -20,7 +19,6 @@ afterEach(() => {
 async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   const updateSettings = vi.fn(async () => ({}));
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -41,14 +39,15 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/advanced'] }),
   });
+  const application = testApplication({
+    client,
+    router,
+    panels: [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
+  });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Advanced', level: 1 })).toBeVisible();
   return { router, updateSettings };

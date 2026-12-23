@@ -1,6 +1,6 @@
+import { mount, PAGES } from '@test/project-settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount, PAGES } from '../../../../../../../test/project-settings';
 
 describe('ProjectTerminal', () => {
   test('saves variable locally', async () => {

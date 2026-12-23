@@ -13,6 +13,7 @@ export default defineConfig({
         test: {
           name: 'node',
           include: ['src/**/*.test.ts'],
+          setupFiles: ['./test/setup.ts'],
           // Vitest empties CSS, even imported `?raw`, unless included here. The themes' tests compare against
           // elsewise.css.
           css: { include: [/elsewise\.css/] },
@@ -47,6 +48,7 @@ function browserProject(
         '@tanstack/react-router',
         'dockview-react',
         'dompurify',
+        'mobx',
         'motion/react',
         'picomatch',
         '@dnd-kit/abstract',
@@ -104,7 +106,7 @@ function browserProject(
       sequence: { groupOrder },
       // A worker per core has the files slow each other past the tests' waits and the frames they count.
       maxWorkers: '50%',
-      setupFiles: ['./test/browser-setup.ts', ...(frozenMotion ? ['./test/visual-setup.ts'] : [])],
+      setupFiles: ['./test/setup.ts', './test/browser-setup.ts', ...(frozenMotion ? ['./test/visual-setup.ts'] : [])],
       // Mirrors the components' browser projects; see their `vitest.config.ts` for why each option is what it is.
       browser: {
         enabled: true,

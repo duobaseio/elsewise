@@ -1,16 +1,15 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { formatKey } from '@elsewise/components/lib/platform';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { pluginStore } from '../../../../../test/plugins';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 
 const FIND = '@elsewise/editor/search/find';
 
@@ -105,20 +104,22 @@ async function mount(
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/keymap'] }),
   });
   const store = await pluginStore(plugins);
+  const application = testApplication({
+    client,
+    plugins: store,
+    router,
+    frontend: settings,
+    panels: [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
+  });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client} plugins={store}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Keymap' })).toBeVisible();
   return { save, setUserKeymap, deleteUserKeymap };

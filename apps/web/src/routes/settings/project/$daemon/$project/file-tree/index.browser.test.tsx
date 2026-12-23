@@ -1,6 +1,6 @@
+import { add, choose, HIDDEN, mount, PAGES, pattern, target } from '@test/project-settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { add, choose, HIDDEN, mount, PAGES, pattern, target } from '../../../../../../../test/project-settings';
 
 describe('ProjectFileTree', () => {
   test('lists machine patterns while unset', async () => {

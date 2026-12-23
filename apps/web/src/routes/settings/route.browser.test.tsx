@@ -1,6 +1,6 @@
+import { chevron, LANGUAGES, mount, PANELS, sidebar } from '@test/settings';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { chevron, LANGUAGES, mount, PANELS, sidebar } from '../../../test/settings';
 
 afterEach(() => {
   vi.restoreAllMocks();

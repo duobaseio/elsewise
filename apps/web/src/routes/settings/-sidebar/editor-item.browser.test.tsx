@@ -1,6 +1,6 @@
+import { LANGUAGES, mount, sidebar } from '@test/settings';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { LANGUAGES, mount, sidebar } from '../../../../test/settings';
 
 describe('AddLanguage', () => {
   test('saves language without override, excluding listed and those listed under another, and opens it', async () => {

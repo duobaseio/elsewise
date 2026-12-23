@@ -1,5 +1,6 @@
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   FILE_TREE_CANCEL_CUT,
@@ -16,7 +17,6 @@ import {
   FILE_TREE_PASTE,
   FILE_TREE_RENAME,
 } from '@/fs/commands';
-import { builtInApplication } from '../../test/commands';
 
 const WORKSPACE: Workspace = {
   id: { daemon: 'local', project: 'p', workspace: 'w' },
@@ -39,21 +39,21 @@ function clipboard() {
 
 describe('FILE_TREE_CUT', () => {
   test('cuts paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     FILE_TREE_CUT.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }, { relativePath: 'b/' }] });
 
-    expect(application.fileTree.clipboard).toEqual({ cut: true, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
+    expect(application.fileTree.clipboard.get()).toEqual({ cut: true, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
   });
 
   test('disables empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_CUT.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -61,21 +61,21 @@ describe('FILE_TREE_CUT', () => {
 
 describe('FILE_TREE_COPY', () => {
   test('copies paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     FILE_TREE_COPY.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }, { relativePath: 'b/' }] });
 
-    expect(application.fileTree.clipboard).toEqual({ cut: false, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
+    expect(application.fileTree.clipboard.get()).toEqual({ cut: false, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
   });
 
   test('disables empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -85,7 +85,7 @@ describe('FILE_TREE_COPY_PATH', () => {
   test('writes absolute paths on separate lines', () => {
     const writeText = clipboard();
 
-    FILE_TREE_COPY_PATH.run(builtInApplication(), {
+    FILE_TREE_COPY_PATH.run(testApplication(), {
       workspace: WORKSPACE,
       entries: [{ relativePath: 'src/lib/' }, { relativePath: 'README.md' }],
     });
@@ -97,19 +97,19 @@ describe('FILE_TREE_COPY_PATH', () => {
     const writeText = clipboard();
     const workspace = { ...WORKSPACE, absolutePath: 'C:\\p\\w\\' };
 
-    FILE_TREE_COPY_PATH.run(builtInApplication(), { workspace, entries: [{ relativePath: 'src/main.ts' }] });
+    FILE_TREE_COPY_PATH.run(testApplication(), { workspace, entries: [{ relativePath: 'src/main.ts' }] });
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith('C:\\p\\w\\src\\main.ts');
   });
 
   test('disables empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY_PATH.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY_PATH.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -119,7 +119,7 @@ describe('FILE_TREE_COPY_RELATIVE_PATH', () => {
   test('writes relative paths on separate lines', () => {
     const writeText = clipboard();
 
-    FILE_TREE_COPY_RELATIVE_PATH.run(builtInApplication(), {
+    FILE_TREE_COPY_RELATIVE_PATH.run(testApplication(), {
       workspace: WORKSPACE,
       entries: [{ relativePath: 'src/lib/' }, { relativePath: 'README.md' }],
     });
@@ -131,19 +131,19 @@ describe('FILE_TREE_COPY_RELATIVE_PATH', () => {
     const writeText = clipboard();
     const workspace = { ...WORKSPACE, absolutePath: 'C:\\p\\w' };
 
-    FILE_TREE_COPY_RELATIVE_PATH.run(builtInApplication(), { workspace, entries: [{ relativePath: 'src/main.ts' }] });
+    FILE_TREE_COPY_RELATIVE_PATH.run(testApplication(), { workspace, entries: [{ relativePath: 'src/main.ts' }] });
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith('src/main.ts');
   });
 
   test('disables empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY_RELATIVE_PATH.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_COPY_RELATIVE_PATH.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -151,17 +151,17 @@ describe('FILE_TREE_COPY_RELATIVE_PATH', () => {
 
 describe('FILE_TREE_CANCEL_CUT', () => {
   test('clears cut', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     FILE_TREE_CANCEL_CUT.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] });
 
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.get()).toBeNull();
   });
 
   test('enables cut of same workspace', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'b.ts' }] }),
@@ -169,8 +169,8 @@ describe('FILE_TREE_CANCEL_CUT', () => {
   });
 
   test('disables copy', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] }),
@@ -178,8 +178,8 @@ describe('FILE_TREE_CANCEL_CUT', () => {
   });
 
   test('disables cut of other workspace', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: true, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] }),
@@ -187,7 +187,7 @@ describe('FILE_TREE_CANCEL_CUT', () => {
   });
 
   test('disables empty clipboard', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] }),
@@ -197,10 +197,10 @@ describe('FILE_TREE_CANCEL_CUT', () => {
 
 describe('FILE_TREE_PASTE', () => {
   test('opens dialog with folder of selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const open = vi.spyOn(application.fileTree.pasteDialog, 'openWithPayload');
     const clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
-    application.fileTree.clipboard = clipboard;
+    application.fileTree.clipboard.set(clipboard);
 
     FILE_TREE_PASTE.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/lib/' }] });
     FILE_TREE_PASTE.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/main.ts' }] });
@@ -216,15 +216,15 @@ describe('FILE_TREE_PASTE', () => {
   });
 
   test('enables empty selection', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(true);
   });
 
   test('enables clipboard of same workspace', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] })).toBe(
       true,
@@ -232,7 +232,7 @@ describe('FILE_TREE_PASTE', () => {
   });
 
   test('disables empty clipboard', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] })).toBe(
       false,
@@ -240,8 +240,8 @@ describe('FILE_TREE_PASTE', () => {
   });
 
   test('disables clipboard of other workspace', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: false, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] })).toBe(
       false,
@@ -249,8 +249,8 @@ describe('FILE_TREE_PASTE', () => {
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    const application = testApplication();
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_PASTE.enabled?.(application, {
@@ -263,7 +263,7 @@ describe('FILE_TREE_PASTE', () => {
 
 describe('FILE_TREE_NEW_FILE', () => {
   test('opens dialog with folder of selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const open = vi.spyOn(application.fileTree.newDialog, 'openWithPayload');
 
     FILE_TREE_NEW_FILE.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/lib/' }] });
@@ -278,7 +278,7 @@ describe('FILE_TREE_NEW_FILE', () => {
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_NEW_FILE.enabled?.(application, {
@@ -291,7 +291,7 @@ describe('FILE_TREE_NEW_FILE', () => {
 
 describe('FILE_TREE_NEW_FOLDER', () => {
   test('opens dialog with folder of selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const open = vi.spyOn(application.fileTree.newDialog, 'openWithPayload');
 
     FILE_TREE_NEW_FOLDER.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/main.ts' }] });
@@ -300,7 +300,7 @@ describe('FILE_TREE_NEW_FOLDER', () => {
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_NEW_FOLDER.enabled?.(application, {
@@ -313,15 +313,15 @@ describe('FILE_TREE_NEW_FOLDER', () => {
 
 describe('FILE_TREE_RENAME', () => {
   test('marks path renaming', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     FILE_TREE_RENAME.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] });
 
-    expect(application.fileTree.renaming).toEqual({ workspace: WORKSPACE.id, path: 'src/' });
+    expect(application.fileTree.renaming.get()).toEqual({ workspace: WORKSPACE.id, path: 'src/' });
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_RENAME.enabled?.(application, {
@@ -332,7 +332,7 @@ describe('FILE_TREE_RENAME', () => {
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_RENAME.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -340,7 +340,7 @@ describe('FILE_TREE_RENAME', () => {
 
 describe('FILE_TREE_DELETE', () => {
   test('opens dialog with selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const open = vi.spyOn(application.fileTree.deleteDialog, 'openWithPayload');
     const selection = { workspace: WORKSPACE, entries: [{ relativePath: 'a' }, { relativePath: 'b/' }] };
 
@@ -350,13 +350,13 @@ describe('FILE_TREE_DELETE', () => {
   });
 
   test('disables empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_DELETE.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
 
   test('hides empty selection', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(FILE_TREE_DELETE.shown?.(application, { workspace: WORKSPACE, entries: [] })).toBe(false);
   });
@@ -364,7 +364,7 @@ describe('FILE_TREE_DELETE', () => {
 
 describe('FILE_TREE_OPEN_FILE_MANAGER', () => {
   test('shows path', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const showPath = vi.spyOn(application.platform, 'showPath').mockResolvedValue();
 
     FILE_TREE_OPEN_FILE_MANAGER.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/lib/' }] });
@@ -374,7 +374,7 @@ describe('FILE_TREE_OPEN_FILE_MANAGER', () => {
   });
 
   test('joins with backslash on backslashed workspace', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const showPath = vi.spyOn(application.platform, 'showPath').mockResolvedValue();
     const workspace = { ...WORKSPACE, absolutePath: 'C:\\p\\w\\' };
 
@@ -384,7 +384,7 @@ describe('FILE_TREE_OPEN_FILE_MANAGER', () => {
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_OPEN_FILE_MANAGER.enabled?.(application, {
@@ -396,7 +396,7 @@ describe('FILE_TREE_OPEN_FILE_MANAGER', () => {
 
   test('hides empty selection', () => {
     vi.stubGlobal('window', { bridge: { window: { showPath: async () => {} } } });
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_OPEN_FILE_MANAGER.shown?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }] }),
@@ -409,7 +409,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   const LINK = { relativePath: 'link', targetAbsolutePath: '/p/w/src/a.ts' };
 
   test('shows for single link only', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const { shown } = FILE_TREE_GO_TO_LINK_TARGET;
 
     expect(shown?.(application, { workspace: WORKSPACE, entries: [LINK] })).toBe(true);
@@ -419,7 +419,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   });
 
   test('enables for target in workspace only', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const { enabled } = FILE_TREE_GO_TO_LINK_TARGET;
 
     expect(enabled?.(application, { workspace: WORKSPACE, entries: [LINK] })).toBe(true);
@@ -438,7 +438,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   });
 
   test('reveals file target', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
 
     expect(FILE_TREE_GO_TO_LINK_TARGET.run(application, { workspace: WORKSPACE, entries: [LINK] })).toBe(true);
@@ -447,7 +447,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   });
 
   test('reveals folder target', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const reveal = vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(true);
 
     FILE_TREE_GO_TO_LINK_TARGET.run(application, {
@@ -459,7 +459,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   });
 
   test('reports target that file tree lacks', async () => {
-    const application = builtInApplication();
+    const application = testApplication();
     vi.spyOn(application.fileTree, 'reveal').mockResolvedValue(false);
     const add = vi.spyOn(toast, 'add');
 
@@ -471,7 +471,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
   });
 
   test('reports failed reveal', async () => {
-    const application = builtInApplication();
+    const application = testApplication();
     vi.spyOn(application.fileTree, 'reveal').mockRejectedValue(new Error('unreachable'));
     const add = vi.spyOn(toast, 'add');
 
@@ -489,7 +489,7 @@ describe('FILE_TREE_GO_TO_LINK_TARGET', () => {
 
 describe('FILE_TREE_OPEN_TERMINAL', () => {
   test('shows for selection in present workspace only', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const { shown } = FILE_TREE_OPEN_TERMINAL;
 
     expect(shown?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }] })).toBe(true);
@@ -500,7 +500,7 @@ describe('FILE_TREE_OPEN_TERMINAL', () => {
   });
 
   test('disables several paths', () => {
-    const application = builtInApplication();
+    const application = testApplication();
 
     expect(
       FILE_TREE_OPEN_TERMINAL.enabled?.(application, {
@@ -511,7 +511,7 @@ describe('FILE_TREE_OPEN_TERMINAL', () => {
   });
 
   test('opens terminal along bottom in folder, or in file folder', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const addTerminal = vi.fn().mockResolvedValue(null);
     application.docks.active = { workspaceId: WORKSPACE.id, panels: [], addTerminal } as never;
 
@@ -526,7 +526,7 @@ describe('FILE_TREE_OPEN_TERMINAL', () => {
   });
 
   test('returns false for workspace that is not shown', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     const addTerminal = vi.fn().mockResolvedValue(null);
     application.docks.active = {
       workspaceId: { ...WORKSPACE.id, workspace: 'other' },

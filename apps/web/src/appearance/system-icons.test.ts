@@ -7,13 +7,14 @@ import {
   type SystemIconThemeId,
 } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest';
 import { useActiveSystemIcons, useLoadedSystemIconThemes, userSystemIconThemesQuery } from '@/appearance/system-icons';
+import { ApplicationManagerContext } from '@/application-context';
 import { PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { pluginStore } from '../../test/plugins';
 
 const OUTLINE: LoadedSystemIconTheme = { name: 'Outline', icons: { close: 'data:image/svg+xml,outline' } };
 const SOLID: LoadedSystemIconTheme = { name: 'Solid', icons: { close: 'data:image/svg+xml,solid' } };
@@ -57,9 +58,13 @@ async function run<T>(
   const store = await pluginStore(plugins);
   const client = new QueryClient();
   client.setQueryData(userSystemIconThemesQuery.queryKey, user);
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, systemIconTheme: selected },
+  const application = testApplication({
+    client,
+    plugins: store,
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, systemIconTheme: selected },
+    },
   });
 
   const result: { current?: T } = {};
@@ -67,7 +72,11 @@ async function run<T>(
     createElement(
       QueryClientProvider,
       { client },
-      createElement(PluginStoreContext, { value: store }, createElement(Probe<T>, { hook, result })),
+      createElement(
+        PluginStoreContext,
+        { value: store },
+        createElement(ApplicationManagerContext, { value: application }, createElement(Probe<T>, { hook, result })),
+      ),
     ),
   );
   return result.current;

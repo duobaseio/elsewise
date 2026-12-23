@@ -3,12 +3,12 @@ import { setDiagnostics } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { EditorDiagnostic } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { diagnostics } from '@/editor/diagnostics';
 import { hover } from '@/editor/hover';
 import { scrollbarMarkerSources, scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { METRICS } from '@/editor/theme';
-import { commandsExtension } from '../../../test/commands';
 
 const LINES = 200;
 const DOC = Array.from({ length: LINES }, (_, i) => `line ${i + 1}`).join('\n');

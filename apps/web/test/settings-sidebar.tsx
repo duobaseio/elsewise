@@ -1,19 +1,14 @@
 import { Sidebar, SidebarProvider } from '@elsewise/components/components/sidebar';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type LocalSettingsPanel } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsManager } from '@/settings/settings-manager';
-import { builtInApplication } from './commands';
+import { Providers, testApplication } from './application';
 
 // A panel with another inside it.
 export const WORDS: readonly LocalSettingsPanel[] = [
@@ -44,10 +39,6 @@ export async function mount(
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
-  });
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     projects: {
       getProjects: async () => ({
@@ -58,8 +49,10 @@ export async function mount(
       }),
     },
   } as unknown as DaemonManager);
-  const application = builtInApplication({
-    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS]),
+  const application = testApplication({
+    client,
+    frontend: { ...DEFAULT_FRONTEND_SETTINGS, editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages } },
+    panels: [...Object.values(DEFAULT_PANELS), ...WORDS],
   });
   const router = createRouter({
     routeTree: createRootRoute({
@@ -74,14 +67,8 @@ export async function mount(
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-            <RouterProvider router={router} />
-          </WorkspaceStateStoreContext>
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
 }

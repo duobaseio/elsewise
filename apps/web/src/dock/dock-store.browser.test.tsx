@@ -1,5 +1,5 @@
+import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '@test/dock';
 import { describe, expect, test } from 'vitest';
-import { addTerminal, FILE, FILE_TREE, mount as mountDock, TERMINAL, WORKSPACE } from '../../test/dock';
 import { DockStore } from './dock-store';
 
 async function mount() {

@@ -1,19 +1,16 @@
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import {
   CompletionDocumentationHelp,
   HighlightUsagesHelp,
   HoverAboveHelp,
   ScrollbarMarkersHelp,
 } from '@/routes/settings/local/editor/-help';
-import { frontendSettingsQuery } from '@/settings/settings';
-
-import { THEMES } from '../../../../../sheet';
 
 const HELPS: Record<string, (enabled: boolean) => ReactNode> = {
   'completion-documentation-help': (enabled) => (
@@ -36,23 +33,22 @@ test.each(
   ),
 )('%s enabled %s (%s)', async (name, enabled, theme) => {
   // The illustrations take the editor's colors for the brightness in the settings.
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+  const application = testApplication({
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+    },
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <div
-          className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
-          data-brightness={theme}
-          data-testid="sheet"
-        >
-          <div>{HELPS[name]?.(enabled)}</div>
-        </div>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application}>
+      <div
+        className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
+        data-brightness={theme}
+        data-testid="sheet"
+      >
+        <div>{HELPS[name]?.(enabled)}</div>
+      </div>
+    </Providers>,
   );
   await expect.element(page.getByTestId('sheet')).toBeVisible();
 

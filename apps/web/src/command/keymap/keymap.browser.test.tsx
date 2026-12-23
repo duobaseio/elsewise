@@ -7,10 +7,10 @@ import {
   type TerminalCommand,
   type TerminalView,
 } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { editorKeymap, terminalKeymap } from '@/command/keymap/keymap';
-import { builtInApplication, builtInCommands } from '../../../test/commands';
 
 const views: EditorView[] = [];
 const terminals: XTerm[] = [];
@@ -26,13 +26,16 @@ afterEach(() => {
 
 // Opens an editor with the keys of `added`, which are added in order, above a keymap that binds Ctrl-k to `fallback`.
 function open(fallback: () => boolean, ...added: EditorCommand[]): EditorView {
-  const commands = builtInCommands();
+  const commands = testApplication().commands;
   for (const command of added) {
     commands.add(APPLICATION_SCOPE, [command]);
   }
   const view = new EditorView({
     state: EditorState.create({
-      extensions: [keymap.of([{ key: 'Ctrl-k', run: fallback }]), editorKeymap(commands, commands.keymap.keys.editor)],
+      extensions: [
+        keymap.of([{ key: 'Ctrl-k', run: fallback }]),
+        editorKeymap(commands, commands.keymap.get().keys.editor),
+      ],
     }),
     parent: document.body,
   });
@@ -159,7 +162,7 @@ describe('editorKeymap', () => {
 
 // Opens a terminal with the keys of `added`, which are added in order. Returns it and what it sends to the shell.
 function openTerminal(...added: TerminalCommand[]) {
-  const commands = builtInCommands();
+  const commands = testApplication().commands;
   for (const command of added) {
     commands.add(APPLICATION_SCOPE, [command]);
   }
@@ -207,7 +210,7 @@ describe('terminalKeymap', () => {
   });
 
   test('leaves key that closes panel to dock, keeping it from shell', () => {
-    const commands = builtInApplication({}, 'linux').commands;
+    const commands = testApplication({}, 'linux').commands;
     const terminal = new XTerm();
     terminal.loadAddon(
       terminalKeymap(commands, (xterm) => ({ session: {}, terminal: xterm }) as unknown as TerminalView),
@@ -236,7 +239,7 @@ describe('terminalKeymap', () => {
   });
 
   test('sends key of other panel command to shell', () => {
-    const commands = builtInCommands();
+    const commands = testApplication().commands;
     commands.add(APPLICATION_SCOPE, [
       {
         id: 'a',

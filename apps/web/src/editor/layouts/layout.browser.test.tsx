@@ -15,12 +15,12 @@ import {
   type FrontendSettings,
   type LanguageServer,
 } from '@elsewise/frontend-plugin';
-import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { StubTransport } from '@test/stub-transport';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
@@ -33,11 +33,6 @@ import {
   useLanguage,
   usePlugins,
 } from '@/editor/layouts/layout';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from '../../../test/commands';
-import { StubTransport } from '../../../test/stub-transport';
 
 const BASE: EditorDocumentLayout = { type: 'split', side: 'base' };
 
@@ -113,33 +108,25 @@ async function mount(
     editor = new EditorManager(new DiffManager()),
   }: MountOptions = {},
 ) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
-  const application = builtInApplication({ editor });
+  const application = testApplication({ editor, frontend: settings });
   const commands = application.commands;
   let setSource: (source: EditorSource) => void = () => {};
   let setCode: (code: string) => void = () => {};
   const screen = await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <LanguageServersContext value={new LanguageServers(editor)}>
-            <Layout
-              initialSource={type === 'workingTree' ? { type, root } : { type }}
-              relativePath={relativePath}
-              layout={layout}
-              initialCode={code}
-              onSource={(set) => {
-                setSource = set;
-              }}
-              onCode={(set) => {
-                setCode = set;
-              }}
-            />
-          </LanguageServersContext>
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application}>
+      <Layout
+        initialSource={type === 'workingTree' ? { type, root } : { type }}
+        relativePath={relativePath}
+        layout={layout}
+        initialCode={code}
+        onSource={(set) => {
+          setSource = set;
+        }}
+        onCode={(set) => {
+          setCode = set;
+        }}
+      />
+    </Providers>,
   );
   const view = () => {
     const element = screen.container.querySelector<HTMLElement>('.cm-editor');
@@ -154,7 +141,7 @@ async function mount(
   return {
     view,
     commands,
-    settings: (settings: FrontendSettings) => client.setQueryData(frontendSettingsQuery.queryKey, settings),
+    settings: (settings: FrontendSettings) => void application.settings.setFrontend(settings),
     source: (source: EditorSource) => setSource(source),
     code: (code: string) => setCode(code),
   };
@@ -214,14 +201,13 @@ const DOCUMENT_ATTRIBUTE = EditorView.contentAttributes.compute([EDITOR_DOCUMENT
 
 afterEach(() => {
   vi.restoreAllMocks();
-  notifyManager.setScheduler((callback) => setTimeout(callback, 0));
   document.documentElement.style.removeProperty('--font-mono');
   document.documentElement.style.removeProperty('--text-code--line-height');
 });
 
 // Returns the CSS color of Elsewise's `role` token at `brightness`.
 function tokenColor(role: 'keyword' | 'comment', brightness: 'light' | 'dark'): string {
-  const { tokens } = resolveActiveTheme(undefined, brightness).editor;
+  const { tokens } = testApplication({ frontend: withSettings({ brightness }) }).appearance.theme.get().editor;
   const hex = tokens[role]?.color;
   if (hex === undefined) {
     throw new Error(`missing ${role} color`);
@@ -251,8 +237,6 @@ describe('useEditorExtensions', () => {
 
   describe('working tree', () => {
     test('remeasures font restored after rebuild', async () => {
-      // Notifies the settings' readers right away, so that a test can change them in the same render as the code.
-      notifyManager.setScheduler((callback) => callback());
       // Keeps the lines' height, as the app's theme does, so that a change of font does not resize the lines.
       document.documentElement.style.setProperty('--text-code--line-height', '20px');
       document.documentElement.style.setProperty('--font-mono', 'monospace');
@@ -279,7 +263,6 @@ describe('useEditorExtensions', () => {
     });
 
     test('remeasures line height', async () => {
-      notifyManager.setScheduler((callback) => callback());
       document.documentElement.style.setProperty('--text-code--line-height', '18px');
       const { view, settings } = await mount('workingTree', { code: 'fn main() {}' });
       await expect.poll(() => view().defaultLineHeight).toBe(18);
@@ -788,7 +771,7 @@ function Language({
 // Renders `useLanguage` for `path`, and returns its latest result and a way to change the path.
 async function mountLanguage(editor: EditorManager, path: string) {
   let latest: ReturnType<typeof useLanguage> | undefined;
-  const application = builtInApplication({ editor });
+  const application = testApplication({ editor });
   const ui = (path: string) => (
     <ApplicationManagerContext value={application}>
       <Language
@@ -904,7 +887,7 @@ function Plugins({
 async function pluginValues(editor: EditorManager, document: EditorDocument | null): Promise<readonly string[]> {
   let latest: Extension = [];
   await render(
-    <ApplicationManagerContext value={builtInApplication({ editor })}>
+    <ApplicationManagerContext value={testApplication({ editor })}>
       <Plugins
         view={{ current: null }}
         document={document}
@@ -958,7 +941,7 @@ describe('usePlugins', () => {
     const editor = new EditorManager(new DiffManager());
     const view = new EditorView({ state: EditorState.create({ extensions: PLUGINS.of([]) }) });
     await render(
-      <ApplicationManagerContext value={builtInApplication({ editor })}>
+      <ApplicationManagerContext value={testApplication({ editor })}>
         <Plugins view={{ current: view }} document={null} onPlugins={() => {}} />
       </ApplicationManagerContext>,
     );

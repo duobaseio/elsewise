@@ -1,14 +1,13 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
+import { THEMES } from '@test/sheet';
 import type { ReactNode } from 'react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { useLoadedThemes, userThemesQuery } from '@/appearance/themes';
-import { PluginStoreContext } from '@/plugins/plugin-store';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
-import { pluginStore } from '../../../../plugins';
-import { THEMES } from '../../../../sheet';
 
 const NIGHT = { name: 'Night', dark: { interface: { background: '#000000' }, editor: {}, terminal: {} } };
 
@@ -38,22 +37,22 @@ async function open(theme: (typeof THEMES)[number], select: ReactNode) {
   onTestFinished(() => {
     delete document.documentElement.dataset.brightness;
   });
-  const client = new QueryClient();
-  client.setQueryData(userThemesQuery.queryKey, [{ id: 'midnight', theme: { ...NIGHT, name: 'Midnight' } }]);
-  const store = await pluginStore([PLUGIN]);
+  const plugins = await pluginStore([PLUGIN]);
+  const application = testApplication({
+    plugins,
+    themes: [{ id: 'midnight', theme: { ...NIGHT, name: 'Midnight' } }],
+  });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <div
-          className="bg-background p-2 font-sans text-foreground"
-          data-brightness={theme}
-          data-testid="sheet"
-          style={{ width: 320, height: 560 }}
-        >
-          {select}
-        </div>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} plugins={plugins}>
+      <div
+        className="bg-background p-2 font-sans text-foreground"
+        data-brightness={theme}
+        data-testid="sheet"
+        style={{ width: 320, height: 560 }}
+      >
+        {select}
+      </div>
+    </Providers>,
   );
 
   await userEvent.click(page.getByRole('combobox', { name: 'Theme' }));
@@ -61,11 +60,13 @@ async function open(theme: (typeof THEMES)[number], select: ReactNode) {
 }
 
 function Fixed() {
-  return <ThemeSelect label="Theme" themes={useLoadedThemes()} theme={ELSEWISE} onChange={() => {}} />;
+  const themes = useAppearance(({ themes }) => themes);
+  return <ThemeSelect label="Theme" themes={themes} theme={ELSEWISE} onChange={() => {}} />;
 }
 
 function Inheritable() {
-  return <ThemeSelect inheritable label="Theme" themes={useLoadedThemes()} theme={null} onChange={() => {}} />;
+  const themes = useAppearance(({ themes }) => themes);
+  return <ThemeSelect inheritable label="Theme" themes={themes} theme={null} onChange={() => {}} />;
 }
 
 test.each(THEMES)('theme select (%s)', async (theme) => {

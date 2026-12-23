@@ -7,7 +7,7 @@ import {
   DEFAULT_EDITOR_DIFF_MENU,
   type EditorToolbarItem,
 } from '@elsewise/frontend-plugin';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
 import { DiffState } from '@/editor/diff/diff';
@@ -23,59 +23,11 @@ function group(id: string, items: ContextMenuItem[], rest: Partial<ContextMenuGr
   return { id, ...rest, items };
 }
 
-// Returns a view that stands in for an editor, named `name`.
-function view(name: string): EditorView {
-  return { name } as unknown as EditorView;
-}
-
 // Returns a view that stands in for an editor with a diff state, diffed against `source`.
 function diffable(source: string | null = null): EditorView {
   const state = EditorState.create({ extensions: new DiffState(source, 'unified').extension });
   return { state } as unknown as EditorView;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-describe('activate', () => {
-  test('ignores active view', () => {
-    const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const a = view('a');
-    editor.onChange(listener);
-    editor.activate(a);
-    editor.activate(a);
-
-    expect(listener).toHaveBeenCalledOnce();
-  });
-});
-
-describe('deactivate', () => {
-  test('clears and notifies for active view', () => {
-    const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const a = view('a');
-    editor.activate(a);
-    editor.onChange(listener);
-    editor.deactivate(a);
-
-    expect(editor.active).toBeNull();
-    expect(listener).toHaveBeenCalledOnce();
-  });
-
-  test('ignores another view', () => {
-    const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const a = view('a');
-    editor.activate(a);
-    editor.onChange(listener);
-    editor.deactivate(view('b'));
-
-    expect(editor.active).toBe(a);
-    expect(listener).not.toHaveBeenCalled();
-  });
-});
 
 describe('addDiffMenu', () => {
   test('adds groups to built-in menu until disposed', async () => {
@@ -84,11 +36,11 @@ describe('addDiffMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     editor.addDiffMenu(scope, [group]);
 
-    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id, 'test']);
+    expect(editor.diffMenu.get().map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id, 'test']);
 
     await scope.dispose();
 
-    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id]);
+    expect(editor.diffMenu.get().map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id]);
   });
 });
 
@@ -143,11 +95,11 @@ describe('addExtensions', () => {
     editor.addExtensions(scope, first);
     editor.addExtensions(APPLICATION_SCOPE, second);
 
-    expect(editor.extensions).toEqual([...first, ...second]);
+    expect(editor.extensions.get()).toEqual([...first, ...second]);
 
     await scope.dispose();
 
-    expect(editor.extensions).toEqual(second);
+    expect(editor.extensions.get()).toEqual(second);
   });
 
   test('removes only disposed addition when added twice', async () => {
@@ -158,7 +110,7 @@ describe('addExtensions', () => {
     editor.addExtensions(APPLICATION_SCOPE, extensions);
     await scope.dispose();
 
-    expect(editor.extensions).toEqual(extensions);
+    expect(editor.extensions.get()).toEqual(extensions);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -168,7 +120,7 @@ describe('addExtensions', () => {
     const editor = new EditorManager(new DiffManager());
     editor.addExtensions(scope, [() => []]);
 
-    expect(editor.extensions).toEqual([]);
+    expect(editor.extensions.get()).toEqual([]);
   });
 });
 
@@ -179,11 +131,11 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     editor.addContextMenu(scope, added);
 
-    expect(editor.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
+    expect(editor.contextMenu.get()).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
     await scope.dispose();
 
-    expect(editor.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
+    expect(editor.contextMenu.get()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -191,10 +143,10 @@ describe('addContextMenu', () => {
     await scope.dispose();
 
     const editor = new EditorManager(new DiffManager());
-    const menu = editor.contextMenu;
+    const menu = editor.contextMenu.get();
     editor.addContextMenu(scope, [group('a', [item('first')])]);
 
-    expect(editor.contextMenu).toEqual(menu);
+    expect(editor.contextMenu.get()).toEqual(menu);
   });
 });
 
@@ -207,11 +159,11 @@ describe('addToolbarItems', () => {
     editor.addToolbarItems(scope, first);
     editor.addToolbarItems(APPLICATION_SCOPE, second);
 
-    expect(editor.toolbarItems).toEqual([...first, ...second]);
+    expect(editor.toolbarItems.get()).toEqual([...first, ...second]);
 
     await scope.dispose();
 
-    expect(editor.toolbarItems).toEqual(second);
+    expect(editor.toolbarItems.get()).toEqual(second);
   });
 
   test('removes only disposed addition when added twice', async () => {
@@ -222,7 +174,7 @@ describe('addToolbarItems', () => {
     editor.addToolbarItems(APPLICATION_SCOPE, items);
     await scope.dispose();
 
-    expect(editor.toolbarItems).toEqual(items);
+    expect(editor.toolbarItems.get()).toEqual(items);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -232,6 +184,6 @@ describe('addToolbarItems', () => {
     const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: () => null }]);
 
-    expect(editor.toolbarItems).toEqual([]);
+    expect(editor.toolbarItems.get()).toEqual([]);
   });
 });

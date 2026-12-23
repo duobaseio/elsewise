@@ -7,6 +7,10 @@ import { render } from 'vitest-browser-react';
 import 'dockview-react/dist/styles/dockview.css';
 import '@/routes/_shell/dockview.css';
 
+import { testApplication } from '@test/application';
+import { addFile, showWorkspace, WORKSPACE, workspaceRouter } from '@test/dock';
+import { stubComponents } from '@test/dock-stubs';
+import { DENSITIES, forcePseudoStates, THEMES } from '@test/sheet';
 import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
@@ -14,18 +18,13 @@ import { ProjectManager } from '@/projects/project-manager';
 import { fileTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-file/file-header';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
-import { builtInApplication } from '../../../commands';
-import { addFile, showWorkspace, WORKSPACE, workspaceRouter } from '../../../dock';
-import { stubComponents } from '../../../dock-stubs';
-
-import { DENSITIES, forcePseudoStates, THEMES } from '../../../sheet';
 
 async function mount(
   theme: 'light' | 'dark',
   configure?: (application: ApplicationManager) => void,
 ): Promise<DockviewApi> {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents: stubComponents({
@@ -35,7 +34,7 @@ async function mount(
   });
   configure?.(application);
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   let api: DockviewApi | undefined;
   render(

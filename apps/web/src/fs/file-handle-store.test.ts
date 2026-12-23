@@ -1,5 +1,6 @@
+import { fakeFileSystem } from '@test/fake-file-system';
+import { reaction } from 'mobx';
 import { describe, expect, test, vi } from 'vitest';
-import { fakeFileSystem } from '../../test/fake-file-system';
 import { FileHandle } from './file-handle';
 import { FileHandleStore } from './file-handle-store';
 
@@ -16,6 +17,18 @@ describe('get', () => {
 
     expect(store.get({ ...WORKSPACE, workspace: 'other' }, 'main.ts')).toBeNull();
     expect(store.get(WORKSPACE, 'other.ts')).toBeNull();
+  });
+
+  test('follows open, move and close', () => {
+    const store = new FileHandleStore();
+    const listener = vi.fn();
+    reaction(() => [store.get(WORKSPACE, 'main.ts'), store.get(WORKSPACE, 'index.ts')], listener);
+
+    const opened = store.open(WORKSPACE, fakeFileSystem().fileSystem, '/repo', 'main.ts');
+    store.move(WORKSPACE, 'main.ts', 'index.ts');
+    store.close(WORKSPACE, opened);
+
+    expect(listener).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -105,20 +118,6 @@ describe('move', () => {
     store.move(WORKSPACE, 'main.ts', 'index.ts');
 
     expect(other.relativePath).toBe('main.ts');
-  });
-});
-
-describe('onChange', () => {
-  test('notifies on open, move and close', () => {
-    const store = new FileHandleStore();
-    const listener = vi.fn();
-    store.onChange(listener);
-
-    const opened = store.open(WORKSPACE, fakeFileSystem().fileSystem, '/repo', 'main.ts');
-    store.move(WORKSPACE, 'main.ts', 'index.ts');
-    store.close(WORKSPACE, opened);
-
-    expect(listener).toHaveBeenCalledTimes(3);
   });
 });
 

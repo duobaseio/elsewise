@@ -1,4 +1,5 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import { reaction } from 'mobx';
 import { describe, expect, test, vi } from 'vitest';
 import { Change, Status_Entry_Conflicted_Type, StatusSchema } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import { type WatchStatusResponse, WatchStatusResponseSchema } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
@@ -67,7 +68,10 @@ describe('watch', () => {
   test('replaces statuses on each response', async () => {
     const store = new GitStatusStore();
     const lists: unknown[] = [];
-    store.onChange(() => lists.push(store.list(SINGAPORE)));
+    reaction(
+      () => store.list(SINGAPORE),
+      (list) => lists.push(list),
+    );
 
     watch(store, [status([{ relativePath: 'a.ts', kind: { case: 'untracked', value: {} } }]), status([])]);
 
@@ -92,7 +96,7 @@ describe('watch', () => {
     ]);
     await expect.poll(() => store.get(SINGAPORE, 'a.ts')).toBe('untracked');
     const listener = vi.fn();
-    store.onChange(listener);
+    reaction(() => store.list(SINGAPORE), listener);
 
     stop();
 

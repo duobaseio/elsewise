@@ -1,5 +1,7 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { CustomPanelProps, CustomPanelSource } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '@test/dock';
 import type { DockviewApi } from 'dockview-react';
 import { useImperativeHandle } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -8,8 +10,6 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../../test/dock';
 import { WorkspaceDock } from '../route';
 
 import 'dockview-react/dist/styles/dockview.css';
@@ -26,12 +26,12 @@ const REPORT: CustomPanelSource = {
 // An application whose dock shows the workspace, with the file beside the file tree.
 async function mount() {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   let api: DockviewApi | undefined;
   await render(

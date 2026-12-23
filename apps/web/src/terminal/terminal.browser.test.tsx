@@ -1,12 +1,10 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_COMMANDS, DEFAULT_DAEMON_SETTINGS, type FrontendSettings, Theme } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, DEFAULT_DAEMON_SETTINGS, Theme } from '@elsewise/frontend-plugin';
+import { mount, rightClick, SETTINGS, session } from '@test/terminal';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import dracula from '@/appearance/bundled/dracula.json';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { mount, rightClick, SETTINGS, session } from '../../test/terminal';
 
 // Drags the mouse across `text`, the first thing on the first row.
 async function select(xterm: XTerm, text: string) {
@@ -89,11 +87,11 @@ describe('Terminal', () => {
     });
 
     test('keeps bar', async () => {
-      const { client, xterm } = await mount(session());
-      client.setQueryData(frontendSettingsQuery.queryKey, {
+      const { application, xterm } = await mount(session());
+      await application.settings.setFrontend({
         ...SETTINGS,
         terminal: { ...SETTINGS.terminal, cursorStyle: 'bar' },
-      } satisfies FrontendSettings);
+      });
       await expect.poll(() => xterm.options.cursorStyle).toBe('bar');
 
       xterm.focus();
@@ -255,8 +253,8 @@ describe('Terminal', () => {
 
   test('follows settings', async () => {
     const fake = session();
-    const { client, sendDaemonSettings, xterm } = await mount(fake);
-    const elsewise = resolveActiveTheme(undefined, 'light').terminal;
+    const { application, sendDaemonSettings, xterm } = await mount(fake);
+    const elsewise = application.appearance.theme.get().terminal;
     await expect.poll(() => xterm.options.fontSize).toBe(12);
     expect(xterm.options.lineHeight).toBe(1.0625);
     expect(xterm.options.cursorStyle).toBe('block');
@@ -264,7 +262,7 @@ describe('Terminal', () => {
     expect(xterm.options.macOptionIsMeta).toBe(false);
     expect(xterm.options.theme?.background).toBe(elsewise.background);
 
-    client.setQueryData(frontendSettingsQuery.queryKey, {
+    await application.settings.setFrontend({
       ...SETTINGS,
       terminal: {
         theme: { source: 'elsewise', id: 'dracula' },
@@ -276,16 +274,16 @@ describe('Terminal', () => {
         macOptionClickForcesSelection: true,
         macOptionIsMeta: true,
       },
-    } satisfies FrontendSettings);
+    });
     sendDaemonSettings({
       ...DEFAULT_DAEMON_SETTINGS,
       terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 2000 },
     });
 
-    const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...colors } = resolveActiveTheme(
-      Theme.parse(dracula),
-      'light',
-    ).terminal;
+    const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...colors } = {
+      ...elsewise,
+      ...Theme.parse(dracula).light?.terminal,
+    };
     await expect.poll(() => xterm.options.fontSize).toBe(16);
     expect(xterm.options.lineHeight).toBe(1.2);
     expect(xterm.options.cursorStyle).toBe('bar');

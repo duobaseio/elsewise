@@ -1,13 +1,12 @@
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
 import { afterEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 
 afterEach(() => {
   document.documentElement.style.removeProperty('--text-code');
@@ -20,20 +19,21 @@ async function mount({ lineWrapping = false, guides = [] as number[], viewport =
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, lineWrapping, visualGuides: guides },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/editor/Rust'] }),
   });
+  const application = testApplication({
+    client,
+    router,
+    frontend: settings,
+    panels: [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
+  });
   await render(
     <div className="h-dvh" style={{ width: viewport }}>
-      <QueryClientProvider client={client}>
-        <PluginStoreContext value={new PluginStore()}>
-          <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-            <RouterProvider router={router} />
-          </WorkspaceStateStoreContext>
-        </PluginStoreContext>
-      </QueryClientProvider>
+      <Providers application={application} client={client}>
+        <RouterProvider router={router} />
+      </Providers>
     </div>,
   );
   await expect.element(page.getByText('tracing::warn!', { exact: false })).toBeVisible();

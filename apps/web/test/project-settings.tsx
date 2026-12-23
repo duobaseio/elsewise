@@ -4,18 +4,16 @@ import {
   type ProjectSettings,
   type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { expect, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
+import { Providers, testApplication } from './application';
 
 export const PROJECT = '/settings/project/local/forui';
 export const PAGES = {
@@ -122,19 +120,17 @@ export async function mount(
   } as unknown as DaemonManager;
 
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, daemon);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [entry] }) });
+  const application = testApplication({
+    client,
+    router,
+    panels: [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
+  });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <ProjectSettingsStoreContext value={new ProjectSettingsStore(async () => daemon)}>
-            <RouterProvider router={router} />
-          </ProjectSettingsStoreContext>
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   if (workspaces === undefined) {
     await expect.element(target()).toBeVisible();

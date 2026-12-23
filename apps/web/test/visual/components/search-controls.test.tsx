@@ -1,11 +1,10 @@
 import { Icon } from '@elsewise/components/components/icon';
 import { TooltipProvider } from '@elsewise/components/components/tooltip';
+import { forcePseudoStates, THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { SearchAction, SearchOption } from '@/components/search-controls';
-
-import { forcePseudoStates, THEMES } from '../../sheet';
 
 test.each(THEMES)('search controls (%s)', async (theme) => {
   render(

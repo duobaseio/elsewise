@@ -2,14 +2,14 @@ import { create } from '@bufbuild/protobuf';
 import { DEFAULT_FILE_ICONS, FileIconProvider, type FileIcons } from '@elsewise/components/components/file-icon';
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { PasteEntry } from '@/fs/paste';
 import {
   CopyEntriesResponseSchema,
@@ -19,7 +19,6 @@ import {
   MoveResponse_Failure_Reason as MoveReason,
   MoveResponseSchema,
 } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
-import { builtInApplication } from '../../../../../../../test/commands';
 import { OverwriteEntriesDialog } from './overwrite-entries-dialog';
 
 const WORKSPACE: Workspace = {
@@ -48,26 +47,23 @@ async function mount({
   icons?: FileIcons;
 } = {}): Promise<ApplicationManager> {
   const client = new QueryClient();
-  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries },
     git: { move },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ client });
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <FileIconProvider icons={icons}>
-          <OverwriteEntriesDialog />
-        </FileIconProvider>
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <FileIconProvider icons={icons}>
+        <OverwriteEntriesDialog />
+      </FileIconProvider>
+    </Providers>,
   );
   return application;
 }
 
 function open(application: ApplicationManager, cut: boolean, entries: readonly PasteEntry[]) {
-  application.fileTree.clipboard = { cut, workspace: WORKSPACE.id, paths: entries.map((entry) => entry.source) };
+  application.fileTree.clipboard.set({ cut, workspace: WORKSPACE.id, paths: entries.map((entry) => entry.source) });
   application.fileTree.overwriteDialog.openWithPayload({ workspace: WORKSPACE, folder: 'src', cut, entries });
 }
 
@@ -206,18 +202,18 @@ describe('OverwriteEntriesDialog', () => {
   test('leaves clipboard alone', async () => {
     const application = await mount();
     open(application, true, ENTRIES);
-    const skipped = application.fileTree.clipboard;
+    const skipped = application.fileTree.clipboard.get();
     await userEvent.click(page.getByRole('button', { name: 'Skip' }));
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard).toBe(skipped);
+    expect(application.fileTree.clipboard.get()).toBe(skipped);
 
     open(application, true, ENTRIES);
-    const escaped = application.fileTree.clipboard;
+    const escaped = application.fileTree.clipboard.get();
     await expect.element(page.getByRole('dialog')).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
-    expect(application.fileTree.clipboard).toBe(escaped);
+    expect(application.fileTree.clipboard.get()).toBe(escaped);
   });
 
   test('moves clipboard paths of overwritten entries', async () => {
@@ -233,16 +229,16 @@ describe('OverwriteEntriesDialog', () => {
       cut: true,
       entries: ENTRIES,
     });
-    application.fileTree.clipboard = {
+    application.fileTree.clipboard.set({
       cut: false,
       workspace: WORKSPACE.id,
       paths: ['a.ts', 'b.ts', 'docs/', 'other.ts'],
-    };
+    });
 
     await userEvent.click(page.getByRole('button', { name: 'Overwrite' }));
 
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['src/a.ts', 'b.ts', 'src/docs/', 'other.ts']);
+    expect(application.fileTree.clipboard.get()?.paths).toEqual(['src/a.ts', 'b.ts', 'src/docs/', 'other.ts']);
   });
 
   test('moves open files of overwritten entries', async () => {

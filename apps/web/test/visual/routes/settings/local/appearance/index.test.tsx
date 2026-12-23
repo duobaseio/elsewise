@@ -1,21 +1,14 @@
 import { HighlightProvider } from '@elsewise/components/components/settings';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { frontendSettingsQuery } from '@/settings/settings';
-
-import { THEMES } from '../../../../../sheet';
 
 // Renders the appearance page on a sheet in `theme`.
 async function mount(theme: (typeof THEMES)[number]) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -34,13 +27,9 @@ async function mount(theme: (typeof THEMES)[number]) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={testApplication()}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
 }

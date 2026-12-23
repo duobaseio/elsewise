@@ -2,12 +2,12 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { DefinitionParams } from 'vscode-languageserver-protocol';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
 import { navigation } from '@/editor/navigation';
-import { commandsExtension } from '../../../test/commands';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree/');
 

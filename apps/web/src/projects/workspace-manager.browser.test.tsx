@@ -2,6 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { reaction } from 'mobx';
 import { describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
@@ -33,7 +34,7 @@ function setup() {
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();
-    await vi.waitFor(() => expect(workspaces.active?.id).toEqual(workspace));
+    await vi.waitFor(() => expect(workspaces.active.get()?.id).toEqual(workspace));
   };
   return { workspaces, client, router, show, deleteWorkspaces };
 }
@@ -124,6 +125,16 @@ describe('status', () => {
 
     expect(workspaces.status(DHAKA)).toBe('idle');
   });
+
+  test('notifies on change', () => {
+    const { workspaces } = setup();
+    const listener = vi.fn();
+    reaction(() => workspaces.status(DHAKA), listener);
+
+    workspaces.addStatus(DHAKA, 'running').set('complete');
+
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('resetStatus', () => {
@@ -174,27 +185,16 @@ describe('active', () => {
     resolve({ workspaces: [create(WorkspaceSchema, { projectId: 'notes', id: 'lisbon', name: 'Lisbon' })] });
     await new Promise((resolve) => setTimeout(resolve));
 
-    expect(workspaces.active?.id).toEqual(DHAKA);
+    expect(workspaces.active.get()?.id).toEqual(DHAKA);
   });
-});
 
-describe('onChange', () => {
-  test('notifies on status change', () => {
-    const { workspaces } = setup();
-    const listener = vi.fn();
-    workspaces.onChange(listener);
-
-    workspaces.addStatus(DHAKA, 'running').set('complete');
-
-    expect(listener).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('onActiveChange', () => {
   test('calls listener with shown workspace', async () => {
     const { workspaces, show } = setup();
     const listener = vi.fn();
-    workspaces.onActiveChange(listener);
+    reaction(
+      () => workspaces.active.get(),
+      (active) => listener(active),
+    );
 
     await show(DHAKA);
 
@@ -205,7 +205,10 @@ describe('onActiveChange', () => {
     const { workspaces, client, show } = setup();
     await show(DHAKA);
     const listener = vi.fn();
-    workspaces.onActiveChange(listener);
+    reaction(
+      () => workspaces.active.get(),
+      (active) => listener(active),
+    );
 
     client.setQueryData(workspacesQuery('local', 'elsewise').queryKey, [
       create(WorkspaceSchema, { projectId: 'elsewise', id: 'singapore', name: 'Singapore', main: true }),
@@ -221,7 +224,10 @@ describe('onActiveChange', () => {
       projects: { getWorkspaces: () => Promise.reject(new Error('Offline')) },
     } as unknown as DaemonManager);
     const listener = vi.fn();
-    workspaces.onActiveChange(listener);
+    reaction(
+      () => workspaces.active.get(),
+      (active) => listener(active),
+    );
     await router.navigate({
       to: '/$daemon/$project/$workspace',
       params: { daemon: 'remote', project: 'notes', workspace: 'lisbon' },

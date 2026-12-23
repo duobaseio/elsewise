@@ -1,9 +1,9 @@
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { FontSelect } from '@/routes/settings/local/-font-rows';
 import { DEFAULT_FONTS, fontStack } from '@/settings/fonts';
-import { THEMES } from '../../../../sheet';
 
 test.each(THEMES)('font select groups (%s)', async (theme) => {
   // The popup is portalled to the body, outside the sheet's brightness, so the page takes it as the app does.

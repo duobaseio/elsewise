@@ -1,16 +1,9 @@
 import { create } from '@bufbuild/protobuf';
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
-import { APPLICATION_SCOPE } from '@elsewise/core';
-import {
-  DEFAULT_COMMAND_GROUPS,
-  DEFAULT_DAEMON_SETTINGS,
-  DEFAULT_FRONTEND_SETTINGS,
-  type WorkspaceId,
-} from '@elsewise/frontend-plugin';
+import { DEFAULT_DAEMON_SETTINGS, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
+import { testApplication } from '@test/application';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
@@ -21,9 +14,7 @@ import {
   GetTerminalsResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore } from '@/plugins/plugin-store';
-import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE: WorkspaceId = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
 const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
@@ -31,12 +22,10 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 // Returns a store over its own application, and a way to install and enable a plugin in it. Its daemon has tokyo-1 in
 // Singapore.
 function setUp() {
-  const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
   const editor = new EditorManager(new DiffManager());
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);
-  const settings = new SettingsManager(daemons);
   const daemonListeners = new Set<() => void>();
   client.setQueryData(daemonQuery('local').queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
@@ -51,7 +40,7 @@ function setUp() {
     },
   } as unknown as DaemonManager);
   const terminals = new TerminalManager(client, daemons);
-  const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
+  const application = testApplication({ editor, daemons, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
   async function enable(id: string, url: string | undefined) {
@@ -60,7 +49,15 @@ function setUp() {
     await store.enable(id, application);
     return store.plugins.get().find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
+  return {
+    editor,
+    settings: application.settings,
+    daemonListeners,
+    terminals,
+    commands: application.commands,
+    store,
+    enable,
+  };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -131,11 +128,11 @@ describe('enable', () => {
       `),
     );
 
-    expect(editor.contextMenu).toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.get()).toContainEqual({ id: 'a.group', order: 0, items: [] });
 
     await store.disable('a');
 
-    expect(editor.contextMenu).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.get()).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
   });
 
   test('adds commands', async () => {
@@ -153,7 +150,7 @@ describe('enable', () => {
       `),
     );
 
-    expect(commands.commands.get('a.rename')?.label).toBe('Rename');
+    expect(commands.commands.get().get('a.rename')?.label).toBe('Rename');
   });
 
   test('runs commands with application', async () => {
@@ -182,37 +179,16 @@ describe('enable', () => {
     expect(events).toEqual(['run with application']);
   });
 
-  test('calls listeners while enabled', async () => {
-    const { appearance, store, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return {
-            onBrightnessChange: (app, brightness) => events.push('brightness ' + brightness + ' with ' + app.appearance.brightness),
-            onThemeChange: (app, theme) => events.push(app.appearance.theme === theme ? 'theme with application' : 'theme'),
-          };
-        }
-      `),
-    );
-    appearance.brightness = 'light';
-    appearance.theme = { ...appearance.theme };
-    await store.disable('a');
-    appearance.brightness = 'dark';
-
-    expect(events).toEqual(['brightness light with light', 'theme with application']);
-  });
-
   test('stops listeners before disposing scope', async () => {
     const gate = Promise.withResolvers<void>();
     vi.stubGlobal('gate', gate.promise);
-    const { appearance, terminals, store, enable } = setUp();
+    const { settings, terminals, store, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            onBrightnessChange: (app, brightness) => events.push('brightness ' + brightness),
+            onPluginFrontendSettingsChange: () => events.push('settings'),
             onTerminalOpen(scope) {
               scope.add(async () => {
                 events.push('dispose started');
@@ -228,61 +204,11 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    appearance.brightness = 'light';
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     gate.resolve();
     await disabled;
 
     expect(events).toEqual(['dispose started']);
-  });
-
-  test('calls keymap listener while enabled', async () => {
-    const { commands, store, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return { onKeymapChange: (app, keymap) => events.push('keymap ' + keymap.commands.size + (app.commands.keymap === keymap ? ' with application' : '')) };
-        }
-      `),
-    );
-    commands.add(APPLICATION_SCOPE, [
-      {
-        id: 'a.run',
-        label: 'Run',
-        scope: 'application',
-        group: DEFAULT_COMMAND_GROUPS.application.id,
-        run: () => true,
-      },
-    ]);
-    await store.disable('a');
-    commands.add(APPLICATION_SCOPE, [
-      {
-        id: 'a.other',
-        label: 'Other',
-        scope: 'application',
-        group: DEFAULT_COMMAND_GROUPS.application.id,
-        run: () => true,
-      },
-    ]);
-
-    expect(events).toEqual([`keymap ${commands.keymap.commands.size - 1} with application`]);
-  });
-
-  test('calls frontend settings listener while enabled', async () => {
-    const { settings, store, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return { onFrontendSettingsChange: (app, settings) => events.push('keymap ' + settings.keymap.id + (app.settings ? ' with application' : '')) };
-        }
-      `),
-    );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
-    await store.disable('a');
-    settings.frontend = DEFAULT_FRONTEND_SETTINGS;
-
-    expect(events).toEqual(['keymap mine with application']);
   });
 
   test('calls daemon settings listener while enabled', async () => {
@@ -373,29 +299,29 @@ describe('enable', () => {
   });
 
   test('logs throwing listener', async () => {
-    const { appearance, enable } = setUp();
+    const { settings, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
-          return { onBrightnessChange() { throw new Error('failed'); } };
+          return { onPluginFrontendSettingsChange() { throw new Error('failed'); } };
         }
       `),
     );
-    appearance.brightness = 'light';
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
   });
 
   test('logs rejecting listener', async () => {
-    const { appearance, enable } = setUp();
+    const { settings, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            async onBrightnessChange() {
+            async onPluginFrontendSettingsChange() {
               await Promise.resolve();
               throw new Error('failed');
             },
@@ -403,7 +329,7 @@ describe('enable', () => {
         }
       `),
     );
-    appearance.brightness = 'light';
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');

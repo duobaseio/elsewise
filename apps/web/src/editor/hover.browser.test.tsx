@@ -2,11 +2,11 @@ import { type Diagnostic, linter, setDiagnostics } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import type { EditorActionSource, EditorDiagnostic } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { diagnostics } from '@/editor/diagnostics';
 import { COMMANDS } from '@/editor/editor-manager';
 import { closeHoverOnClick, EDITOR_SHOW_HOVER, hover, hoverAbove } from '@/editor/hover';
-import { commandsExtension } from '../../test/commands';
 
 const DOC = 'let channel = attach(1);';
 

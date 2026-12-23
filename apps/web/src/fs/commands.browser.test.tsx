@@ -1,4 +1,6 @@
 import type { Workspace } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { addFile, FILE, FILE_TREE, showWorkspace, TERMINAL, WORKSPACE, workspaceRouter } from '@test/dock';
 import type { DockviewApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -7,8 +9,6 @@ import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_TREE_OPEN_FILE } from '@/fs/commands';
 import { ProjectManager } from '@/projects/project-manager';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
-import { builtInApplication } from '../../test/commands';
-import { addFile, FILE, FILE_TREE, showWorkspace, TERMINAL, WORKSPACE, workspaceRouter } from '../../test/dock';
 
 import 'dockview-react/dist/styles/dockview.css';
 
@@ -17,12 +17,12 @@ const SHOWN: Workspace = { id: WORKSPACE, name: 'w', state: 'ok', main: false, a
 // An application that shows the workspace, whose dock has the file tree and what `build` adds.
 async function mount(build: (dockview: DockviewApi) => void = addFile) {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   await render(
     <ApplicationManagerContext value={application}>

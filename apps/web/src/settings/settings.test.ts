@@ -1,19 +1,6 @@
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient } from '@tanstack/react-query';
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { frontendSettingsQuery, resolveFrontendSettings } from '@/settings/settings';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-describe('frontendSettingsQuery', () => {
-  test('returns defaults without bridge', async () => {
-    vi.stubGlobal('window', {});
-
-    await expect(new QueryClient().query(frontendSettingsQuery)).resolves.toBe(DEFAULT_FRONTEND_SETTINGS);
-  });
-});
+import { describe, expect, test } from 'vitest';
+import { resolveFrontendSettings } from '@/settings/settings';
 
 describe('resolveFrontendSettings', () => {
   const frontend = {

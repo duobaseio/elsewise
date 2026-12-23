@@ -2,6 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { ContextMenuGroup, TerminalView, WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
+import { reaction } from 'mobx';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
@@ -75,41 +76,23 @@ describe('active', () => {
   });
 });
 
-describe('activate', () => {
-  test('ignores active terminal', () => {
-    const terminals = setUp();
-    const listener = vi.fn();
-    terminals.onChange(listener);
-    terminals.activate(TOKYO);
-    terminals.activate({ ...TOKYO });
-
-    expect(listener).toHaveBeenCalledOnce();
-  });
-});
-
 describe('deactivate', () => {
-  test('clears and notifies for active terminal', async () => {
+  test('clears active terminal', async () => {
     const terminals = setUp();
     const view = await open(terminals);
-    const listener = vi.fn();
     terminals.activate(view.session.id);
-    terminals.onChange(listener);
     terminals.deactivate(view.session.id);
 
     expect(terminals.active).toBeNull();
-    expect(listener).toHaveBeenCalledOnce();
   });
 
   test('ignores another terminal', async () => {
     const terminals = setUp();
     const view = await open(terminals);
-    const listener = vi.fn();
     terminals.activate(view.session.id);
-    terminals.onChange(listener);
     terminals.deactivate(OSAKA);
 
     expect(terminals.active).toEqual(view);
-    expect(listener).not.toHaveBeenCalled();
   });
 });
 
@@ -239,17 +222,17 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     terminals.addContextMenu(scope, added);
 
-    expect(terminals.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
+    expect(terminals.contextMenu.get()).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
     await scope.dispose();
 
-    expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
+    expect(terminals.contextMenu.get()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 
-  test('notifies on change', async () => {
+  test('notifies on add and dispose', async () => {
     const terminals = setUp();
     const listener = vi.fn();
-    terminals.onChange(listener);
+    reaction(() => terminals.contextMenu.get(), listener);
 
     const scope = APPLICATION_SCOPE.child();
     terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
@@ -265,34 +248,7 @@ describe('addContextMenu', () => {
     const terminals = setUp();
     terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
 
-    expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
-  });
-});
-
-describe('onChange', () => {
-  test('continues past throwing listener', () => {
-    const terminals = setUp();
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const listener = vi.fn();
-    terminals.onChange(() => {
-      throw new Error('boom');
-    });
-    terminals.onChange(listener);
-
-    terminals.activate(TOKYO);
-
-    expect(listener).toHaveBeenCalledOnce();
-    expect(error).toHaveBeenCalledOnce();
-  });
-
-  test('stops notifying once disposed', () => {
-    const terminals = setUp();
-    const listener = vi.fn();
-    terminals.onChange(listener)();
-
-    terminals.activate(TOKYO);
-
-    expect(listener).not.toHaveBeenCalled();
+    expect(terminals.contextMenu.get()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 });
 

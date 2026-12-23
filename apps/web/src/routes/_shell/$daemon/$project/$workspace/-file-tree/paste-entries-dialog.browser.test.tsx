@@ -2,14 +2,14 @@ import { create } from '@bufbuild/protobuf';
 import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { Code, TransportError } from '@elsewise/transport';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';
 import {
   CopyEntriesResponseSchema,
@@ -22,7 +22,6 @@ import {
   MoveResponse_Failure_Reason as MoveReason,
   MoveResponseSchema,
 } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
-import { builtInApplication } from '../../../../../../../test/commands';
 import { PasteEntriesDialog } from './paste-entries-dialog';
 
 const WORKSPACE: Workspace = {
@@ -66,25 +65,22 @@ async function mount({
       },
     });
   };
-  const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     fileSystem: { copyEntries, moveEntries, getDirectory },
     git: { move },
   } as unknown as DaemonManager);
-  const application = builtInApplication({ daemons });
+  const application = testApplication({ client });
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <PasteEntriesDialog />
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <PasteEntriesDialog />
+    </Providers>,
   );
   return application;
 }
 
 function open(application: ApplicationManager, folder: string, clipboard: Omit<FileTreeClipboard, 'workspace'>) {
   const full = { ...clipboard, workspace: WORKSPACE.id };
-  application.fileTree.clipboard = full;
+  application.fileTree.clipboard.set(full);
   application.fileTree.pasteDialog.openWithPayload({ workspace: WORKSPACE, folder, clipboard: full });
 }
 
@@ -112,7 +108,7 @@ describe('PasteEntriesDialog', () => {
         },
       ],
     ]);
-    expect(application.fileTree.clipboard).not.toBeNull();
+    expect(application.fileTree.clipboard.get()).not.toBeNull();
   });
 
   test('resets form for each paste', async () => {
@@ -158,7 +154,7 @@ describe('PasteEntriesDialog', () => {
         },
       ],
     ]);
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.get()).toBeNull();
   });
 
   test('moves through file system outside git', async () => {
@@ -248,7 +244,7 @@ describe('PasteEntriesDialog', () => {
           },
         ],
       ]);
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.get()).toBeNull();
   });
 
   test('moves open files of moved entries', async () => {
@@ -296,7 +292,7 @@ describe('PasteEntriesDialog', () => {
     await userEvent.click(page.getByRole('button', { name: 'Copy' }));
 
     await expect.poll(() => overwrite.mock.calls.length).toBe(1);
-    expect(application.fileTree.clipboard).not.toBeNull();
+    expect(application.fileTree.clipboard.get()).not.toBeNull();
   });
 
   test('reports failed entries', async () => {

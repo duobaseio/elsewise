@@ -2,6 +2,7 @@ import type { InstalledFrontendPlugin, LoadedFileIconTheme } from '@elsewise/bri
 import { DEFAULT_FILE_ICONS } from '@elsewise/components/components/file-icon';
 import { BundledFileIconTheme, type FileIconThemeId } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { pluginStore } from '@test/plugins';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -14,7 +15,6 @@ import {
   userFileIconThemesQuery,
 } from '@/appearance/file-icons';
 import { PluginStoreContext } from '@/plugins/plugin-store';
-import { pluginStore } from '../../test/plugins';
 
 const FLAT: LoadedFileIconTheme = {
   name: 'Flat',

@@ -2,12 +2,12 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { DocumentRangeFormattingParams } from 'vscode-languageserver-protocol';
 import { format } from '@/editor/format';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { commandsExtension } from '../../../test/commands';
-import { StubTransport } from '../../../test/stub-transport';
 
 const URI = 'file:///worktree/main.rs';
 

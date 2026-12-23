@@ -5,15 +5,14 @@ import {
   type Keymap,
   type KeymapId,
 } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { pluginStore } from '@test/plugins';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { KeymapActions, KeymapSelect } from '@/routes/settings/local/keymap/-keymap-row';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { pluginStore } from '../../../../../test/plugins';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -53,11 +52,9 @@ describe('KeymapSelect', () => {
     client.setQueryData(userKeymapsQuery.queryKey, others ? [{ id: 'vim', keymap: VIM }] : []);
     const store = await pluginStore(others ? [PLUGIN] : []);
     await render(
-      <QueryClientProvider client={client}>
-        <PluginStoreContext value={store}>
-          <KeymapSelect label="Keymap" keymap={keymap} onChange={onChange} />
-        </PluginStoreContext>
-      </QueryClientProvider>,
+      <Providers application={testApplication({ client, plugins: store })} client={client} plugins={store}>
+        <KeymapSelect label="Keymap" keymap={keymap} onChange={onChange} />
+      </Providers>,
     );
     return onChange;
   }
@@ -141,11 +138,9 @@ describe('KeymapSelect', () => {
       { id: 'long', keymap: { name: 'Visual Studio Code with Emacs bindings (macOS)', keys: {} } },
     ]);
     await render(
-      <QueryClientProvider client={client}>
-        <PluginStoreContext value={new PluginStore()}>
-          <KeymapSelect label="Keymap" keymap={ELSEWISE} onChange={() => {}} />
-        </PluginStoreContext>
-      </QueryClientProvider>,
+      <Providers application={testApplication({ client })} client={client}>
+        <KeymapSelect label="Keymap" keymap={ELSEWISE} onChange={() => {}} />
+      </Providers>,
     );
 
     await userEvent.click(page.getByRole('combobox', { name: 'Keymap' }));
@@ -199,12 +194,11 @@ describe('KeymapActions', () => {
       },
     };
     const client = new QueryClient();
-    client.setQueryData(frontendSettingsQuery.queryKey, settings);
     client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
     await render(
-      <QueryClientProvider client={client}>
+      <Providers application={testApplication({ client, frontend: settings })} client={client}>
         <KeymapActions field={{ current: null }} keymap={keymap} onRename={() => {}} user={user} />
-      </QueryClientProvider>,
+      </Providers>,
     );
     return { save, setUserKeymap, deleteUserKeymap };
   }

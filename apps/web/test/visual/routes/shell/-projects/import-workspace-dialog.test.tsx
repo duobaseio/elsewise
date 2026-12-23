@@ -1,8 +1,7 @@
+import { mount } from '@test/projects';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount } from '../../../../projects';
-
-import { THEMES } from '../../../../sheet';
 
 // Opens the import workspace dialog of `project` on a page as small as the dialog and its list need.
 async function open(theme: 'light' | 'dark', project: string) {

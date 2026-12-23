@@ -7,6 +7,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import type { LanguageServer } from '@elsewise/frontend-plugin';
+import { StubTransport } from '@test/stub-transport';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import {
   type CompletionItem,
@@ -17,7 +18,6 @@ import {
 } from 'vscode-languageserver-protocol';
 import { completion, completionDocumentation } from '@/editor/completion';
 import { LanguageServerInstance } from '@/editor/lsp/language-servers';
-import { StubTransport } from '../../../test/stub-transport';
 
 const ROOT = new URL('file:///worktree/');
 

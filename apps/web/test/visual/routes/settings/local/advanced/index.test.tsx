@@ -1,19 +1,17 @@
-import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { DEFAULT_DAEMON_SETTINGS } from '@elsewise/frontend-plugin';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { Advanced } from '@/routes/settings/local/advanced';
-import { frontendSettingsQuery } from '@/settings/settings';
-
-import { THEMES } from '../../../../../sheet';
 
 test.each(THEMES)('advanced (%s)', async (theme) => {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -45,9 +43,9 @@ test.each(THEMES)('advanced (%s)', async (theme) => {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await render(
-    <QueryClientProvider client={client}>
+    <Providers application={testApplication({ client })} client={client}>
       <RouterProvider router={router} />
-    </QueryClientProvider>,
+    </Providers>,
   );
   await expect.element(page.getByRole('heading', { name: 'Advanced' })).toBeVisible();
 

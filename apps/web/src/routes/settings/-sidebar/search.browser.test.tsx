@@ -1,7 +1,7 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { LANGUAGES, mount, PANELS, sidebar } from '@test/settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { LANGUAGES, mount, PANELS, sidebar } from '../../../../test/settings';
 
 describe('Search', () => {
   test('opens setting it names, highlighted', async () => {

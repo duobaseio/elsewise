@@ -13,7 +13,9 @@ import {
   type LanguageServer,
 } from '@elsewise/frontend-plugin';
 import { tags } from '@lezer/highlight';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
+import { THEMES } from '@test/sheet';
+import { StubTransport } from '@test/stub-transport';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -26,21 +28,11 @@ import type {
   ReferenceParams,
   SignatureHelpParams,
 } from 'vscode-languageserver-protocol';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { EditorManager } from '@/editor/editor-manager';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { toggleReplaceRow } from '@/editor/search/search-bar-query';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from '../../commands';
-
-import { THEMES } from '../../sheet';
-import { StubTransport } from '../../stub-transport';
 
 const CODE = `/// Attaches to the session with \`id\`.
 pub async fn attach(&self, id: SessionId) -> Result<Channel> {
@@ -317,11 +309,6 @@ async function mount(
   extensions: readonly Extension[] = [],
   diff?: DiffLayout,
 ): Promise<EditorView> {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
-    ...DEFAULT_FRONTEND_SETTINGS,
-    appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
   const diffs = new DiffManager();
   const editor = new EditorManager(diffs);
   if (hovered) {
@@ -333,42 +320,39 @@ async function mount(
     { id: '@test/branch', label: 'Branch main', revision: async () => ({ content: { type: 'text', content: BASE } }) },
   ]);
   editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/base' }, { value: '@test/branch' }] }]);
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+  const application = testApplication({
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
+    },
     diffs,
     editor,
   });
   render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <ApplicationManagerContext value={application}>
-          <LanguageServersContext value={new LanguageServers(editor)}>
-            <div
-              className="bg-background font-sans text-foreground"
-              data-brightness={theme}
-              data-testid="sheet"
-              style={{ width: 1040, height: hovered ? 420 : 300 }}
-            >
-              {hovered ? (
-                <Editor
-                  content={{ label: 'Current', code: HOVERED }}
-                  relativePath="src/main.rs"
-                  root={new URL('file:///worktree/')}
-                  diff={new DiffState(null, 'unified')}
-                />
-              ) : (
-                <Editor
-                  workspace={{ daemon: 'local', project: 'project', workspace: 'workspace' }}
-                  content={{ label: 'Current', code }}
-                  relativePath="transport.rs"
-                  diff={new DiffState(diff === undefined ? null : '@test/base', diff ?? 'unified')}
-                />
-              )}
-            </div>
-          </LanguageServersContext>
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <Providers application={application}>
+      <div
+        className="bg-background font-sans text-foreground"
+        data-brightness={theme}
+        data-testid="sheet"
+        style={{ width: 1040, height: hovered ? 420 : 300 }}
+      >
+        {hovered ? (
+          <Editor
+            content={{ label: 'Current', code: HOVERED }}
+            relativePath="src/main.rs"
+            root={new URL('file:///worktree/')}
+            diff={new DiffState(null, 'unified')}
+          />
+        ) : (
+          <Editor
+            workspace={{ daemon: 'local', project: 'project', workspace: 'workspace' }}
+            content={{ label: 'Current', code }}
+            relativePath="transport.rs"
+            diff={new DiffState(diff === undefined ? null : '@test/base', diff ?? 'unified')}
+          />
+        )}
+      </div>
+    </Providers>,
   );
 
   // The language loads after the first paint.

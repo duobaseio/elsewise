@@ -1,7 +1,7 @@
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { mount, PAGES, PROJECT, target } from '@test/project-settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount, PAGES, PROJECT, target } from '../../../../../../../test/project-settings';
 
 describe('ProjectLanguage', () => {
   const GO = `${PROJECT}/editor/Go`;

@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,16 +7,15 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
+import { fakeFileSystem } from '@test/fake-file-system';
 import type { DockviewPanelApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { Change } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import { WatchStatusResponseSchema } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { fakeFileSystem } from '../../../../../../../test/fake-file-system';
 import { FileHeader, fileTooltip } from './file-header';
 
 const WORKSPACE = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
@@ -36,13 +36,17 @@ async function mount(marker = true) {
     routeTree: root.addChildren([shell.addChildren([workspace])]),
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
-  const application = builtInApplication({ router });
-  const frontend = application.settings.frontend;
-  application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: marker } };
+  const application = testApplication({
+    router,
+    frontend: {
+      ...DEFAULT_FRONTEND_SETTINGS,
+      workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, unsavedBadges: marker },
+    },
+  });
   await render(
-    <ApplicationManagerContext value={application}>
+    <Providers application={application}>
       <RouterProvider router={router} />
-    </ApplicationManagerContext>,
+    </Providers>,
   );
   await expect.element(page.getByText('main.ts')).toBeVisible();
   return {
@@ -129,9 +133,12 @@ describe('FileHeader', () => {
   test('marks file once modified tabs are marked', async () => {
     const { application, open } = await mount(false);
     open().document = () => '';
-    const frontend = application.settings.frontend;
+    const frontend = application.settings.frontend.get();
 
-    application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: true } };
+    await application.settings.setFrontend({
+      ...frontend,
+      workspace: { ...frontend.workspace, unsavedBadges: true },
+    });
 
     await expect.poll(marked).toBe(true);
   });
@@ -188,13 +195,15 @@ describe('FileHeader', () => {
 
 describe('fileTooltip', () => {
   test('returns absolute path', async () => {
-    const application = builtInApplication();
+    const application = testApplication();
     vi.spyOn(application.projects.workspaces, 'active', 'get').mockReturnValue({
-      id: WORKSPACE,
-      name: 'singapore',
-      state: 'ok',
-      main: false,
-      absolutePath: '/home/elsewise',
+      get: () => ({
+        id: WORKSPACE,
+        name: 'singapore',
+        state: 'ok',
+        main: false,
+        absolutePath: '/home/elsewise',
+      }),
     });
 
     await render(

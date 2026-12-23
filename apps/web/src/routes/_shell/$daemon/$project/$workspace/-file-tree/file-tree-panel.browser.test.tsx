@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import { toast } from '@elsewise/components/components/toast';
 import { DEFAULT_COMMANDS, DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,14 +10,14 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
-import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import {
   CopyEntriesResponseSchema,
@@ -40,10 +40,6 @@ import {
 } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
-import { ProjectManager } from '@/projects/project-manager';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from '../../../../../../../test/commands';
 import { FileTreePanel } from './file-tree-panel';
 
 const WORKSPACE = { daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' };
@@ -129,6 +125,7 @@ function fakeDaemon(
     {
       ...(unused(SettingsService) as unknown as Client<typeof SettingsService>),
       watchSettings: async function* () {},
+      watchProjectSettings: async function* () {},
     },
     unused(TerminalService) as unknown as DaemonManager['terminals'],
   );
@@ -157,7 +154,6 @@ async function mount(
   };
   const client = new QueryClient();
   client.setQueryData(daemonQuery(daemon).queryKey, fakeDaemon(git, fileSystem));
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
   const workspace = createRoute({
@@ -173,20 +169,15 @@ async function mount(
     routeTree: root.addChildren([shell.addChildren([workspace])]),
     history: createMemoryHistory({ initialEntries: [`/${daemon}/elsewise/singapore`] }),
   });
-  const application = builtInApplication({
-    router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
-  });
-  const store = new WorkspaceStateStore(undefined);
-  store.update({ ...WORKSPACE, daemon }, { fileTree: { expanded: ['src/'], selected: [] } });
+  const application = testApplication({ client, router, frontend: settings });
+  application.projects.workspaces.states.update(
+    { ...WORKSPACE, daemon },
+    { fileTree: { expanded: ['src/'], selected: [] } },
+  );
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <WorkspaceStateStoreContext value={store}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   return application;
 }
@@ -359,13 +350,13 @@ describe('FileTreePanel', () => {
 
   test('cancels cut on Escape', async () => {
     const application = await mount();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE, paths: ['a.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await userEvent.click(row);
 
     await userEvent.keyboard('{Escape}');
 
-    await expect.poll(() => application.fileTree.clipboard).toBeNull();
+    await expect.poll(() => application.fileTree.clipboard.get()).toBeNull();
   });
 
   test('goes to link target from context menu', async () => {
@@ -419,7 +410,7 @@ describe('FileTreePanel', () => {
 
   test('moves clipboard path on rename', async () => {
     const application = await mount({ move: async () => create(MoveResponseSchema) });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await expect.element(row).toBeVisible();
 
@@ -428,7 +419,7 @@ describe('FileTreePanel', () => {
     await userEvent.fill(page.getByRole('textbox'), 'z.ts');
     await userEvent.keyboard('{Enter}');
 
-    await expect.poll(() => application.fileTree.clipboard?.paths).toEqual(['z.ts', 'b.ts']);
+    await expect.poll(() => application.fileTree.clipboard.get()?.paths).toEqual(['z.ts', 'b.ts']);
   });
 
   test('moves open file on rename', async () => {
@@ -453,7 +444,7 @@ describe('FileTreePanel', () => {
           failures: [{ relativePath: 'a.ts', reason: MoveReason.OTHER, message: 'denied' }],
         }),
     });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await expect.element(row).toBeVisible();
 
@@ -464,7 +455,7 @@ describe('FileTreePanel', () => {
 
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
     await expect.element(page.getByRole('treeitem', { name: 'z.ts' })).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['a.ts']);
+    expect(application.fileTree.clipboard.get()?.paths).toEqual(['a.ts']);
     expect(add).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ type: 'error', title: 'Renaming failed', description: 'denied' }),
     );
@@ -636,7 +627,7 @@ describe('FileTreePanel', () => {
 
   test('moves clipboard path on drop', async () => {
     const application = await mount({ move: async () => create(MoveResponseSchema) });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
     await userEvent.dragAndDrop(
@@ -644,7 +635,7 @@ describe('FileTreePanel', () => {
       page.getByRole('treeitem', { name: 'src' }),
     );
 
-    await expect.poll(() => application.fileTree.clipboard?.paths).toEqual(['src/a.ts', 'b.ts']);
+    await expect.poll(() => application.fileTree.clipboard.get()?.paths).toEqual(['src/a.ts', 'b.ts']);
   });
 
   test('moves open file on drop', async () => {
@@ -739,7 +730,7 @@ describe('FileTreePanel', () => {
     const application = await mount();
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
 
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE, paths: ['a.ts'] });
 
     await expect.poll(() => nameColor('a.ts')).not.toBe(nameColor('b.ts'));
   });
@@ -748,7 +739,7 @@ describe('FileTreePanel', () => {
     const application = await mount();
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
 
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts'] });
     await new Promise(requestAnimationFrame);
 
     expect(nameColor('a.ts')).toBe(nameColor('b.ts'));

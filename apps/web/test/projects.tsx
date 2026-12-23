@@ -1,9 +1,8 @@
 import { create } from '@bufbuild/protobuf';
 import { DEFAULT_PROJECT_LAYOUT, type ProjectLayout } from '@elsewise/bridge';
 import { SidebarContent } from '@elsewise/components/components/sidebar';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -14,7 +13,6 @@ import {
 } from '@tanstack/react-router';
 import { expect } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
@@ -51,8 +49,7 @@ import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_serv
 import { projectLayoutQuery } from '@/projects/layout';
 import { ProjectManager } from '@/projects/project-manager';
 import { Projects } from '@/routes/_shell/-projects/projects';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { builtInApplication } from './commands';
+import { Providers, testApplication } from './application';
 
 // A daemon with two projects, which generates the workspace name otter, or heron once a workspace is created, adds a
 // detached workspace named Lisbon, recording each request in `created`, and a project named after its folder. It
@@ -298,7 +295,6 @@ export async function mount(
   const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, fakeDaemon(created, deleted, deletion, unavailable));
   client.setQueryData(projectLayoutQuery.queryKey, layout);
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const root = createRootRoute({
     component: () => (
       <>
@@ -315,13 +311,11 @@ export async function mount(
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const projects = new ProjectManager(client, daemons, router);
-  const application = builtInApplication({ daemons, projects, router });
+  const application = testApplication({ client, daemons, projects, router });
   await render(
-    <QueryClientProvider client={client}>
-      <ApplicationManagerContext value={application}>
-        <RouterProvider router={router} />
-      </ApplicationManagerContext>
-    </QueryClientProvider>,
+    <Providers application={application} client={client}>
+      <RouterProvider router={router} />
+    </Providers>,
   );
   return { router, projects, commands: application.commands, saved, created, deleted, deletion };
 }

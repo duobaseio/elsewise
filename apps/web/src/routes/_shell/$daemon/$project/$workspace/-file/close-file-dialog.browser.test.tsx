@@ -1,15 +1,15 @@
+import { testApplication } from '@test/application';
+import { fakeFileSystem } from '@test/fake-file-system';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { FileHandle } from '@/fs/file-handle';
-import { builtInApplication } from '../../../../../../../test/commands';
-import { fakeFileSystem } from '../../../../../../../test/fake-file-system';
 import { CloseFileDialog } from './close-file-dialog';
 
 // Renders the dialog, and opens it for src/main.ts with `failure`.
 async function mount(failure: string | null) {
-  const application = builtInApplication();
+  const application = testApplication();
   const screen = await render(
     <ApplicationManagerContext value={application}>
       <CloseFileDialog />

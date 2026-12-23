@@ -1,8 +1,8 @@
 import { Code, TransportError } from '@elsewise/transport';
+import { fakeFileSystem } from '@test/fake-file-system';
 import { describe, expect, test, vi } from 'vitest';
 import type { ApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
-import { fakeFileSystem } from '../../test/fake-file-system';
 import { closeFile } from './close-file';
 import { FileHandleStore } from './file-handle-store';
 

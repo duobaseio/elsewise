@@ -1,9 +1,8 @@
 import { Code, TransportError } from '@elsewise/transport';
+import { mount } from '@test/projects';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount } from '../../../../projects';
-
-import { THEMES } from '../../../../sheet';
 
 // Opens the new workspace dialog of dotfiles on a page as small as the dialog and its lists need.
 async function open(theme: 'light' | 'dark') {

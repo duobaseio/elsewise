@@ -8,7 +8,7 @@ import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
-import { builtInApplication } from './commands';
+import { testApplication } from './application';
 import { showWorkspace, WORKSPACE, workspaceRouter } from './dock';
 import { stubComponents } from './dock-stubs';
 
@@ -26,13 +26,13 @@ const COMPONENTS = stubComponents({
  */
 export async function mount(theme?: 'light' | 'dark') {
   const { client, router } = workspaceRouter();
-  const application = builtInApplication({
+  const application = testApplication({
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
     panelComponents: COMPONENTS,
   });
   await showWorkspace(router);
-  await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
+  await vi.waitFor(() => expect(application.projects.workspaces.active.get()).not.toBeNull());
 
   let api: DockviewApi | undefined;
   await render(

@@ -1,4 +1,5 @@
 import type { ContextMenuGroup, ContextMenuItem, ContextMenuSubmenuItem } from '@elsewise/frontend-plugin';
+import { reaction } from 'mobx';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GroupSet } from '@/collection/group-set';
 
@@ -18,62 +19,63 @@ afterEach(() => {
 
 describe('add', () => {
   test('adds groups after defaults until disposed, notifying', () => {
-    const notify = vi.fn();
+    const listener = vi.fn();
     const defaults = [group('defaults', [item('default')])];
-    const menus = new GroupSet(defaults, notify, 'Context menu');
+    const menus = new GroupSet(defaults, 'Context menu');
+    reaction(() => menus.groups.get(), listener);
     const added = [group('a', [item('first')])];
     const dispose = menus.add(added);
 
-    expect(menus.groups).toEqual([...defaults, ...added]);
+    expect(menus.groups.get()).toEqual([...defaults, ...added]);
 
     dispose();
 
-    expect(menus.groups).toEqual(defaults);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(menus.groups.get()).toEqual(defaults);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('appends same-group items in order added', () => {
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     menus.add([group('a', [item('first')])]);
     menus.add([group('a', [item('second')])]);
 
-    expect(menus.groups).toContainEqual(group('a', [item('first'), item('second')]));
+    expect(menus.groups.get()).toContainEqual(group('a', [item('first'), item('second')]));
   });
 
   test('removes only disposed items from group', () => {
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     const dispose = menus.add([group('a', [item('first')])]);
     menus.add([group('a', [item('second')])]);
     dispose();
 
-    expect(menus.groups).toContainEqual(group('a', [item('second')]));
+    expect(menus.groups.get()).toContainEqual(group('a', [item('second')]));
   });
 
   test('removes only disposed addition when added twice', () => {
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     const added = [group('a', [item('first')])];
     const dispose = menus.add(added);
     menus.add(added);
     dispose();
 
-    expect(menus.groups).toContainEqual(group('a', [item('first')]));
+    expect(menus.groups.get()).toContainEqual(group('a', [item('first')]));
   });
 
   test('takes first defined order and submenu', () => {
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     menus.add([group('a', [item('first')])]);
     menus.add([group('a', [item('second')], { order: 1, in: 'menu' })]);
 
-    expect(menus.groups).toContainEqual(group('a', [item('first'), item('second')], { order: 1, in: 'menu' }));
+    expect(menus.groups.get()).toContainEqual(group('a', [item('first'), item('second')], { order: 1, in: 'menu' }));
   });
 
   test('keeps first order and submenu and warns on differing', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     menus.add([group('a', [], { order: 1, in: 'menu' })]);
     menus.add([group('a', [], { order: 2, in: 'other' })]);
 
-    expect(menus.groups).toContainEqual(group('a', [], { order: 1, in: 'menu' }));
+    expect(menus.groups.get()).toContainEqual(group('a', [], { order: 1, in: 'menu' }));
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignoring 2'));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignoring other'));
@@ -81,7 +83,7 @@ describe('add', () => {
 
   test('ignores repeated order and submenu', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     menus.add([group('a', [], { order: 1, in: 'menu' })]);
     menus.add([group('a', [], { order: 1, in: 'menu' })]);
 
@@ -89,11 +91,11 @@ describe('add', () => {
   });
 
   test('takes later order once first disposed', () => {
-    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], () => {}, 'Context menu');
+    const menus = new GroupSet<ContextMenuItem | ContextMenuSubmenuItem>([], 'Context menu');
     const dispose = menus.add([group('a', [], { order: 1 })]);
     menus.add([group('a', [], { order: 2 })]);
     dispose();
 
-    expect(menus.groups).toContainEqual(group('a', [], { order: 2 }));
+    expect(menus.groups.get()).toContainEqual(group('a', [], { order: 2 }));
   });
 });

@@ -1,6 +1,6 @@
+import { mount, rightClick, SETTINGS, session } from '@test/terminal';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount, rightClick, SETTINGS, session } from '../../../test/terminal';
 
 afterEach(() => {
   vi.restoreAllMocks();

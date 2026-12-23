@@ -7,6 +7,8 @@ import {
   EDITOR_DOCUMENT,
   type EditorDocumentLayout,
 } from '@elsewise/frontend-plugin';
+import { testApplication } from '@test/application';
+import { commandsExtension } from '@test/commands';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   EDITOR_BRANCH_DIFF,
@@ -20,7 +22,6 @@ import {
 } from '@/editor/diff/commands';
 import { DiffState } from '@/editor/diff/diff';
 import { unifiedDiff } from '@/editor/layouts/unified-layout';
-import { builtInApplication, commandsExtension } from '../../../test/commands';
 
 const BASE = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta'].join('\n');
 // Changes `beta` on line 2, deletes `delta` before line 4 and adds `theta` on line 6.
@@ -45,7 +46,7 @@ function open(
   layout: DiffLayout = 'unified',
   documentLayout: EditorDocumentLayout | null = null,
 ) {
-  const application = builtInApplication();
+  const application = testApplication();
   const diff = new DiffState(source, layout);
   const view = new EditorView({
     state: EditorState.create({

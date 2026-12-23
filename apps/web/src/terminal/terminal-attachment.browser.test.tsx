@@ -1,8 +1,8 @@
 import type { UserProjectSettings } from '@elsewise/frontend-plugin';
+import { mount, terminals } from '@test/terminal';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { describe, expect, test, vi } from 'vitest';
 import { TerminalAttachment } from '@/terminal/terminal-attachment';
-import { mount, terminals } from '../../test/terminal';
 
 function line(xterm: XTerm, row: number): string {
   return xterm.buffer.active.getLine(row)?.translateToString(true) ?? '';

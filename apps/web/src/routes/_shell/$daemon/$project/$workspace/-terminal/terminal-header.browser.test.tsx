@@ -1,5 +1,5 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { type ApplicationCommand, DEFAULT_COMMAND_GROUPS } from '@elsewise/frontend-plugin';
+import { type ApplicationCommand, DEFAULT_COMMAND_GROUPS, type TerminalSession } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -8,6 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { testApplication } from '@test/application';
 import type { DockviewPanelApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -17,7 +18,6 @@ import type { ApplicationManager } from '@/application-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { builtInApplication } from '../../../../../../../test/commands';
 import { TerminalHeader, terminalTooltip } from './terminal-header';
 
 const SESSION = { daemon: 'local', project: 'elsewise', workspace: 'singapore', session: 'a' };
@@ -30,7 +30,7 @@ const RENAME: ApplicationCommand = {
   group: DEFAULT_COMMAND_GROUPS.application.id,
   label: 'Rename session',
   run: ({ terminals }: ApplicationManager) => {
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
     return true;
   },
 };
@@ -59,7 +59,7 @@ async function mount() {
   const client = new QueryClient();
   const terminals = new TerminalManager(client, new DaemonsManager(client));
   const renamed = vi.spyOn(terminals, 'rename').mockResolvedValue();
-  const application = builtInApplication({ router, terminals });
+  const application = testApplication({ router, terminals });
   application.commands.add(APPLICATION_SCOPE, [RENAME]);
   await render(
     <ApplicationManagerContext value={application}>
@@ -74,11 +74,11 @@ describe('TerminalHeader', () => {
   test('shows field with name while its session is renamed', async () => {
     const { terminals } = await mount();
 
-    terminals.renaming = { ...SESSION, session: 'other' };
+    terminals.renaming.set({ ...SESSION, session: 'other' });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(page.getByRole('textbox').elements()).toHaveLength(0);
 
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveValue('Terminal');
     await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
@@ -90,7 +90,7 @@ describe('TerminalHeader', () => {
     const header = page.getByText('Terminal').element().closest('div') as HTMLElement;
     const { width } = header.getBoundingClientRect();
 
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await expect.element(page.getByRole('textbox', { name: 'Session name' })).toBeVisible();
     await expect.element(page.getByText('Terminal', { exact: true })).toBeVisible();
@@ -99,18 +99,18 @@ describe('TerminalHeader', () => {
 
   test('renames session on press outside field', async () => {
     const { terminals, renamed } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
     await userEvent.click(page.getByText('Terminal', { exact: true }));
 
     await vi.waitFor(() => expect(renamed).toHaveBeenCalledExactlyOnceWith(SESSION, 'Build'));
-    expect(terminals.renaming).toBeNull();
+    expect(terminals.renaming.get()).toBeNull();
   });
 
   test('keeps right-click in field from context menu around header', async () => {
     const { terminals } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
     await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
 
     await userEvent.click(page.getByRole('textbox', { name: 'Session name' }), { button: 'right' });
@@ -121,51 +121,64 @@ describe('TerminalHeader', () => {
 
   test('shows name of renamed session', async () => {
     const { terminals } = await mount();
-    vi.spyOn(terminals, 'get').mockReturnValue({ session: { name: 'Build' } } as never);
+    const session: TerminalSession = {
+      id: SESSION,
+      name: 'Terminal',
+      cwd: '',
+      program: '',
+      args: [],
+      restore: false,
+      agent: '',
+      statuses: [],
+      state: 'stopped',
+      exit: null,
+    };
+    terminals.store.sessions.set(SESSION, session);
+    await terminals.open(SESSION);
 
-    terminals.renaming = null;
+    terminals.store.sessions.set(SESSION, { ...session, name: 'Build' });
 
     await expect.element(page.getByText('Build')).toBeVisible();
   });
 
   test('renames session on Enter', async () => {
     const { terminals, renamed } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
     await userEvent.keyboard('{Enter}');
 
     expect(renamed).toHaveBeenCalledExactlyOnceWith(SESSION, 'Build');
-    expect(terminals.renaming).toBeNull();
+    expect(terminals.renaming.get()).toBeNull();
     await expect.element(page.getByText('Terminal')).toBeVisible();
   });
 
   test('renames session when field loses focus', async () => {
     const { terminals, renamed } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
     await userEvent.tab();
 
     await vi.waitFor(() => expect(renamed).toHaveBeenCalledExactlyOnceWith(SESSION, 'Build'));
-    expect(terminals.renaming).toBeNull();
+    expect(terminals.renaming.get()).toBeNull();
   });
 
   test('keeps name on Escape', async () => {
     const { terminals, renamed } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
     await userEvent.keyboard('{Escape}');
 
     await expect.element(page.getByText('Terminal')).toBeVisible();
     expect(renamed).not.toHaveBeenCalled();
-    expect(terminals.renaming).toBeNull();
+    expect(terminals.renaming.get()).toBeNull();
   });
 
   test('takes spaces typed into field', async () => {
     const { terminals, renamed } = await mount();
-    terminals.renaming = SESSION;
+    terminals.renaming.set(SESSION);
 
     await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), '');
     await userEvent.keyboard('dev server{Enter}');
@@ -185,7 +198,7 @@ describe('terminalTooltip', () => {
   } as const;
 
   test('returns name of session', async () => {
-    const application = builtInApplication();
+    const application = testApplication();
     vi.spyOn(application.terminals, 'get').mockReturnValue({ session: { name: 'Build' } } as never);
 
     await render(terminalTooltip(application, {} as never, PANEL));
@@ -194,15 +207,15 @@ describe('terminalTooltip', () => {
   });
 
   test('returns none while session is renamed', () => {
-    const application = builtInApplication();
+    const application = testApplication();
     vi.spyOn(application.terminals, 'get').mockReturnValue({ session: { name: 'Build' } } as never);
 
-    application.terminals.renaming = SESSION;
+    application.terminals.renaming.set(SESSION);
 
     expect(terminalTooltip(application, {} as never, PANEL)).toBeNull();
   });
 
   test('returns none for session that is not loaded', () => {
-    expect(terminalTooltip(builtInApplication(), {} as never, PANEL)).toBeNull();
+    expect(terminalTooltip(testApplication(), {} as never, PANEL)).toBeNull();
   });
 });

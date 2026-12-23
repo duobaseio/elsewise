@@ -1,7 +1,7 @@
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { mount, PAGES } from '@test/project-settings';
 import { describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { mount, PAGES } from '../../../../../../../test/project-settings';
 
 describe('ProjectEditor', () => {
   const width = () => page.getByRole('textbox', { name: 'Tab width' });

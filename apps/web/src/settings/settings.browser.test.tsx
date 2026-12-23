@@ -1,18 +1,16 @@
 import { create } from '@bufbuild/protobuf';
 import { DEFAULT_FRONTEND_SETTINGS, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
+import { Providers, testApplication } from '@test/application';
 import { describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { DaemonsManager } from '@/daemon/daemons-manager';
 import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
-import {
-  ProjectSettingsStore,
-  ProjectSettingsStoreContext,
-  userProjectSettingsQuery,
-} from '@/settings/project-settings-store';
-import { frontendSettingsQuery, OPEN_SETTINGS, useEditorSettings, useFrontendSettings } from '@/settings/settings';
-import { builtInApplication } from '../../test/commands';
+import { ProjectSettingsStore, userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { OPEN_SETTINGS, useEditorSettings, useFrontendSettings } from '@/settings/settings';
+import { SettingsManager } from '@/settings/settings-manager';
 
 const SINGAPORE = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
 
@@ -54,17 +52,16 @@ describe('useFrontendSettings', () => {
   ) {
     const client = new QueryClient();
     client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, user);
-    client.setQueryData(frontendSettingsQuery.queryKey, {
+    const daemons = new DaemonsManager(client);
+    const settings = new SettingsManager(daemons, store, [], {
       ...DEFAULT_FRONTEND_SETTINGS,
       fileTree: { ...DEFAULT_FRONTEND_SETTINGS.fileTree, hidden: ['.git/'] },
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, defaultBranchPrefix: 'me/' },
     });
     await render(
-      <QueryClientProvider client={client}>
-        <ProjectSettingsStoreContext value={store}>
-          <Resolved workspace={workspace} />
-        </ProjectSettingsStoreContext>
-      </QueryClientProvider>,
+      <Providers application={testApplication({ client, daemons, settings })} client={client}>
+        <Resolved workspace={workspace} />
+      </Providers>,
     );
     return page.getByRole('status');
   }
@@ -109,19 +106,20 @@ describe('useFrontendSettings', () => {
 describe('useEditorSettings', () => {
   // Renders the setting `key` of `language` into the page.
   async function mount(language: string, key: 'tabSize') {
-    const client = new QueryClient();
-    client.setQueryData(frontendSettingsQuery.queryKey, {
-      ...DEFAULT_FRONTEND_SETTINGS,
-      editor: {
-        ...DEFAULT_FRONTEND_SETTINGS.editor,
-        tabSize: 4,
-        languages: { JavaScript: { tabSize: 2 } },
+    const application = testApplication({
+      frontend: {
+        ...DEFAULT_FRONTEND_SETTINGS,
+        editor: {
+          ...DEFAULT_FRONTEND_SETTINGS.editor,
+          tabSize: 4,
+          languages: { JavaScript: { tabSize: 2 } },
+        },
       },
     });
     await render(
-      <QueryClientProvider client={client}>
+      <Providers application={application}>
         <Setting language={language} settingKey={key} />
-      </QueryClientProvider>,
+      </Providers>,
     );
     return page.getByRole('status');
   }
@@ -141,7 +139,7 @@ describe('OPEN_SETTINGS', () => {
       routeTree: createRootRoute(),
       history: createMemoryHistory({ initialEntries: [pathname] }),
     });
-    const application = builtInApplication();
+    const application = testApplication();
 
     OPEN_SETTINGS.run({ ...application, router });
 

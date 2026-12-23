@@ -1,13 +1,12 @@
+import { testApplication } from '@test/application';
+import { fakeFileSystem } from '@test/fake-file-system';
+import { THEMES } from '@test/sheet';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-context';
 import { FileHandle } from '@/fs/file-handle';
 import { CloseFileDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file/close-file-dialog';
-import { builtInApplication } from '../../../../commands';
-import { fakeFileSystem } from '../../../../fake-file-system';
-
-import { THEMES } from '../../../../sheet';
 
 // Opens the dialog for src/main.ts with `failure`, on a page as small as the dialog needs.
 async function open(theme: 'light' | 'dark', failure: string | null) {
@@ -17,7 +16,7 @@ async function open(theme: 'light' | 'dark', failure: string | null) {
     delete document.documentElement.dataset.brightness;
   });
   await page.viewport(560, 320);
-  const application = builtInApplication();
+  const application = testApplication();
   await render(
     <ApplicationManagerContext value={application}>
       <CloseFileDialog />

@@ -108,7 +108,7 @@ export function terminalTooltip({ terminals }: ApplicationManager, _dock: DockMa
     return null;
   }
 
-  const { renaming } = terminals;
+  const renaming = terminals.renaming.get();
   const name = terminals.get(panel.session)?.session.name;
   return name === undefined || isEqual(renaming, panel.session) ? null : (
     <span className="whitespace-nowrap">{name}</span>

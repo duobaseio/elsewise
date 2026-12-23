@@ -2,8 +2,9 @@ import { autocompletion, startCompletion } from '@codemirror/autocomplete';
 import { setDiagnostics } from '@codemirror/lint';
 import { EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, lineNumbers, showTooltip } from '@codemirror/view';
+import type { UserTheme } from '@elsewise/bridge';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Providers, testApplication } from '@test/application';
 import { useEffect, useRef } from 'react';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -15,54 +16,44 @@ import { unifiedDiff } from '@/editor/layouts/unified-layout';
 import { scrollbarMarkerSources, scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { useThemeExtension } from '@/editor/theme';
 import { visualGuides } from '@/editor/visual-guides';
-import { frontendSettingsQuery } from '@/settings/settings';
 
-const { EDITOR } = vi.hoisted(() => ({
-  EDITOR: {
-    background: '#102030',
-    foreground: '#405060',
-    caret: '#506070',
-    gutterBackground: '#203040',
-    activeLine: '#708090',
-    visualGuide: '#A0B0C0',
-    selectionMatch: '#E0B0C0',
-    searchMatch: '#B0C0D0',
-    searchMatchSelected: '#C0D0E0',
-    searchMatchSelectedBorder: '#D0E0F0',
-    completionHovered: '#F0A0E0',
-    completionSelected: '#E0F0A0',
-    scrollbarMarkers: { error: '#F0B0A0', searchMatch: '#A0F0B0' },
-    diff: {
-      addedLine: '#B0F0A0',
-      addedText: '#A0E0B0',
-      addedGutter: '#90D0A0',
-      deletedLine: '#F0A0B0',
-      deletedText: '#E0B0A0',
-      deletedGutter: '#D0A090',
-    },
-    tokens: {
-      keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
-      comment: { color: '#D0E0F0', italic: true, underline: true },
-    },
+const EDITOR = {
+  background: '#102030',
+  foreground: '#405060',
+  caret: '#506070',
+  gutterBackground: '#203040',
+  activeLine: '#708090',
+  visualGuide: '#A0B0C0',
+  selectionMatch: '#E0B0C0',
+  searchMatch: '#B0C0D0',
+  searchMatchSelected: '#C0D0E0',
+  searchMatchSelectedBorder: '#D0E0F0',
+  completionHovered: '#F0A0E0',
+  completionSelected: '#E0F0A0',
+  scrollbarMarkers: { error: '#F0B0A0', searchMatch: '#A0F0B0' },
+  diff: {
+    addedLine: '#B0F0A0',
+    addedText: '#A0E0B0',
+    addedGutter: '#90D0A0',
+    deletedLine: '#F0A0B0',
+    deletedText: '#E0B0A0',
+    deletedGutter: '#D0A090',
   },
-}));
-
-// Replaces the editor's colors with test colors, since a test cannot add a theme to the bundled ones.
-vi.mock('@/appearance/themes', async (original) => {
-  const actual = await original<typeof import('@/appearance/themes')>();
-  return {
-    ...actual,
-    useActiveTheme: () => {
-      const elsewise = actual.resolveActiveTheme(undefined, 'light');
-      return { ...elsewise, editor: { ...elsewise.editor, ...EDITOR } };
-    },
-  };
-});
+  tokens: {
+    keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
+    comment: { color: '#D0E0F0', italic: true, underline: true },
+  },
+};
 
 const SETTINGS: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
-  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light' },
+  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light', theme: { source: 'user', id: 'test' } },
 };
+
+// The user's theme that the settings select, which has the test colors.
+const THEMES: readonly UserTheme[] = [
+  { id: 'test', theme: { name: 'Test', light: { interface: {}, editor: EDITOR, terminal: {} } } },
+];
 
 // A probe mounts an editor with whatever `useThemeExtension` resolves.
 function mount(doc: string, extensions: Extension[]): Promise<EditorView> {
@@ -70,12 +61,10 @@ function mount(doc: string, extensions: Extension[]): Promise<EditorView> {
   const ready = new Promise<EditorView>((r) => {
     resolve = r;
   });
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   render(
-    <QueryClientProvider client={client}>
+    <Providers application={testApplication({ frontend: SETTINGS, themes: THEMES })}>
       <Probe doc={doc} extensions={extensions} resolve={resolve} />
-    </QueryClientProvider>,
+    </Providers>,
   );
   return ready;
 }

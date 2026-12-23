@@ -6,10 +6,10 @@ import { EditorState, type Extension, StateEffect } from '@codemirror/state';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import type { EditorAction, EditorActionSource, EditorDiagnostic } from '@elsewise/frontend-plugin';
+import { commandsExtension } from '@test/commands';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { actions } from '@/editor/actions';
 import { diagnostics } from '@/editor/diagnostics';
-import { commandsExtension } from '../../test/commands';
 
 const DOC = 'let total = shout(1);\nlet other = 2;';
 
