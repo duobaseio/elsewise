@@ -1,5 +1,6 @@
 import type { CustomPanelHandle, Panel } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps, IDockviewPanelProps } from 'dockview-react';
+import { reaction } from 'mobx';
 import { type ReactNode, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
@@ -24,7 +25,7 @@ export function CustomHeader(props: Pick<IDockviewPanelHeaderProps, 'api'>) {
 }
 
 export function customTooltip(application: ApplicationManager, dock: DockManager, panel: Panel): ReactNode | null {
-  const source = application.docks.panelSources.find((other) => other.id === panel.type);
+  const source = application.docks.panelSources.get().find((other) => other.id === panel.type);
   if (source?.tooltip === undefined || !isCustomPanel(panel)) {
     return null;
   }
@@ -59,7 +60,13 @@ function useCustomPanel(id: string) {
   const { docks } = application;
   const subscribe = useCallback(
     (listener: () => void) => {
-      const disposables = [docks.onChange(listener), docks.onPanelSourcesChange(listener)];
+      const disposables = [
+        docks.onChange(listener),
+        reaction(
+          () => docks.panelSources.get(),
+          () => listener(),
+        ),
+      ];
       return () => {
         for (const dispose of disposables) {
           void dispose();
@@ -72,7 +79,7 @@ function useCustomPanel(id: string) {
   const panel = useSyncExternalStore(subscribe, () => docks.active?.get(id) ?? null);
   const source = useSyncExternalStore(
     subscribe,
-    () => docks.panelSources.find((other) => other.id === panel?.type) ?? null,
+    () => docks.panelSources.get().find((other) => other.id === panel?.type) ?? null,
   );
 
   return dock === null || panel === null || !isCustomPanel(panel) || source === null

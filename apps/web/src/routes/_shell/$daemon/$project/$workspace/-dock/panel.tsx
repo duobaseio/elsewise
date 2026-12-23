@@ -1,6 +1,6 @@
 import type { IDockviewPanelProps } from 'dockview-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useFocusRequest } from '@/dock/docks-manager';
+import { useDocks } from '@/dock/docks-manager';
 import type { PanelComponent } from '@/dock/panel-component';
 
 const FOCUSABLE =
@@ -10,7 +10,7 @@ const FOCUSABLE =
 const PanelFocusContext = createContext<((focus: ((content: HTMLElement) => void) | null) => void) | null>(null);
 
 export function Panel({ component, ...props }: IDockviewPanelProps & { component: PanelComponent }) {
-  const request = useFocusRequest();
+  const request = useDocks(({ focusRequest }) => focusRequest);
   const root = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<((content: HTMLElement) => void) | null>(null);
   const pick = useCallback((picked: ((content: HTMLElement) => void) | null) => setFocus(() => picked), []);

@@ -11,15 +11,16 @@ import {
   type PanelMenuGroup,
   type PanelMenuItem,
   type PanelMenuSubmenuItem,
+  type ReadonlySignal,
   type Scope,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
-import { reaction } from 'mobx';
-import { useCallback, useSyncExternalStore } from 'react';
+import { observable, reaction } from 'mobx';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { GroupSet } from '@/collection/group-set';
+import { useSignal } from '@/signals';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';
@@ -40,31 +41,20 @@ export class DocksManager implements Docks {
   readonly #openListeners = new Set<(dock: Dock, panel: Panel) => void>();
   readonly #closeListeners = new Set<(dock: Dock, panel: Panel) => void>();
   readonly #changeListeners = new Set<(dock: Dock | null) => void>();
-  readonly #sourceListeners = new Set<() => void>();
-  #currentSources: readonly CustomPanelSource[] = [];
+  readonly #sources = observable.box<readonly CustomPanelSource[]>([], { deep: false });
   #pendingPanelSources = true;
-  readonly #menuListeners = new Set<() => void>();
   readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu');
-  readonly #contextMenuListeners = new Set<() => void>();
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   #attached: DockManager | null = null;
   #addedComponents: readonly (readonly PanelComponent[])[] = [];
   #currentComponents: readonly PanelComponent[] = [];
-  readonly #focusListeners = new Set<() => void>();
-  #currentFocusRequest: { readonly panel: string; readonly monotonic: number } | null = null;
+  readonly #focusRequest = observable.box<{ readonly panel: string; readonly monotonic: number } | null>(null, {
+    deep: false,
+  });
   readonly #application: ApplicationManager;
 
   constructor(application: ApplicationManager) {
     this.#application = application;
-    // TODO: Remove once the panel menu and context menu are exposed as signals.
-    reaction(
-      () => this.#menu.groups.get(),
-      () => this.#notify(this.#menuListeners),
-    );
-    reaction(
-      () => this.#contextMenus.groups.get(),
-      () => this.#notify(this.#contextMenuListeners),
-    );
     reaction(
       () => application.projects.workspaces.active.get(),
       () => this.#update(),
@@ -91,8 +81,8 @@ export class DocksManager implements Docks {
   /**
    * The sources of custom panels, in order of addition.
    */
-  get panelSources(): readonly CustomPanelSource[] {
-    return this.#currentSources;
+  get panelSources(): ReadonlySignal<readonly CustomPanelSource[]> {
+    return this.#sources;
   }
 
   addPanelSources(scope: Scope, sources: readonly CustomPanelSource[]): void {
@@ -104,27 +94,25 @@ export class DocksManager implements Docks {
     for (const source of sources) {
       if (!source.id.startsWith('@') || !source.id.includes('/')) {
         console.warn(`Panel source ${source.id} is not namespaced`);
-      } else if ([...this.#currentSources, ...added].some((other) => other.id === source.id)) {
+      } else if ([...this.#sources.get(), ...added].some((other) => other.id === source.id)) {
         console.warn(`Panel source ${source.id} already exists`);
       } else {
         added.push(source);
       }
     }
 
-    this.#currentSources = [...this.#currentSources, ...added];
-    this.#notify(this.#sourceListeners);
+    this.#sources.set([...this.#sources.get(), ...added]);
     scope.add(() => {
-      this.#currentSources = this.#currentSources.filter((source) => !added.includes(source));
+      this.#sources.set(this.#sources.get().filter((source) => !added.includes(source)));
       this.#attached?.closeCustomPanels(added.map((source) => source.id));
-      this.#notify(this.#sourceListeners);
     });
   }
 
   /**
    * The panel menu's groups, one per id, in order of first addition.
    */
-  get panelMenu(): readonly PanelMenuGroup[] {
-    return this.#menu.groups.get();
+  get panelMenu(): ReadonlySignal<readonly PanelMenuGroup[]> {
+    return this.#menu.groups;
   }
 
   addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
@@ -138,8 +126,8 @@ export class DocksManager implements Docks {
   /**
    * The context menu's groups, one per id, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.get();
+  get contextMenu(): ReadonlySignal<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -153,16 +141,15 @@ export class DocksManager implements Docks {
   /**
    * The panel that was last asked to take the focus, with a count that tells one request from the next.
    */
-  get focusRequest(): { readonly panel: string; readonly monotonic: number } | null {
-    return this.#currentFocusRequest;
+  get focusRequest(): ReadonlySignal<{ readonly panel: string; readonly monotonic: number } | null> {
+    return this.#focusRequest;
   }
 
   /**
    * Asks the panel with `id` to take the focus.
    */
   requestPanelFocus(id: string) {
-    this.#currentFocusRequest = { panel: id, monotonic: (this.#currentFocusRequest?.monotonic ?? 0) + 1 };
-    this.#notify(this.#focusListeners);
+    this.#focusRequest.set({ panel: id, monotonic: (this.#focusRequest.get()?.monotonic ?? 0) + 1 });
   }
 
   /**
@@ -252,46 +239,6 @@ export class DocksManager implements Docks {
   }
 
   /**
-   * Calls `listener` when a source of custom panels is added or removed.
-   */
-  onPanelSourcesChange(listener: () => void): Disposable {
-    this.#sourceListeners.add(listener);
-    return () => {
-      this.#sourceListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` when the panel menu's groups change.
-   */
-  onPanelMenuChange(listener: () => void): Disposable {
-    this.#menuListeners.add(listener);
-    return () => {
-      this.#menuListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` when the context menu's groups change.
-   */
-  onContextMenuChange(listener: () => void): Disposable {
-    this.#contextMenuListeners.add(listener);
-    return () => {
-      this.#contextMenuListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` when a panel is asked to take the focus.
-   */
-  onFocusRequestChange(listener: () => void): Disposable {
-    this.#focusListeners.add(listener);
-    return () => {
-      this.#focusListeners.delete(listener);
-    };
-  }
-
-  /**
    * Calls `listener` with each panel that opens, and its dock.
    */
   onPanelOpen(listener: (dock: Dock, panel: Panel) => void): Disposable {
@@ -322,26 +269,6 @@ export class DocksManager implements Docks {
   }
 }
 
-export function usePanelSources(): readonly CustomPanelSource[] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onPanelSourcesChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.panelSources);
-}
-
-export function usePanelMenu(): readonly PanelMenuGroup[] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onPanelMenuChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.panelMenu);
-}
-
-export function useDockContextMenu(): readonly ContextMenuGroup[] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onContextMenuChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.contextMenu);
-}
-
-export function useFocusRequest(): DocksManager['focusRequest'] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onFocusRequestChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.focusRequest);
+export function useDocks<T>(select: (docks: DocksManager) => ReadonlySignal<T>): T {
+  return useSignal(select(useApplicationManager().docks));
 }

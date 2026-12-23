@@ -244,7 +244,7 @@ export class DockManager implements Dock {
   }
 
   addPanel(type: CustomPanel['type'], placement: Placement, activate = true): CustomPanel | null {
-    const source = this.#application.docks.panelSources.find((other) => other.id === type);
+    const source = this.#application.docks.panelSources.get().find((other) => other.id === type);
     if (source === undefined) {
       return null;
     }
@@ -365,7 +365,7 @@ export class DockManager implements Dock {
 
           let allowed: boolean;
           if (isCustomPanel(open)) {
-            const source = this.#application.docks.panelSources.find((other) => other.id === open.type);
+            const source = this.#application.docks.panelSources.get().find((other) => other.id === open.type);
             allowed = (await source?.close?.(this.#application, this, open)) ?? true;
           } else {
             const component = this.#application.docks.panelComponents.find((other) => other.type === open.type);
@@ -389,7 +389,7 @@ export class DockManager implements Dock {
    * Closes the custom panels whose source was not added.
    */
   closeSourcelessPanels() {
-    const sources = this.#application.docks.panelSources.map((source) => source.id);
+    const sources = this.#application.docks.panelSources.get().map((source) => source.id);
     this.closeCustomPanels(
       this.panels.filter((panel) => isCustomPanel(panel) && !sources.includes(panel.type)).map((panel) => panel.type),
     );

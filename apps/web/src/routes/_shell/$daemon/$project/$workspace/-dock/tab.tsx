@@ -3,7 +3,7 @@ import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
-import { useDockContextMenu } from '@/dock/docks-manager';
+import { useDocks } from '@/dock/docks-manager';
 import { DraggableTab } from './draggable-tab';
 
 /**
@@ -15,7 +15,7 @@ export function Tab(props: IDockviewPanelHeaderProps) {
   const { docks } = application;
   const subscribe = useCallback((listener: () => void) => docks.onChange(listener), [docks]);
   const panel = useSyncExternalStore(subscribe, () => docks.active?.get(props.api.id) ?? null);
-  const menu = useDockContextMenu();
+  const menu = useDocks(({ contextMenu }) => contextMenu);
 
   const [tooltip, setTooltip] = useState<{ open: boolean; content: ReactNode }>({ open: false, content: null });
   const trigger = useRef<HTMLDivElement>(null);

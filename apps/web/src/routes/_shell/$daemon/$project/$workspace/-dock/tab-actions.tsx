@@ -26,7 +26,7 @@ import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
-import { usePanelMenu, usePanelSources } from '@/dock/docks-manager';
+import { useDocks } from '@/dock/docks-manager';
 
 export function TabActions(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;
@@ -81,7 +81,11 @@ interface PanelMenuEntries {
 
 function AddTabAction(props: IDockviewHeaderActionsProps) {
   const application = useApplicationManager();
-  const groups = resolvePanelMenu(usePanelMenu(), usePanelSources(), []);
+  const groups = resolvePanelMenu(
+    useDocks(({ panelMenu }) => panelMenu),
+    useDocks(({ panelSources }) => panelSources),
+    [],
+  );
   const sources = flattenPanelMenu(groups);
 
   const add = (source: PanelMenuItem['source']) => {
@@ -243,7 +247,7 @@ function PanelMenuGroups({
 
 function OverflowTabsAction(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;
-  const sources = usePanelSources();
+  const sources = useDocks(({ panelSources }) => panelSources);
   const [overflow, setOverflow] = useState<readonly string[]>([]);
   const [open, setOpen] = useState(false);
   const focusing = useRef<{ closed: string; next: string | undefined }>(undefined);
