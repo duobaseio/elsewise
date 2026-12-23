@@ -18,8 +18,8 @@ import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
-import { SortedSet } from '@/collections/sorted-set';
+import { GroupSet } from '@/collection/group-set';
+import { SortedSet } from '@/collection/sorted-set';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';

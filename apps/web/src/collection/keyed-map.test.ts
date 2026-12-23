@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { KeyedMap } from '@/collections/keyed-map';
+import { KeyedMap } from '@/collection/keyed-map';
 
 // A map keyed by daemon and session, ignoring the rest of the id.
 function sessions() {

@@ -13,7 +13,7 @@ import {
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import type { PasteEntry } from '@/fs/paste';
 import type { WorkspaceManager } from '@/projects/workspace-manager';

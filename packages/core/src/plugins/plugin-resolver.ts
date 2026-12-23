@@ -1,4 +1,5 @@
-import type { Disposable, Manifest, PluginInfo, Scope } from '@elsewise/plugin';
+import type { Manifest, PluginInfo, Scope, Signal } from '@elsewise/plugin';
+import { observable } from 'mobx';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
@@ -51,8 +52,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   static #imports = 0;
 
   readonly #entries = new Map<string, Entry<Installed, Running>>();
-  readonly #listeners = new Set<() => void>();
-  #snapshot: readonly PluginSnapshot<Enabled>[] = [];
+  readonly #plugins = observable.box<readonly PluginSnapshot<Enabled>[]>([], { deep: false });
   #disposed = false;
 
   /**
@@ -70,8 +70,8 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    */
   protected readonly target: string | undefined = undefined;
 
-  get plugins(): readonly PluginSnapshot<Enabled>[] {
-    return this.#snapshot;
+  get plugins(): Signal<readonly PluginSnapshot<Enabled>[]> {
+    return this.#plugins;
   }
 
   async loadAll(): Promise<void> {
@@ -111,7 +111,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         await this.disable(id, unsatisfied);
       }
     }
-    this.#notify();
+    this.#update();
   }
 
   async #sync(id: string, plugin: Installed | InvalidPlugin | undefined): Promise<void> {
@@ -152,7 +152,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   async enableAll(host: Host): Promise<void> {
     const { graph, modified } = resolve(this.#entries, { part: this.part, version: this.version, target: this.target });
     if (modified) {
-      this.#notify();
+      this.#update();
     }
 
     for (const [id, { plugin, state }] of this.#entries) {
@@ -191,7 +191,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
       target: this.target,
     });
     if (modified) {
-      this.#notify();
+      this.#update();
     }
 
     const reason = unsatisfied.get(id);
@@ -237,14 +237,14 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
             const unsatisfied = { dependency, cause: other === undefined ? 'missing' : 'incompatible' } as const;
             entry.state = { status: 'incompatible', unsatisfied };
             console.error(`Plugin ${id} cannot be enabled: ${this.#reason(plugin.manifest, unsatisfied)}`);
-            this.#notify();
+            this.#update();
             return;
           }
         }
 
         if (entry.state.status !== 'enabled') {
           entry.state = { status: 'enabled' };
-          this.#notify();
+          this.#update();
         }
 
         if (plugin.url === undefined) {
@@ -263,7 +263,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           if (typeof module.default !== 'function') {
             console.error(`Plugin ${id} failed to load: ${plugin.url} has no default function`);
             entry.state = { status: 'failed' };
-            this.#notify();
+            this.#update();
             return;
           }
 
@@ -282,7 +282,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         } catch (error) {
           console.error(`Plugin ${id} failed to enable`, error);
           entry.state = { status: 'failed' };
-          this.#notify();
+          this.#update();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
@@ -410,41 +410,35 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         }
         if (unsatisfied !== undefined) {
           entry.state = { status: 'incompatible', unsatisfied };
-          this.#notify();
+          this.#update();
         } else if (entry.state.status !== 'disabled' && entry.state.status !== 'incompatible') {
           entry.state = { status: 'disabled' };
-          this.#notify();
+          this.#update();
         }
       })
       .catch((error: unknown) => console.error(`Plugin ${id} failed`, error));
     return entry.pending;
   }
 
-  #notify() {
-    this.#snapshot = [...this.#entries]
-      .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([id, { plugin, state }]): PluginSnapshot<Enabled> => {
-        if ('error' in plugin) {
-          return { id, status: 'invalid', error: plugin.error };
-        }
+  #update() {
+    this.#plugins.set(
+      [...this.#entries]
+        .toSorted(([a], [b]) => a.localeCompare(b))
+        .map(([id, { plugin, state }]): PluginSnapshot<Enabled> => {
+          if ('error' in plugin) {
+            return { id, status: 'invalid', error: plugin.error };
+          }
 
-        switch (state.status) {
-          case 'incompatible':
-            return { id, status: state.status, manifest: plugin.manifest, unsatisfied: state.unsatisfied };
-          case 'enabled':
-            return this.describe(plugin, { id, status: state.status, manifest: plugin.manifest });
-          default:
-            return { id, status: state.status, manifest: plugin.manifest };
-        }
-      });
-
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Plugins listener failed', error);
-      }
-    }
+          switch (state.status) {
+            case 'incompatible':
+              return { id, status: state.status, manifest: plugin.manifest, unsatisfied: state.unsatisfied };
+            case 'enabled':
+              return this.describe(plugin, { id, status: state.status, manifest: plugin.manifest });
+            default:
+              return { id, status: state.status, manifest: plugin.manifest };
+          }
+        }),
+    );
   }
 
   async dispose(): Promise<void> {
@@ -456,11 +450,4 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    * Returns an enabled plugin's snapshot, with anything the host loaded for it.
    */
   protected abstract describe(plugin: Installed, snapshot: EnabledSnapshot): Enabled;
-
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
 }

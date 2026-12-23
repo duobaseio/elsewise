@@ -95,22 +95,6 @@ export class PluginStore extends PluginResolver<
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
-    if (plugin.onBrightnessChange) {
-      listeners.add(
-        application.appearance.onBrightnessChange((brightness) =>
-          this.call(id, 'onBrightnessChange', () => plugin.onBrightnessChange?.(application, brightness)),
-        ),
-      );
-    }
-
-    if (plugin.onThemeChange) {
-      listeners.add(
-        application.appearance.onThemeChange((theme) =>
-          this.call(id, 'onThemeChange', () => plugin.onThemeChange?.(application, theme)),
-        ),
-      );
-    }
-
     if (plugin.onKeymapChange) {
       listeners.add(
         application.commands.onKeymapChange((keymap) =>
@@ -228,7 +212,7 @@ export function usePluginStore<T>(select?: (plugins: PluginStore) => T): PluginS
     throw new Error('Missing PluginStoreContext');
   }
 
-  const subscribe = useCallback((listener: () => void) => plugins.onChange(listener), [plugins]);
+  const subscribe = useCallback((listener: () => void) => plugins.plugins.subscribe(listener), [plugins]);
   const snapshot = () => (select === undefined ? plugins : select(plugins));
   // A server render, as in the hooks' Node tests, reads the same snapshot.
   return useSyncExternalStore(subscribe, snapshot, snapshot);

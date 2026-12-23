@@ -18,7 +18,7 @@ import type { DockviewApi } from 'dockview-react';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';

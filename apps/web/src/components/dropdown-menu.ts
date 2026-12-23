@@ -1,5 +1,5 @@
 import type { DropdownMenuGroup } from '@elsewise/frontend-plugin';
-import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
+import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 
 /**
  * A group of a dropdown menu as shown, with the value that each item names.

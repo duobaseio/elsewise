@@ -6,7 +6,7 @@ import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
 import { type ISearchOptions, type ISearchResultChangeEvent, SearchAddon } from '@xterm/addon-search';
 import type { Terminal } from '@xterm/xterm';
 import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { useCommandManager } from '@/command/command-manager';
 import { eventKeys } from '@/command/keymap/keys';
 import { SearchAction, SearchOption } from '@/components/search-controls';
@@ -36,7 +36,7 @@ export function TerminalSearch({ terminal }: { terminal: Terminal | null }) {
   });
   const field = useRef<HTMLInputElement>(null);
 
-  const colors = useActiveTheme().terminal;
+  const colors = useAppearance(({ theme }) => theme).terminal;
   const decorations = useMemo(() => {
     const { background, searchMatch, searchMatchSelected, searchMatchSelectedBorder } = colors;
     return {

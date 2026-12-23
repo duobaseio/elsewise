@@ -82,7 +82,7 @@ export interface SettingsBridge {
    * Returns the user's themes in `<frontend config folder>/themes`, each identified by its file name without `.json`,
    * or with why it could not be read.
    */
-  userThemes(): Promise<({ id: string; theme: Theme } | { id: string; error: string })[]>;
+  userThemes(): Promise<UserTheme[]>;
 
   /**
    * Sets the user's theme with `id`, replacing any existing one.
@@ -135,3 +135,8 @@ export interface SettingsBridge {
    */
   onChange(listener: (changed: 'themes' | 'keymaps' | 'system-icon-themes' | 'file-icon-themes') => void): void;
 }
+
+/**
+ * A theme in the user's themes folder, or why it could not be read.
+ */
+export type UserTheme = { id: string; theme: Theme } | { id: string; error: string };

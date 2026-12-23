@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view';
 import type { ActiveTheme, TextStyle } from '@elsewise/frontend-plugin';
 import { type Tag, tags as t } from '@lezer/highlight';
 import { useMemo } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { useBrightness } from '@/settings/settings';
 
 /**
@@ -542,7 +542,7 @@ export const METRICS = EditorView.theme({
  * Returns the CodeMirror extension that applies the editor's theme.
  */
 export function useThemeExtension(): Extension {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   const brightness = useBrightness();
 
   return useMemo(() => {

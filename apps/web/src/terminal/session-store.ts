@@ -6,7 +6,7 @@ import type {
   WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
-import { KeyedMap } from '@/collections/keyed-map';
+import { KeyedMap } from '@/collection/keyed-map';
 
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {

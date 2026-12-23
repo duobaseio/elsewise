@@ -1,7 +1,7 @@
 import type { DiffSource, Diffs, Disposable, Scope } from '@elsewise/frontend-plugin';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { SortedSet } from '@/collections/sorted-set';
+import { SortedSet } from '@/collection/sorted-set';
 
 /**
  * The sources that files can be diffed against as plugins see them.

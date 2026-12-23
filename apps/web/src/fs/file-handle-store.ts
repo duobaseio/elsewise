@@ -2,7 +2,7 @@ import { createDialogHandle } from '@elsewise/components/components/dialog';
 import { isEqual } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
-import { KeyedMap } from '@/collections/keyed-map';
+import { KeyedMap } from '@/collection/keyed-map';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { FileHandle } from './file-handle';
 

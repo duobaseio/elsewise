@@ -3,4 +3,5 @@ export { DaemonManifestPart, DaemonTarget, FrontendManifestPart, Manifest, Plugi
 export type { CustomScope, Disposable, PluginInfo, Scope } from './plugin';
 export { ProjectSettings } from './project-settings';
 export type { SettingUpdate } from './settings';
+export type { Signal } from './signal';
 export { type DeepReadonly, defined, type FileContent, type Json, type JsonSerializable } from './types';

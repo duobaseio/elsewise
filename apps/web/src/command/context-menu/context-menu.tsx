@@ -23,7 +23,7 @@ import type {
 } from '@elsewise/frontend-plugin';
 import { type ComponentProps, Fragment, type ReactNode, type RefObject, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
+import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import {
   type CommandManager,
   isEditor,

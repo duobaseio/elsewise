@@ -1,7 +1,7 @@
 import { DEFAULT_WORKSPACE_STATE, type WorkspaceState, type WorkspacesBridge } from '@elsewise/bridge';
 import type { ProjectId, WorkspaceId } from '@elsewise/frontend-plugin';
 import { createContext, use, useContext } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
+import { KeyedMap } from '@/collection/keyed-map';
 
 const SAVE_DELAY = 500;
 

@@ -2,7 +2,7 @@ import { letterformClass } from '@elsewise/components/components/letter-icon';
 import { cn } from '@elsewise/components/lib/utils';
 import type { ActiveTheme } from '@elsewise/frontend-plugin';
 import type { CSSProperties, ReactNode } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { SCROLLBAR_WIDTH } from '@/editor/theme';
 import { HelpIllustration } from '../-help-illustration';
 
@@ -244,7 +244,7 @@ const BELOW: readonly (readonly [top: number, marker: Marker])[] = [
 ];
 
 export function CompletionDocumentationHelp({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   const method = editor.tokens.method?.color ?? editor.foreground;
   return (
     <Illustration note={children}>
@@ -281,7 +281,7 @@ export function CompletionDocumentationHelp({ enabled, children }: { enabled: bo
 }
 
 export function HoverAboveHelp({ enabled }: { enabled: boolean }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   return (
     <Illustration>
       <div className="relative py-2">
@@ -328,7 +328,7 @@ export function HighlightUsagesHelp({ enabled, children }: { enabled: boolean; c
 }
 
 export function ScrollbarMarkersHelp({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   // A line's tick is its last marker's, as the editor draws search matches over usages.
   const shown = MARKED.flatMap((tokens, line) => {
     const marker = tokens.flatMap((token) => (token === 'caret' || token[2] === undefined ? [] : [token[2]])).at(-1);
@@ -362,7 +362,7 @@ export function ScrollbarMarkersHelp({ enabled, children }: { enabled: boolean; 
  * The documentation of `iter`, as the editor's tooltips show it.
  */
 function Documentation({ className }: { className?: string }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   return (
     <div
       className={cn('rounded-lg px-3 py-2 font-sans text-xs shadow-md ring-1 ring-foreground/10', className)}
@@ -390,7 +390,7 @@ function Documentation({ className }: { className?: string }) {
  * An illustration of the editor, in its theme, filling the tooltip above an optional note.
  */
 function Illustration({ note, children }: { note?: ReactNode; children: ReactNode }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   return (
     <HelpIllustration
       className="font-mono text-code"
@@ -403,7 +403,7 @@ function Illustration({ note, children }: { note?: ReactNode; children: ReactNod
 }
 
 function Code({ lines, active, hidden }: { lines: readonly (readonly Token[])[]; active?: number; hidden?: Marker }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   return lines.map((tokens, i) => (
     <div
       className="px-3 whitespace-pre"
@@ -417,7 +417,7 @@ function Code({ lines, active, hidden }: { lines: readonly (readonly Token[])[];
 }
 
 function Tokens({ tokens, hidden }: { tokens: readonly Token[]; hidden?: Marker }) {
-  const { editor } = useActiveTheme();
+  const { editor } = useAppearance(({ theme }) => theme);
   // Draws a diagnostic's squiggle like the editor does, in its color.
   const squiggle = (color: string) =>
     `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><path d="m0 2.5 l2 -1.5 l1 0 l2 1.5 l1 0" stroke="${color}" fill="none" stroke-width=".7"/></svg>`)}") left bottom repeat-x`;

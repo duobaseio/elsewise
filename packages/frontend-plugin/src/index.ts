@@ -16,6 +16,7 @@ export {
   type Scope,
   type SettingUpdate,
   Shell,
+  type Signal,
 } from '@elsewise/plugin';
 export type {
   ActiveKeymap,
@@ -144,7 +145,13 @@ export {
 export { FileIcon, FileIcons, FileIconTheme, IconPath, SystemIconTheme } from './icon';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';
-export { type ActiveTheme, type Appearance, type Application, DEFAULT_ROUTES, type Plugin } from './plugin';
+export {
+  type ActiveTheme,
+  type Appearance,
+  type Application,
+  DEFAULT_ROUTES,
+  type Plugin,
+} from './plugin';
 export type {
   CloneProgress,
   ExistingProject,
@@ -184,6 +191,7 @@ export type {
   SettingsPanel,
   SettingsSearchTerm,
 } from './settings';
+export { computed, type EffectOptions, effect } from './signal';
 export type {
   ProgramStatus,
   TerminalExit,

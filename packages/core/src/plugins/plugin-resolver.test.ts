@@ -1,4 +1,5 @@
 import type { Scope } from '@elsewise/plugin';
+import { autorun } from 'mobx';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 import { type EnabledSnapshot, type Lifecycle, PluginResolver } from './plugin-resolver';
@@ -51,7 +52,7 @@ function setUp(version?: string) {
     resolver.source = async () => installed(id, url);
     await resolver.load(id);
     await resolver.enable(id, {});
-    return resolver.plugins.find((plugin) => plugin.id === id)?.status;
+    return resolver.plugins.get().find((plugin) => plugin.id === id)?.status;
   }
   return { resolver, enable };
 }
@@ -271,7 +272,7 @@ describe('enable', () => {
     const resolver = await loaded([installed('a', RECORDING)], '2.0.0');
     await resolver.enable('a', {});
 
-    expect(resolver.plugins[0]).toEqual({
+    expect(resolver.plugins.get()[0]).toEqual({
       id: 'a',
       status: 'incompatible',
       manifest: installed('a', RECORDING).manifest,
@@ -285,7 +286,7 @@ describe('enable', () => {
     const resolver = await loaded([installed('a', RECORDING)], '1.4.0');
     await resolver.enable('a', {});
 
-    expect(resolver.plugins[0]?.status).toBe('enabled');
+    expect(resolver.plugins.get()[0]?.status).toBe('enabled');
     expect(events).toEqual(['enable a']);
   });
 
@@ -294,7 +295,7 @@ describe('enable', () => {
     await expect(enable('a', undefined)).resolves.toBe('enabled');
     await resolver.disable('a');
 
-    expect(resolver.plugins[0]?.status).toBe('disabled');
+    expect(resolver.plugins.get()[0]?.status).toBe('disabled');
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -302,7 +303,7 @@ describe('enable', () => {
     const resolver = await loaded([{ id: 'a', enabled: true, error: 'manifest.json does not exist' }]);
     await resolver.enable('a', {});
 
-    expect(resolver.plugins[0]?.status).toBe('invalid');
+    expect(resolver.plugins.get()[0]?.status).toBe('invalid');
   });
 
   test('enables dependencies first', async () => {
@@ -321,7 +322,7 @@ describe('enable', () => {
     await resolver.enableAll({});
     await resolver.disable('b');
 
-    expect(resolver.plugins[0]).toMatchObject({
+    expect(resolver.plugins.get()[0]).toMatchObject({
       status: 'incompatible',
       unsatisfied: { dependency: 'b', cause: 'incompatible' },
     });
@@ -329,7 +330,7 @@ describe('enable', () => {
     await resolver.enable('b', {});
 
     expect(events).toEqual(['enable b', 'enable a', 'dispose a', 'dispose b', 'enable b', 'enable a']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['enabled', 'enabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['enabled', 'enabled']);
   });
 
   test('refuses dependent whose dependency is uninstalled while enabling', async () => {
@@ -345,7 +346,7 @@ describe('enable', () => {
     await Promise.all([enabled, unloaded]);
 
     expect(events).toEqual(['enable started', 'enable finished', 'dispose']);
-    expect(resolver.plugins).toEqual([
+    expect(resolver.plugins.get()).toEqual([
       expect.objectContaining({ id: 'b', status: 'incompatible', unsatisfied: { dependency: 'a', cause: 'missing' } }),
     ]);
   });
@@ -535,15 +536,15 @@ describe('disable', () => {
     await resolver.disable('c');
 
     expect(events).toEqual(['enable c', 'enable b', 'enable a', 'dispose a', 'dispose b', 'dispose c']);
-    expect(resolver.plugins[0]).toMatchObject({
+    expect(resolver.plugins.get()[0]).toMatchObject({
       status: 'incompatible',
       unsatisfied: { dependency: 'b', cause: 'incompatible' },
     });
-    expect(resolver.plugins[1]).toMatchObject({
+    expect(resolver.plugins.get()[1]).toMatchObject({
       status: 'incompatible',
       unsatisfied: { dependency: 'c', cause: 'incompatible' },
     });
-    expect(resolver.plugins[2]?.status).toBe('disabled');
+    expect(resolver.plugins.get()[2]?.status).toBe('disabled');
   });
 });
 
@@ -566,7 +567,7 @@ describe('enableAll', () => {
     await resolver.enableAll({});
 
     expect(events).toEqual(['enable b', 'enable a']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['enabled', 'enabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['enabled', 'enabled']);
   });
 
   test('enables chain in dependency order', async () => {
@@ -600,7 +601,10 @@ describe('enableAll', () => {
     await resolver.enableAll({});
 
     const cause = b === undefined ? 'missing' : 'incompatible';
-    expect(resolver.plugins[0]).toMatchObject({ status: 'incompatible', unsatisfied: { dependency: 'b', cause } });
+    expect(resolver.plugins.get()[0]).toMatchObject({
+      status: 'incompatible',
+      unsatisfied: { dependency: 'b', cause },
+    });
     expect(error.mock.calls).toContainEqual([`Plugin a cannot be enabled: depends on b, which is ${what}`]);
     expect(events).not.toContain('enable a');
   });
@@ -609,8 +613,8 @@ describe('enableAll', () => {
     const resolver = await loaded([dependent('a', { b: '^1.0.0' }), installed('b', FAILING)]);
     await resolver.enableAll({});
 
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['incompatible', 'failed']);
-    expect(resolver.plugins[0]).toMatchObject({ unsatisfied: { dependency: 'b', cause: 'incompatible' } });
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['incompatible', 'failed']);
+    expect(resolver.plugins.get()[0]).toMatchObject({ unsatisfied: { dependency: 'b', cause: 'incompatible' } });
     expect(error.mock.calls).toContainEqual(['Plugin a cannot be enabled: depends on b, which is failed']);
   });
 
@@ -618,8 +622,8 @@ describe('enableAll', () => {
     const resolver = await loaded([dependent('a', { b: '^1.0.0' }), dependent('b', { c: '^1.0.0' })]);
     await resolver.enableAll({});
 
-    expect(resolver.plugins[0]).toMatchObject({ unsatisfied: { dependency: 'b', cause: 'incompatible' } });
-    expect(resolver.plugins[1]).toMatchObject({ unsatisfied: { dependency: 'c', cause: 'missing' } });
+    expect(resolver.plugins.get()[0]).toMatchObject({ unsatisfied: { dependency: 'b', cause: 'incompatible' } });
+    expect(resolver.plugins.get()[1]).toMatchObject({ unsatisfied: { dependency: 'c', cause: 'missing' } });
     expect(events).toEqual([]);
   });
 
@@ -632,15 +636,15 @@ describe('enableAll', () => {
     ]);
     await resolver.enableAll({});
 
-    expect(resolver.plugins.map(({ status }) => status)).toEqual([
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual([
       'incompatible',
       'incompatible',
       'incompatible',
       'enabled',
     ]);
-    expect(resolver.plugins[0]).toMatchObject({ unsatisfied: { cycle: ['a', 'b'] } });
-    expect(resolver.plugins[1]).toMatchObject({ unsatisfied: { cycle: ['a', 'b'] } });
-    expect(resolver.plugins[2]).toMatchObject({ unsatisfied: { dependency: 'a', cause: 'incompatible' } });
+    expect(resolver.plugins.get()[0]).toMatchObject({ unsatisfied: { cycle: ['a', 'b'] } });
+    expect(resolver.plugins.get()[1]).toMatchObject({ unsatisfied: { cycle: ['a', 'b'] } });
+    expect(resolver.plugins.get()[2]).toMatchObject({ unsatisfied: { dependency: 'a', cause: 'incompatible' } });
     expect(error.mock.calls).toContainEqual(['Plugin a cannot be enabled: is in a dependency cycle with b']);
     expect(events).toEqual(['enable d']);
   });
@@ -649,7 +653,7 @@ describe('enableAll', () => {
     const resolver = await loaded([dependent('a', { a: '^1.0.0' })]);
     await resolver.enableAll({});
 
-    expect(resolver.plugins[0]).toMatchObject({ status: 'incompatible', unsatisfied: { cycle: ['a'] } });
+    expect(resolver.plugins.get()[0]).toMatchObject({ status: 'incompatible', unsatisfied: { cycle: ['a'] } });
     expect(error.mock.calls).toContainEqual(['Plugin a cannot be enabled: depends on itself']);
   });
 });
@@ -667,7 +671,7 @@ describe('disableAll', () => {
     await resolver.disableAll();
 
     expect(events).toEqual(['dispose b', 'dispose a']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled', 'disabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['disabled', 'disabled']);
   });
 
   test('re-enables plugins enabled right after', async () => {
@@ -689,7 +693,7 @@ describe('disableAll', () => {
     await resolver.enableAll({});
 
     expect(events.toSorted()).toEqual(['dispose a', 'dispose b', 'enable a', 'enable a', 'enable b', 'enable b']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['enabled', 'enabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['enabled', 'enabled']);
   });
 
   test('disables dependents first', async () => {
@@ -698,7 +702,7 @@ describe('disableAll', () => {
     await resolver.disableAll();
 
     expect(events).toEqual(['enable a', 'enable b', 'dispose b', 'dispose a']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled', 'disabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['disabled', 'disabled']);
   });
 
   test('waits for dependent to dispose before dependency', async () => {
@@ -736,7 +740,7 @@ describe('dispose', () => {
     await resolver.dispose();
 
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['disabled']);
   });
 
   test('skips plugins enableAll has not reached', async () => {
@@ -751,7 +755,7 @@ describe('dispose', () => {
     await Promise.all([enabled, disposed]);
 
     expect(events).toEqual(['enable started', 'enable finished', 'dispose']);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled', 'disabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['disabled', 'disabled']);
   });
 
   test('ignores later enable', async () => {
@@ -764,7 +768,7 @@ describe('dispose', () => {
     await resolver.enableAll({});
 
     expect(events).toEqual([]);
-    expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled']);
+    expect(resolver.plugins.get().map(({ status }) => status)).toEqual(['disabled']);
   });
 });
 
@@ -772,13 +776,13 @@ describe('loadAll', () => {
   test('marks plugin whose range excludes version incompatible', async () => {
     const resolver = await loaded([installed('a', RECORDING)], '2.0.0');
 
-    expect(resolver.plugins[0]).toMatchObject({ status: 'incompatible', unsatisfied: { elsewise: '^1.0.0' } });
+    expect(resolver.plugins.get()[0]).toMatchObject({ status: 'incompatible', unsatisfied: { elsewise: '^1.0.0' } });
   });
 
   test('marks plugin whose dependency is missing incompatible', async () => {
     const resolver = await loaded([dependent('a', { b: '^1.0.0' })]);
 
-    expect(resolver.plugins[0]).toMatchObject({
+    expect(resolver.plugins.get()[0]).toMatchObject({
       status: 'incompatible',
       unsatisfied: { dependency: 'b', cause: 'missing' },
     });
@@ -787,7 +791,7 @@ describe('loadAll', () => {
   test('marks invalid plugin', async () => {
     const resolver = await loaded([{ id: 'a', enabled: true, error: 'manifest.json does not exist' }]);
 
-    expect(resolver.plugins[0]?.status).toBe('invalid');
+    expect(resolver.plugins.get()[0]?.status).toBe('invalid');
   });
 
   test('keeps status of failed plugin', async () => {
@@ -797,7 +801,7 @@ describe('loadAll', () => {
     resolver.source = async () => [installed('a', url)];
     await resolver.loadAll();
 
-    expect(resolver.plugins[0]?.status).toBe('failed');
+    expect(resolver.plugins.get()[0]?.status).toBe('failed');
   });
 
   test('disables uninstalled plugin', async () => {
@@ -806,7 +810,7 @@ describe('loadAll', () => {
     resolver.source = async () => [];
     await resolver.loadAll();
 
-    expect(resolver.plugins).toEqual([]);
+    expect(resolver.plugins.get()).toEqual([]);
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 });
@@ -818,7 +822,7 @@ describe('load', () => {
     resolver.source = async () => undefined;
     await resolver.load('a');
 
-    expect(resolver.plugins).toEqual([]);
+    expect(resolver.plugins.get()).toEqual([]);
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 
@@ -828,7 +832,7 @@ describe('load', () => {
     resolver.source = async () => ({ id: 'a', enabled: true, error: 'manifest.json is malformed' });
     await resolver.load('a');
 
-    expect(resolver.plugins[0]?.status).toBe('invalid');
+    expect(resolver.plugins.get()[0]?.status).toBe('invalid');
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 
@@ -868,7 +872,7 @@ describe('load', () => {
     resolver.source = async () => installed('b', RECORDING);
     await resolver.load('b');
 
-    expect(resolver.plugins.map(({ id }) => id)).toEqual(['a', 'b', 'c']);
+    expect(resolver.plugins.get().map(({ id }) => id)).toEqual(['a', 'b', 'c']);
   });
 
   test('disposes uninstalled dependency after its dependents', async () => {
@@ -881,7 +885,7 @@ describe('load', () => {
     await resolver.load('c');
 
     expect(events).toEqual(['enable c', 'enable b', 'enable a', 'dispose a', 'dispose b', 'dispose c']);
-    expect(resolver.plugins.map(({ id, status }) => [id, status])).toEqual([
+    expect(resolver.plugins.get().map(({ id, status }) => [id, status])).toEqual([
       ['a', 'incompatible'],
       ['b', 'incompatible'],
     ]);
@@ -897,19 +901,19 @@ describe('load', () => {
     resolver.source = async () => excluded;
     await resolver.load('a');
 
-    expect(resolver.plugins[0]).toMatchObject({ status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } });
+    expect(resolver.plugins.get()[0]).toMatchObject({ status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } });
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 });
 
-describe('onChange', () => {
-  test('notifies of each change', async () => {
+describe('plugins', () => {
+  test('changes with each status', async () => {
     const { resolver, enable } = setUp();
     const statuses: string[] = [];
-    resolver.onChange(() => statuses.push(resolver.plugins[0]?.status ?? 'none'));
+    autorun(() => statuses.push(resolver.plugins.get()[0]?.status ?? 'none'));
     await enable('a', RECORDING);
     await resolver.disable('a');
 
-    expect(statuses).toEqual(['enabled', 'disabled']);
+    expect(statuses).toEqual(['none', 'enabled', 'disabled']);
   });
 });

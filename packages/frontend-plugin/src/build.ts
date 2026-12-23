@@ -4,6 +4,8 @@
  *
  * Plugins should typically declare these modules as peer dependencies.
  *
+ * `mobx` must not be added as it will allow plugins to observer internal behavior of Signal.
+ *
  * See {@link peer} for externalizing them in a bundle.
  */
 export const PEER_MODULES = [

@@ -1,4 +1,4 @@
-import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { DaemonSettings, Json, Scope, Signal } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Daemons } from './daemon';
@@ -79,16 +79,6 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, app: Application): void | Promise<void>;
-
-  /**
-   * Called with the new brightness when it changes.
-   */
-  onBrightnessChange?(app: Application, brightness: 'light' | 'dark'): void;
-
-  /**
-   * Called with the new theme when it changes.
-   */
-  onThemeChange?(app: Application, theme: ActiveTheme): void;
 
   /**
    * Called with the new keymap when it changes.
@@ -231,12 +221,12 @@ export interface Appearance {
   /**
    * The application's brightness.
    */
-  readonly brightness: 'light' | 'dark';
+  readonly brightness: Signal<'light' | 'dark'>;
 
   /**
    * The colors of the interface, editor and terminal.
    */
-  readonly theme: ActiveTheme;
+  readonly theme: Signal<ActiveTheme>;
 }
 
 /**

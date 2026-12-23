@@ -1,5 +1,5 @@
 import type { Disposable } from '@elsewise/frontend-plugin';
-import { byOrderThenId } from '@/collections/order';
+import { byOrderThenId } from '@/collection/order';
 
 /**
  * A set of items, keyed by id and sorted by `order`, then `id`, in ascending order.

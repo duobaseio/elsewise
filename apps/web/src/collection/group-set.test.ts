@@ -1,6 +1,6 @@
 import type { ContextMenuGroup, ContextMenuItem, ContextMenuSubmenuItem } from '@elsewise/frontend-plugin';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 
 // Returns an item that runs the command with `id`.
 function item(id: string): ContextMenuItem {

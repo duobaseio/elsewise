@@ -5,9 +5,9 @@ import { Toggle } from '@elsewise/components/components/toggle';
 import type { Brightness, Density } from '@elsewise/frontend-plugin';
 import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { useLoadedFileIconThemes } from '@/appearance/file-icons';
 import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
-import { useLoadedThemes } from '@/appearance/themes';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 
@@ -33,7 +33,7 @@ const MIN_THROW_SPEED = 4;
  */
 export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
-  const themes = useLoadedThemes();
+  const themes = useAppearance(({ themes }) => themes);
   const systemIconThemes = useLoadedSystemIconThemes();
   const fileIconThemes = useLoadedFileIconThemes();
   const set = useUpdateFrontendSettingsSection('appearance');

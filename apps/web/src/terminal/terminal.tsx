@@ -7,7 +7,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon, ITheme, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
@@ -36,7 +36,7 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
     terminalKeymap(commands, () => (session === undefined ? null : terminals.get(session))),
   );
 
-  const colors = useActiveTheme().terminal;
+  const colors = useAppearance(({ theme }) => theme).terminal;
   const theme = useMemo<ITheme>(() => {
     const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...rest } = colors;
     return { ...rest, selectionBackground: selection };

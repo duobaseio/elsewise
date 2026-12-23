@@ -61,6 +61,7 @@
     "@xterm/xterm": "^6.0.0",
     "dockview-react": "^8.11.1",
     "dompurify": "^3.4.17",
+    "mobx": "^7.1.8",
     "motion": "^15.0.0",
     "picomatch": "^4.0.7",
     "react": "^19.3.1",

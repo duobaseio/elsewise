@@ -9,7 +9,7 @@ import {
   type SettingsSearchTerm,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useLoadedThemes } from '@/appearance/themes';
+import { useAppearance } from '@/appearance/appearance-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { LANGUAGES } from '@/settings/languages';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
@@ -51,7 +51,7 @@ const DIFF_LAYOUTS: Record<DiffLayout, string> = { split: 'Split', unified: 'Uni
 
 export function Editor() {
   const editor = useFrontendSettings(undefined, (settings) => settings.editor);
-  const themes = useLoadedThemes();
+  const themes = useAppearance(({ themes }) => themes);
   const set = useUpdateFrontendSettingsSection('editor');
 
   return (

@@ -96,7 +96,7 @@ async function flag(id: string, enabled: boolean): Promise<void> {
 }
 
 function status(id: string) {
-  return store.plugins.find((plugin) => plugin.id === id)?.status;
+  return store.plugins.get().find((plugin) => plugin.id === id)?.status;
 }
 
 describe('loadAll', () => {
@@ -110,7 +110,7 @@ describe('loadAll', () => {
 
     await store.loadAll();
 
-    expect(store.plugins.map((plugin) => [plugin.id, plugin.status])).toEqual([
+    expect(store.plugins.get().map((plugin) => [plugin.id, plugin.status])).toEqual([
       ['@test/a', 'enabled'],
       ['@test/b', 'disabled'],
       ['@test/c', 'disabled'],
@@ -122,7 +122,7 @@ describe('loadAll', () => {
 
     await store.loadAll();
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/a', status: 'invalid', error: expect.stringContaining('does not exist') },
     ]);
   });
@@ -133,7 +133,7 @@ describe('loadAll', () => {
 
     await store.loadAll();
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/a', status: 'invalid', error: expect.stringContaining('is not JSON') },
     ]);
   });
@@ -144,7 +144,7 @@ describe('loadAll', () => {
 
     await store.loadAll();
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/b', status: 'invalid', error: expect.stringContaining('declares the id @test/a') },
     ]);
   });
@@ -155,13 +155,13 @@ describe('loadAll', () => {
 
     await store.loadAll();
 
-    expect(store.plugins.map((plugin) => plugin.id)).toEqual(['@test/a']);
+    expect(store.plugins.get().map((plugin) => plugin.id)).toEqual(['@test/a']);
   });
 
   test('loads nothing without plugins folder', async () => {
     await store.loadAll();
 
-    expect(store.plugins).toEqual([]);
+    expect(store.plugins.get()).toEqual([]);
   });
 
   test('rejects malformed plugin/manifest.json', async () => {
@@ -180,7 +180,7 @@ describe('load', () => {
 
     await store.load('@test/a');
 
-    expect(store.plugins).toEqual([]);
+    expect(store.plugins.get()).toEqual([]);
   });
 
   test('rejects id that is not a plugin id', async () => {
@@ -228,7 +228,7 @@ describe('enableAll', () => {
 
     await store.enableAll(daemonManager());
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { elsewise: '^2.0.0' } },
     ]);
     expect(events).toEqual([]);
@@ -240,7 +240,9 @@ describe('enableAll', () => {
 
     await store.enableAll(daemonManager());
 
-    expect(store.plugins).toMatchObject([{ id: '@test/a', status: 'incompatible', unsatisfied: { target: TARGET } }]);
+    expect(store.plugins.get()).toMatchObject([
+      { id: '@test/a', status: 'incompatible', unsatisfied: { target: TARGET } },
+    ]);
     expect(events).toEqual([]);
   });
 
@@ -260,7 +262,7 @@ describe('enableAll', () => {
 
     await store.enableAll(daemonManager());
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/b', status: 'incompatible', unsatisfied: { dependency: '@test/a', cause: 'missing' } },
     ]);
   });
@@ -283,7 +285,7 @@ describe('enableAll', () => {
 
     await store.enableAll(daemonManager());
 
-    expect(store.plugins).toMatchObject([
+    expect(store.plugins.get()).toMatchObject([
       { id: '@test/a', status: 'incompatible', unsatisfied: { cycle: ['@test/a', '@test/b'] } },
       { id: '@test/b', status: 'incompatible', unsatisfied: { cycle: ['@test/a', '@test/b'] } },
     ]);
@@ -438,6 +440,6 @@ describe('disableAll', () => {
     await store.disableAll();
 
     expect(events).toEqual(['enable @test/a', 'enable @test/b', 'dispose @test/b', 'dispose @test/a']);
-    expect(store.plugins.map((plugin) => plugin.status)).toEqual(['disabled', 'disabled']);
+    expect(store.plugins.get().map((plugin) => plugin.status)).toEqual(['disabled', 'disabled']);
   });
 });
