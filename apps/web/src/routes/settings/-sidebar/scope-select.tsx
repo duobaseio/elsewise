@@ -127,12 +127,9 @@ export function useSettingsScope(): {
 } {
   const { daemon, project: projectId } = useParams({ strict: false });
   const project = daemon === undefined || projectId === undefined ? undefined : { daemon, project: projectId };
-  const panels = useSettingsManager((settings) =>
-    project !== undefined
-      ? settings.projectPanels
-      : daemon === undefined
-        ? settings.localPanels
-        : settings.remotePanels,
+  const panels = useSettingsManager<readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]>(
+    ({ localPanels, remotePanels, projectPanels }) =>
+      project !== undefined ? projectPanels : daemon === undefined ? localPanels : remotePanels,
   );
   return { daemon, project, panels };
 }

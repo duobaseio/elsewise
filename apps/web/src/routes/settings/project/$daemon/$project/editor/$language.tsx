@@ -50,7 +50,7 @@ export function ProjectLanguage() {
     visualGuides: overrides.visualGuides ?? machine.visualGuides ?? visualGuides ?? editor.visualGuides,
   };
 
-  const added = useSettingsManager((settings) => settings.previews[language]);
+  const added = useSettingsManager(({ previews }) => previews)[language];
   const preview =
     added === undefined
       ? LANGUAGES[language]

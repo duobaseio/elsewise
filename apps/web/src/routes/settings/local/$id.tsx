@@ -8,7 +8,7 @@ export const Route = createFileRoute('/settings/local/$id')({ component: LocalPa
 
 function LocalPanel() {
   const { id } = Route.useParams();
-  const panel = useSettingsManager((settings) => settings.localPanels.find((panel) => panel.id === id));
+  const panel = useSettingsManager(({ localPanels }) => localPanels).find((panel) => panel.id === id);
   if (panel === undefined) {
     return <Navigate replace to={DEFAULT_ROUTES.settings.appearance} />;
   }

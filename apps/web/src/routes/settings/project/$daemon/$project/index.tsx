@@ -6,6 +6,6 @@ export const Route = createFileRoute('/settings/project/$daemon/$project/')({ co
 
 function Project() {
   const { daemon, project } = Route.useParams();
-  const first = useSettingsManager((settings) => settings.projectPanels.find((panel) => panel.in === undefined));
+  const first = useSettingsManager(({ projectPanels }) => projectPanels).find((panel) => panel.in === undefined);
   return first !== undefined && <Navigate replace {...linkTo(first, { project: { daemon, project } })} />;
 }

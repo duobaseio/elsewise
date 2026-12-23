@@ -12,7 +12,7 @@ export const Route = createFileRoute('/settings/project/$daemon/$project/$id')({
 function ProjectPanel() {
   const { daemon, project, id } = Route.useParams();
   const { workspace } = useTarget({ daemon, project });
-  const panel = useSettingsManager((settings) => settings.projectPanels.find((panel) => panel.id === id));
+  const panel = useSettingsManager(({ projectPanels }) => projectPanels).find((panel) => panel.id === id);
   if (panel === undefined) {
     return <Navigate params={{ daemon, project }} replace to="/settings/project/$daemon/$project" />;
   }

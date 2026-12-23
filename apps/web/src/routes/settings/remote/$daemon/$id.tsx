@@ -11,7 +11,7 @@ export const Route = createFileRoute('/settings/remote/$daemon/$id')({
 
 function RemotePanel() {
   const { daemon, id } = Route.useParams();
-  const panel = useSettingsManager((settings) => settings.remotePanels.find((panel) => panel.id === id));
+  const panel = useSettingsManager(({ remotePanels }) => remotePanels).find((panel) => panel.id === id);
   if (panel === undefined) {
     return <Navigate replace to={DEFAULT_ROUTES.settings.appearance} />;
   }

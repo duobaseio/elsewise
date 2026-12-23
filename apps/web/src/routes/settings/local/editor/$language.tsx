@@ -54,7 +54,7 @@ export function Language({ language }: { language: string }) {
 
   const untouched = Object.keys(overrides).length === 0;
 
-  const added = useSettingsManager((settings) => settings.previews[language]);
+  const added = useSettingsManager(({ previews }) => previews)[language];
   const preview =
     added === undefined
       ? LANGUAGES[language]
