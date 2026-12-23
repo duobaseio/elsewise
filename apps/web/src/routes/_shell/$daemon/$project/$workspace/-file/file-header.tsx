@@ -9,6 +9,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import { absolutePath } from '@/fs/commands';
+import { useGitStatusStore } from '@/git/git-status-store';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
 
@@ -21,7 +22,7 @@ const GIT_STATUS_COLORS: Partial<Record<FileTreeGitStatus['status'], string>> = 
 
 export function FileHeader(props: Pick<IDockviewPanelHeaderProps<{ path: string }>, 'api' | 'params'>) {
   const { daemon, project, workspace } = route.useParams();
-  const { docks, files, git, settings } = useApplicationManager();
+  const { docks, files, settings } = useApplicationManager();
   const { path } = props.params;
 
   const subscribeFiles = useCallback((listener: () => void) => files.onChange(listener), [files]);
@@ -31,8 +32,7 @@ export function FileHeader(props: Pick<IDockviewPanelHeaderProps<{ path: string 
   const subscribeSettings = useCallback((listener: () => void) => settings.onFrontendChange(listener), [settings]);
   const marker = useSyncExternalStore(subscribeSettings, () => settings.frontend.workspace.unsavedBadges);
 
-  const subscribeGit = useCallback((listener: () => void) => git.onChange(listener), [git]);
-  const status = useSyncExternalStore(subscribeGit, () => git.get({ daemon, project, workspace }, path));
+  const status = useGitStatusStore({ daemon, project, workspace }, path);
   const color = status === null ? undefined : GIT_STATUS_COLORS[status];
 
   return (

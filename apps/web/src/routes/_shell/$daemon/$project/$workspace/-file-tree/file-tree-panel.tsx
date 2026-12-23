@@ -6,6 +6,7 @@ import { isEqual } from '@elsewise/core';
 import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
+import { reaction } from 'mobx';
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
@@ -356,14 +357,11 @@ function useWorkspaceTree(
 
   useEffect(() => {
     const id = { daemon, project, workspace: name };
-    let statuses = git.list(id);
-    model.setGitStatus(statuses);
-    return git.onChange(() => {
-      if (git.list(id) !== statuses) {
-        statuses = git.list(id);
-        model.setGitStatus(statuses);
-      }
-    });
+    return reaction(
+      () => git.list(id),
+      (statuses) => model.setGitStatus(statuses),
+      { fireImmediately: true },
+    );
   }, [git, model, daemon, project, name]);
 
   return model;

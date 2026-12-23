@@ -1,9 +1,13 @@
+import { observable } from 'mobx';
+
 /**
  * A map whose keys are equal when `keyOf` returns equal values for them.
+ *
+ * Reads are tracked by key: a reaction that reads a key runs again when that key's value is set or deleted.
  */
 export class KeyedMap<K, V> implements Map<K, V> {
   readonly [Symbol.toStringTag] = 'KeyedMap';
-  readonly #map = new Map<string, [K, V]>();
+  readonly #map = observable.map<string, [K, V]>([], { deep: false });
   readonly #keyOf: (key: K) => readonly unknown[];
 
   constructor(keyOf: (key: K) => readonly unknown[], entries: Iterable<readonly [K, V]> = []) {
