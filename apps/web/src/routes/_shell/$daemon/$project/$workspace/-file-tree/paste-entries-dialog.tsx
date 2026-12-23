@@ -63,7 +63,7 @@ export function PasteEntriesDialog() {
       }
 
       if (cut) {
-        fileTree.clipboard = null;
+        fileTree.clipboard.set(null);
         for (const entry of entries) {
           if (!conflicting.includes(entry) && !failures.some((failure) => failure.entry === entry)) {
             const suffix = entry.folder ? '/' : '';

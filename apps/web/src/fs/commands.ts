@@ -47,11 +47,11 @@ export const FILE_TREE_CUT: FileTreeCommand = {
   shown: (_, { entries }) => entries.length > 0,
   enabled: (_, { entries }) => entries.length > 0,
   run: ({ fileTree }: ApplicationManager, { workspace, entries }) => {
-    fileTree.clipboard = {
+    fileTree.clipboard.set({
       cut: true,
       workspace: workspace.id,
       paths: entries.map(({ relativePath }) => relativePath),
-    };
+    });
     return true;
   },
 };
@@ -65,11 +65,11 @@ export const FILE_TREE_COPY: FileTreeCommand = {
   shown: (_, { entries }) => entries.length > 0,
   enabled: (_, { entries }) => entries.length > 0,
   run: ({ fileTree }: ApplicationManager, { workspace, entries }) => {
-    fileTree.clipboard = {
+    fileTree.clipboard.set({
       cut: false,
       workspace: workspace.id,
       paths: entries.map(({ relativePath }) => relativePath),
-    };
+    });
     return true;
   },
 };
@@ -111,14 +111,11 @@ export const FILE_TREE_PASTE: FileTreeCommand = {
   label: 'Paste…',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.paste,
   enabled: ({ fileTree }: ApplicationManager, { workspace, entries }) =>
-    entries.length <= 1 && fileTree.clipboard !== null && isEqual(fileTree.clipboard.workspace, workspace.id),
+    entries.length <= 1 && isEqual(fileTree.clipboard.get()?.workspace, workspace.id),
   run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
-    if (fileTree.clipboard !== null) {
-      fileTree.pasteDialog.openWithPayload({
-        workspace,
-        folder: folderOf(entry?.relativePath),
-        clipboard: fileTree.clipboard,
-      });
+    const clipboard = fileTree.clipboard.get();
+    if (clipboard !== null) {
+      fileTree.pasteDialog.openWithPayload({ workspace, folder: folderOf(entry?.relativePath), clipboard });
     }
     return true;
   },
@@ -131,9 +128,9 @@ export const FILE_TREE_CANCEL_CUT: FileTreeCommand = {
   label: 'Cancel cut',
   defaultKeys: DEFAULT_KEYS.fileTree.clipboard.cancelCut,
   enabled: ({ fileTree }: ApplicationManager, { workspace }) =>
-    fileTree.clipboard?.cut === true && isEqual(fileTree.clipboard.workspace, workspace.id),
+    fileTree.clipboard.get()?.cut === true && isEqual(fileTree.clipboard.get()?.workspace, workspace.id),
   run: ({ fileTree }: ApplicationManager) => {
-    fileTree.clipboard = null;
+    fileTree.clipboard.set(null);
     return true;
   },
 };
@@ -148,7 +145,7 @@ export const FILE_TREE_RENAME: FileTreeCommand = {
   enabled: (_, { entries }) => entries.length === 1,
   run: ({ fileTree }: ApplicationManager, { workspace, entries: [entry] }) => {
     if (entry !== undefined) {
-      fileTree.renaming = { workspace: workspace.id, path: entry.relativePath };
+      fileTree.renaming.set({ workspace: workspace.id, path: entry.relativePath });
     }
     return true;
   },
