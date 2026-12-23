@@ -16,7 +16,7 @@ import { useApplicationManager } from '@/application-context';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { useDiffs } from '@/diff/diff-manager';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
-import { useEditorManager } from '@/editor/editor-manager';
+import { useEditor } from '@/editor/editor-manager';
 
 export interface DiffSourceMenuProps {
   readonly view: RefObject<EditorView | null>;
@@ -35,7 +35,7 @@ export interface DiffSourceMenuProps {
  */
 export function DiffSourceMenu({ view, align, trigger }: DiffSourceMenuProps) {
   const application = useApplicationManager();
-  const menu = useEditorManager((manager) => manager.diffMenu);
+  const menu = useEditor(({ diffMenu }) => diffMenu);
   const sources = useDiffs(({ sources }) => sources);
   // Controlled, so that the menu renders the editor's state as of opening.
   const [open, setOpen] = useState(false);

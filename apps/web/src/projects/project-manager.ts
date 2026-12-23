@@ -21,6 +21,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
+import { reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -55,15 +56,11 @@ export function projectsQuery(daemonId: string) {
 export class ProjectManager implements Projects {
   readonly workspaces: WorkspaceManager;
   readonly #listeners = new Set<() => void>();
-  readonly #addedIcons = new SortedSet<ProjectIcon>('Project icon', () => this.#notify());
-  readonly #addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item', () => this.#notify());
-  readonly #contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, () => this.#notify(), 'Context menu');
-  readonly #addedSources = new SortedSet<ProjectSource>('Project source', () => this.#notify());
-  readonly #sourceMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
-    DEFAULT_SOURCE_MENU,
-    () => this.#notify(),
-    'Source menu',
-  );
+  readonly #addedIcons = new SortedSet<ProjectIcon>('Project icon');
+  readonly #addedSidebarItems = new SortedSet<ProjectSidebarItem>('Project sidebar item');
+  readonly #contextMenus = new GroupSet(DEFAULT_PROJECT_MENU, 'Context menu');
+  readonly #addedSources = new SortedSet<ProjectSource>('Project source');
+  readonly #sourceMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(DEFAULT_SOURCE_MENU, 'Source menu');
   #repositorySources: readonly (readonly RepositorySource[])[] = [];
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
@@ -80,6 +77,17 @@ export class ProjectManager implements Projects {
     this.#states = states;
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.#addedSources.add(DEFAULT_SOURCES);
+    // TODO: Remove once the icons, sidebar items, sources and menus are exposed as signals.
+    reaction(
+      () => [
+        this.#addedIcons.items.get(),
+        this.#addedSidebarItems.items.get(),
+        this.#addedSources.items.get(),
+        this.#contextMenus.groups.get(),
+        this.#sourceMenus.groups.get(),
+      ],
+      () => this.#notify(),
+    );
   }
 
   async list(daemonId: string): Promise<readonly Project[]> {
@@ -172,7 +180,7 @@ export class ProjectManager implements Projects {
    * The icons that plugins added, in the order they are tried.
    */
   get icons(): readonly ProjectIcon[] {
-    return this.#addedIcons.items;
+    return this.#addedIcons.items.get();
   }
 
   addIcons(scope: Scope, icons: readonly ProjectIcon[]): void {
@@ -187,7 +195,7 @@ export class ProjectManager implements Projects {
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly ProjectSidebarItem[] {
-    return this.#addedSidebarItems.items;
+    return this.#addedSidebarItems.items.get();
   }
 
   addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void {
@@ -202,7 +210,7 @@ export class ProjectManager implements Projects {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.get();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -217,7 +225,7 @@ export class ProjectManager implements Projects {
    * The sources, one per id, by id.
    */
   get sources(): readonly ProjectSource[] {
-    return this.#addedSources.items;
+    return this.#addedSources.items.get();
   }
 
   addSources(scope: Scope, sources: readonly ProjectSource[]): void {
@@ -232,7 +240,7 @@ export class ProjectManager implements Projects {
    * The source menu's groups, one per id, in order of first addition.
    */
   get sourceMenu(): readonly DropdownMenuGroup[] {
-    return this.#sourceMenus.groups;
+    return this.#sourceMenus.groups.get();
   }
 
   addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {

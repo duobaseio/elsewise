@@ -11,6 +11,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { AnyRouter } from '@tanstack/react-router';
+import { reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -56,7 +57,7 @@ export class FileTreeManager implements FileTree {
   }>();
 
   readonly #listeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #router: AnyRouter;
   readonly #workspaces: WorkspaceManager;
   #currentClipboard: FileTreeClipboard | null = null;
@@ -66,6 +67,11 @@ export class FileTreeManager implements FileTree {
   constructor(router: AnyRouter, workspaces: WorkspaceManager) {
     this.#router = router;
     this.#workspaces = workspaces;
+    // TODO: Remove once the context menu is exposed as a signal.
+    reaction(
+      () => this.#contextMenus.groups.get(),
+      () => this.#notify(),
+    );
     workspaces.onActiveChange((active) => {
       const revealing = this.#currentRevealing;
       if (revealing !== null && !isEqual(active?.id, revealing.workspace)) {
@@ -79,7 +85,7 @@ export class FileTreeManager implements FileTree {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.get();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

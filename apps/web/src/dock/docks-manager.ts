@@ -15,6 +15,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
+import { reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
@@ -43,17 +44,9 @@ export class DocksManager implements Docks {
   #currentSources: readonly CustomPanelSource[] = [];
   #pendingPanelSources = true;
   readonly #menuListeners = new Set<() => void>();
-  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
-    DEFAULT_PANEL_MENU_GROUPS,
-    () => this.#notify(this.#menuListeners),
-    'Panel menu',
-  );
+  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu');
   readonly #contextMenuListeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(
-    DEFAULT_CONTEXT_MENU,
-    () => this.#notify(this.#contextMenuListeners),
-    'Context menu',
-  );
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   #attached: DockManager | null = null;
   #addedComponents: readonly (readonly PanelComponent[])[] = [];
   #currentComponents: readonly PanelComponent[] = [];
@@ -63,6 +56,15 @@ export class DocksManager implements Docks {
 
   constructor(application: ApplicationManager) {
     this.#application = application;
+    // TODO: Remove once the panel menu and context menu are exposed as signals.
+    reaction(
+      () => this.#menu.groups.get(),
+      () => this.#notify(this.#menuListeners),
+    );
+    reaction(
+      () => this.#contextMenus.groups.get(),
+      () => this.#notify(this.#contextMenuListeners),
+    );
     application.projects.workspaces.onActiveChange(() => this.#update());
   }
 
@@ -119,7 +121,7 @@ export class DocksManager implements Docks {
    * The panel menu's groups, one per id, in order of first addition.
    */
   get panelMenu(): readonly PanelMenuGroup[] {
-    return this.#menu.groups;
+    return this.#menu.groups.get();
   }
 
   addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
@@ -134,7 +136,7 @@ export class DocksManager implements Docks {
    * The context menu's groups, one per id, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.get();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

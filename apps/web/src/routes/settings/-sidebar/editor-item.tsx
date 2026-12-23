@@ -12,7 +12,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { SidebarMenuSubButton, SidebarMenuSubItem } from '@elsewise/components/components/sidebar';
 import type { ProjectId, SettingsPanel } from '@elsewise/frontend-plugin';
 import { useNavigate } from '@tanstack/react-router';
-import { useEditorManager } from '@/editor/editor-manager';
+import { useEditor } from '@/editor/editor-manager';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useUpdateUserProjectSettingsSection, useUserProjectSettings } from '@/settings/project-settings';
@@ -84,7 +84,7 @@ export function ProjectEditorItem({ panel, project }: { panel: SettingsPanel; pr
 }
 
 function AddLanguage({ languages, onAdd }: { languages: readonly string[]; onAdd: (language: string) => void }) {
-  const known = useEditorManager((editor) => editor.languages.languages);
+  const known = useEditor(({ languages }) => languages.languages);
   // Some languages, e.g. JS & JSX, share the same settings page.
   const remaining = [...new Set(known.map((language) => LANGUAGES[language.name]?.name ?? language.name))]
     .filter((name) => !languages.includes(name))

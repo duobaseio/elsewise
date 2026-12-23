@@ -5,7 +5,7 @@ import {
   type Appearance,
   BundledTheme,
   type FrontendSettings,
-  type Signal,
+  type ReadonlySignal,
   Theme,
   type ThemeId,
 } from '@elsewise/frontend-plugin';
@@ -29,25 +29,25 @@ export class AppearanceManager implements Appearance {
   /**
    * The current brightness.
    */
-  readonly brightness: Signal<'light' | 'dark'>;
+  readonly brightness: ReadonlySignal<'light' | 'dark'>;
   /**
    * The user's themes.
    */
-  readonly userThemes: Signal<readonly UserTheme[]>;
+  readonly userThemes: ReadonlySignal<readonly UserTheme[]>;
   /**
    * All themes, including bundled, plugin and user themes.
    */
-  readonly themes: Signal<ReadonlyMap<ThemeId, Theme>>;
+  readonly themes: ReadonlySignal<ReadonlyMap<ThemeId, Theme>>;
   /**
    * The active theme.
    */
-  readonly theme: Signal<ActiveTheme>;
+  readonly theme: ReadonlySignal<ActiveTheme>;
 
   constructor(
-    system: Signal<'light' | 'dark'>,
-    frontend: Signal<FrontendSettings>,
-    plugins: Signal<readonly Plugin[]>,
-    userThemes: Signal<readonly UserTheme[]>,
+    system: ReadonlySignal<'light' | 'dark'>,
+    frontend: ReadonlySignal<FrontendSettings>,
+    plugins: ReadonlySignal<readonly Plugin[]>,
+    userThemes: ReadonlySignal<readonly UserTheme[]>,
   ) {
     this.userThemes = userThemes;
     this.brightness = computed(
@@ -131,7 +131,7 @@ function keyOf(id: ThemeId): readonly unknown[] {
   return id.source === 'plugin' ? [id.source, id.plugin, id.id] : [id.source, id.id];
 }
 
-export function systemBrightness(): Signal<'light' | 'dark'> {
+export function systemBrightness(): ReadonlySignal<'light' | 'dark'> {
   const matcher = matchMedia('(prefers-color-scheme: dark)');
   const brightness = observable.box<'light' | 'dark'>(matcher.matches ? 'dark' : 'light');
   matcher.addEventListener('change', () => {
@@ -140,7 +140,7 @@ export function systemBrightness(): Signal<'light' | 'dark'> {
   return brightness;
 }
 
-export async function userThemes(): Promise<Signal<readonly UserTheme[]>> {
+export async function userThemes(): Promise<ReadonlySignal<readonly UserTheme[]>> {
   const read = async () => {
     const themes = (await window.bridge?.settings?.userThemes()) ?? [];
     for (const theme of themes) {
@@ -160,6 +160,6 @@ export async function userThemes(): Promise<Signal<readonly UserTheme[]>> {
   return themes;
 }
 
-export function useAppearance<T>(select: (appearance: AppearanceManager) => Signal<T>): T {
+export function useAppearance<T>(select: (appearance: AppearanceManager) => ReadonlySignal<T>): T {
   return useSignal(select(useApplicationManager().appearance));
 }

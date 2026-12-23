@@ -1,4 +1,4 @@
-import type { Scope, Signal } from '@elsewise/plugin';
+import type { ReadonlySignal, Scope } from '@elsewise/plugin';
 import * as mobx from 'mobx';
 
 // TODO: Move beside `Signal` in `@elsewise/plugin` once daemon plugins share modules with the daemon. A daemon plugin bundles its own
@@ -48,6 +48,6 @@ export function effect(scope: Scope, run: () => undefined | (() => void), option
 /**
  * Returns a signal of what `compute` returns, computed again after a signal it read changes.
  */
-export function computed<T>(compute: () => T): Signal<T> {
+export function computed<T>(compute: () => T): ReadonlySignal<T> {
   return mobx.computed(compute);
 }

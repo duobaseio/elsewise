@@ -1,4 +1,4 @@
-import type { Manifest, PluginInfo, Scope, Signal } from '@elsewise/plugin';
+import type { Manifest, PluginInfo, ReadonlySignal, Scope } from '@elsewise/plugin';
 import { observable } from 'mobx';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
@@ -70,7 +70,7 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
    */
   protected readonly target: string | undefined = undefined;
 
-  get plugins(): Signal<readonly PluginSnapshot<Enabled>[]> {
+  get plugins(): ReadonlySignal<readonly PluginSnapshot<Enabled>[]> {
     return this.#plugins;
   }
 

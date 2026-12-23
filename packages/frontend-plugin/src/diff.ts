@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { FileContent, Scope, Signal } from '@elsewise/plugin';
+import type { FileContent, ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { Application } from './plugin';
 import type { WorkspaceId } from './projects/workspaces';
 
@@ -19,7 +19,7 @@ export interface Diffs {
   /**
    * The sources, by id.
    */
-  readonly sources: Signal<readonly DiffSource[]>;
+  readonly sources: ReadonlySignal<readonly DiffSource[]>;
 
   /**
    * Adds `sources` against which a file can be diffed. A source whose id already exists is ignored.

@@ -4,10 +4,10 @@ import { EditorView } from '@codemirror/view';
 import { iconUrl, useIcons } from '@elsewise/components/components/icon';
 import type { EditorDocumentLayout, WorkspaceId } from '@elsewise/frontend-plugin';
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { EditorContextMenu } from '@/editor/context-menu/context-menu';
 import { drawDiffs, revertGutter } from '@/editor/diff/diff';
 import { type RevertButtons, useRevertButtons } from '@/editor/diff/revert-buttons';
-import { useEditorManager } from '@/editor/editor-manager';
 import {
   applyPlugins,
   DIFF,
@@ -59,7 +59,7 @@ export function UnifiedLayout({
 }: UnifiedLayoutProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
-  const editorManager = useEditorManager();
+  const { editor: editorManager } = useApplicationManager();
   const icons = useIcons();
 
   const { document, core, plugins, portal, lineSeparator } = useEditorExtensions(view, {
@@ -103,7 +103,9 @@ export function UnifiedLayout({
 
     return () => {
       session.current = sessionOf(editor, source.type, code);
-      editorManager.deactivate(editor);
+      if (editorManager.active.get() === editor) {
+        editorManager.active.set(null);
+      }
       editor.destroy();
       view.current = null;
     };

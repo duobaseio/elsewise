@@ -16,6 +16,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
+import { reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -54,8 +55,8 @@ export class WorkspaceManager implements Workspaces {
   readonly #listeners = new Set<() => void>();
   readonly #activeListeners = new Set<(workspace: Workspace | null) => void>();
   readonly #statuses = new Set<StatusEntry>();
-  readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () => this.#notify());
-  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.#notify(), 'Context menu');
+  readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item');
+  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu');
   #shown: WorkspaceId | null = null;
   #lastActive: Workspace | null = null;
   #routing = 0;
@@ -74,6 +75,11 @@ export class WorkspaceManager implements Workspaces {
     this.#daemons = daemons;
     this.#router = router;
     this.#states = states;
+    // TODO: Remove once the sidebar items and context menu are exposed as signals.
+    reaction(
+      () => [this.#addedSidebarItems.items.get(), this.#contextMenus.groups.get()],
+      () => this.#notify(),
+    );
     router.subscribe('onResolved', () => void this.#onNavigate());
     client.getQueryCache().subscribe((event) => {
       if (event.type === 'updated') {
@@ -289,7 +295,7 @@ export class WorkspaceManager implements Workspaces {
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly WorkspaceSidebarItem[] {
-    return this.#addedSidebarItems.items;
+    return this.#addedSidebarItems.items.get();
   }
 
   addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void {
@@ -304,7 +310,7 @@ export class WorkspaceManager implements Workspaces {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.get();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -427,6 +433,7 @@ export function useWorkspace(workspace: WorkspaceId): Workspace | undefined {
  * Returns the status of `workspace`.
  */
 export function useWorkspaceStatus(workspace: WorkspaceId): WorkspaceAggregateStatus {
+  // TODO: Read a signal once the hooks have a way to read state for one id. Until then this stays on listeners.
   const workspaces = useApplicationManager().projects.workspaces;
   const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
   return useSyncExternalStore(subscribe, () => workspaces.status(workspace));

@@ -1,4 +1,4 @@
-import type { Disposable, Signal } from '@elsewise/frontend-plugin';
+import type { Disposable, ReadonlySignal } from '@elsewise/frontend-plugin';
 import { computed, observable } from 'mobx';
 import { byOrderThenId } from '@/collection/order';
 
@@ -8,7 +8,7 @@ import { byOrderThenId } from '@/collection/order';
  * Items without `order` are last.
  */
 export class SortedSet<T extends { readonly id: string; readonly order?: number }> {
-  readonly items: Signal<readonly T[]>;
+  readonly items: ReadonlySignal<readonly T[]>;
   readonly #added = observable.box<readonly (readonly T[])[]>([], { deep: false });
   readonly #kind: string;
 

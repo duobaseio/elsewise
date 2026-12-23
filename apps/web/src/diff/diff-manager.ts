@@ -1,4 +1,4 @@
-import type { DiffSource, Diffs, Scope, Signal } from '@elsewise/frontend-plugin';
+import type { DiffSource, Diffs, ReadonlySignal, Scope } from '@elsewise/frontend-plugin';
 import { useApplicationManager } from '@/application-context';
 import { SortedSet } from '@/collection/sorted-set';
 import { useSignal } from '@/signals';
@@ -9,7 +9,7 @@ import { useSignal } from '@/signals';
 export class DiffManager implements Diffs {
   readonly #added = new SortedSet<DiffSource>('Diff source');
 
-  get sources(): Signal<readonly DiffSource[]> {
+  get sources(): ReadonlySignal<readonly DiffSource[]> {
     return this.#added.items;
   }
 
@@ -22,6 +22,6 @@ export class DiffManager implements Diffs {
   }
 }
 
-export function useDiffs<T>(select: (diffs: DiffManager) => Signal<T>): T {
+export function useDiffs<T>(select: (diffs: DiffManager) => ReadonlySignal<T>): T {
   return useSignal(select(useApplicationManager().diffs));
 }

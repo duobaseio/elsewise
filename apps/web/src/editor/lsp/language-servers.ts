@@ -4,7 +4,8 @@ import type { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import type { Disposable, LanguageServer, LanguageServerTransport } from '@elsewise/frontend-plugin';
 import DOMPurify from 'dompurify';
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
+import { reaction } from 'mobx';
+import { createContext, useContext, useMemo } from 'react';
 import {
   type ApplyWorkspaceEditParams,
   type Command,
@@ -13,7 +14,7 @@ import {
   MessageType,
   type ShowMessageParams,
 } from 'vscode-languageserver-protocol';
-import type { EditorManager } from '@/editor/editor-manager';
+import { type EditorManager, useEditor } from '@/editor/editor-manager';
 import { serverActions } from '@/editor/lsp/actions';
 import { serverCompletion } from '@/editor/lsp/completion';
 import { serverDefinition } from '@/editor/lsp/definition';
@@ -36,25 +37,23 @@ export class LanguageServers {
 
   constructor(editor: EditorManager) {
     this.#editor = editor;
-    this.#unsubscribe = editor.onChange(() => {
-      for (const [server, roots] of this.#instances) {
-        if (!editor.languages.servers.includes(server)) {
-          for (const running of roots.values()) {
-            running.stop();
+    this.#unsubscribe = reaction(
+      () => editor.languages.servers.get(),
+      (servers) => {
+        for (const [server, roots] of this.#instances) {
+          if (!servers.includes(server)) {
+            for (const running of roots.values()) {
+              running.stop();
+            }
+            this.#instances.delete(server);
           }
-          this.#instances.delete(server);
         }
-      }
-    });
+      },
+    );
   }
-
-  /**
-   * Returns the server for `language`, or `undefined` if no server serves it.
-   *
-   * `language` is CodeMirror's name for the language, e.g. `TypeScript`.
-   */
+  
   find(language: string): LanguageServer | undefined {
-    return this.#editor.languages.servers.find((server) => Object.hasOwn(server.languages, language));
+    return this.#editor.languages.servers.get().find((server) => Object.hasOwn(server.languages, language));
   }
 
   /**
@@ -83,13 +82,6 @@ export class LanguageServers {
     void instance.start();
 
     return instance.client.plugin(serverUri(uri), server.languages[language]);
-  }
-
-  /**
-   * Calls `listener` when what plugins have added changes.
-   */
-  onChange(listener: () => void): Disposable {
-    return this.#editor.onChange(listener);
   }
 
   /**
@@ -328,8 +320,8 @@ export function useLanguageServerExtension(
   path: string,
 ): Extension {
   const servers = useLanguageServers();
-  const subscribe = useCallback((listener: () => void) => servers.onChange(listener), [servers]);
-  const server = useSyncExternalStore(subscribe, () => (language === undefined ? undefined : servers.find(language)));
+  const known = useEditor(({ languages }) => languages.servers);
+  const server = language === undefined ? undefined : known.find((server) => Object.hasOwn(server.languages, language));
 
   // Uses href rather than root since a caller's new URL for the same root would otherwise reconnect the document.
   const href = root?.href;

@@ -2,7 +2,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { LSPClient, LSPClientExtension } from '@codemirror/lsp-client';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { Disposable, Scope } from '@elsewise/plugin';
+import type { Disposable, ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { CompletionItem, CompletionParams, ConfigurationParams } from 'vscode-languageserver-protocol';
 
 /**
@@ -12,7 +12,7 @@ export interface EditorLanguages {
   /**
    * The languages, most recently added first, then the built-in ones.
    */
-  readonly languages: readonly LanguageDescription[];
+  readonly languages: ReadonlySignal<readonly LanguageDescription[]>;
 
   /**
    * Adds `languages`, which take precedence over the built-in languages for the same files.

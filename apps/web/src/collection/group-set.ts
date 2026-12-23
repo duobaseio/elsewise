@@ -1,4 +1,5 @@
-import type { Disposable } from '@elsewise/frontend-plugin';
+import type { Disposable, ReadonlySignal } from '@elsewise/frontend-plugin';
+import { type IObservableValue, observable } from 'mobx';
 
 interface Group<T> {
   readonly id: string;
@@ -13,23 +14,21 @@ interface Group<T> {
  * Each group's items are also in order of addition. Groups with the same id are merged.
  */
 export class GroupSet<T> {
+  readonly #groups: IObservableValue<readonly Group<T>[]>;
+  readonly #kind: string;
   #added: readonly (readonly Group<T>[])[];
-  #current: readonly Group<T>[];
-  readonly #notify: () => void;
-  readonly #name: string;
 
-  constructor(defaults: readonly Group<T>[], notify: () => void, name: string) {
-    this.#notify = notify;
-    this.#name = name;
+  constructor(defaults: readonly Group<T>[], kind: string) {
     this.#added = [defaults];
-    this.#current = this.#merge(this.#added.flat());
+    this.#groups = observable.box<readonly Group<T>[]>(this.#merge(this.#added.flat()), { deep: false });
+    this.#kind = kind;
   }
 
   /**
    * The groups, one per id, in order of first addition.
    */
-  get groups(): readonly Group<T>[] {
-    return this.#current;
+  get groups(): ReadonlySignal<readonly Group<T>[]> {
+    return this.#groups;
   }
 
   /**
@@ -38,12 +37,10 @@ export class GroupSet<T> {
   add(groups: readonly Group<T>[]): Disposable {
     const added = [...groups];
     this.#added = [...this.#added, added];
-    this.#current = this.#merge(this.#added.flat());
-    this.#notify();
+    this.#groups.set(this.#merge(this.#added.flat()));
     return () => {
       this.#added = this.#added.filter((other) => other !== added);
-      this.#current = this.#merge(this.#added.flat());
-      this.#notify();
+      this.#groups.set(this.#merge(this.#added.flat()));
     };
   }
 
@@ -66,7 +63,7 @@ export class GroupSet<T> {
         if (existing.order === undefined) {
           existing.order = group.order;
         } else if (existing.order !== group.order) {
-          console.warn(`${this.#name} group ${group.id} already has order ${existing.order}, ignoring ${group.order}`);
+          console.warn(`${this.#kind} group ${group.id} already has order ${existing.order}, ignoring ${group.order}`);
         }
       }
 
@@ -74,7 +71,7 @@ export class GroupSet<T> {
         if (existing.in === undefined) {
           existing.in = group.in;
         } else if (existing.in !== group.in) {
-          console.warn(`${this.#name} group ${group.id} is already in ${existing.in}, ignoring ${group.in}`);
+          console.warn(`${this.#kind} group ${group.id} is already in ${existing.in}, ignoring ${group.in}`);
         }
       }
 

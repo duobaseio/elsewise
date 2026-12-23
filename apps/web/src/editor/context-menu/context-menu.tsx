@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import type { RefObject } from 'react';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
-import { useEditorManager } from '@/editor/editor-manager';
+import { useEditor } from '@/editor/editor-manager';
 
 /**
  * The editor's context menu.
@@ -13,7 +13,7 @@ export function EditorContextMenu({
   view: RefObject<EditorView | null>;
   render: CommandContextMenuProps['render'];
 }) {
-  const menu = useEditorManager((editor) => editor.contextMenu);
+  const menu = useEditor(({ contextMenu }) => contextMenu);
   return (
     <CommandContextMenu
       menu={menu}

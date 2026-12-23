@@ -17,7 +17,7 @@ import { createPortal } from 'react-dom';
 import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { CompareToolbarItem } from '@/editor/diff/compare';
-import { useEditorManager } from '@/editor/editor-manager';
+import { useEditor } from '@/editor/editor-manager';
 import { DiagnosticsSummary } from '@/editor/scrollbar-markers/diagnostics-summary';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 
@@ -117,7 +117,7 @@ export function useToolbarExtension(): { toolbar: Extension; portal: ReactNode }
  * The toolbar, whose tooltips are one group.
  */
 function Toolbar({ view, onChange }: EditorToolbarProps) {
-  const added = useEditorManager((editor) => editor.toolbarItems);
+  const added = useEditor(({ toolbarItems }) => toolbarItems);
   const application = useApplicationManager();
   const commands = useCommandManager();
   const registered = useCommandManager((commands) => commands.commands);

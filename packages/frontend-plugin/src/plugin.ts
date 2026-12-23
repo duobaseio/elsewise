@@ -1,4 +1,4 @@
-import type { DaemonSettings, Json, Scope, Signal } from '@elsewise/plugin';
+import type { DaemonSettings, Json, ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Daemons } from './daemon';
@@ -221,12 +221,12 @@ export interface Appearance {
   /**
    * The application's brightness.
    */
-  readonly brightness: Signal<'light' | 'dark'>;
+  readonly brightness: ReadonlySignal<'light' | 'dark'>;
 
   /**
    * The colors of the interface, editor and terminal.
    */
-  readonly theme: Signal<ActiveTheme>;
+  readonly theme: ReadonlySignal<ActiveTheme>;
 }
 
 /**

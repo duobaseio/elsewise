@@ -12,6 +12,7 @@ import type {
 } from '@elsewise/frontend-plugin';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
+import { reaction } from 'mobx';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -55,7 +56,7 @@ export class TerminalManager implements Terminals {
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
   #currentRenaming: TerminalSessionId | null = null;
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
 
@@ -63,6 +64,11 @@ export class TerminalManager implements Terminals {
     this.#client = client;
     this.#daemons = daemons;
     this.store = new SessionStore(client, daemons);
+    // TODO: Remove once the context menu is exposed as a signal.
+    reaction(
+      () => this.#contextMenus.groups.get(),
+      () => this.#notify(),
+    );
   }
 
   /**
@@ -274,7 +280,7 @@ export class TerminalManager implements Terminals {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.get();
   }
 
   /**

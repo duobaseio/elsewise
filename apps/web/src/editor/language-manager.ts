@@ -1,27 +1,33 @@
 import type { LanguageDescription } from '@codemirror/language';
 import { languages as DEFAULT_LANGUAGES } from '@codemirror/language-data';
-import type { EditorLanguages, LanguageServer, Scope } from '@elsewise/frontend-plugin';
+import type { EditorLanguages, LanguageServer, ReadonlySignal, Scope } from '@elsewise/frontend-plugin';
+import { computed, observable } from 'mobx';
 
 /**
  * The languages and their language servers as plugins see them.
  */
 export class LanguageManager implements EditorLanguages {
-  #addedLanguages: readonly (readonly LanguageDescription[])[] = [DEFAULT_LANGUAGES];
-  #currentLanguages: readonly LanguageDescription[] = DEFAULT_LANGUAGES;
-  #addedServers: readonly (readonly LanguageServer[])[] = [];
-  #currentServers: readonly LanguageServer[] = [];
-  readonly #notify: () => void;
-
-  constructor(notify: () => void) {
-    this.#notify = notify;
-  }
-
   /**
    * The languages, sorted by most recently added, then the built-in ones.
    */
-  get languages(): readonly LanguageDescription[] {
-    return this.#currentLanguages;
-  }
+  readonly languages: ReadonlySignal<readonly LanguageDescription[]> = computed(
+    () => this.#addedLanguages.get().flat(),
+    {
+      keepAlive: true,
+    },
+  );
+
+  /**
+   * The language servers, sorted by most recently added.
+   */
+  readonly servers: ReadonlySignal<readonly LanguageServer[]> = computed(() => this.#addedServers.get().flat(), {
+    keepAlive: true,
+  });
+
+  readonly #addedLanguages = observable.box<readonly (readonly LanguageDescription[])[]>([DEFAULT_LANGUAGES], {
+    deep: false,
+  });
+  readonly #addedServers = observable.box<readonly (readonly LanguageServer[])[]>([], { deep: false });
 
   add(scope: Scope, languages: readonly LanguageDescription[]): void {
     if (scope.disposed) {
@@ -29,21 +35,10 @@ export class LanguageManager implements EditorLanguages {
     }
 
     const added = [...languages];
-    this.#addedLanguages = [added, ...this.#addedLanguages];
-    this.#currentLanguages = this.#addedLanguages.flat();
-    this.#notify();
+    this.#addedLanguages.set([added, ...this.#addedLanguages.get()]);
     scope.add(() => {
-      this.#addedLanguages = this.#addedLanguages.filter((other) => other !== added);
-      this.#currentLanguages = this.#addedLanguages.flat();
-      this.#notify();
+      this.#addedLanguages.set(this.#addedLanguages.get().filter((other) => other !== added));
     });
-  }
-
-  /**
-   * The language servers, sorted by most recently added.
-   */
-  get servers(): readonly LanguageServer[] {
-    return this.#currentServers;
   }
 
   addServers(scope: Scope, servers: readonly LanguageServer[]): void {
@@ -52,13 +47,9 @@ export class LanguageManager implements EditorLanguages {
     }
 
     const added = [...servers];
-    this.#addedServers = [added, ...this.#addedServers];
-    this.#currentServers = this.#addedServers.flat();
-    this.#notify();
+    this.#addedServers.set([added, ...this.#addedServers.get()]);
     scope.add(() => {
-      this.#addedServers = this.#addedServers.filter((other) => other !== added);
-      this.#currentServers = this.#addedServers.flat();
-      this.#notify();
+      this.#addedServers.set(this.#addedServers.get().filter((other) => other !== added));
     });
   }
 }

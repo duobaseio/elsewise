@@ -1,4 +1,4 @@
-import type { Signal } from '@elsewise/frontend-plugin';
+import type { ReadonlySignal } from '@elsewise/frontend-plugin';
 import { createContext, useContext } from 'react';
 import type { ApplicationManager } from '@/application-manager';
 import { useSignal } from '@/signals';
@@ -16,6 +16,6 @@ export function useApplicationManager(): ApplicationManager {
   return application;
 }
 
-export function useApp<T>(select: (application: ApplicationManager) => Signal<T>): T {
+export function useApp<T>(select: (application: ApplicationManager) => ReadonlySignal<T>): T {
   return useSignal(select(useApplicationManager()));
 }

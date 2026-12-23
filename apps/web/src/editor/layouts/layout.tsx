@@ -20,6 +20,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
 import { actions } from '@/editor/actions';
@@ -27,7 +28,7 @@ import { drawActiveLine } from '@/editor/active-line';
 import { completion } from '@/editor/completion';
 import { RIGHT_CLICK_CONTEXT_MENU } from '@/editor/context-menu/context-menu';
 import { diagnostics } from '@/editor/diagnostics';
-import { COMMANDS, useEditorManager } from '@/editor/editor-manager';
+import { COMMANDS, useEditor } from '@/editor/editor-manager';
 import { editorFile } from '@/editor/file';
 import { format } from '@/editor/format';
 import { hover } from '@/editor/hover';
@@ -132,7 +133,7 @@ export function useEditorExtensions(
   { workspace, source, relativePath, code, layout }: EditorExtensionsOptions,
 ): EditorExtensions {
   // Calls the same hooks whatever the source, so that a change of source keeps their order.
-  const editorManager = useEditorManager();
+  const { editor: editorManager } = useApplicationManager();
   const commands = useCommandManager();
   const bindings = useCommandManager((commands) => commands.keymap.keys.editor);
   const keys = useMemo(() => editorKeymap(commands, bindings), [commands, bindings]);
@@ -195,7 +196,7 @@ export function useEditorExtensions(
             COMMANDS.of(commands),
             EditorView.updateListener.of((update) => {
               if (update.focusChanged && update.view.hasFocus) {
-                editorManager.activate(update.view);
+                editorManager.active.set(update.view);
               }
             }),
             THEME.of(theme),
@@ -250,7 +251,7 @@ export function useEditorExtensions(
             COMMANDS.of(commands),
             EditorView.updateListener.of((update) => {
               if (update.focusChanged && update.view.hasFocus) {
-                editorManager.activate(update.view);
+                editorManager.active.set(update.view);
               }
             }),
             THEME.of(theme),
@@ -301,7 +302,7 @@ export function useLanguage(path: string): {
   name: string | undefined;
   language: LanguageDescription | undefined | null;
 } {
-  const languages = useEditorManager((editor) => editor.languages.languages);
+  const languages = useEditor(({ languages }) => languages.languages);
   const description = LanguageDescription.matchFilename(languages, path);
   // The description whose support finished loading, or failed to.
   const [settled, setSettled] = useState<LanguageDescription | null>(null);
@@ -351,7 +352,7 @@ export function useLanguage(path: string): {
  * Leaves out those from functions while the document's language loads (null), so that they see its `support`.
  */
 export function usePlugins(view: RefObject<EditorView | null>, document: EditorDocument | null): Extension {
-  const extensions = useEditorManager((editor) => editor.extensions);
+  const extensions = useEditor(({ extensions }) => extensions);
   const plugins = useMemo(() => {
     try {
       return extensions.flatMap((extension) =>

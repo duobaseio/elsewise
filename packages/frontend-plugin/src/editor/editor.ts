@@ -3,7 +3,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { Action, Diagnostic } from '@codemirror/lint';
 import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView, HoverTooltipSource } from '@codemirror/view';
-import type { Scope } from '@elsewise/plugin';
+import type { ReadonlySignal, Scope } from '@elsewise/plugin';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
@@ -70,6 +70,11 @@ export type EditorDocumentLayout =
   | { readonly type: 'split'; readonly side: 'base' | 'target' };
 
 /**
+ * An extension, or a function that returns one for each document.
+ */
+export type EditorExtension = Extension | ((document: EditorDocument) => Extension);
+
+/**
  * The code editor.
  */
 export interface Editor {
@@ -82,7 +87,7 @@ export interface Editor {
    *
    * The active editor remains the same when focus is elsewhere (except on another editor), e.g. in a menu.
    */
-  readonly active: EditorView | null;
+  readonly active: ReadonlySignal<EditorView | null>;
 
   /**
    * The languages and their language servers.
@@ -120,7 +125,7 @@ export interface Editor {
    *
    * Disposing `scope` removes the `extensions`.
    */
-  addExtensions(scope: Scope, extensions: readonly (Extension | ((document: EditorDocument) => Extension))[]): void;
+  addExtensions(scope: Scope, extensions: readonly EditorExtension[]): void;
 
   /**
    * Adds `items` to the floating toolbar in the editor's top right corner.
