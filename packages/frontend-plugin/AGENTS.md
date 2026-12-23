@@ -9,7 +9,7 @@ This is a **source package**: `exports` points straight at `src/` and there is n
 
 ## Rules
 
-- **Zod and `@elsewise/plugin` are the only dependencies**, for the contract's schemas, e.g. `Theme`. React and
-  CodeMirror are peer dependencies.
+- **Zod, MobX and `@elsewise/plugin` are the only dependencies.** Zod is for the contract's schemas, e.g. `Theme`.
+  MobX is for `effect` and `computed` in `src/signal.ts` alone. React and CodeMirror are peer dependencies.
 - **Relative imports only**, without extensions. No aliases.
 - **Comments**: `//` for comments, `/** … */` for doc comments. Wrap prose at 120 columns by hand.
