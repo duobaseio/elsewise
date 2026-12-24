@@ -1,6 +1,7 @@
 import { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Channel, createClient, IpcWire, serve } from '@elsewise/transport';
 import { dataDirectory } from '../directories';
+import { PluginHostService } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
 import { PluginService } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { DaemonManager } from './daemon-manager';
@@ -34,9 +35,14 @@ const client = createClient(channel, SettingsService);
 
 const { promise: started, resolve: start } = Promise.withResolvers<DaemonManager>();
 serve(channel, PluginService, {
-  call: async (request, context) => (await started).call(request, context),
-  async *stream(requests, context) {
-    yield* (await started).stream(requests, context);
+  call: async (request, { signal }) => (await started).call(request, signal),
+  async *stream(requests, { signal }) {
+    yield* (await started).stream(requests, signal);
+  },
+});
+serve(channel, PluginHostService, {
+  async *watchAgents(_request, { signal }) {
+    yield* (await started).agents.watchAgents(signal);
   },
 });
 

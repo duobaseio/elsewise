@@ -1,6 +1,6 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { CallHandler, Daemon, Scope, StreamHandler } from '@elsewise/daemon-plugin';
-import { Code, type HandlerContext, TransportError } from '@elsewise/transport';
+import { Code, TransportError } from '@elsewise/transport';
 import type {
   CallRequest,
   CallResponseSchema,
@@ -76,7 +76,7 @@ export class DaemonManager implements Daemon {
 
   async call(
     { pluginId, method, payload }: CallRequest,
-    { signal }: HandlerContext,
+    signal: AbortSignal,
   ): Promise<MessageInitShape<typeof CallResponseSchema>> {
     const { handler, disposal } = await this.#handler(this.#callHandlers, pluginId, method, signal);
     const response = (async () => handler(payload, AbortSignal.any([signal, disposal])))();
@@ -85,7 +85,7 @@ export class DaemonManager implements Daemon {
 
   async *stream(
     requests: AsyncIterable<StreamRequest>,
-    { signal }: HandlerContext,
+    signal: AbortSignal,
   ): AsyncGenerator<MessageInitShape<typeof StreamResponseSchema>> {
     const iterator = requests[Symbol.asyncIterator]();
     const first = await iterator.next();

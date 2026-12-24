@@ -40,6 +40,16 @@ export default () => ({
 });
 `;
 
+// Adds an agent and handles a `crash` call that ends the plugin host.
+const AGENT = `
+export default () => ({
+  onEnable(scope, daemon) {
+    daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', terminal: { command: () => ({ program: 'claude' }) } }]);
+    daemon.handleCall(scope, 'crash', () => process.exit(1));
+  },
+});
+`;
+
 let harness: PluginHostHarness;
 
 afterEach(async () => {
@@ -146,5 +156,26 @@ describe('plugin host', () => {
       code: Code.UNKNOWN,
       message: expect.stringContaining('no greeting'),
     });
+  });
+
+  test("lists plugin's agents again after plugin host crashes", async () => {
+    harness = await PluginHostHarness.start({ plugins: { restartDelay: 10 } });
+    await harness.install('@test/a', AGENT);
+    await harness.restart();
+    const lists: string[][] = [];
+    void (async () => {
+      for await (const { agents } of harness.agents.watchAgents({})) {
+        lists.push(agents.map(({ id }) => id));
+      }
+    })().catch(() => {});
+    await expect.poll(() => lists.at(-1)).toEqual(['@test/a/claude']);
+
+    const before = lists.length;
+    await expect(harness.plugins.call({ pluginId: '@test/a', method: 'crash' })).rejects.toMatchObject({
+      code: Code.UNAVAILABLE,
+    });
+
+    await expect.poll(() => lists.slice(before).at(-1)).toEqual(['@test/a/claude']);
+    expect(lists[before]).toEqual([]);
   });
 });

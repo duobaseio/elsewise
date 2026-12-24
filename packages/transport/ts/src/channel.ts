@@ -22,7 +22,7 @@ export const MAX_FRAGMENT_BYTES = 16 * 1024 - 64;
 /**
  * The largest message a channel reassembles.
  */
-export const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
+export const MAX_MESSAGE_BYTES = 100 * 1024 * 1024;
 
 export interface ChannelOptions {
   /**
