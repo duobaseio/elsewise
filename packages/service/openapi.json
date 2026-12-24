@@ -75,6 +75,321 @@
         ]
       }
     },
+    "/v1/auth/organizations/{organizationId}/domain": {
+      "get": {
+        "operationId": "OrganizationDomainController_get_v1",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAuthOrganizationDomainResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the organization."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "put": {
+        "operationId": "OrganizationDomainController_set_v1",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAuthOrganizationDomainRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetAuthOrganizationDomainResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the organization."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "delete": {
+        "operationId": "OrganizationDomainController_delete_v1",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the organization."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/organizations/{organizationId}/domain/verify": {
+      "post": {
+        "operationId": "OrganizationDomainController_verify_v1",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyAuthOrganizationDomainResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the organization."
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "The domain was changed while it was verified."
+          },
+          "422": {
+            "description": "The domain does not have the record."
+          },
+          "503": {
+            "description": "DNS did not answer."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/user/avatar/uploads": {
+      "post": {
+        "operationId": "UserController_createAvatarUpload_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuthUserAvatarUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAuthUserAvatarUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/user/avatar": {
+      "put": {
+        "operationId": "UserController_setAvatar_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAuthUserAvatarRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetAuthUserAvatarResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "The caller has no such upload."
+          },
+          "409": {
+            "description": "The upload was written again while it was checked."
+          },
+          "422": {
+            "description": "The upload is not a PNG, JPEG or WebP, is empty or over 1 MiB, or is more than an hour old."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "delete": {
+        "operationId": "UserController_deleteAvatar_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -100,6 +415,60 @@
       }
     },
     "/v1/marketplace/publishers": {
+      "get": {
+        "operationId": "PublisherController_list_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMarketplacePublishersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
       "post": {
         "operationId": "PublisherController_create_v1",
         "parameters": [],
@@ -134,7 +503,7 @@
             "description": "The caller is neither an owner nor an admin of the organization."
           },
           "409": {
-            "description": "The scope is taken or the organization already has a publisher."
+            "description": "The scope is taken or reserved, or the organization already has a publisher."
           }
         },
         "security": [
@@ -411,6 +780,1076 @@
           "Marketplace"
         ]
       }
+    },
+    "/v1/marketplace/plugins": {
+      "get": {
+        "operationId": "PluginController_list_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "The search query. Plugins are ordered by relevance with one and by downloads without.",
+            "schema": {
+              "maxLength": 100,
+              "example": "version control",
+              "type": "string"
+            }
+          },
+          {
+            "name": "topic",
+            "required": false,
+            "in": "query",
+            "description": "Topics a plugin must have. Repeat the parameter to require several.",
+            "schema": {
+              "maxItems": 20,
+              "example": [
+                "git"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "The scope of the plugins' publisher.",
+            "schema": {
+              "maxLength": 39,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "example": "duobase",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMarketplacePluginsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}": {
+      "get": {
+        "operationId": "PluginController_get_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMarketplacePluginResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such plugin, or it is private and the caller does not have access."
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "patch": {
+        "operationId": "PluginController_update_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketplacePluginRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMarketplacePluginResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/publishers/{scope}/plugins": {
+      "get": {
+        "operationId": "PluginPublisherController_list_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMarketplacePublisherPluginsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/icon/uploads": {
+      "post": {
+        "operationId": "PluginIconController_createUpload_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketplacePluginIconUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMarketplacePluginIconUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/icon": {
+      "put": {
+        "operationId": "PluginIconController_set_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMarketplacePluginIconRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetMarketplacePluginIconResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": "There is no such plugin, or the plugin has no such upload."
+          },
+          "409": {
+            "description": "The upload was written again while it was checked."
+          },
+          "422": {
+            "description": "The upload is not a PNG, JPEG or WebP, is empty or over 1 MiB, or is more than an hour old."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "delete": {
+        "operationId": "PluginIconController_delete_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteMarketplacePluginIconResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/reviews": {
+      "get": {
+        "operationId": "PluginRatingController_listReviews_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMarketplacePluginReviewsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "404": {
+            "description": "There is no such plugin, or it is private and the caller does not have access."
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/rating": {
+      "get": {
+        "operationId": "PluginRatingController_get_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's own rating.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMarketplacePluginRatingResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "There is no such plugin, it is private and the caller does not have access, or the caller has not rated it."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "put": {
+        "operationId": "PluginRatingController_set_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMarketplacePluginRatingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetMarketplacePluginRatingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "There is no such plugin or version, or the plugin is private and the caller does not have access."
+          },
+          "422": {
+            "description": "The review has a slur."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "delete": {
+        "operationId": "PluginRatingController_delete_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "There is no such plugin, or it is private and the caller does not have access."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/versions": {
+      "get": {
+        "operationId": "PluginVersionController_list_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMarketplacePluginVersionsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "404": {
+            "description": "There is no such plugin, or it is private and the caller does not have access."
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/versions/{version}/bundles/{bundle}": {
+      "get": {
+        "operationId": "PluginVersionController_downloadBundle_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bundle",
+            "required": true,
+            "in": "path",
+            "description": "`frontend`, or `daemon-<target>` for a daemon bundle.",
+            "schema": {
+              "example": "daemon-darwin-arm64",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A short-lived signed URL of the bundle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadMarketplacePluginBundleResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The publisher is suspended."
+          },
+          "404": {
+            "description": "There is no such plugin, version or bundle, or the plugin is private and the caller does not have access."
+          },
+          "410": {
+            "description": "The version is yanked."
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/versions/{version}/uploads": {
+      "post": {
+        "operationId": "PluginVersionController_createUpload_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMarketplacePluginVersionUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMarketplacePluginVersionUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The key's user is neither an owner nor an admin of the publisher's organization, or the publisher is suspended.\n\nThe key does not have the `marketplace:publish` scope."
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "The version is already published."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
+    },
+    "/v1/marketplace/plugins/{scope}/{name}/versions/{version}": {
+      "put": {
+        "operationId": "PluginVersionController_publish_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishMarketplacePluginVersionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishMarketplacePluginVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The key's user is neither an owner nor an admin of the publisher's organization, or the publisher is suspended.\n\nThe key does not have the `marketplace:publish` scope."
+          },
+          "404": {
+            "description": "The scope has no publisher, or the publisher no such upload."
+          },
+          "409": {
+            "description": "The version is already published, or an upload was written again while it was checked."
+          },
+          "422": {
+            "description": "The bundle is rejected."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      },
+      "patch": {
+        "operationId": "PluginVersionController_update_v1",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMarketplacePluginVersionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMarketplacePluginVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is neither an owner nor an admin of the publisher's organization, or the publisher is suspended."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Marketplace"
+        ]
+      }
     }
   },
   "info": {
@@ -583,6 +2022,209 @@
           "key"
         ]
       },
+      "AuthOrganizationDomainRecordDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "TXT"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "_elsewise-verification.duobase.io"
+          },
+          "value": {
+            "type": "string",
+            "example": "9f2c4e7ab1d84c06a35e8d7f10b2c964"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ]
+      },
+      "GetAuthOrganizationDomainResponseDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "duobase.io"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Null until the domain is verified."
+          },
+          "record": {
+            "description": "The DNS record the domain must have, and keep to stay verified.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthOrganizationDomainRecordDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "verifiedAt",
+          "record"
+        ]
+      },
+      "SetAuthOrganizationDomainRequestDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "duobase.io",
+            "maxLength": 230
+          }
+        },
+        "required": [
+          "domain"
+        ]
+      },
+      "SetAuthOrganizationDomainResponseDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "duobase.io"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Null until the domain is verified."
+          },
+          "record": {
+            "description": "The DNS record the domain must have, and keep to stay verified.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthOrganizationDomainRecordDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "verifiedAt",
+          "record"
+        ]
+      },
+      "VerifyAuthOrganizationDomainResponseDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "duobase.io"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Null until the domain is verified."
+          },
+          "record": {
+            "description": "The DNS record the domain must have, and keep to stay verified.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthOrganizationDomainRecordDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "verifiedAt",
+          "record"
+        ]
+      },
+      "CreateAuthUserAvatarUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1048576,
+            "description": "The file's size in bytes."
+          }
+        },
+        "required": [
+          "contentType",
+          "size"
+        ]
+      },
+      "CreateAuthUserAvatarUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to `PUT` the file, once, with `headers` and until `expiresAt`."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers the `PUT` must carry, as they are.",
+            "example": {
+              "If-None-Match": "*"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sent to `PUT /v1/auth/user/avatar` once the file is uploaded."
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expiresAt",
+          "uploadId"
+        ]
+      },
+      "SetAuthUserAvatarRequestDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "uploadId"
+        ]
+      },
+      "SetAuthUserAvatarResponseDto": {
+        "type": "object",
+        "properties": {
+          "avatarUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "avatarUrl"
+        ]
+      },
       "HealthCheckResponseDto": {
         "type": "object",
         "properties": {
@@ -597,6 +2239,82 @@
           "status"
         ]
       },
+      "MarketplaceMemberPublisherDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher's organization proved it controls, if any.",
+            "example": "duobase.io"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Whether we suspended the publisher."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "displayName",
+          "description",
+          "avatarUrl",
+          "official",
+          "verifiedDomain",
+          "suspended",
+          "createdAt",
+          "organizationId"
+        ]
+      },
+      "ListMarketplacePublishersResponseDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Sent as `cursor` to read the next page. Null on the last page."
+          },
+          "data": {
+            "description": "The publishers of the organizations the caller is a member of, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceMemberPublisherDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "data"
+        ]
+      },
       "CreateMarketplacePublisherRequestDto": {
         "type": "object",
         "properties": {
@@ -608,7 +2326,7 @@
             "type": "string",
             "description": "The scope of every plugin id the publisher owns (e.g. `duobase` of `@duobase/git`). It cannot be changed.",
             "example": "duobase",
-            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
             "maxLength": 39
           },
           "displayName": {
@@ -631,10 +2349,6 @@
       "CreateMarketplacePublisherResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "scope": {
             "type": "string",
             "example": "duobase"
@@ -659,7 +2373,7 @@
           "verifiedDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The domain the publisher proved it controls, if any.",
+            "description": "The domain the publisher's organization proved it controls, if any.",
             "example": "duobase.io"
           },
           "suspended": {
@@ -672,7 +2386,6 @@
           }
         },
         "required": [
-          "id",
           "scope",
           "displayName",
           "description",
@@ -686,10 +2399,6 @@
       "GetMarketplacePublisherResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "scope": {
             "type": "string",
             "example": "duobase"
@@ -714,7 +2423,7 @@
           "verifiedDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The domain the publisher proved it controls, if any.",
+            "description": "The domain the publisher's organization proved it controls, if any.",
             "example": "duobase.io"
           },
           "suspended": {
@@ -727,7 +2436,6 @@
           }
         },
         "required": [
-          "id",
           "scope",
           "displayName",
           "description",
@@ -756,10 +2464,6 @@
       "UpdateMarketplacePublisherResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "scope": {
             "type": "string",
             "example": "duobase"
@@ -784,7 +2488,7 @@
           "verifiedDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The domain the publisher proved it controls, if any.",
+            "description": "The domain the publisher's organization proved it controls, if any.",
             "example": "duobase.io"
           },
           "suspended": {
@@ -797,7 +2501,6 @@
           }
         },
         "required": [
-          "id",
           "scope",
           "displayName",
           "description",
@@ -834,11 +2537,6 @@
       "CreateMarketplacePublisherAvatarUploadResponseDto": {
         "type": "object",
         "properties": {
-          "uploadId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Sent to `PUT /v1/marketplace/publishers/:scope/avatar` once the file is uploaded."
-          },
           "url": {
             "type": "string",
             "format": "uri",
@@ -851,20 +2549,24 @@
             },
             "description": "The headers the `PUT` must carry, as they are.",
             "example": {
-              "Content-Type": "image/png",
               "If-None-Match": "*"
             }
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sent to `PUT /v1/marketplace/publishers/:scope/avatar` once the file is uploaded."
           }
         },
         "required": [
-          "uploadId",
           "url",
           "headers",
-          "expiresAt"
+          "expiresAt",
+          "uploadId"
         ]
       },
       "SetMarketplacePublisherAvatarRequestDto": {
@@ -882,10 +2584,6 @@
       "SetMarketplacePublisherAvatarResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "scope": {
             "type": "string",
             "example": "duobase"
@@ -910,7 +2608,7 @@
           "verifiedDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The domain the publisher proved it controls, if any.",
+            "description": "The domain the publisher's organization proved it controls, if any.",
             "example": "duobase.io"
           },
           "suspended": {
@@ -923,7 +2621,6 @@
           }
         },
         "required": [
-          "id",
           "scope",
           "displayName",
           "description",
@@ -937,10 +2634,6 @@
       "DeleteMarketplacePublisherAvatarResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "scope": {
             "type": "string",
             "example": "duobase"
@@ -965,7 +2658,7 @@
           "verifiedDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The domain the publisher proved it controls, if any.",
+            "description": "The domain the publisher's organization proved it controls, if any.",
             "example": "duobase.io"
           },
           "suspended": {
@@ -978,7 +2671,6 @@
           }
         },
         "required": [
-          "id",
           "scope",
           "displayName",
           "description",
@@ -987,6 +2679,1378 @@
           "verifiedDomain",
           "suspended",
           "createdAt"
+        ]
+      },
+      "MarketplacePluginPublisherDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "example": "duobase"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Duobase"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "official": {
+            "type": "boolean",
+            "description": "Whether we marked the publisher as official."
+          },
+          "verifiedDomain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The domain the publisher's organization proved it controls, if any.",
+            "example": "duobase.io"
+          }
+        },
+        "required": [
+          "scope",
+          "displayName",
+          "avatarUrl",
+          "official",
+          "verifiedDomain"
+        ]
+      },
+      "MarketplacePluginDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Git",
+            "description": "The `name` of the `latest` version's manifest."
+          },
+          "description": {
+            "type": "string",
+            "example": "Git in Elsewise.",
+            "description": "The `description` of the `latest` version's manifest."
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "topics": {
+            "example": [
+              "git",
+              "version-control"
+            ],
+            "description": "The `topics` of the `latest` version's manifest, in alphabetical order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distTags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The version each dist-tag points at. `latest` tag is system generated and always exist.",
+            "example": {
+              "latest": "1.2.3",
+              "next": "2.0.0-beta.1"
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/MarketplacePluginPublisherDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "description": "`unlisted` is left out of the listing and installed by its id, and `private` is read by its publisher's members."
+          },
+          "downloadCount": {
+            "type": "integer",
+            "description": "The downloads of every version."
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5,
+            "description": "From 1 to 5. Null without a rating."
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether its a Elsewise favorite plugin."
+          },
+          "deprecatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the plugin was deprecated. Null when it is not."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the plugin is deprecated. Null when it is not, or when its publisher gave no reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the `latest` version was published."
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "iconUrl",
+          "topics",
+          "distTags",
+          "publisher",
+          "visibility",
+          "downloadCount",
+          "ratingCount",
+          "ratingAverage",
+          "favorite",
+          "deprecatedAt",
+          "deprecationMessage",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ListMarketplacePluginsResponseDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Sent as `cursor` to read the next page. Null on the last page."
+          },
+          "data": {
+            "description": "The public plugins of publishers that are not suspended.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "data"
+        ]
+      },
+      "GetMarketplacePluginResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Git",
+            "description": "The `name` of the `latest` version's manifest."
+          },
+          "description": {
+            "type": "string",
+            "example": "Git in Elsewise.",
+            "description": "The `description` of the `latest` version's manifest."
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "topics": {
+            "example": [
+              "git",
+              "version-control"
+            ],
+            "description": "The `topics` of the `latest` version's manifest, in alphabetical order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distTags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The version each dist-tag points at. `latest` tag is system generated and always exist.",
+            "example": {
+              "latest": "1.2.3",
+              "next": "2.0.0-beta.1"
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/MarketplacePluginPublisherDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "description": "`unlisted` is left out of the listing and installed by its id, and `private` is read by its publisher's members."
+          },
+          "downloadCount": {
+            "type": "integer",
+            "description": "The downloads of every version."
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5,
+            "description": "From 1 to 5. Null without a rating."
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether its a Elsewise favorite plugin."
+          },
+          "deprecatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the plugin was deprecated. Null when it is not."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the plugin is deprecated. Null when it is not, or when its publisher gave no reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the `latest` version was published."
+          },
+          "readme": {
+            "type": "string",
+            "example": "# Git\n",
+            "description": "The `latest` version's readme, in Markdown."
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "iconUrl",
+          "topics",
+          "distTags",
+          "publisher",
+          "visibility",
+          "downloadCount",
+          "ratingCount",
+          "ratingAverage",
+          "favorite",
+          "deprecatedAt",
+          "deprecationMessage",
+          "createdAt",
+          "updatedAt",
+          "readme"
+        ]
+      },
+      "UpdateMarketplacePluginRequestDto": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted"
+            ]
+          },
+          "deprecated": {
+            "type": "boolean",
+            "description": "A deprecated plugin stays installable."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Why the plugin is deprecated. Null clears it. Only allowed when `deprecated` is true.",
+            "example": "Use @duobase/git-next instead."
+          }
+        }
+      },
+      "UpdateMarketplacePluginResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Git",
+            "description": "The `name` of the `latest` version's manifest."
+          },
+          "description": {
+            "type": "string",
+            "example": "Git in Elsewise.",
+            "description": "The `description` of the `latest` version's manifest."
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "topics": {
+            "example": [
+              "git",
+              "version-control"
+            ],
+            "description": "The `topics` of the `latest` version's manifest, in alphabetical order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distTags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The version each dist-tag points at. `latest` tag is system generated and always exist.",
+            "example": {
+              "latest": "1.2.3",
+              "next": "2.0.0-beta.1"
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/MarketplacePluginPublisherDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "description": "`unlisted` is left out of the listing and installed by its id, and `private` is read by its publisher's members."
+          },
+          "downloadCount": {
+            "type": "integer",
+            "description": "The downloads of every version."
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5,
+            "description": "From 1 to 5. Null without a rating."
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether its a Elsewise favorite plugin."
+          },
+          "deprecatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the plugin was deprecated. Null when it is not."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the plugin is deprecated. Null when it is not, or when its publisher gave no reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the `latest` version was published."
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "iconUrl",
+          "topics",
+          "distTags",
+          "publisher",
+          "visibility",
+          "downloadCount",
+          "ratingCount",
+          "ratingAverage",
+          "favorite",
+          "deprecatedAt",
+          "deprecationMessage",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ListMarketplacePublisherPluginsResponseDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Sent as `cursor` to read the next page. Null on the last page."
+          },
+          "data": {
+            "description": "Newest first. Only a member of the publisher's organization are able to view unlisted and private plugins.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "data"
+        ]
+      },
+      "CreateMarketplacePluginIconUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1048576,
+            "description": "The file's size in bytes."
+          }
+        },
+        "required": [
+          "contentType",
+          "size"
+        ]
+      },
+      "CreateMarketplacePluginIconUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to `PUT` the file, once, with `headers` and until `expiresAt`."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers the `PUT` must carry, as they are.",
+            "example": {
+              "If-None-Match": "*"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sent to `PUT /v1/marketplace/plugins/:scope/:name/icon` once the file is uploaded."
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expiresAt",
+          "uploadId"
+        ]
+      },
+      "SetMarketplacePluginIconRequestDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "uploadId"
+        ]
+      },
+      "SetMarketplacePluginIconResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Git",
+            "description": "The `name` of the `latest` version's manifest."
+          },
+          "description": {
+            "type": "string",
+            "example": "Git in Elsewise.",
+            "description": "The `description` of the `latest` version's manifest."
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "topics": {
+            "example": [
+              "git",
+              "version-control"
+            ],
+            "description": "The `topics` of the `latest` version's manifest, in alphabetical order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distTags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The version each dist-tag points at. `latest` tag is system generated and always exist.",
+            "example": {
+              "latest": "1.2.3",
+              "next": "2.0.0-beta.1"
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/MarketplacePluginPublisherDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "description": "`unlisted` is left out of the listing and installed by its id, and `private` is read by its publisher's members."
+          },
+          "downloadCount": {
+            "type": "integer",
+            "description": "The downloads of every version."
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5,
+            "description": "From 1 to 5. Null without a rating."
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether its a Elsewise favorite plugin."
+          },
+          "deprecatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the plugin was deprecated. Null when it is not."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the plugin is deprecated. Null when it is not, or when its publisher gave no reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the `latest` version was published."
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "iconUrl",
+          "topics",
+          "distTags",
+          "publisher",
+          "visibility",
+          "downloadCount",
+          "ratingCount",
+          "ratingAverage",
+          "favorite",
+          "deprecatedAt",
+          "deprecationMessage",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DeleteMarketplacePluginIconResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Git",
+            "description": "The `name` of the `latest` version's manifest."
+          },
+          "description": {
+            "type": "string",
+            "example": "Git in Elsewise.",
+            "description": "The `description` of the `latest` version's manifest."
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "topics": {
+            "example": [
+              "git",
+              "version-control"
+            ],
+            "description": "The `topics` of the `latest` version's manifest, in alphabetical order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distTags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The version each dist-tag points at. `latest` tag is system generated and always exist.",
+            "example": {
+              "latest": "1.2.3",
+              "next": "2.0.0-beta.1"
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/MarketplacePluginPublisherDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "description": "`unlisted` is left out of the listing and installed by its id, and `private` is read by its publisher's members."
+          },
+          "downloadCount": {
+            "type": "integer",
+            "description": "The downloads of every version."
+          },
+          "ratingCount": {
+            "type": "integer"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.5,
+            "description": "From 1 to 5. Null without a rating."
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether its a Elsewise favorite plugin."
+          },
+          "deprecatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the plugin was deprecated. Null when it is not."
+          },
+          "deprecationMessage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the plugin is deprecated. Null when it is not, or when its publisher gave no reason."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the `latest` version was published."
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "description",
+          "iconUrl",
+          "topics",
+          "distTags",
+          "publisher",
+          "visibility",
+          "downloadCount",
+          "ratingCount",
+          "ratingAverage",
+          "favorite",
+          "deprecatedAt",
+          "deprecationMessage",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MarketplacePluginRatingUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mona Lisa"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "avatarUrl"
+        ]
+      },
+      "MarketplacePluginRatingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "review": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.2.3",
+            "description": "The version the user had. Null when they gave none."
+          },
+          "user": {
+            "$ref": "#/components/schemas/MarketplacePluginRatingUserDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "review",
+          "version",
+          "user",
+          "createdAt"
+        ]
+      },
+      "ListMarketplacePluginReviewsResponseDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Sent as `cursor` to read the next page. Null on the last page."
+          },
+          "data": {
+            "description": "The ratings with a review, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginRatingDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "data"
+        ]
+      },
+      "GetMarketplacePluginRatingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "review": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.2.3",
+            "description": "The version the user had. Null when they gave none."
+          },
+          "user": {
+            "$ref": "#/components/schemas/MarketplacePluginRatingUserDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "review",
+          "version",
+          "user",
+          "createdAt"
+        ]
+      },
+      "SetMarketplacePluginRatingRequestDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "review": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.2.3",
+            "description": "The version the user has."
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
+      "SetMarketplacePluginRatingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "review": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "example": "1.2.3",
+            "description": "The version the user had. Null when they gave none."
+          },
+          "user": {
+            "$ref": "#/components/schemas/MarketplacePluginRatingUserDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "review",
+          "version",
+          "user",
+          "createdAt"
+        ]
+      },
+      "MarketplacePluginBundleDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "description": "The size in bytes."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 in lowercase hex."
+          }
+        },
+        "required": [
+          "size",
+          "sha256"
+        ]
+      },
+      "MarketplacePluginDaemonBundleDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "description": "The size in bytes."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 in lowercase hex."
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "darwin-arm64",
+              "darwin-x64",
+              "linux-arm64",
+              "linux-arm64-musl",
+              "linux-x64",
+              "linux-x64-musl",
+              "win32-arm64",
+              "win32-x64",
+              "universal"
+            ]
+          }
+        },
+        "required": [
+          "size",
+          "sha256",
+          "target"
+        ]
+      },
+      "MarketplacePluginVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git",
+            "description": "The plugin's id."
+          },
+          "version": {
+            "type": "string",
+            "example": "1.2.3"
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The version's `manifest.json`."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "yankedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the version was yanked, which blocks new installs of it. Null for a version that is not."
+          },
+          "yankReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the version was yanked. Null for a version that is not."
+          },
+          "frontend": {
+            "$ref": "#/components/schemas/MarketplacePluginBundleDto"
+          },
+          "daemons": {
+            "description": "None for a plugin without a daemon part.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDaemonBundleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "manifest",
+          "publishedAt",
+          "yankedAt",
+          "yankReason",
+          "frontend",
+          "daemons"
+        ]
+      },
+      "ListMarketplacePluginVersionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Sent as `cursor` to read the next page. Null on the last page."
+          },
+          "data": {
+            "description": "Newest published first, yanked versions included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginVersionDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "data"
+        ]
+      },
+      "DownloadMarketplacePluginBundleResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ]
+      },
+      "MarketplacePluginBundleUploadDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 104857600,
+            "description": "The file's size in bytes."
+          }
+        },
+        "required": [
+          "size"
+        ]
+      },
+      "MarketplacePluginDaemonBundleUploadDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 104857600,
+            "description": "The file's size in bytes."
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "darwin-arm64",
+              "darwin-x64",
+              "linux-arm64",
+              "linux-arm64-musl",
+              "linux-x64",
+              "linux-x64-musl",
+              "win32-arm64",
+              "win32-x64",
+              "universal"
+            ]
+          }
+        },
+        "required": [
+          "size",
+          "target"
+        ]
+      },
+      "CreateMarketplacePluginVersionUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "frontend": {
+            "$ref": "#/components/schemas/MarketplacePluginBundleUploadDto"
+          },
+          "daemons": {
+            "uniqueItems": true,
+            "maxItems": 9,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDaemonBundleUploadDto"
+            }
+          }
+        },
+        "required": [
+          "frontend",
+          "daemons"
+        ]
+      },
+      "StorageSignedUploadDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to `PUT` the file, once, with `headers` and until `expiresAt`."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers the `PUT` must carry, as they are.",
+            "example": {
+              "If-None-Match": "*"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expiresAt"
+        ]
+      },
+      "MarketplacePluginDaemonBundleSignedUploadDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to `PUT` the file, once, with `headers` and until `expiresAt`."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The headers the `PUT` must carry, as they are.",
+            "example": {
+              "If-None-Match": "*"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "darwin-arm64",
+              "darwin-x64",
+              "linux-arm64",
+              "linux-arm64-musl",
+              "linux-x64",
+              "linux-x64-musl",
+              "win32-arm64",
+              "win32-x64",
+              "universal"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expiresAt",
+          "target"
+        ]
+      },
+      "CreateMarketplacePluginVersionUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sent to `PUT /v1/marketplace/plugins/:scope/:name/versions/:version` once every file is uploaded."
+          },
+          "frontend": {
+            "description": "Where to upload `frontend.tgz`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageSignedUploadDto"
+              }
+            ]
+          },
+          "daemons": {
+            "description": "Where to upload `daemon-<target>.tgz` for each target requested.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDaemonBundleSignedUploadDto"
+            }
+          }
+        },
+        "required": [
+          "uploadId",
+          "frontend",
+          "daemons"
+        ]
+      },
+      "PublishMarketplacePluginVersionRequestDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "uploadId"
+        ]
+      },
+      "PublishMarketplacePluginVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git",
+            "description": "The plugin's id."
+          },
+          "version": {
+            "type": "string",
+            "example": "1.2.3"
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The version's `manifest.json`."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "yankedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the version was yanked, which blocks new installs of it. Null for a version that is not."
+          },
+          "yankReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the version was yanked. Null for a version that is not."
+          },
+          "frontend": {
+            "$ref": "#/components/schemas/MarketplacePluginBundleDto"
+          },
+          "daemons": {
+            "description": "None for a plugin without a daemon part.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDaemonBundleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "manifest",
+          "publishedAt",
+          "yankedAt",
+          "yankReason",
+          "frontend",
+          "daemons"
+        ]
+      },
+      "UpdateMarketplacePluginVersionRequestDto": {
+        "type": "object",
+        "properties": {
+          "yanked": {
+            "type": "boolean",
+            "description": "A yanked version takes no new installs."
+          },
+          "yankReason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the version is yanked. Required when `yanked` is true, and only allowed then.",
+            "example": "Loses unsaved changes on close."
+          }
+        },
+        "required": [
+          "yanked"
+        ]
+      },
+      "UpdateMarketplacePluginVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "@duobase/git",
+            "description": "The plugin's id."
+          },
+          "version": {
+            "type": "string",
+            "example": "1.2.3"
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The version's `manifest.json`."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "yankedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the version was yanked, which blocks new installs of it. Null for a version that is not."
+          },
+          "yankReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the version was yanked. Null for a version that is not."
+          },
+          "frontend": {
+            "$ref": "#/components/schemas/MarketplacePluginBundleDto"
+          },
+          "daemons": {
+            "description": "None for a plugin without a daemon part.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplacePluginDaemonBundleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "manifest",
+          "publishedAt",
+          "yankedAt",
+          "yankReason",
+          "frontend",
+          "daemons"
         ]
       }
     }
