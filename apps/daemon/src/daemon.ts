@@ -1,13 +1,16 @@
 import fs from 'node:fs';
-import { type Channel, serve } from '@elsewise/transport';
+import { type Channel, createClient, serve } from '@elsewise/transport';
+import { AgentServiceImpl } from './agent/service';
 import { openDatabase } from './database/database';
 import { codeDirectory, configDirectory, dataDirectory } from './directories';
 import { DirectoryWatcher } from './directory-watcher';
 import { TEMPORARY_FILE_PATTERN } from './fs/file';
 import { FileSystemServiceImpl } from './fs/service';
+import { AgentService } from './gen/elsewise/daemon/agent/v1/agent_service_pb';
 import { FileSystemService } from './gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import { GitService } from './gen/elsewise/daemon/git/v1/git_service_pb';
 import { InfoService } from './gen/elsewise/daemon/info/v1/info_service_pb';
+import { PluginHostService } from './gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
 import { PluginService } from './gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { ProjectService } from './gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from './gen/elsewise/daemon/settings/v1/settings_service_pb';
@@ -109,16 +112,26 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     serve(channel, TerminalService, terminal);
   };
 
+  const agent = new AgentServiceImpl();
   const plugins =
     options.pluginHost === undefined
       ? undefined
-      : new PluginSupervisor(data, options.pluginHost, () => settings.current.plugins, register);
+      : new PluginSupervisor(
+          data,
+          options.pluginHost,
+          () => settings.current.plugins,
+          (channel) => {
+            register(channel);
+            void agent.watchPluginHost(createClient(channel, PluginHostService));
+          },
+        );
   plugins?.start();
   const plugin = new PluginServiceImpl(() => plugins?.client);
 
   return {
     register(channel) {
       register(channel);
+      serve(channel, AgentService, agent);
       serve(channel, PluginService, plugin);
     },
     async close() {

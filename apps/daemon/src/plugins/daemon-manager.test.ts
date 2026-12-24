@@ -5,7 +5,7 @@ import type { CallRequest, StreamRequest } from '../gen/elsewise/daemon/plugin/v
 import { DaemonManager } from './daemon-manager';
 import type { SettingsManager } from './settings-manager';
 
-const context = { signal: new AbortController().signal };
+const requester = new AbortController();
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,7 +40,7 @@ describe('call', () => {
       encoder.encode(`hello ${decoder.decode(payload)}`),
     );
 
-    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet', 'world'), context);
+    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet', 'world'), requester.signal);
 
     expect(decoder.decode(payload)).toBe('hello world');
   });
@@ -52,7 +52,7 @@ describe('call', () => {
     daemon.handleCall(scope, 'greet', () => encoder.encode('first'));
     daemon.handleCall(scope, 'greet', () => encoder.encode('second'));
 
-    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet'), context);
+    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
     expect(decoder.decode(payload)).toBe('first');
     expect(log.mock.calls).toEqual([['Plugin @acme/hello already handles greet']]);
@@ -63,14 +63,14 @@ describe('call', () => {
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('hello'));
     daemon.handleCall(new PluginScope('@acme/other'), 'greet', () => encoder.encode('other'));
 
-    const { payload } = await daemon.call(callRequest('@acme/other', 'greet'), context);
+    const { payload } = await daemon.call(callRequest('@acme/other', 'greet'), requester.signal);
 
     expect(decoder.decode(payload)).toBe('other');
   });
 
   test('waits for handler until ready', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
-    const response = daemon.call(callRequest('@acme/hello', 'greet'), context);
+    const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('late'));
 
@@ -80,7 +80,7 @@ describe('call', () => {
   test('skips handler added after waiting call is cancelled', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
     const cancellation = new AbortController();
-    const response = daemon.call(callRequest('@acme/hello', 'greet'), { signal: cancellation.signal });
+    const response = daemon.call(callRequest('@acme/hello', 'greet'), cancellation.signal);
     const handler = vi.fn(() => encoder.encode('late'));
 
     cancellation.abort();
@@ -92,7 +92,7 @@ describe('call', () => {
 
   test('throws UNIMPLEMENTED for held call without handler once ready', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
-    const response = daemon.call(callRequest('@acme/hello', 'greet'), context);
+    const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
     daemon.ready();
 
@@ -104,7 +104,7 @@ describe('call', () => {
     daemon.handleStream(new PluginScope('@acme/hello'), 'greet', async function* () {});
     daemon.ready();
 
-    await expect(daemon.call(callRequest('@acme/hello', 'greet'), context)).rejects.toMatchObject({
+    await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
   });
@@ -117,7 +117,7 @@ describe('call', () => {
 
     await scope.dispose();
 
-    await expect(daemon.call(callRequest('@acme/hello', 'greet'), context)).rejects.toMatchObject({
+    await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
   });
@@ -133,7 +133,7 @@ describe('call', () => {
     await disposing;
     daemon.ready();
 
-    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet'), context);
+    const { payload } = await daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
     expect(decoder.decode(payload)).toBe('new');
   });
 
@@ -145,7 +145,7 @@ describe('call', () => {
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
 
-    await expect(daemon.call(callRequest('@acme/hello', 'greet'), context)).rejects.toMatchObject({
+    await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
     expect(log.mock.calls).toEqual([['Plugin @acme/hello cannot handle greet: its scope is disposed']]);
@@ -159,7 +159,7 @@ describe('call', () => {
       call(signal);
       return new Promise(() => {});
     });
-    const response = daemon.call(callRequest('@acme/hello', 'greet'), context);
+    const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
     const signal = await called;
 
     await scope.dispose();
@@ -176,7 +176,7 @@ describe('call', () => {
       return new Promise(() => {});
     });
     const cancellation = new AbortController();
-    void daemon.call(callRequest('@acme/hello', 'greet'), { signal: cancellation.signal });
+    void daemon.call(callRequest('@acme/hello', 'greet'), cancellation.signal);
     const signal = await called;
 
     cancellation.abort();
@@ -190,7 +190,7 @@ describe('call', () => {
       throw new Error('no greeting');
     });
 
-    await expect(daemon.call(callRequest('@acme/hello', 'greet'), context)).rejects.toThrow('no greeting');
+    await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toThrow('no greeting');
   });
 });
 
@@ -203,7 +203,7 @@ describe('stream', () => {
       }
     });
 
-    const responses = daemon.stream(streamRequests('@acme/hello', 'echo', 'a', 'b'), context);
+    const responses = daemon.stream(streamRequests('@acme/hello', 'echo', 'a', 'b'), requester.signal);
 
     expect(await collect(responses)).toEqual(['echo a', 'echo b']);
   });
@@ -214,7 +214,9 @@ describe('stream', () => {
       yield { kind: { case: 'payload', value: new Uint8Array() } } as StreamRequest;
     })();
 
-    await expect(collect(daemon.stream(requests, context))).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    await expect(collect(daemon.stream(requests, requester.signal))).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
   });
 
   test('throws INVALID_ARGUMENT for second open', async () => {
@@ -229,7 +231,9 @@ describe('stream', () => {
       yield* streamRequests('@acme/hello', 'echo');
     })();
 
-    await expect(collect(daemon.stream(requests, context))).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    await expect(collect(daemon.stream(requests, requester.signal))).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
   });
 
   test('throws INVALID_ARGUMENT for second open that handler catches', async () => {
@@ -248,12 +252,14 @@ describe('stream', () => {
       yield* streamRequests('@acme/hello', 'echo');
     })();
 
-    await expect(collect(daemon.stream(requests, context))).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+    await expect(collect(daemon.stream(requests, requester.signal))).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
   });
 
   test('waits for handler until ready', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
-    const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), context));
+    const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal));
 
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* () {
       yield encoder.encode('late');
@@ -265,7 +271,7 @@ describe('stream', () => {
   test('skips handler added after waiting stream is cancelled', async () => {
     const daemon = new DaemonManager({} as SettingsManager);
     const cancellation = new AbortController();
-    const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), { signal: cancellation.signal }));
+    const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), cancellation.signal));
     const handler = vi.fn(async function* () {
       yield encoder.encode('late');
     });
@@ -282,9 +288,11 @@ describe('stream', () => {
     daemon.handleCall(new PluginScope('@acme/hello'), 'echo', (payload) => payload);
     daemon.ready();
 
-    await expect(collect(daemon.stream(streamRequests('@acme/hello', 'echo'), context))).rejects.toMatchObject({
-      code: Code.UNIMPLEMENTED,
-    });
+    await expect(collect(daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal))).rejects.toMatchObject(
+      {
+        code: Code.UNIMPLEMENTED,
+      },
+    );
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
@@ -296,7 +304,7 @@ describe('stream', () => {
       call(signal);
       await new Promise(() => {});
     });
-    const responses = daemon.stream(streamRequests('@acme/hello', 'echo'), context)[Symbol.asyncIterator]();
+    const responses = daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal)[Symbol.asyncIterator]();
     expect(decoder.decode((await responses.next()).value?.payload)).toBe('first');
     const next = responses.next();
     const signal = await called;
@@ -319,7 +327,7 @@ describe('stream', () => {
         end();
       }
     });
-    const responses = daemon.stream(streamRequests('@acme/hello', 'echo'), context)[Symbol.asyncIterator]();
+    const responses = daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal)[Symbol.asyncIterator]();
     await responses.next();
 
     await responses.return?.(undefined);

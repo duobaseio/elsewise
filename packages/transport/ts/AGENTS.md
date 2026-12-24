@@ -64,7 +64,7 @@ half of it, on the callback that brings it there, so nothing is polled.
 ## Sending
 
 A stream's frames never go straight to the wire. Each stream queues them in its own outbound and the channel sends one
-frame from each pending queue in turn, so a stream with a 16 MiB message in flight cannot starve the others: a frame
+frame from each pending queue in turn, so a stream with a 100 MiB message in flight cannot starve the others: a frame
 waits behind at most one frame of every other active stream, never behind a whole message. The channel only sends
 while the wire is `writable` and resumes on its `onDrain`, which keeps the socket's own buffer short enough that this
 ordering actually reaches the network rather than piling up behind bytes already handed to the socket. A socket wire
@@ -99,7 +99,7 @@ Every peer implementation's wires must answer `Ping`.
 ## Limits
 
 Backpressure is sender-side only (see Sending): the receive queues are unbounded, so a fast peer can grow memory on a
-slow consumer until there is a credit window in the protocol. A reassembled message is capped at 16 MiB
+slow consumer until there is a credit window in the protocol. A reassembled message is capped at 100 MiB
 (`MAX_MESSAGE_BYTES`) — an oversized request is ended with `CODE_RESOURCE_EXHAUSTED`, an oversized response is
 cancelled and fails with it. The channel itself survives.
 

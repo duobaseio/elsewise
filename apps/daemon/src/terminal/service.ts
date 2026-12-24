@@ -125,7 +125,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       ) {
         throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
       }
-      // TODO: Run the agent's program once the plugin host reports its agents to the daemon.
+      // TODO: Run the agent's program once the daemon can ask the plugin host for its command.
       if (request.agentId !== '') {
         throw new TransportError(Code.UNIMPLEMENTED, 'agents cannot be run yet');
       }

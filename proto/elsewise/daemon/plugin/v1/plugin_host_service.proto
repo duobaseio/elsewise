@@ -1,0 +1,18 @@
+edition = "2024";
+
+package elsewise.daemon.plugin.v1;
+
+import "elsewise/daemon/agent/v1/agent.proto";
+
+// `PluginHost` service exclusively for the daemon.
+service PluginHostService {
+  // Streams the list of agents the plugins added.
+  rpc WatchAgents(WatchAgentsRequest) returns (stream WatchAgentsResponse);
+}
+
+message WatchAgentsRequest {}
+
+message WatchAgentsResponse {
+  // Every agent, sorted by id.
+  repeated elsewise.daemon.agent.v1.Agent agents = 1;
+}

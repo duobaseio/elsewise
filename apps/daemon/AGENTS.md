@@ -91,6 +91,10 @@ added yet. Disposing a handler's scope aborts the signal of its running calls an
 `UNAVAILABLE`. An error a handler throws reaches the frontend part as `UNKNOWN` with its message: the daemon shares no
 modules with its plugins, so a plugin cannot choose the code.
 
+The host serves `PluginHostService` to the daemon alone, with the agents its plugins added. The daemon watches them and
+serves them to WebSocket clients through `AgentService`, whose `WatchAgents` outlives the host: the list is empty while
+no host runs.
+
 ## Terminals
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first
