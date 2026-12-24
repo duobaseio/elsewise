@@ -173,6 +173,7 @@ test.each([
   stream.read.mockClear();
 
   stream.notify(changed);
+  await vi.waitFor(() => expect(stream.read).toHaveBeenCalledTimes(touched.length));
   await settleDebounce();
 
   const absoluteNativePaths = stream.read.mock.calls.map(([absoluteNativePath]) => absoluteNativePath).sort();
@@ -188,6 +189,7 @@ test('gathers the changes notified within the debounce into one read', async () 
 
   stream.notify(['a.txt']);
   stream.notify(['a.txt']);
+  await vi.waitFor(() => expect(stream.read).toHaveBeenCalled());
   await settleDebounce();
 
   expect(stream.read).toHaveBeenCalledTimes(1);
