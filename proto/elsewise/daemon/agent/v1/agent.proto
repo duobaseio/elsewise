@@ -10,8 +10,17 @@ message Agent {
   // The display name.
   string name = 2;
 
-  // The icon, an SVG document.
+  // The icon.
+  AgentIcon icon = 3;
+}
+
+// An agent's icon.
+message AgentIcon {
+  // The SVG document for light themes.
+  string light = 1;
+
+  // The SVG document for dark themes.
   //
-  // Empty when the agent has none.
-  string icon = 3;
+  // Empty when `light` is for dark themes too.
+  string dark = 2;
 }

@@ -8,7 +8,9 @@ export interface Agents {
    * Adds `agents`. An agent whose id the plugin has already added is ignored.
    *
    * ```ts
-   * daemon.agents.add(scope, [{ name: 'Claude Code', terminal: { command: () => ({ program: 'claude' }) } }]);
+   * daemon.agents.add(scope, [
+   *   { name: 'Claude Code', icon: { light: '<svg>…</svg>' }, terminal: { command: () => ({ program: 'claude' }) } },
+   * ]);
    * ```
    *
    * Disposing `scope` removes the `agents`.
@@ -32,14 +34,29 @@ export interface Agent {
   readonly name: string;
 
   /**
-   * The icon, an SVG document.
+   * The icon.
    */
-  readonly icon?: string;
+  readonly icon: AgentIcon;
 
   /**
    * How a terminal runs the agent.
    */
   readonly terminal: AgentTerminal;
+}
+
+/**
+ * An agent's icon.
+ */
+export interface AgentIcon {
+  /**
+   * The SVG document for light themes.
+   */
+  readonly light: string;
+
+  /**
+   * The SVG document for dark themes. Defaults to `light`.
+   */
+  readonly dark?: string;
 }
 
 /**
