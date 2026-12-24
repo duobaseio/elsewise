@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { PLUGIN_HOST } from '../../test/plugins/harness';
+import { PLUGIN_HOST } from '../../test/plugin/harness';
 import { type DataDirectory, dataDirectory } from '../directories';
 import { PluginSupervisor } from './plugin-supervisor';
 

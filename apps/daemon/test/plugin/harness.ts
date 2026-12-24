@@ -3,7 +3,9 @@ import path from 'node:path';
 import { type Client, createClient } from '@elsewise/transport';
 import { AgentService } from '../../src/gen/elsewise/daemon/agent/v1/agent_service_pb';
 import { PluginService } from '../../src/gen/elsewise/daemon/plugin/v1/plugin_service_pb';
+import { ProjectService } from '../../src/gen/elsewise/daemon/project/v1/project_service_pb';
 import { SettingsService } from '../../src/gen/elsewise/daemon/settings/v1/settings_service_pb';
+import { TerminalService } from '../../src/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { Harness } from '../harness';
 
 /**
@@ -34,6 +36,20 @@ export class PluginHostHarness extends Harness<typeof SettingsService> {
    */
   get plugins(): Client<typeof PluginService> {
     return createClient(this.channel, PluginService);
+  }
+
+  /**
+   * A client of the project service that is connected to the daemon.
+   */
+  get projects(): Client<typeof ProjectService> {
+    return createClient(this.channel, ProjectService);
+  }
+
+  /**
+   * A client of the terminal service that is connected to the daemon.
+   */
+  get terminals(): Client<typeof TerminalService> {
+    return createClient(this.channel, TerminalService);
   }
 
   /**

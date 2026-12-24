@@ -18,8 +18,8 @@ import { TerminalService } from './gen/elsewise/daemon/terminal/v1/terminal_serv
 import { MIGRATIONS } from './gen/migrations';
 import { GitServiceImpl } from './git/service';
 import { InfoServiceImpl } from './info/service';
-import { type PluginHostOptions, PluginSupervisor } from './plugins/plugin-supervisor';
-import { PluginServiceImpl } from './plugins/service';
+import { type PluginHostOptions, PluginSupervisor } from './plugin/plugin-supervisor';
+import { PluginServiceImpl } from './plugin/service';
 import { ProjectServiceImpl } from './project/service';
 import { ProjectStore } from './project/store';
 import { isProjectSettingsPath, ProjectSettingsStore, readProjectSettings } from './settings/project-settings';
@@ -89,8 +89,10 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
   const fileSystem = new FileSystemServiceImpl(watcher, () => settings.current.fileSystem);
   const git = new GitServiceImpl(watcher, () => settings.current.git);
 
+  const agent = new AgentServiceImpl();
   const terminal = new TerminalServiceImpl(
     new TerminalStore(database),
+    agent,
     () => settings.current.terminal,
     data.terminalIntegrations,
   );
@@ -112,7 +114,6 @@ export async function createDaemon(options: DaemonOptions): Promise<Daemon> {
     serve(channel, TerminalService, terminal);
   };
 
-  const agent = new AgentServiceImpl();
   const plugins =
     options.pluginHost === undefined
       ? undefined

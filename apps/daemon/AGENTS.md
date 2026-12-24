@@ -16,7 +16,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/daemon <script>`.
 | `src/directory-watcher.ts`   | The directory watcher the services share: one recursive subscription per watched root.  |
 | `src/directories.ts`         | The config, data and code directories: `settings.json`, `elsewise.db`, `workspaces/`.   |
 | `src/environment.ts`         | The login shell's environment, taken on at start-up, and how environments are merged.   |
-| `src/plugins/`               | The plugin host's entry point and store, and the supervisor the daemon runs it with.    |
+| `src/plugin/`                | The plugin host's entry point and store, and the supervisor the daemon runs it with.    |
 | `src/database/`              | The SQLite database: a Kysely dialect over `node:sqlite`, migrations, `openDatabase`.   |
 | `src/<feature>/`             | One folder per service: its `ServiceImpl` in `service.ts`, beside what it is built on.  |
 | `src/gen/`                   | Generated code, gitignored; `pnpm generate` rebuilds it. See below.                     |
@@ -59,7 +59,7 @@ stream ids, so a client's channel keeps the default odd parity.
 
 ## Bundling
 
-`pnpm build` writes `dist/`: `daemon.mjs` and `plugins/plugin-host.mjs`, each with the workspace packages bundled by
+`pnpm build` writes `dist/`: `daemon.mjs` and `plugin/plugin-host.mjs`, each with the workspace packages bundled by
 esbuild, beside `node_modules/`, the production dependencies installed by `pnpm deploy` for the platform the build runs
 on. The bundles import those as they are published, so a native addon, or a package that starts a file by path the way
 `@lydell/node-pty` does, needs nothing from the build script. The tree is hoisted, so it holds no links into a store.
@@ -67,7 +67,7 @@ on. The bundles import those as they are published, so a native addon, or a pack
 ## Plugins
 
 The plugins' daemon parts run in the plugin host, a process of its own, so a plugin that hangs or crashes leaves the
-services running. `PluginSupervisor` forks `plugins/plugin-host` from beside `main`, with the data directory and the
+services running. `PluginSupervisor` forks `plugin/plugin-host` from beside `main`, with the data directory and the
 close timeout as its arguments and its output on the daemon's stderr. The host reads `plugin/` there, which holds the
 installed plugins and `manifest.json`, the list of which are enabled, and enables the plugins through the `PluginStore`.
 It logs an uncaught error and keeps running, and ignores `SIGINT` and `SIGTERM`, which the daemon acts on. When it
@@ -93,16 +93,17 @@ modules with its plugins, so a plugin cannot choose the code.
 
 The host serves `PluginHostService` to the daemon alone, with the agents its plugins added. The daemon watches them and
 serves them to WebSocket clients through `AgentService`, whose `WatchAgents` outlives the host: the list is empty while
-no host runs.
+no host runs. A terminal's first start asks the host for its agent's command through `GetAgentCommand`, which waits for
+an agent that is not added yet while the plugins are being enabled.
 
 ## Terminals
 
 A terminal is a row of the `terminal` table; its shell is a process the daemon runs for it, started by the first
 `AttachTerminal` and never by `CreateTerminal`. `GetDefaultShell` returns the shell it is when the settings name none.
 A terminal's program runs without a shell, so the terminal ends with it. An agent is typed into the user's shell at the
-first prompt instead, so the user is back in the shell once it ends. Each shell in `src/terminal/integrations/` quotes
-the command line its own way. If the user's shell is not one of them, the agent runs in zsh on macOS, bash on Linux and
-PowerShell on Windows.
+first prompt instead, so the user is back in the shell once it ends. Only the terminal's first start types it: a later
+one starts the shell alone. Each shell in `src/terminal/integrations/` quotes the command line its own way. If the
+user's shell is not one of them, the agent runs in zsh on macOS, bash on Linux and PowerShell on Windows.
 `src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`) with a headless xterm (`@xterm/headless`) that
 keeps the buffer, so an attaching client gets the shell's size, the number of clients, one serialized snapshot
 (`@xterm/addon-serialize`) and then the live output. The attach that starts the shell may give variables, which go over

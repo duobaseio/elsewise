@@ -5,8 +5,9 @@ import type { MessageInitShape } from '@bufbuild/protobuf';
 import { isEqual } from '@elsewise/core';
 import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
+import type { AgentServiceImpl } from '../agent/service';
 import { attempt, attemptEach, errnoOf } from '../fs/error';
-import { toNativeAbsolutePath, toNativePathOrRoot } from '../fs/path';
+import { toNativeAbsolutePath, toNativePathOrRoot, toProtocolPath } from '../fs/path';
 import {
   type AttachTerminalRequest,
   type AttachTerminalResponseSchema,
@@ -44,12 +45,19 @@ const MAX_CELLS = 65_535; // The most columns or rows a pseudoterminal's window 
  */
 export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> {
   readonly #store: TerminalStore;
+  readonly #agents: AgentServiceImpl;
   readonly #shells: Shells;
   readonly #settings: () => DaemonSettings['terminal'];
   readonly #listeners = new Set<() => void>();
 
-  constructor(store: TerminalStore, settings: () => DaemonSettings['terminal'], integrationsDirectory: string) {
+  constructor(
+    store: TerminalStore,
+    agents: AgentServiceImpl,
+    settings: () => DaemonSettings['terminal'],
+    integrationsDirectory: string,
+  ) {
     this.#store = store;
+    this.#agents = agents;
     this.#shells = new Shells(store, settings, integrationsDirectory);
     this.#settings = settings;
     this.#shells.onChange(() => this.#notify());
@@ -125,9 +133,11 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       ) {
         throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
       }
-      // TODO: Run the agent's program once the daemon can ask the plugin host for its command.
-      if (request.agentId !== '') {
-        throw new TransportError(Code.UNIMPLEMENTED, 'agents cannot be run yet');
+      if (request.agentId !== '' && request.program !== '') {
+        throw new TransportError(Code.INVALID_ARGUMENT, 'a terminal runs either an agent or a program');
+      }
+      if (request.agentId !== '' && !this.#agents.has(request.agentId)) {
+        throw new TransportError(Code.NOT_FOUND, `the agent ${request.agentId} does not exist`);
       }
 
       let name = request.name;
@@ -395,8 +405,20 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
 
     await refuseMissingDirectory(cwd);
+    const agentId = terminal.agent_id;
+    const startCommand =
+      agentId === null
+        ? undefined
+        : () =>
+            this.#agents.command({
+              agentId,
+              terminalId: terminal.id,
+              projectId: workspace.project_id,
+              workspaceId: workspace.id,
+              absolutePath: toProtocolPath(cwd),
+            });
     try {
-      return await this.#shells.start(terminal.id, cwd, options);
+      return await this.#shells.start(terminal.id, cwd, { ...options, startCommand });
     } catch (error) {
       if (error instanceof TransportError) {
         throw error;

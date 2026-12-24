@@ -12,7 +12,7 @@ const external = Object.keys(manifest.dependencies).filter((name) => !name.start
 await fs.rm(dist, { recursive: true, force: true });
 await installDependencies();
 await build({
-  entryPoints: { daemon: 'src/main.ts', 'plugins/plugin-host': 'src/plugins/plugin-host.ts' },
+  entryPoints: { daemon: 'src/main.ts', 'plugin/plugin-host': 'src/plugin/plugin-host.ts' },
   outdir: dist,
   outExtension: { '.js': '.mjs' },
   bundle: true,
@@ -23,7 +23,7 @@ await build({
   define: {
     ELSEWISE_PRODUCTION: JSON.stringify(production),
     DAEMON_VERSION: JSON.stringify(manifest.version),
-    DAEMON_PLUGIN_HOST: JSON.stringify('./plugins/plugin-host.mjs'),
+    DAEMON_PLUGIN_HOST: JSON.stringify('./plugin/plugin-host.mjs'),
   },
   banner: { js: "import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);" },
 });

@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import { Code } from '@elsewise/transport';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { isolateGit } from '../git/repo';
+import { collect } from '../harness';
 import { PluginHostHarness } from './harness';
 
 // Appends the scrollback it is enabled with, and each one and each of its own settings it is told of, to `seen` beside
@@ -40,12 +42,17 @@ export default () => ({
 });
 `;
 
-// Adds an agent and handles a `crash` call that ends the plugin host.
+// Adds an agent that prints a variable and its terminal's id, and handles a `crash` call that ends the plugin host.
 const AGENT = `
 export default () => ({
   onEnable(scope, daemon) {
     const icon = { light: '<svg/>' };
-    daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command: () => ({ program: 'claude' }) } }]);
+    const command = ({ terminal }) => ({
+      program: process.execPath,
+      args: ['-p', 'process.env.GREETING+process.argv[1]', terminal],
+      env: { GREETING: 'hello-' },
+    });
+    daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
     daemon.handleCall(scope, 'crash', () => process.exit(1));
   },
 });
@@ -62,20 +69,18 @@ async function seen(): Promise<string[]> {
   return text.trim().split('\n').filter(Boolean);
 }
 
-describe('plugin host', () => {
-  test('enables plugin with daemon settings', async () => {
+describe('settings', () => {
+  beforeEach(async () => {
     harness = await PluginHostHarness.start({ terminal: { scrollback: 2000 } });
     await harness.install('@test/a', RECORDER);
-
     await harness.restart();
+  });
 
+  test('enables plugin with daemon settings', async () => {
     await expect.poll(seen).toEqual(['enable 2000']);
   });
 
   test('reports settings change to plugin', async () => {
-    harness = await PluginHostHarness.start({ terminal: { scrollback: 2000 } });
-    await harness.install('@test/a', RECORDER);
-    await harness.restart();
     await expect.poll(seen).toEqual(['enable 2000']);
 
     await harness.client.updateSettings({
@@ -86,9 +91,6 @@ describe('plugin host', () => {
   });
 
   test("reports plugin's own settings update to plugin", async () => {
-    harness = await PluginHostHarness.start({ terminal: { scrollback: 2000 } });
-    await harness.install('@test/a', RECORDER);
-    await harness.restart();
     await expect.poll(seen).toEqual(['enable 2000']);
 
     await harness.client.updatePluginSettings({
@@ -102,12 +104,16 @@ describe('plugin host', () => {
 
     await expect.poll(seen).toEqual(['enable 2000', 'plugin {"greeting":"hi"}']);
   });
+});
 
-  test("returns daemon part's response to call made while plugin is enabling", async () => {
+describe('calls', () => {
+  beforeEach(async () => {
     harness = await PluginHostHarness.start();
     await harness.install('@test/a', RESPONDER);
     await harness.restart();
+  });
 
+  test("returns daemon part's response to call made while plugin is enabling", async () => {
     const { payload } = await harness.plugins.call({
       pluginId: '@test/a',
       method: 'greet',
@@ -118,10 +124,6 @@ describe('plugin host', () => {
   });
 
   test("returns daemon part's responses to stream", async () => {
-    harness = await PluginHostHarness.start();
-    await harness.install('@test/a', RESPONDER);
-    await harness.restart();
-
     const stream = harness.plugins.stream();
     await stream.send({ kind: { case: 'open', value: { pluginId: '@test/a', method: 'echo' } } });
     await stream.send({ kind: { case: 'payload', value: new Uint8Array([1]) } });
@@ -136,10 +138,6 @@ describe('plugin host', () => {
   });
 
   test('fails call no plugin handles with UNIMPLEMENTED', async () => {
-    harness = await PluginHostHarness.start();
-    await harness.install('@test/a', RESPONDER);
-    await harness.restart();
-
     await expect(harness.plugins.call({ pluginId: '@test/a', method: 'missing' })).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
     });
@@ -149,14 +147,43 @@ describe('plugin host', () => {
   });
 
   test("fails call with UNKNOWN and handler's error message", async () => {
-    harness = await PluginHostHarness.start();
-    await harness.install('@test/a', RESPONDER);
-    await harness.restart();
-
     await expect(harness.plugins.call({ pluginId: '@test/a', method: 'fail' })).rejects.toMatchObject({
       code: Code.UNKNOWN,
       message: expect.stringContaining('no greeting'),
     });
+  });
+});
+
+describe('agents', () => {
+  test("runs plugin's agent in terminal", { timeout: 60_000 }, async () => {
+    harness = await PluginHostHarness.start();
+    await isolateGit(harness.nativeRoot);
+    await fs.writeFile(harness.nativeAt('.zshrc'), '');
+    await harness.install('@test/a', AGENT);
+    await harness.restart();
+    for await (const { agents } of harness.agents.watchAgents({})) {
+      if (agents.length > 0) {
+        break;
+      }
+    }
+    const { project } = await harness.projects.createProject({
+      source: { case: 'new', value: { name: 'Demo', absolutePath: '' } },
+    });
+    const { workspaces } = await harness.projects.getWorkspaces({ projectId: project?.id });
+
+    const { terminal } = await harness.terminals.createTerminal({
+      workspaceId: workspaces[0]?.id,
+      agentId: '@test/a/claude',
+    });
+    const attached = harness.terminals.attachTerminal();
+    const { seen } = collect(attached.responses);
+    const env = { HOME: harness.nativeRoot };
+    await attached.send({ event: { case: 'open', value: { terminalId: terminal?.id, env } } });
+
+    const output = () =>
+      Buffer.concat(seen.flatMap(({ event }) => (event.case === 'output' ? [event.value] : []))).toString();
+    await expect.poll(output, { timeout: 30_000 }).toContain(`hello-${terminal?.id}`);
+    attached.cancel();
   });
 
   test("lists plugin's agents again after plugin host crashes", async () => {

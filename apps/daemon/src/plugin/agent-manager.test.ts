@@ -1,6 +1,11 @@
+import os from 'node:os';
+import { create } from '@bufbuild/protobuf';
 import { PluginScope } from '@elsewise/core';
 import type { Agent } from '@elsewise/daemon-plugin';
+import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { toProtocolPath } from '../fs/path';
+import { GetAgentCommandRequestSchema } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
 import { AgentManager } from './agent-manager';
 
 const icon = { light: '<svg/>' };
@@ -68,6 +73,54 @@ describe('add', () => {
     await scope.dispose();
 
     expect(await list()).toEqual([]);
+  });
+});
+
+describe('getAgentCommand', () => {
+  const run = { terminalId: 't1', projectId: 'p1', workspaceId: 'w1', absolutePath: toProtocolPath(os.tmpdir()) };
+
+  test("returns agent's command for terminal", async () => {
+    const command = vi.fn(() => ({ program: 'claude', args: ['--verbose'], env: { TOKEN: 'secret' } }));
+    agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
+
+    const returned = await agents.getAgentCommand(
+      create(GetAgentCommandRequestSchema, { ...run, agentId: '@acme/agents/claude' }),
+      new AbortController().signal,
+    );
+
+    expect(returned).toEqual({ program: 'claude', args: ['--verbose'], env: { TOKEN: 'secret' } });
+    expect(command.mock.calls).toEqual([[{ terminal: 't1', project: 'p1', workspace: 'w1', cwd: os.tmpdir() }]]);
+  });
+
+  test('waits for agent until ready', async () => {
+    const request = create(GetAgentCommandRequestSchema, { ...run, agentId: '@acme/agents/claude' });
+    const returned = agents.getAgentCommand(request, new AbortController().signal);
+
+    agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal }]);
+
+    expect(await returned).toMatchObject({ program: 'agent' });
+  });
+
+  test('skips agent added after waiting command is aborted', async () => {
+    const requester = new AbortController();
+    const command = vi.fn(terminal.command);
+    const request = create(GetAgentCommandRequestSchema, { ...run, agentId: '@acme/agents/claude' });
+    const returned = agents.getAgentCommand(request, requester.signal);
+
+    requester.abort();
+    agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
+
+    await expect(returned).rejects.toMatchObject({ code: Code.CANCELLED });
+    expect(command).not.toHaveBeenCalled();
+  });
+
+  test('fails with NOT_FOUND for agent that does not exist once ready', async () => {
+    const request = create(GetAgentCommandRequestSchema, { ...run, agentId: '@acme/agents/claude' });
+    const returned = agents.getAgentCommand(request, new AbortController().signal);
+
+    agents.ready();
+
+    await expect(returned).rejects.toMatchObject({ code: Code.NOT_FOUND });
   });
 });
 

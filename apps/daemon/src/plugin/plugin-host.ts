@@ -44,6 +44,7 @@ serve(channel, PluginHostService, {
   async *watchAgents(_request, { signal }) {
     yield* (await started).agents.watchAgents(signal);
   },
+  getAgentCommand: async (request, { signal }) => (await started).agents.getAgentCommand(request, signal),
 });
 
 let daemon: DaemonManager | undefined;

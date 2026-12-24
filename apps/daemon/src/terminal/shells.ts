@@ -48,6 +48,26 @@ interface Entry {
 }
 
 /**
+ * A command typed into a shell.
+ */
+export interface Command {
+  /**
+   * The program to run.
+   */
+  program: string;
+
+  /**
+   * The program's arguments.
+   */
+  args: string[];
+
+  /**
+   * The variables added to the shell's environment.
+   */
+  env: Record<string, string>;
+}
+
+/**
  * How a shell is started.
  */
 export interface StartOptions {
@@ -62,9 +82,9 @@ export interface StartOptions {
   env?: Record<string, string>;
 
   /**
-   * The program and its arguments to type into the login shell.
+   * Returns the command typed into the login shell the first time the terminal starts.
    */
-  typed?: string[];
+  startCommand?: () => Promise<Command>;
 }
 
 /**
@@ -230,6 +250,8 @@ export class Shells {
     }
     const size = options.size ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
+    const started = terminal.buffer !== null || terminal.exit_code !== null || terminal.exit_signal !== null;
+    const startCommand = started ? undefined : await options.startCommand?.();
     const [shellProgram = '', ...shellArgs] = parseArgsStringToArgv(settings.shell ?? '');
     // TODO: Set `OSC7577_TOKEN`, save the command a program reports through OSC 7577 to the row's `resume`, and run it
     // here in place of the program.
@@ -238,6 +260,7 @@ export class Shells {
       { COLORTERM: 'truecolor' },
       settings.environment,
       options.env ?? {},
+      startCommand?.env ?? {},
       env,
     ]);
     let command: ShellCommand;
@@ -246,14 +269,18 @@ export class Shells {
       command = { program: terminal.program, args: JSON.parse(terminal.args), env: merged };
     } else {
       let userShell = shellProgram === '' ? await loginShell() : { program: shellProgram, args: shellArgs };
-      if (options.typed) {
-        if (options.typed.some((word) => /\p{Cc}/u.test(word))) {
+      if (startCommand) {
+        if (startCommand.program === '') {
+          throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
+        }
+        const words = [startCommand.program, ...startCommand.args];
+        if (words.some((word) => /\p{Cc}/u.test(word))) {
           throw new TransportError(Code.INVALID_ARGUMENT, 'the program and its arguments must be a single line');
         }
-        commandLine = this.#integrations.commandLine(userShell.program, options.typed);
+        commandLine = this.#integrations.commandLine(userShell.program, words);
         if (commandLine === undefined) {
           userShell = await fallbackShell();
-          commandLine = this.#integrations.commandLine(userShell.program, options.typed);
+          commandLine = this.#integrations.commandLine(userShell.program, words);
         }
       }
       command = await this.#integrations.apply({ ...userShell, env: merged });

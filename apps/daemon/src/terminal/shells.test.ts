@@ -4,7 +4,7 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
 import { Code } from '@elsewise/transport';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { whichCommand } from 'which-command';
 import { osc133 } from '../../test/terminal/shell';
 import { type DatabaseHandle, openDatabase } from '../database/database';
@@ -80,17 +80,34 @@ describe('start', () => {
     await expect.poll(() => output.split('21\r\n')[1]).toContain(osc133('A'));
   });
 
-  test('falls back to a supported shell to type a program', { timeout: 60_000 }, async () => {
+  test('falls back to a supported shell to type the start command', { timeout: 60_000 }, async () => {
     settings = { ...settings, shell: process.platform === 'win32' ? 'cmd.exe' : '/bin/sh' };
     await fs.writeFile(path.join(home, '.zshrc'), '');
-    const typed = ['echo', "it's typed"];
-    const shell = await shells.start(terminalId, home, { size: SIZE, env: { HOME: home }, typed });
+    const startCommand = async () => ({ program: 'echo', args: ["it's typed"], env: {} });
+    const shell = await shells.start(terminalId, home, { size: SIZE, env: { HOME: home }, startCommand });
     const screen = async () => stripVTControlCharacters(Buffer.from(await shell.snapshot()).toString());
     await expect.poll(screen, { timeout: 30_000 }).toMatch(/^it's typed/m);
   });
 
-  test('fails with INVALID_ARGUMENT for a typed program with a line break', async () => {
-    const started = shells.start(terminalId, home, { size: SIZE, typed: ['echo', 'a\nb'] });
+  test('types the start command only the first time the terminal starts', async () => {
+    const startCommand = vi.fn(async () => ({ program: 'echo', args: [], env: {} }));
+    await shells.start(terminalId, home, { size: SIZE, startCommand });
+    (await shells.kill(terminalId, 'stopped'))();
+
+    await shells.start(terminalId, home, { size: SIZE, startCommand });
+
+    expect(startCommand).toHaveBeenCalledTimes(1);
+  });
+
+  test('fails with INVALID_ARGUMENT for a start command without a program', async () => {
+    const startCommand = async () => ({ program: '', args: [], env: {} });
+    const started = shells.start(terminalId, home, { size: SIZE, startCommand });
+    await expect(started).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  test('fails with INVALID_ARGUMENT for a start command with a line break', async () => {
+    const startCommand = async () => ({ program: 'echo', args: ['a\nb'], env: {} });
+    const started = shells.start(terminalId, home, { size: SIZE, startCommand });
     await expect(started).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
   });
 });

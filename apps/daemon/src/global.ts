@@ -9,7 +9,7 @@ export const VERSION: string = typeof DAEMON_VERSION === 'undefined' ? manifest.
  * The plugin host's module, relative to the daemon's entry point.
  */
 export const PLUGIN_HOST: string =
-  typeof DAEMON_PLUGIN_HOST === 'undefined' ? './plugins/plugin-host.ts' : DAEMON_PLUGIN_HOST;
+  typeof DAEMON_PLUGIN_HOST === 'undefined' ? './plugin/plugin-host.ts' : DAEMON_PLUGIN_HOST;
 
 /**
  * The platform the daemon runs on similar to the plugin's naming scheme (e.g. `linux-x64-musl`).
