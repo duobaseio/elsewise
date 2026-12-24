@@ -44,7 +44,8 @@ export default () => ({
 const AGENT = `
 export default () => ({
   onEnable(scope, daemon) {
-    daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', terminal: { command: () => ({ program: 'claude' }) } }]);
+    const icon = { light: '<svg/>' };
+    daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command: () => ({ program: 'claude' }) } }]);
     daemon.handleCall(scope, 'crash', () => process.exit(1));
   },
 });

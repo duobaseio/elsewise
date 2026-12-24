@@ -3,6 +3,7 @@ import type { Agent } from '@elsewise/daemon-plugin';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AgentManager } from './agent-manager';
 
+const icon = { light: '<svg/>' };
 const terminal = { command: () => ({ program: 'agent' }) };
 
 let agents: AgentManager;
@@ -24,33 +25,33 @@ async function list() {
 
 describe('add', () => {
   test("lists agents by id, which starts with plugin's id", async () => {
-    const icon = '<svg/>';
+    const themed = { light: '<svg id="light"/>', dark: '<svg id="dark"/>' };
 
     agents.add(scope, [
-      { id: 'codex', name: 'Codex', terminal },
+      { id: 'codex', name: 'Codex', icon: themed, terminal },
       { id: 'claude', name: 'Claude Code', icon, terminal },
-      { name: 'Default', terminal },
+      { name: 'Default', icon, terminal },
     ]);
 
     expect(await list()).toEqual([
-      { id: '@acme/agents', name: 'Default' },
+      { id: '@acme/agents', name: 'Default', icon },
       { id: '@acme/agents/claude', name: 'Claude Code', icon },
-      { id: '@acme/agents/codex', name: 'Codex' },
+      { id: '@acme/agents/codex', name: 'Codex', icon: themed },
     ]);
   });
 
   test('ignores and logs agent whose id is taken', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const agent: Agent = { name: 'First', terminal };
+    const agent: Agent = { name: 'First', icon, terminal };
 
-    agents.add(scope, [agent, { name: 'Second', terminal }]);
+    agents.add(scope, [agent, { name: 'Second', icon, terminal }]);
 
-    expect(await list()).toEqual([{ id: '@acme/agents', name: 'First' }]);
+    expect(await list()).toEqual([{ id: '@acme/agents', name: 'First', icon }]);
     expect(log.mock.calls).toEqual([['Plugin @acme/agents has already added the agent @acme/agents']]);
   });
 
   test('replaces agent whose scope is disposed', async () => {
-    const agent: Agent = { name: 'Claude Code', terminal };
+    const agent: Agent = { name: 'Claude Code', icon, terminal };
     const child = scope.child();
     agents.add(child, [agent]);
 
@@ -58,11 +59,11 @@ describe('add', () => {
     agents.add(scope, [agent]);
     await disposed;
 
-    expect(await list()).toEqual([{ id: '@acme/agents', name: 'Claude Code' }]);
+    expect(await list()).toEqual([{ id: '@acme/agents', name: 'Claude Code', icon }]);
   });
 
   test('removes agents on scope dispose', async () => {
-    agents.add(scope, [{ name: 'Claude Code', terminal }]);
+    agents.add(scope, [{ name: 'Claude Code', icon, terminal }]);
 
     await scope.dispose();
 
@@ -76,9 +77,9 @@ describe('watchAgents', () => {
     expect((await watch.next()).value).toEqual({ agents: [] });
 
     const next = watch.next();
-    agents.add(scope, [{ name: 'Claude Code', terminal }]);
+    agents.add(scope, [{ name: 'Claude Code', icon, terminal }]);
 
-    expect((await next).value).toEqual({ agents: [{ id: '@acme/agents', name: 'Claude Code' }] });
+    expect((await next).value).toEqual({ agents: [{ id: '@acme/agents', name: 'Claude Code', icon }] });
   });
 
   test('ends on requester cancel', async () => {
