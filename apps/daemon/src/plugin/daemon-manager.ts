@@ -39,6 +39,7 @@ export class DaemonManager implements Daemon {
   ready(): void {
     this.#ready = true;
     this.#change.resolve();
+    this.agents.ready();
   }
 
   handleCall(scope: Scope, method: string, handler: CallHandler): void {

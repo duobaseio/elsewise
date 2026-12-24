@@ -23,7 +23,7 @@ import { isolateGit } from './git/repo';
 import { collect } from './harness';
 
 const BUNDLE = path.join(import.meta.dirname, '../dist/daemon.mjs');
-const PLUGIN_HOST = path.join(import.meta.dirname, '../dist/plugins/plugin-host.mjs');
+const PLUGIN_HOST = path.join(import.meta.dirname, '../dist/plugin/plugin-host.mjs');
 const TOKEN = 'bundle-test';
 
 let root: string;

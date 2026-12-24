@@ -124,6 +124,16 @@ describe('CreateTerminal', () => {
     });
   });
 
+  test('fails with INVALID_ARGUMENT for an agent with a program', async () => {
+    const created = harness.client.createTerminal({ workspaceId, agentId: '@acme/claude', program: 'claude' });
+    await expect(created).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  });
+
+  test('fails with NOT_FOUND for an agent that does not exist', async () => {
+    const created = harness.client.createTerminal({ workspaceId, agentId: '@acme/claude' });
+    await expect(created).rejects.toMatchObject({ code: Code.NOT_FOUND });
+  });
+
   test('fails with NOT_FOUND for a workspace that does not exist', async () => {
     await expect(harness.client.createTerminal({ workspaceId: 'missing' })).rejects.toMatchObject({
       code: Code.NOT_FOUND,

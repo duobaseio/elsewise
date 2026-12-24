@@ -1,12 +1,20 @@
+import type { MessageInitShape } from '@bufbuild/protobuf';
 import { type Client, Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { Agent } from '../gen/elsewise/daemon/agent/v1/agent_pb';
 import type { AgentService, WatchAgentsRequest } from '../gen/elsewise/daemon/agent/v1/agent_service_pb';
-import type { PluginHostService } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
+import type {
+  GetAgentCommandRequestSchema,
+  GetAgentCommandResponse,
+  PluginHostService,
+} from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
+
+const COMMAND_TIMEOUT = 10_000; // 10 seconds.
 
 /**
  * Implements the agent service.
  */
 export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
+  #host: Client<typeof PluginHostService> | undefined;
   #agents: Agent[] = [];
   #change = Promise.withResolvers<void>();
 
@@ -14,6 +22,7 @@ export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
    * Sets the agents to those of the plugin host each time they change.
    */
   async watchPluginHost(host: Client<typeof PluginHostService>): Promise<void> {
+    this.#host = host;
     try {
       for await (const { agents } of host.watchAgents({})) {
         this.#setAgents(agents);
@@ -23,7 +32,34 @@ export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
         console.error("Failed to watch the plugin host's agents", error);
       }
     } finally {
+      this.#host = undefined;
       this.#setAgents([]);
+    }
+  }
+
+  /**
+   * Returns whether the agent exists.
+   */
+  has(id: string): boolean {
+    return this.#agents.some((agent) => agent.id === id);
+  }
+
+  /**
+   * Returns the command a terminal runs to start the agent.
+   */
+  async command(request: MessageInitShape<typeof GetAgentCommandRequestSchema>): Promise<GetAgentCommandResponse> {
+    if (this.#host === undefined) {
+      throw new TransportError(Code.UNAVAILABLE, 'the plugin host is not running');
+    }
+
+    const signal = AbortSignal.timeout(COMMAND_TIMEOUT);
+    try {
+      return await this.#host.getAgentCommand(request, { signal });
+    } catch (error) {
+      if (signal.aborted) {
+        throw new TransportError(Code.UNAVAILABLE, `the agent ${request.agentId} took too long to return its command`);
+      }
+      throw error;
     }
   }
 

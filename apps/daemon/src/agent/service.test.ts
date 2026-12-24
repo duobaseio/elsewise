@@ -47,6 +47,26 @@ describe('watchPluginHost', () => {
   });
 });
 
+describe('command', () => {
+  test('fails with UNAVAILABLE while plugin host is not running', async () => {
+    await expect(new AgentServiceImpl().command({ agentId: CLAUDE.id })).rejects.toMatchObject({
+      code: Code.UNAVAILABLE,
+    });
+  });
+
+  test('fails with UNAVAILABLE for agent that takes too long', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    const service = new AgentServiceImpl();
+    const getAgentCommand = () => Promise.reject(new TransportError(Code.CANCELLED, 'cancelled'));
+    void service.watchPluginHost({ ...host(new Promise(() => {})), getAgentCommand });
+
+    await expect(service.command({ agentId: CLAUDE.id })).rejects.toMatchObject({
+      code: Code.UNAVAILABLE,
+      message: 'the agent @acme/claude took too long to return its command',
+    });
+  });
+});
+
 describe('watchAgents', () => {
   test('ends on requester cancel', async () => {
     const requester = new AbortController();
