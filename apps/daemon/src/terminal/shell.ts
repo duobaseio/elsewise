@@ -6,7 +6,7 @@ import serialize from '@xterm/addon-serialize';
 import unicode11 from '@xterm/addon-unicode11';
 import type { Terminal } from '@xterm/headless';
 import xterm from '@xterm/headless';
-import { isStatusQuery, ProgramStatuses, parseStatusReport, STATUS_SUPPORT } from './status';
+import { isStatusQuery, ProgramStatuses, parseStatusReport, STATUS_SUPPORT, type StatusReport } from './status';
 
 /**
  * The size of a terminal in cells.
@@ -322,6 +322,21 @@ export class Shell {
     }
     this.#process.write(Buffer.from(input.buffer, input.byteOffset, input.byteLength) as unknown as string);
   }
+
+  /**
+   * Sets a status of a program in the shell.
+   */
+  setStatus(status: ProgramStatus): Promise<void> {
+    return this.#report({ case: 'status', value: status });
+  }
+
+  /**
+   * Deletes the status with `id` and every status nested under it.
+   */
+  deleteStatus(id: string): Promise<void> {
+    return this.#report({ case: 'clear', id });
+  }
+
   /**
    * Resizes the terminal and pseudoterminal.
    */
@@ -412,6 +427,15 @@ export class Shell {
         this.#process.resume();
       }
       this.#notify({ case: 'output', value: output });
+    });
+  }
+
+  #report(report: StatusReport): Promise<void> {
+    return new Promise((resolve) => {
+      this.#terminal.write('', () => {
+        this.#notifyStatuses(!this.#exit && this.#statuses.apply(report));
+        resolve();
+      });
     });
   }
 

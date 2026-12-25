@@ -4,6 +4,7 @@
  */
 
 import type { ProgramStatus } from '@elsewise/daemon-plugin';
+import { Code, TransportError } from '@elsewise/transport';
 
 /**
  * What a program reports through OSC 7501.
@@ -167,9 +168,36 @@ export class ProgramStatuses {
   }
 }
 
+/**
+ * Returns the status and guards against fields the protocol refuses.
+ */
+export function guardStatus(status: ProgramStatus): ProgramStatus {
+  const { id = '', app = '', title = '', message = '' } = status;
+  if (id !== '' && !isId(id)) {
+    throw new TransportError(Code.INVALID_ARGUMENT, 'the status has an invalid id');
+  }
+  if (app !== '' && !NAME.test(app)) {
+    throw new TransportError(Code.INVALID_ARGUMENT, 'the status has an invalid app');
+  }
+  if (!isValidText(title, MAX_TITLE_BYTES)) {
+    throw new TransportError(Code.INVALID_ARGUMENT, 'the status has an invalid title');
+  }
+  if (!isValidText(message, MAX_MESSAGE_BYTES)) {
+    throw new TransportError(Code.INVALID_ARGUMENT, 'the status has an invalid message');
+  }
+  if ('progress' in status && status.progress !== undefined && status.progress > 100) {
+    throw new TransportError(Code.INVALID_ARGUMENT, 'the status has an invalid progress');
+  }
+  return status;
+}
+
 function isId(id: string): boolean {
   const segments = id.split('/');
   return id.length <= MAX_ID_BYTES && segments.length <= MAX_ID_DEPTH && segments.every((part) => NAME.test(part));
+}
+
+function isValidText(text: string, maxBytes: number): boolean {
+  return Buffer.byteLength(text) <= maxBytes && !CONTROL.test(text);
 }
 
 /**

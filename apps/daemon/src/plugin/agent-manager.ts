@@ -1,22 +1,28 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { by } from '@elsewise/core';
-import type { Agent, Agents, Scope } from '@elsewise/daemon-plugin';
-import { Code, TransportError } from '@elsewise/transport';
+import type { Agent, AgentSession, Agents, Scope } from '@elsewise/daemon-plugin';
+import { type Client, Code, TransportError } from '@elsewise/transport';
 import { toNativeAbsolutePath } from '../fs/path';
 import type {
   GetAgentCommandRequest,
   GetAgentCommandResponseSchema,
 } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
+import type { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { fromProtoStatus } from '../terminal/status-proto';
 
 /**
  * The agent manager.
  */
 export class AgentManager implements Agents {
-  // TODO: Call an agent's `onStart` and `onExit` when a terminal started or ended it.
+  readonly #terminalClient: Client<typeof TerminalService>;
   readonly #agents = new Map<string, { agent: Agent; scope: Scope }>();
   readonly #enabled = Promise.withResolvers<void>();
   #change = Promise.withResolvers<void>();
   #ready = false;
+
+  constructor(terminalClient: Client<typeof TerminalService>) {
+    this.#terminalClient = terminalClient;
+  }
 
   /**
    * Called after all plugins are enabled to stop waiting for missing agents.
@@ -49,6 +55,18 @@ export class AgentManager implements Agents {
       });
     }
     this.#notify();
+  }
+
+  async sessions(agent?: string): Promise<AgentSession[]> {
+    const { terminals } = await this.#terminalClient.getTerminals({});
+    return terminals
+      .filter(({ agentId }) => agentId !== '' && (agent === undefined || agentId === agent))
+      .map(({ agentId, workspaceId, id, statuses }) => ({
+        agent: agentId,
+        workspace: workspaceId,
+        terminal: id,
+        statuses: statuses.map(fromProtoStatus),
+      }));
   }
 
   async *watchAgents(signal: AbortSignal) {

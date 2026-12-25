@@ -4,9 +4,12 @@ import { dataDirectory } from '../directories';
 import { PluginHostService } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
 import { PluginService } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
 import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { AgentManager } from './agent-manager';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
 import { SettingsManager } from './settings-manager';
+import { TerminalManager } from './terminal-manager';
 
 const [root, closeTimeout] = process.argv.slice(2);
 if (root === undefined || closeTimeout === undefined) {
@@ -31,7 +34,8 @@ if (!process.connected) {
 }
 
 const channel = new Channel(new IpcWire(process));
-const client = createClient(channel, SettingsService);
+const settingsClient = createClient(channel, SettingsService);
+const terminalClient = createClient(channel, TerminalService);
 
 const { promise: started, resolve: start } = Promise.withResolvers<DaemonManager>();
 serve(channel, PluginService, {
@@ -49,10 +53,14 @@ serve(channel, PluginHostService, {
 
 let daemon: DaemonManager | undefined;
 try {
-  for await (const response of client.watchSettings({})) {
+  for await (const response of settingsClient.watchSettings({})) {
     const settings = DaemonSettings.parse(JSON.parse(response.settings));
     if (daemon === undefined) {
-      const manager = new DaemonManager(new SettingsManager(settings, client));
+      const manager = new DaemonManager(
+        new SettingsManager(settings, settingsClient),
+        new AgentManager(terminalClient),
+        new TerminalManager(terminalClient),
+      );
       daemon = manager;
       start(manager);
 

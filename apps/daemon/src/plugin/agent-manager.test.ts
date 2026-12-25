@@ -2,10 +2,14 @@ import os from 'node:os';
 import { create } from '@bufbuild/protobuf';
 import { PluginScope } from '@elsewise/core';
 import type { Agent } from '@elsewise/daemon-plugin';
-import { Code } from '@elsewise/transport';
+import { type Client, Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { toProtocolPath } from '../fs/path';
 import { GetAgentCommandRequestSchema } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
+import {
+  GetTerminalsResponseSchema,
+  type TerminalService,
+} from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { AgentManager } from './agent-manager';
 
 const icon = { light: '<svg/>' };
@@ -15,7 +19,7 @@ let agents: AgentManager;
 let scope: PluginScope;
 
 beforeEach(() => {
-  agents = new AgentManager();
+  agents = new AgentManager({} as Client<typeof TerminalService>);
   scope = new PluginScope('@acme/agents');
 });
 
@@ -73,6 +77,40 @@ describe('add', () => {
     await scope.dispose();
 
     expect(await list()).toEqual([]);
+  });
+});
+
+describe('sessions', () => {
+  const codex = { agent: '@acme/agents/codex', workspace: 'w1', terminal: 't2', statuses: [] };
+  const claude = {
+    agent: '@acme/agents/claude',
+    workspace: 'w2',
+    terminal: 't3',
+    statuses: [{ title: 'Tests', state: 'done' }],
+  };
+
+  beforeEach(() => {
+    const response = create(GetTerminalsResponseSchema, {
+      terminals: [
+        { id: 't1', workspaceId: 'w1' },
+        { id: 't2', workspaceId: 'w1', agentId: '@acme/agents/codex' },
+        {
+          id: 't3',
+          workspaceId: 'w2',
+          agentId: '@acme/agents/claude',
+          statuses: [{ title: 'Tests', state: { case: 'done', value: {} } }],
+        },
+      ],
+    });
+    agents = new AgentManager({ getTerminals: async () => response } as unknown as Client<typeof TerminalService>);
+  });
+
+  test('returns sessions of every agent', async () => {
+    expect(await agents.sessions()).toEqual([codex, claude]);
+  });
+
+  test('returns only sessions of given agent', async () => {
+    expect(await agents.sessions('@acme/agents/claude')).toEqual([claude]);
   });
 });
 

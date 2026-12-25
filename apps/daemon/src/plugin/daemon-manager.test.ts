@@ -1,11 +1,25 @@
 import { PluginScope } from '@elsewise/core';
-import { Code, TransportError } from '@elsewise/transport';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { type Client, Code, TransportError } from '@elsewise/transport';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CallRequest, StreamRequest } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
+import type { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { AgentManager } from './agent-manager';
 import { DaemonManager } from './daemon-manager';
 import type { SettingsManager } from './settings-manager';
+import { TerminalManager } from './terminal-manager';
 
 const requester = new AbortController();
+
+let daemon: DaemonManager;
+
+beforeEach(() => {
+  const terminalClient = {} as Client<typeof TerminalService>;
+  daemon = new DaemonManager(
+    {} as SettingsManager,
+    new AgentManager(terminalClient),
+    new TerminalManager(terminalClient),
+  );
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -35,7 +49,6 @@ async function collect(responses: AsyncIterable<{ payload?: Uint8Array }>): Prom
 
 describe('call', () => {
   test('returns payload handler returns', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', (payload) =>
       encoder.encode(`hello ${decoder.decode(payload)}`),
     );
@@ -47,7 +60,6 @@ describe('call', () => {
 
   test('keeps first handler for method and logs later one', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     daemon.handleCall(scope, 'greet', () => encoder.encode('first'));
     daemon.handleCall(scope, 'greet', () => encoder.encode('second'));
@@ -59,7 +71,6 @@ describe('call', () => {
   });
 
   test("calls only named plugin's handler", async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('hello'));
     daemon.handleCall(new PluginScope('@acme/other'), 'greet', () => encoder.encode('other'));
 
@@ -69,7 +80,6 @@ describe('call', () => {
   });
 
   test('waits for handler until ready', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('late'));
@@ -78,7 +88,6 @@ describe('call', () => {
   });
 
   test('skips handler added after waiting call is cancelled', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const cancellation = new AbortController();
     const response = daemon.call(callRequest('@acme/hello', 'greet'), cancellation.signal);
     const handler = vi.fn(() => encoder.encode('late'));
@@ -91,7 +100,6 @@ describe('call', () => {
   });
 
   test('throws UNIMPLEMENTED for held call without handler once ready', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
     daemon.ready();
@@ -100,7 +108,6 @@ describe('call', () => {
   });
 
   test('throws UNIMPLEMENTED for stream handler method', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleStream(new PluginScope('@acme/hello'), 'greet', async function* () {});
     daemon.ready();
 
@@ -110,7 +117,6 @@ describe('call', () => {
   });
 
   test('throws UNIMPLEMENTED after scope dispose', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
@@ -123,7 +129,6 @@ describe('call', () => {
   });
 
   test('keeps handler added while earlier handler is being disposed', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     const child = scope.child();
     daemon.handleCall(child, 'greet', () => encoder.encode('old'));
@@ -139,7 +144,6 @@ describe('call', () => {
 
   test('ignores and logs handler added to disposed scope', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     await scope.dispose();
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
@@ -152,7 +156,6 @@ describe('call', () => {
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
     daemon.handleCall(scope, 'greet', (_payload, signal) => {
@@ -169,7 +172,6 @@ describe('call', () => {
   });
 
   test('aborts signal on requester cancel', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', (_payload, signal) => {
       call(signal);
@@ -185,7 +187,6 @@ describe('call', () => {
   });
 
   test('throws error handler throws', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => {
       throw new Error('no greeting');
     });
@@ -196,7 +197,6 @@ describe('call', () => {
 
 describe('stream', () => {
   test('returns each payload handler returns', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
       for await (const payload of payloads) {
         yield encoder.encode(`echo ${decoder.decode(payload)}`);
@@ -209,7 +209,6 @@ describe('stream', () => {
   });
 
   test('throws INVALID_ARGUMENT for first request without open', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const requests = (async function* (): AsyncGenerator<StreamRequest> {
       yield { kind: { case: 'payload', value: new Uint8Array() } } as StreamRequest;
     })();
@@ -220,7 +219,6 @@ describe('stream', () => {
   });
 
   test('throws INVALID_ARGUMENT for second open', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
       for await (const payload of payloads) {
         yield payload;
@@ -237,7 +235,6 @@ describe('stream', () => {
   });
 
   test('throws INVALID_ARGUMENT for second open that handler catches', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
       try {
         for await (const payload of payloads) {
@@ -258,7 +255,6 @@ describe('stream', () => {
   });
 
   test('waits for handler until ready', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal));
 
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* () {
@@ -269,7 +265,6 @@ describe('stream', () => {
   });
 
   test('skips handler added after waiting stream is cancelled', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const cancellation = new AbortController();
     const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), cancellation.signal));
     const handler = vi.fn(async function* () {
@@ -284,7 +279,6 @@ describe('stream', () => {
   });
 
   test('throws UNIMPLEMENTED for call handler method', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     daemon.handleCall(new PluginScope('@acme/hello'), 'echo', (payload) => payload);
     daemon.ready();
 
@@ -296,7 +290,6 @@ describe('stream', () => {
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const scope = new PluginScope('@acme/hello');
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
     daemon.handleStream(scope, 'echo', async function* (_payloads, signal) {
@@ -317,7 +310,6 @@ describe('stream', () => {
   });
 
   test("ends handler's responses on requester cancel", async () => {
-    const daemon = new DaemonManager({} as SettingsManager);
     const { promise: ended, resolve: end } = Promise.withResolvers<void>();
     daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* () {
       try {

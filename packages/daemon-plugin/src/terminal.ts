@@ -16,7 +16,7 @@ export interface Terminals {
 
   /**
    * Sets a status of a program in `terminal`. A program in the terminal sets the same statuses by reporting through
-   * OSC 7501.
+   * OSC 7501. Ignored if the terminal is not running.
    *
    * ```ts
    * await daemon.terminals.setStatus(terminal, { state: 'blocked', waitingFor: 'permission' });
@@ -27,7 +27,8 @@ export interface Terminals {
   setStatus(terminal: string, status: ProgramStatus): Promise<void>;
 
   /**
-   * Deletes the status with `id` in `terminal`. Defaults to the program's own status.
+   * Deletes the status with `id` in `terminal` and every status nested under it. Defaults to the program's own status,
+   * which every other status is nested under.
    *
    * Throws an error if `terminal` is not a terminal's id.
    */
@@ -95,17 +96,17 @@ interface ProgramStatusDetails {
   readonly id?: string;
 
   /**
-   * The identifier of the program (e.g. `claude-code`).
+   * The identifier of the program (e.g. `claude-code`). At most 32 letters, digits and `_.+-`.
    */
   readonly app?: string;
 
   /**
-   * A short label.
+   * A short label. At most 192 bytes.
    */
   readonly title?: string;
 
   /**
-   * One line on what the program is doing.
+   * One line on what the program is doing. At most 2048 bytes.
    */
   readonly message?: string;
 }

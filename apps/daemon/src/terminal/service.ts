@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { isEqual } from '@elsewise/core';
-import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
+import type { DaemonSettings } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { AgentServiceImpl } from '../agent/service';
 import { attempt, attemptEach, errnoOf } from '../fs/error';
@@ -11,14 +11,14 @@ import { toNativeAbsolutePath, toNativePathOrRoot, toProtocolPath } from '../fs/
 import {
   type AttachTerminalRequest,
   type AttachTerminalResponseSchema,
-  ProgramStatus_Blocked_Type as BlockedType,
   type CreateTerminalRequest,
+  type DeleteProgramStatusRequest,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type DeleteTerminalsRequest,
   type ExecRequest,
   type ExecResponseSchema,
   type GetTerminalsRequest,
-  type ProgramStatusSchema,
+  type SetProgramStatusRequest,
   type Size as SizeMessage,
   type TerminalSchema,
   type TerminalService,
@@ -29,12 +29,13 @@ import {
 import { exec } from './exec';
 import type { Shell, ShellEvent, Size } from './shell';
 import { loginShell, type Outcome, Shells, type StartOptions } from './shells';
+import { guardStatus } from './status';
+import { fromProtoStatus, toProtoStatus } from './status-proto';
 import type { TerminalRow, TerminalStore, TerminalSummaryRow } from './store';
 
 type TerminalInit = MessageInitShape<typeof TerminalSchema>;
 type ExecEvent = MessageInitShape<typeof ExecResponseSchema>;
 type AttachEvent = MessageInitShape<typeof AttachTerminalResponseSchema>;
-type StatusInit = MessageInitShape<typeof ProgramStatusSchema>;
 type WatchEvent = MessageInitShape<typeof WatchTerminalsResponseSchema>;
 
 const DEFAULT_SIZE: Size = { columns: 80, rows: 24 };
@@ -376,6 +377,27 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
   }
 
+  async setProgramStatus({ terminalId, status }: SetProgramStatusRequest) {
+    const changed = guardStatus(fromProtoStatus(status));
+    const shell = await this.#runningShell(terminalId);
+    await shell?.setStatus(changed);
+    return {};
+  }
+
+  async deleteProgramStatus({ terminalId, statusId }: DeleteProgramStatusRequest) {
+    const shell = await this.#runningShell(terminalId);
+    await shell?.deleteStatus(statusId);
+    return {};
+  }
+
+  async #runningShell(terminalId: string): Promise<Shell | undefined> {
+    const shell = this.#shells.get(terminalId);
+    if (!shell) {
+      await attempt(() => this.#refuseMissingTerminal(terminalId));
+    }
+    return shell;
+  }
+
   /**
    * Returns the terminal's shell and starts the shell if stopped.
    */
@@ -457,29 +479,8 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
       args: JSON.parse(terminal.args),
       restore: terminal.restore === 1,
       agentId: terminal.agent_id ?? '',
-      statuses: this.#shells.statusesOf(terminal.id).map(statusOf),
+      statuses: this.#shells.statusesOf(terminal.id).map(toProtoStatus),
     };
-  }
-}
-
-const BLOCKED_TYPES = {
-  permission: BlockedType.PERMISSION,
-  question: BlockedType.QUESTION,
-  auth: BlockedType.AUTH,
-};
-
-function statusOf(status: ProgramStatus): StatusInit {
-  const details = { id: status.id, app: status.app, title: status.title, message: status.message };
-  const progress = 'progress' in status && status.progress !== undefined ? { percent: status.progress } : undefined;
-  switch (status.state) {
-    case 'working':
-      return { ...details, state: { case: 'working', value: { progress } } };
-    case 'blocked': {
-      const type = status.waitingFor ? BLOCKED_TYPES[status.waitingFor] : BlockedType.UNSPECIFIED;
-      return { ...details, state: { case: 'blocked', value: { type, progress } } };
-    }
-    default:
-      return { ...details, state: { case: status.state, value: {} } };
   }
 }
 
