@@ -118,9 +118,10 @@ async function unaryCall<I extends DescMessage, O extends DescMessage>(
   request: MessageInitShape<I>,
   options?: CallOptions,
 ): Promise<MessageShape<O>> {
+  const message = toBinary(method.input, create(method.input, request));
   const stream = channel.open(name);
   cancelOnAbort(stream, options?.signal);
-  void stream.send(toBinary(method.input, create(method.input, request)));
+  void stream.send(message);
   stream.close();
   return singleResponse(stream, name, method.output);
 }
@@ -132,9 +133,10 @@ function serverStreamCall<I extends DescMessage, O extends DescMessage>(
   request: MessageInitShape<I>,
   options?: CallOptions,
 ): AsyncIterable<MessageShape<O>> {
+  const message = toBinary(method.input, create(method.input, request));
   const stream = channel.open(name);
   cancelOnAbort(stream, options?.signal);
-  void stream.send(toBinary(method.input, create(method.input, request)));
+  void stream.send(message);
   stream.close();
   return decodeResponses(stream, method.output);
 }

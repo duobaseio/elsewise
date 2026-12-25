@@ -64,6 +64,14 @@ describe('client', () => {
       });
     });
 
+    test('a call with a request that cannot be encoded rejects without opening a stream', async () => {
+      const { front } = pair();
+      const open = vi.spyOn(front, 'open');
+      const client = createClient(front, TestService);
+      await expect(client.unary({ seq: -1 })).rejects.toThrow('cannot encode field');
+      expect(open).not.toHaveBeenCalled();
+    });
+
     test('a responder answering with two messages rejects with CODE_INTERNAL', async () => {
       const { front, daemon } = pair();
       daemon.handle(`${TestService.typeName}/Unary`, async (stream) => {
@@ -124,6 +132,14 @@ describe('client', () => {
         responses.push(`${response.text} ${response.seq}`);
       }
       expect(responses).toEqual(['chunk 1', 'chunk 2']);
+    });
+
+    test('a call with a request that cannot be encoded throws without opening a stream', () => {
+      const { front } = pair();
+      const open = vi.spyOn(front, 'open');
+      const client = createClient(front, TestService);
+      expect(() => client.serverStream({ seq: -1 })).toThrow('cannot encode field');
+      expect(open).not.toHaveBeenCalled();
     });
 
     test('an abort signal cancels an in-flight call', async () => {
