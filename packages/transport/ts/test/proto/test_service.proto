@@ -14,6 +14,7 @@ service TestService {
 
 message UnaryRequest {
   string text = 1;
+  uint32 seq = 2;
 }
 
 message UnaryResponse {
@@ -22,6 +23,7 @@ message UnaryResponse {
 
 message ServerStreamRequest {
   string text = 1;
+  uint32 seq = 2;
 }
 
 message ServerStreamResponse {
