@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import type { Terminal } from '@xterm/headless';
+import xterm from '@xterm/headless';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { type Exit, Shell, type ShellEvent, type ShellOptions } from './shell';
 
 const shells: Shell[] = [];
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   for (const shell of shells.splice(0)) {
     await shell.kill();
     shell.dispose();
@@ -283,6 +286,29 @@ describe('statuses', () => {
     const { shell, events } = await start(`${osc('state=working')} ${osc('state=done:id=a')}`);
     await shell.exited;
     await expect.poll(() => events.filter((event) => event.case === 'statuses').length).toBeGreaterThan(1);
+    expect(shell.statuses).toEqual([]);
+  });
+
+  test('keeps a status set while an older one is still queued', async () => {
+    const { shell, events } = await start(`process.stdin.once('data', () => { ${osc('state=working')} }); ${wait}`);
+    const write = xterm.Terminal.prototype.write;
+    vi.spyOn(xterm.Terminal.prototype, 'write').mockImplementation(function (this: Terminal, data, callback) {
+      write.call(this, data, callback);
+      if (String(data).includes('state=working')) {
+        void shell.setStatus({ state: 'done' });
+      }
+    });
+
+    shell.write(Buffer.from('\r'));
+    await expect
+      .poll(() => events.flatMap((event) => (event.case === 'statuses' ? event.value.map(({ state }) => state) : [])))
+      .toEqual(['working', 'done']);
+  });
+
+  test('ignores a status set once the shell exits', async () => {
+    const { shell } = await start('');
+    await shell.exited;
+    await shell.setStatus({ state: 'done' });
     expect(shell.statuses).toEqual([]);
   });
 

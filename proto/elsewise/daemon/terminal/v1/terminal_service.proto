@@ -39,6 +39,14 @@ service TerminalService {
   // may stream inputs and outputs to multiple clients concurrently. However, only the latest set size will be
   // respected.
   rpc AttachTerminal(stream AttachTerminalRequest) returns (stream AttachTerminalResponse);
+
+  // Sets a status of a program in a terminal.
+  //
+  // Replaces the status with the same id. Ignored if the shell is not running.
+  rpc SetProgramStatus(SetProgramStatusRequest) returns (SetProgramStatusResponse);
+
+  // Deletes a status of a program in a terminal and every status nested under it.
+  rpc DeleteProgramStatus(DeleteProgramStatusRequest) returns (DeleteProgramStatusResponse);
 }
 
 message GetDefaultShellRequest {}
@@ -237,6 +245,28 @@ message AttachTerminalResponse {
     Exit exit = 5;
   }
 }
+
+message SetProgramStatusRequest {
+  // The terminal.
+  string terminal_id = 1;
+
+  // The status.
+  ProgramStatus status = 2;
+}
+
+message SetProgramStatusResponse {}
+
+message DeleteProgramStatusRequest {
+  // The terminal.
+  string terminal_id = 1;
+
+  // The status's id (e.g. `agents/2`).
+  //
+  // Empty is the program's own status, which every other status is nested under.
+  string status_id = 2;
+}
+
+message DeleteProgramStatusResponse {}
 
 message Terminal {
   // The workspace's id.

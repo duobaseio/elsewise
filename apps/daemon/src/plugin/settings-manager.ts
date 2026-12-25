@@ -19,11 +19,11 @@ export class SettingsManager implements Settings {
   readonly #daemonListeners = new Set<(settings: DaemonSettings) => void>();
   readonly #pluginDaemonListeners = new Set<(plugin: string, settings: Json) => void>();
   #current: DaemonSettings;
-  readonly #client: Client<typeof SettingsService>;
+  readonly #settingsClient: Client<typeof SettingsService>;
 
-  constructor(settings: DaemonSettings, client: Client<typeof SettingsService>) {
+  constructor(settings: DaemonSettings, settingsClient: Client<typeof SettingsService>) {
     this.#current = settings;
-    this.#client = client;
+    this.#settingsClient = settingsClient;
   }
 
   get daemon(): DaemonSettings {
@@ -65,7 +65,7 @@ export class SettingsManager implements Settings {
   }
 
   async project(project: string, workspace: string): Promise<ProjectSettings> {
-    const { settings } = await this.#client.getProjectSettings({ projectId: project, workspaceId: workspace });
+    const { settings } = await this.#settingsClient.getProjectSettings({ projectId: project, workspaceId: workspace });
     return ProjectSettings.parse(JSON.parse(settings));
   }
 
@@ -73,7 +73,7 @@ export class SettingsManager implements Settings {
    * Watches the plugins' daemon settings and calls the listeners with each update until the watch ends.
    */
   async watchPluginDaemon(): Promise<void> {
-    for await (const { pluginId, settings } of this.#client.watchPluginSettings({})) {
+    for await (const { pluginId, settings } of this.#settingsClient.watchPluginSettings({})) {
       const parsed: Json = JSON.parse(settings);
       for (const listener of this.#pluginDaemonListeners) {
         try {
@@ -86,7 +86,7 @@ export class SettingsManager implements Settings {
   }
 
   async pluginDaemon(plugin: PluginId): Promise<Json | undefined> {
-    const { settings } = await this.#client.getPluginSettings({ pluginId: plugin });
+    const { settings } = await this.#settingsClient.getPluginSettings({ pluginId: plugin });
     return settings === '' ? undefined : JSON.parse(settings);
   }
 
@@ -98,11 +98,11 @@ export class SettingsManager implements Settings {
   }
 
   async updatePluginDaemon(plugin: PluginId, updates: readonly SettingUpdate[]): Promise<void> {
-    await this.#client.updatePluginSettings({ pluginId: plugin, updates: this.#encode(updates) });
+    await this.#settingsClient.updatePluginSettings({ pluginId: plugin, updates: this.#encode(updates) });
   }
 
   async pluginProject(plugin: PluginId, project: string, workspace: string): Promise<Json | undefined> {
-    const { settings } = await this.#client.getPluginProjectSettings({
+    const { settings } = await this.#settingsClient.getPluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,
@@ -116,7 +116,7 @@ export class SettingsManager implements Settings {
     workspace: string,
     updates: readonly SettingUpdate[],
   ): Promise<void> {
-    await this.#client.updatePluginProjectSettings({
+    await this.#settingsClient.updatePluginProjectSettings({
       projectId: project,
       workspaceId: workspace,
       pluginId: plugin,

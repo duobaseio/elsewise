@@ -1,5 +1,7 @@
+import type { ProgramStatus } from '@elsewise/daemon-plugin';
+import { Code } from '@elsewise/transport';
 import { describe, expect, test } from 'vitest';
-import { isStatusQuery, ProgramStatuses, parseStatusReport, type StatusReport } from './status';
+import { guardStatus, isStatusQuery, ProgramStatuses, parseStatusReport, type StatusReport } from './status';
 
 function base64(text: string): string {
   return Buffer.from(text).toString('base64');
@@ -172,5 +174,25 @@ describe('ProgramStatuses', () => {
       expect(statuses.list()).toEqual([]);
       expect(statuses.clear()).toBe(false);
     });
+  });
+});
+
+describe('guardStatus', () => {
+  test.each<[string, ProgramStatus]>([
+    ['id', { id: 'agents//2', state: 'done' }],
+    ['app', { app: 'Claude Code', state: 'done' }],
+    ['title', { title: 'a'.repeat(193), state: 'done' }],
+    ['message', { message: 'Ran the tests\nAll passed', state: 'done' }],
+    ['progress', { state: 'working', progress: 150 }],
+  ])('fails with INVALID_ARGUMENT for %s the protocol refuses', (field, status) => {
+    expect(() => guardStatus(status)).toThrow(
+      expect.objectContaining({ code: Code.INVALID_ARGUMENT, message: expect.stringContaining(field) }),
+    );
+  });
+
+  test('returns a status the protocol takes', () => {
+    const details = { id: 'agents/2', app: 'claude-code', title: 'Tests', message: 'Running' };
+    const status: ProgramStatus = { ...details, state: 'working', progress: 100 };
+    expect(guardStatus(status)).toBe(status);
   });
 });

@@ -1,4 +1,5 @@
 import type { Scope } from '@elsewise/plugin';
+import type { ProgramStatus } from './terminal';
 
 /**
  * The agents.
@@ -16,6 +17,40 @@ export interface Agents {
    * Disposing `scope` removes the `agents`.
    */
   add(scope: Scope, agents: readonly Agent[]): void;
+
+  /**
+   * Returns the sessions of the agent with the id `agent`, sorted by oldest first. Defaults to those of every agent.
+   *
+   * ```ts
+   * const sessions = await daemon.agents.sessions('@acme/agents/claude');
+   * ```
+   */
+  sessions(agent?: string): Promise<AgentSession[]>;
+}
+
+/**
+ * An agent opened in a workspace. It lasts until its terminal is deleted, even if the agent has ended.
+ */
+export interface AgentSession {
+  /**
+   * The agent's id (e.g. `@acme/agents/claude`).
+   */
+  readonly agent: string;
+
+  /**
+   * The id of the workspace.
+   */
+  readonly workspace: string;
+
+  /**
+   * The id of the terminal the agent was started in. Undefined if the agent does not run in a terminal.
+   */
+  readonly terminal?: string;
+
+  /**
+   * The statuses set in the terminal, sorted by id.
+   */
+  readonly statuses: readonly ProgramStatus[];
 }
 
 /**
@@ -73,16 +108,6 @@ export interface AgentTerminal {
    * The terminal fails to start if it throws an error.
    */
   command(run: AgentRun): AgentCommand | Promise<AgentCommand>;
-
-  /**
-   * Called when a terminal starts the agent and each time the terminal is restored.
-   */
-  onStart?(run: AgentRun): void;
-
-  /**
-   * Called when the agent a terminal started has ended.
-   */
-  onExit?(run: AgentRun): void;
 }
 
 /**

@@ -7,10 +7,13 @@ import type { Client } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type DataDirectory, dataDirectory } from '../directories';
 import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';
+import type { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { TARGET } from '../global';
+import { AgentManager } from './agent-manager';
 import { DaemonManager } from './daemon-manager';
 import { PluginStore } from './plugin-store';
 import { SettingsManager } from './settings-manager';
+import { TerminalManager } from './terminal-manager';
 
 // A main module that records what happens to it, with `enabled` for an enable, through a module it and the test share.
 function tracked(enabled = 'enable'): string {
@@ -25,8 +28,13 @@ export default ({ id }) => ({
 `;
 }
 
-function daemonManager(): DaemonManager {
-  return new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, {} as Client<typeof SettingsService>));
+function daemonManager(settingsClient = {} as Client<typeof SettingsService>): DaemonManager {
+  const terminalClient = {} as Client<typeof TerminalService>;
+  return new DaemonManager(
+    new SettingsManager(DEFAULT_DAEMON_SETTINGS, settingsClient),
+    new AgentManager(terminalClient),
+    new TerminalManager(terminalClient),
+  );
 }
 
 const CHANGED = { ...DEFAULT_DAEMON_SETTINGS, terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 7 } };
@@ -417,7 +425,7 @@ export default () => ({
         yield* updates;
       },
     } as unknown as Client<typeof SettingsService>;
-    const daemon = new DaemonManager(new SettingsManager(DEFAULT_DAEMON_SETTINGS, client));
+    const daemon = daemonManager(client);
     await store.enableAll(daemon);
 
     await daemon.settings.watchPluginDaemon();

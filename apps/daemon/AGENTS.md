@@ -94,7 +94,9 @@ modules with its plugins, so a plugin cannot choose the code.
 The host serves `PluginHostService` to the daemon alone, with the agents its plugins added. The daemon watches them and
 serves them to WebSocket clients through `AgentService`, whose `WatchAgents` outlives the host: the list is empty while
 no host runs. A terminal's first start asks the host for its agent's command through `GetAgentCommand`, which waits for
-an agent that is not added yet while the plugins are being enabled.
+an agent that is not added yet while the plugins are being enabled. A plugin's `setStatus` and `deleteStatus` call
+`TerminalService`, so a status is the terminal's, whichever program runs in it. The sessions a plugin reads are the
+terminals that have an agent.
 
 ## Terminals
 

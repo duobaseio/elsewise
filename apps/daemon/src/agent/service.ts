@@ -14,17 +14,17 @@ const COMMAND_TIMEOUT = 10_000; // 10 seconds.
  * Implements the agent service.
  */
 export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
-  #host: Client<typeof PluginHostService> | undefined;
+  #hostClient: Client<typeof PluginHostService> | undefined;
   #agents: Agent[] = [];
   #change = Promise.withResolvers<void>();
 
   /**
    * Sets the agents to those of the plugin host each time they change.
    */
-  async watchPluginHost(host: Client<typeof PluginHostService>): Promise<void> {
-    this.#host = host;
+  async watchPluginHost(hostClient: Client<typeof PluginHostService>): Promise<void> {
+    this.#hostClient = hostClient;
     try {
-      for await (const { agents } of host.watchAgents({})) {
+      for await (const { agents } of hostClient.watchAgents({})) {
         this.#setAgents(agents);
       }
     } catch (error) {
@@ -32,7 +32,7 @@ export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
         console.error("Failed to watch the plugin host's agents", error);
       }
     } finally {
-      this.#host = undefined;
+      this.#hostClient = undefined;
       this.#setAgents([]);
     }
   }
@@ -48,13 +48,13 @@ export class AgentServiceImpl implements ServiceImpl<typeof AgentService> {
    * Returns the command a terminal runs to start the agent.
    */
   async command(request: MessageInitShape<typeof GetAgentCommandRequestSchema>): Promise<GetAgentCommandResponse> {
-    if (this.#host === undefined) {
+    if (this.#hostClient === undefined) {
       throw new TransportError(Code.UNAVAILABLE, 'the plugin host is not running');
     }
 
     const signal = AbortSignal.timeout(COMMAND_TIMEOUT);
     try {
-      return await this.#host.getAgentCommand(request, { signal });
+      return await this.#hostClient.getAgentCommand(request, { signal });
     } catch (error) {
       if (signal.aborted) {
         throw new TransportError(Code.UNAVAILABLE, `the agent ${request.agentId} took too long to return its command`);

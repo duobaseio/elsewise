@@ -42,7 +42,8 @@ export default () => ({
 });
 `;
 
-// Adds an agent that prints a variable and its terminal's id, and handles a `crash` call that ends the plugin host.
+// Adds an agent that prints a variable and its terminal's id, and handles a `finish` and a `reset` call that set and
+// delete the status of the agent's first session, and a `crash` call that ends the plugin host.
 const AGENT = `
 export default () => ({
   onEnable(scope, daemon) {
@@ -53,6 +54,16 @@ export default () => ({
       env: { GREETING: 'hello-' },
     });
     daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
+    daemon.handleCall(scope, 'finish', async () => {
+      const [session] = await daemon.agents.sessions('@test/a/claude');
+      await daemon.terminals.setStatus(session.terminal, { state: 'done', title: 'Tests pass' });
+      return new Uint8Array();
+    });
+    daemon.handleCall(scope, 'reset', async () => {
+      const [session] = await daemon.agents.sessions('@test/a/claude');
+      await daemon.terminals.deleteStatus(session.terminal);
+      return new Uint8Array();
+    });
     daemon.handleCall(scope, 'crash', () => process.exit(1));
   },
 });
@@ -155,7 +166,7 @@ describe('calls', () => {
 });
 
 describe('agents', () => {
-  test("runs plugin's agent in terminal", { timeout: 60_000 }, async () => {
+  test("runs plugin's agent in terminal, whose status plugin sets and deletes", { timeout: 60_000 }, async () => {
     harness = await PluginHostHarness.start();
     await isolateGit(harness.nativeRoot);
     await fs.writeFile(harness.nativeAt('.zshrc'), '');
@@ -183,6 +194,12 @@ describe('agents', () => {
     const output = () =>
       Buffer.concat(seen.flatMap(({ event }) => (event.case === 'output' ? [event.value] : []))).toString();
     await expect.poll(output, { timeout: 30_000 }).toContain(`hello-${terminal?.id}`);
+
+    const statuses = async () => (await harness.terminals.getTerminals({})).terminals[0]?.statuses;
+    await harness.plugins.call({ pluginId: '@test/a', method: 'finish' });
+    expect(await statuses()).toMatchObject([{ state: { case: 'done' }, title: 'Tests pass' }]);
+    await harness.plugins.call({ pluginId: '@test/a', method: 'reset' });
+    expect(await statuses()).toEqual([]);
     attached.cancel();
   });
 

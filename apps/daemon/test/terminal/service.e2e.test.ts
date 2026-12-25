@@ -13,6 +13,7 @@ import { collect } from '../harness';
 import { TerminalHarness } from './harness';
 
 const SIZE = { columns: 80, rows: 24 };
+const STATUS = { id: 'agents/2', state: { case: 'done', value: {} } } as const;
 
 let harness: TerminalHarness;
 let workspaceId: string;
@@ -64,6 +65,61 @@ function textOf(responses: AttachTerminalResponse[]): string {
   );
   return Buffer.concat(chunks).toString();
 }
+
+describe('SetProgramStatus', () => {
+  test('sets status', async () => {
+    const terminal = await create();
+    const attached = attach(terminal.id);
+    await expect.poll(() => attached.events()).toContain('buffer');
+
+    await harness.client.setProgramStatus({ terminalId: terminal.id, status: STATUS });
+
+    expect((await getTerminals())[0]?.statuses).toMatchObject([STATUS]);
+  });
+
+  test('ignores terminal that is not running', async () => {
+    const terminal = await create();
+
+    await harness.client.setProgramStatus({ terminalId: terminal.id, status: STATUS });
+
+    expect((await getTerminals())[0]?.statuses).toEqual([]);
+  });
+
+  test('fails with INVALID_ARGUMENT for title over 192 bytes', async () => {
+    const terminal = await create();
+    const long = { ...STATUS, title: 'a'.repeat(193) };
+    await expect(harness.client.setProgramStatus({ terminalId: terminal.id, status: long })).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
+  });
+
+  test('fails with NOT_FOUND for terminal that does not exist', async () => {
+    await expect(harness.client.setProgramStatus({ terminalId: 'missing', status: STATUS })).rejects.toMatchObject({
+      code: Code.NOT_FOUND,
+    });
+  });
+});
+
+describe('DeleteProgramStatus', () => {
+  test('deletes status and those nested under it', async () => {
+    const terminal = await create();
+    const attached = attach(terminal.id);
+    await expect.poll(() => attached.events()).toContain('buffer');
+    for (const id of ['agents', 'agents/2', 'build']) {
+      await harness.client.setProgramStatus({ terminalId: terminal.id, status: { ...STATUS, id } });
+    }
+
+    await harness.client.deleteProgramStatus({ terminalId: terminal.id, statusId: 'agents' });
+
+    expect((await getTerminals())[0]?.statuses).toMatchObject([{ id: 'build' }]);
+  });
+
+  test('fails with NOT_FOUND for terminal that does not exist', async () => {
+    await expect(harness.client.deleteProgramStatus({ terminalId: 'missing' })).rejects.toMatchObject({
+      code: Code.NOT_FOUND,
+    });
+  });
+});
 
 describe('GetDefaultShell', () => {
   test.skipIf(process.platform === 'win32')('returns the login shell', async () => {
