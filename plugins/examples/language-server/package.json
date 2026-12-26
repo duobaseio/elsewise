@@ -26,13 +26,13 @@
     "vscode-languageserver-protocol": "^3.18.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
+    "@biomejs/biome": "catalog:",
     "@elsewise/frontend-plugin": "workspace:*",
     "@elsewise/plugin": "workspace:*",
     "tsserver": "npm:typescript@^6.0.3",
-    "typescript": "^7.0.2",
+    "typescript": "catalog:",
     "typescript-language-server": "6.0.3",
-    "vite": "^8.3.8",
-    "ws": "^8.22.2"
+    "vite": "catalog:",
+    "ws": "catalog:"
   }
 }

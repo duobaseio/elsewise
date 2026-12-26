@@ -22,11 +22,11 @@
   },
   "dependencies": {
     "@elsewise/plugin": "workspace:*",
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "@types/node": "^26.6.6",
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }
