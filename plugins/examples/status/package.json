@@ -20,9 +20,9 @@
     "@elsewise/frontend-plugin": "workspace:*"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
+    "@biomejs/biome": "catalog:",
     "@elsewise/frontend-plugin": "workspace:*",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

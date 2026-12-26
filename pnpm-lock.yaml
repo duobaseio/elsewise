@@ -4,6 +4,120 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@base-ui/react':
+      specifier: ^1.9.0
+      version: 1.9.0
+    '@biomejs/biome':
+      specifier: ^2.6.10
+      version: 2.6.10
+    '@bufbuild/buf':
+      specifier: ^1.75.0
+      version: 1.76.0
+    '@bufbuild/protobuf':
+      specifier: ^2.17.0
+      version: 2.17.0
+    '@bufbuild/protoc-gen-es':
+      specifier: ^2.17.0
+      version: 2.17.0
+    '@fontsource-variable/fraunces':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource-variable/jetbrains-mono':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource-variable/public-sans':
+      specifier: ^5.3.0
+      version: 5.3.1
+    '@tailwindcss/vite':
+      specifier: ^4.3.5
+      version: 4.3.5
+    '@tanstack/react-query':
+      specifier: ^5.107.1
+      version: 5.108.7
+    '@tanstack/react-router':
+      specifier: ^1.170.46
+      version: 1.171.0
+    '@types/node':
+      specifier: ^26.6.11
+      version: 26.6.12
+    '@types/react':
+      specifier: ^19.3.3
+      version: 19.3.3
+    '@types/react-dom':
+      specifier: ^19.3.0
+      version: 19.3.0
+    '@types/semver':
+      specifier: ^7.8.0
+      version: 7.8.0
+    '@types/ws':
+      specifier: ^8.18.2
+      version: 8.18.2
+    '@vitejs/plugin-react':
+      specifier: ^6.3.1
+      version: 6.3.1
+    '@vitest/browser':
+      specifier: ^5.1.0
+      version: 5.1.2
+    '@vitest/browser-playwright':
+      specifier: ^5.1.0
+      version: 5.1.2
+    '@xterm/addon-unicode11':
+      specifier: ^0.9.0
+      version: 0.9.0
+    commander:
+      specifier: ^15.1.0
+      version: 15.1.0
+    dockview-react:
+      specifier: ^8.11.1
+      version: 8.11.1
+    esbuild:
+      specifier: ^0.28.2
+      version: 0.28.2
+    motion:
+      specifier: ^15.0.0
+      version: 15.0.2
+    playwright:
+      specifier: ^1.65.0
+      version: 1.66.0
+    react:
+      specifier: ^19.3.1
+      version: 19.3.1
+    react-dom:
+      specifier: ^19.3.1
+      version: 19.3.1
+    semver:
+      specifier: ^7.8.6
+      version: 7.8.6
+    tailwindcss:
+      specifier: ^4.3.5
+      version: 4.3.5
+    tsdown:
+      specifier: ^0.23.7
+      version: 0.23.10
+    tsx:
+      specifier: ^4.23.15
+      version: 4.23.15
+    typescript:
+      specifier: ^7.0.2
+      version: 7.0.2
+    vite:
+      specifier: ^8.4.1
+      version: 8.4.2
+    vitest:
+      specifier: ^5.1.0
+      version: 5.1.2
+    vitest-browser-react:
+      specifier: ^2.3.0
+      version: 2.3.0
+    ws:
+      specifier: ^8.22.2
+      version: 8.23.2
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
+
 importers:
 
   .: {}
@@ -11,32 +125,32 @@ importers:
   apps/cli:
     dependencies:
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.10(tsx@4.23.15)(typescript@7.0.2)
       tsx:
-        specifier: ^4.23.15
+        specifier: 'catalog:'
         version: 4.23.15
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/daemon:
     dependencies:
       '@bufbuild/protobuf':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0
       '@elsewise/core':
         specifier: workspace:*
@@ -57,7 +171,7 @@ importers:
         specifier: ^0.14.0
         version: 0.14.0
       '@xterm/addon-unicode11':
-        specifier: ^0.9.0
+        specifier: 'catalog:'
         version: 0.9.0
       '@xterm/headless':
         specifier: ^6.0.0
@@ -75,47 +189,47 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       ws:
-        specifier: ^8.22.2
+        specifier: 'catalog:'
         version: 8.23.2
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@bufbuild/buf':
-        specifier: ^1.75.0
+        specifier: 'catalog:'
         version: 1.76.0
       '@bufbuild/protoc-gen-es':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/ws':
-        specifier: ^8.18.2
+        specifier: 'catalog:'
         version: 8.18.2
       esbuild:
-        specifier: ^0.28.2
+        specifier: 'catalog:'
         version: 0.28.2
       kysely-codegen:
         specifier: ^0.20.0
         version: 0.20.0(kysely@0.29.9)(typescript@7.0.2)
       tsx:
-        specifier: ^4.23.15
+        specifier: 'catalog:'
         version: 4.23.15
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/desktop:
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@electron/fuses':
         specifier: ^2.1.3
@@ -133,31 +247,31 @@ importers:
         specifier: workspace:*
         version: link:../web
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       electron:
-        specifier: 45.7.0
+        specifier: ^45.7.0
         version: 45.7.0(supports-color@7.2.0)
       electron-builder:
         specifier: ^26.18.0
         version: 26.18.0(electron-builder-squirrel-windows@26.18.0)(supports-color@7.2.0)
       esbuild:
-        specifier: ^0.28.2
+        specifier: 'catalog:'
         version: 0.28.2
       playwright:
-        specifier: ^1.65.0
+        specifier: 'catalog:'
         version: 1.66.0
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.12)
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
 
   apps/docs:
@@ -166,13 +280,13 @@ importers:
         specifier: workspace:*
         version: link:../../packages/components
       '@fontsource-variable/fraunces':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@fontsource-variable/jetbrains-mono':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@fontsource-variable/public-sans':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@tanstack/react-router':
         specifier: 1.170.46
@@ -193,47 +307,47 @@ importers:
         specifier: 17.0.1
         version: 17.0.1(@types/mdx@2.0.14)(@types/react@19.3.3)(fumadocs-core@17.0.1(@fumari/oxc-wasm@0.1.0(@oxc-project/types@0.162.0))(@mdx-js/mdx@3.1.1(supports-color@7.2.0))(@modelcontextprotocol/server@2.4.0)(@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(takumi-js@2.23.2(csstype@3.2.3)(react@19.3.1))
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       takumi-js:
         specifier: ^2.22.1
         version: 2.23.2(csstype@3.2.3)(react@19.3.1)
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.10
+        specifier: 'catalog:'
         version: 2.6.10
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@types/mdx':
         specifier: ^2.0.14
         version: 2.0.14
       '@types/node':
-        specifier: ^26.6.11
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.3
+        specifier: 'catalog:'
         version: 19.3.3
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
-        specifier: ^6.3.1
+        specifier: 'catalog:'
         version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       nitro:
         specifier: 3.0.261103-rc
         version: 3.0.261103-rc
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.4.1
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   apps/ewp:
@@ -242,17 +356,17 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
       open:
         specifier: ^11.0.4
         version: 11.0.4
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@elsewise/core':
         specifier: workspace:*
@@ -261,31 +375,31 @@ importers:
         specifier: workspace:*
         version: link:../../packages/service
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       better-auth:
         specifier: ^1.7.29
         version: 1.7.30(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.10(tsx@4.23.15)(typescript@7.0.2)
       tsx:
-        specifier: ^4.23.15
+        specifier: 'catalog:'
         version: 4.23.15
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/web:
     dependencies:
       '@base-ui/react':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@bufbuild/protobuf':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0
       '@codemirror/autocomplete':
         specifier: ^6.20.4
@@ -351,10 +465,10 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@tanstack/react-query':
-        specifier: ^5.107.1
+        specifier: 'catalog:'
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-router':
-        specifier: ^1.170.46
+        specifier: 'catalog:'
         version: 1.171.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@xterm/addon-clipboard':
         specifier: ^0.2.0
@@ -369,7 +483,7 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       '@xterm/addon-unicode11':
-        specifier: ^0.9.0
+        specifier: 'catalog:'
         version: 0.9.0
       '@xterm/addon-web-links':
         specifier: ^0.12.0
@@ -381,22 +495,22 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       dockview-react:
-        specifier: ^8.11.1
+        specifier: 'catalog:'
         version: 8.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dompurify:
         specifier: ^3.4.17
         version: 3.5.1
       motion:
-        specifier: ^15.0.0
+        specifier: 'catalog:'
         version: 15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       vscode-languageserver-protocol:
         specifier: ^3.18.5
@@ -406,61 +520,61 @@ importers:
         version: 2.2.8
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@bufbuild/buf':
-        specifier: ^1.75.0
+        specifier: 'catalog:'
         version: 1.76.0
       '@bufbuild/protoc-gen-es':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@tanstack/router-plugin':
         specifier: ^1.169.0
         version: 1.170.1(@tanstack/react-router@1.171.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(esbuild@0.28.2)(rolldown@1.5.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
       '@types/react':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.3
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
-        specifier: ^6.3.0
+        specifier: 'catalog:'
         version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@vitest/browser':
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/browser-playwright':
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       es-module-lexer:
         specifier: ^3.0.4
         version: 3.0.5
       playwright:
-        specifier: ^1.65.0
+        specifier: 'catalog:'
         version: 1.66.0
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       vitest-browser-react:
-        specifier: ^2.3.0
+        specifier: 'catalog:'
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
   packages/bridge:
@@ -472,32 +586,32 @@ importers:
         specifier: workspace:*
         version: link:../frontend-plugin
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/components:
     dependencies:
       '@base-ui/react':
-        specifier: ^1.9.0
+        specifier: 'catalog:'
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/atkinson-hyperlegible-next':
         specifier: ^5.3.0
         version: 5.3.1
       '@fontsource-variable/fraunces':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@fontsource-variable/jetbrains-mono':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@fontsource-variable/public-sans':
-        specifier: ^5.3.0
+        specifier: 'catalog:'
         version: 5.3.1
       '@phosphor-icons/react':
         specifier: ^2.1.10
@@ -515,7 +629,7 @@ importers:
         specifier: ^4.1.1
         version: 4.1.1
       motion:
-        specifier: ^15.0.0
+        specifier: 'catalog:'
         version: 15.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       shadcn:
         specifier: ^4.23.0
@@ -528,55 +642,55 @@ importers:
         version: 1.4.0
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.3
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
-        specifier: ^6.3.0
+        specifier: 'catalog:'
         version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@vitest/browser':
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/browser-playwright':
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       dockview-react:
-        specifier: ^8.11.1
+        specifier: 'catalog:'
         version: 8.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       playwright:
-        specifier: ^1.65.0
+        specifier: 'catalog:'
         version: 1.66.0
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       vitest-browser-react:
-        specifier: ^2.3.0
+        specifier: 'catalog:'
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
   packages/core:
@@ -588,26 +702,26 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       semver:
-        specifier: ^7.8.6
+        specifier: 'catalog:'
         version: 7.8.6
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/semver':
-        specifier: ^7.8.0
+        specifier: 'catalog:'
         version: 7.8.0
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/daemon-plugin:
@@ -616,17 +730,17 @@ importers:
         specifier: workspace:*
         version: link:../plugin
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/frontend-plugin:
@@ -665,67 +779,67 @@ importers:
         specifier: ^3.18.4
         version: 3.18.7
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@tanstack/react-router':
-        specifier: ^1.170.46
+        specifier: 'catalog:'
         version: 1.171.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/react':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.3
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/plugin:
     dependencies:
       semver:
-        specifier: ^7.8.6
+        specifier: 'catalog:'
         version: 7.8.6
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@types/semver':
-        specifier: ^7.8.0
+        specifier: 'catalog:'
         version: 7.8.0
       tsdown:
-        specifier: ^0.23.7
+        specifier: 'catalog:'
         version: 0.23.10(tsx@4.23.15)(typescript@7.0.2)
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/service:
     dependencies:
       zod:
-        specifier: ^4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@hey-api/openapi-ts':
         specifier: ^0.99.0
         version: 0.99.0(typescript@6.0.3)
       '@tanstack/react-query':
-        specifier: ^5.107.1
+        specifier: 'catalog:'
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       typescript:
         specifier: npm:typescript@^6.0.3
@@ -734,32 +848,32 @@ importers:
   packages/transport/ts:
     dependencies:
       '@bufbuild/protobuf':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0
     devDependencies:
       '@biomejs/biome':
-        specifier: 2.6.10
+        specifier: 'catalog:'
         version: 2.6.10
       '@bufbuild/buf':
-        specifier: ^1.75.0
+        specifier: 'catalog:'
         version: 1.76.0
       '@bufbuild/protoc-gen-es':
-        specifier: ^2.17.0
+        specifier: 'catalog:'
         version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/ws':
-        specifier: ^8.18.2
+        specifier: 'catalog:'
         version: 8.18.2
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vitest:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       ws:
-        specifier: ^8.22.2
+        specifier: 'catalog:'
         version: 8.23.2
 
   plugins/examples/editor:
@@ -781,7 +895,7 @@ importers:
         version: 1.2.5
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@elsewise/frontend-plugin':
         specifier: workspace:*
@@ -790,10 +904,10 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/plugin
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   plugins/examples/language-server:
@@ -809,7 +923,7 @@ importers:
         version: 3.18.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@elsewise/frontend-plugin':
         specifier: workspace:*
@@ -821,31 +935,31 @@ importers:
         specifier: npm:typescript@^6.0.3
         version: typescript@6.0.3
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       typescript-language-server:
         specifier: 6.0.3
         version: 6.0.3
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       ws:
-        specifier: ^8.22.2
+        specifier: 'catalog:'
         version: 8.23.2
 
   plugins/examples/status:
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.7
+        specifier: 'catalog:'
         version: 2.6.10
       '@elsewise/frontend-plugin':
         specifier: workspace:*
         version: link:../../../packages/frontend-plugin
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
 packages:
@@ -3074,11 +3188,6 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
-    peerDependencies:
-      ajv: ^8.0.0
-    peerDependenciesMeta:
-      ajv:
-        optional: true
 
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
@@ -5727,6 +5836,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-fest@0.13.1:
     resolution: {integrity: sha512-34R7HTnG0XIJcBSn5XhDd7nNFPRcXYRZrBB2O2jdKqYODldSzBAqzsWoZYYvduky73toYS/ESqxPvkDf/F0XMg==}
@@ -8411,8 +8521,8 @@ snapshots:
 
   agent-base@7.1.4: {}
 
-  ajv-formats@2.1.1(ajv@8.20.0):
-    optionalDependencies:
+  ajv-formats@2.1.1:
+    dependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:
@@ -8764,7 +8874,7 @@ snapshots:
   conf@10.2.0:
     dependencies:
       ajv: 8.20.0
-      ajv-formats: 2.1.1(ajv@8.20.0)
+      ajv-formats: 2.1.1
       atomically: 1.7.0
       debounce-fn: 4.0.0
       dot-prop: 6.0.1

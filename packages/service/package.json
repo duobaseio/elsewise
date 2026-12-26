@@ -24,14 +24,14 @@
     "check": "biome check"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
+    "@biomejs/biome": "catalog:",
     "@hey-api/openapi-ts": "^0.99.0",
-    "@tanstack/react-query": "^5.107.1",
-    "@types/node": "^26.6.6",
+    "@tanstack/react-query": "catalog:",
+    "@types/node": "catalog:",
     "typescript": "npm:typescript@^6.0.3"
   },
   "dependencies": {
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.107.1"

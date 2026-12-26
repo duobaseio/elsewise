@@ -26,14 +26,14 @@
     "check": "biome check"
   },
   "dependencies": {
-    "commander": "^15.1.0"
+    "commander": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "@types/node": "^26.6.6",
-    "tsdown": "^0.23.7",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

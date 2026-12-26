@@ -25,32 +25,32 @@
     "check": "biome check"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "^2.17.0",
+    "@bufbuild/protobuf": "catalog:",
     "@elsewise/core": "workspace:*",
     "@elsewise/daemon-plugin": "workspace:*",
     "@elsewise/transport": "workspace:*",
     "@lydell/node-pty": "1.2.0-beta.19",
     "@parcel/watcher": "^2.6.0",
     "@xterm/addon-serialize": "^0.14.0",
-    "@xterm/addon-unicode11": "^0.9.0",
+    "@xterm/addon-unicode11": "catalog:",
     "@xterm/headless": "^6.0.0",
     "execa": "^10.2.1",
     "kysely": "^0.29.8",
     "string-argv": "^0.4.0",
     "which-command": "^0.1.0",
-    "ws": "^8.22.2",
-    "zod": "^4.6.7"
+    "ws": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "@bufbuild/buf": "^1.75.0",
-    "@bufbuild/protoc-gen-es": "^2.17.0",
-    "@types/node": "^26.6.6",
-    "@types/ws": "^8.18.2",
-    "esbuild": "^0.28.2",
+    "@biomejs/biome": "catalog:",
+    "@bufbuild/buf": "catalog:",
+    "@bufbuild/protoc-gen-es": "catalog:",
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "esbuild": "catalog:",
     "kysely-codegen": "^0.20.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

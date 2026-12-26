@@ -21,16 +21,16 @@
     "check": "biome check"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "^2.17.0"
+    "@bufbuild/protobuf": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@bufbuild/buf": "^1.75.0",
-    "@bufbuild/protoc-gen-es": "^2.17.0",
-    "@types/node": "^26.6.6",
-    "@types/ws": "^8.18.2",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.0",
-    "ws": "^8.22.2"
+    "@biomejs/biome": "catalog:",
+    "@bufbuild/buf": "catalog:",
+    "@bufbuild/protoc-gen-es": "catalog:",
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "ws": "catalog:"
   }
 }

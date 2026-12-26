@@ -19,12 +19,12 @@
     "check": "biome check"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "catalog:",
+    "typescript": "catalog:"
   },
   "dependencies": {
     "@elsewise/core": "workspace:*",
     "@elsewise/frontend-plugin": "workspace:*",
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   }
 }
