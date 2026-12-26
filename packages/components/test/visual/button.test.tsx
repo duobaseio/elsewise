@@ -133,7 +133,6 @@ test('forced :hover renders identically to a real pointer hover', async () => {
   await forcePseudoState(selector, []);
   await userEvent.hover(cell.getByRole('button'));
   const real = await page.screenshot({ element: cell, save: false });
-  await userEvent.hover(page.getByTestId('sheet'), { position: { x: 0, y: 0 } });
 
   expect(real).toBe(forced);
 });
