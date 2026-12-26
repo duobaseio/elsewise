@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach } from 'vitest';
+import { cdp } from 'vitest/browser';
 
 import '../src/styles.css';
 
@@ -13,6 +14,7 @@ beforeAll(async () => {
   await document.fonts.ready;
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
+  await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 });
 });
