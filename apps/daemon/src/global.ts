@@ -1,3 +1,4 @@
+import { currentTarget } from '@elsewise/core/node';
 import manifest from '../package.json' with { type: 'json' };
 
 /**
@@ -14,19 +15,7 @@ export const PLUGIN_HOST: string =
 /**
  * The platform the daemon runs on similar to the plugin's naming scheme (e.g. `linux-x64-musl`).
  */
-export const TARGET: string = `${process.platform}-${process.arch}${musl() ? '-musl' : ''}`;
-
-/**
- * Whether the daemon runs on Linux with musl.
- */
-function musl(): boolean {
-  if (process.platform !== 'linux') {
-    return false;
-  }
-
-  const { header } = process.report.getReport() as { header: { glibcVersionRuntime?: string } };
-  return header.glibcVersionRuntime === undefined;
-}
+export const TARGET: string = currentTarget();
 
 // The daemon's version from package.json, defined by build.mjs and vitest.config.ts. Undefined when run through tsx,
 // which reads package.json instead.

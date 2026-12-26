@@ -20,6 +20,9 @@
     "lint": "biome lint",
     "check": "biome check"
   },
+  "elsewise": {
+    "build": "pnpm build"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
     "@elsewise/plugin": "link:../../packages/plugin"

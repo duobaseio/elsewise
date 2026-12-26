@@ -29,11 +29,13 @@
     "@clack/prompts": "^1.9.0",
     "commander": "catalog:",
     "open": "^11.0.4",
+    "tar": "^8.1.12",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@elsewise/core": "workspace:*",
+    "@elsewise/plugin": "workspace:*",
     "@elsewise/service": "workspace:*",
     "@types/node": "catalog:",
     "better-auth": "^1.7.29",
