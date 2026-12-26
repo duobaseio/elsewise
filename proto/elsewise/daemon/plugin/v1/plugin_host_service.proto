@@ -46,4 +46,9 @@ message GetAgentCommandResponse {
 
   // The variables added to the environment.
   map<string, string> env = 3;
+
+  // The absolute path of the directory to start in.
+  //
+  // Defaults to the directory the terminal starts in.
+  string absolute_path = 4;
 }

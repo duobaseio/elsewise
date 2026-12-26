@@ -13,7 +13,7 @@ find its dependencies.
 
 ## Rules
 
-- **`@elsewise/plugin` is the only dependency.**
+- **Zod and `@elsewise/plugin` are the only dependencies**, for the contract's schemas, e.g. `TerminalCommand`.
 - **Types only, and runtime values only if a second copy is harmless.** Node has no import map, so a plugin that
   imports this package at runtime inlines its own copy. Anything with identity reaches a plugin through the daemon's
   API, never through an import.

@@ -118,7 +118,8 @@ describe('getAgentCommand', () => {
   const run = { terminalId: 't1', projectId: 'p1', workspaceId: 'w1', absolutePath: toProtocolPath(os.tmpdir()) };
 
   test("returns agent's command for terminal", async () => {
-    const command = vi.fn(() => ({ program: 'claude', args: ['--verbose'], env: { TOKEN: 'secret' } }));
+    const returns = { program: 'claude', args: ['--verbose'], env: { TOKEN: 'secret' } };
+    const command = vi.fn(() => ({ ...returns, cwd: os.homedir() }));
     agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
 
     const returned = await agents.getAgentCommand(
@@ -126,7 +127,7 @@ describe('getAgentCommand', () => {
       new AbortController().signal,
     );
 
-    expect(returned).toEqual({ program: 'claude', args: ['--verbose'], env: { TOKEN: 'secret' } });
+    expect(returned).toEqual({ ...returns, absolutePath: toProtocolPath(os.homedir()) });
     expect(command.mock.calls).toEqual([[{ terminal: 't1', project: 'p1', workspace: 'w1', cwd: os.tmpdir() }]]);
   });
 

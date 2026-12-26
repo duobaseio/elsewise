@@ -42,17 +42,18 @@ export default () => ({
 });
 `;
 
-// Adds an agent that prints a variable and its terminal's id, and handles a `finish` and a `reset` call that set and
-// delete the status of the agent's first session, and a `crash` call that ends the plugin host.
+// Adds an agent that prints a variable and its terminal's id and is resumed by a command that prints another, and
+// handles a `finish` and a `reset` call that set and delete the status of the agent's first session, and a `crash` call
+// that ends the plugin host.
 const AGENT = `
 export default () => ({
   onEnable(scope, daemon) {
     const icon = { light: '<svg/>' };
-    const command = ({ terminal }) => ({
-      program: process.execPath,
-      args: ['-p', 'process.env.GREETING+process.argv[1]', terminal],
-      env: { GREETING: 'hello-' },
-    });
+    const command = async ({ terminal }) => {
+      const run = { program: process.execPath, args: ['-p', 'process.env.GREETING+process.argv[1]', terminal] };
+      await daemon.terminals.setResume(terminal, { ...run, env: { GREETING: 'welcome-back-' } });
+      return { ...run, env: { GREETING: 'hello-' } };
+    };
     daemon.agents.add(scope, [{ id: 'claude', name: 'Claude Code', icon, terminal: { command } }]);
     daemon.handleCall(scope, 'finish', async () => {
       const [session] = await daemon.agents.sessions('@test/a/claude');
@@ -166,7 +167,9 @@ describe('calls', () => {
 });
 
 describe('agents', () => {
-  test("runs plugin's agent in terminal, whose status plugin sets and deletes", { timeout: 60_000 }, async () => {
+  test("runs plugin's agent in terminal, whose status and resume command plugin sets", {
+    timeout: 90_000,
+  }, async () => {
     harness = await PluginHostHarness.start();
     await isolateGit(harness.nativeRoot);
     await fs.writeFile(harness.nativeAt('.zshrc'), '');
@@ -186,21 +189,29 @@ describe('agents', () => {
       workspaceId: workspaces[0]?.id,
       agentId: '@test/a/claude',
     });
-    const attached = harness.terminals.attachTerminal();
-    const { seen } = collect(attached.responses);
-    const env = { HOME: harness.nativeRoot };
-    await attached.send({ event: { case: 'open', value: { terminalId: terminal?.id, env } } });
-
-    const output = () =>
-      Buffer.concat(seen.flatMap(({ event }) => (event.case === 'output' ? [event.value] : []))).toString();
-    await expect.poll(output, { timeout: 30_000 }).toContain(`hello-${terminal?.id}`);
+    const attach = async () => {
+      const call = harness.terminals.attachTerminal();
+      const { seen, ended } = collect(call.responses);
+      const env = { HOME: harness.nativeRoot };
+      await call.send({ event: { case: 'open', value: { terminalId: terminal?.id, env } } });
+      const output = () =>
+        Buffer.concat(seen.flatMap(({ event }) => (event.case === 'output' ? [event.value] : []))).toString();
+      return { call, ended, output };
+    };
+    const attached = await attach();
+    await expect.poll(attached.output, { timeout: 30_000 }).toContain(`hello-${terminal?.id}`);
 
     const statuses = async () => (await harness.terminals.getTerminals({})).terminals[0]?.statuses;
     await harness.plugins.call({ pluginId: '@test/a', method: 'finish' });
     expect(await statuses()).toMatchObject([{ state: { case: 'done' }, title: 'Tests pass' }]);
     await harness.plugins.call({ pluginId: '@test/a', method: 'reset' });
     expect(await statuses()).toEqual([]);
-    attached.cancel();
+
+    await attached.call.send({ event: { case: 'input', value: Buffer.from('exit\r') } });
+    await attached.ended;
+    const resumed = await attach();
+    await expect.poll(resumed.output, { timeout: 30_000 }).toContain(`welcome-back-${terminal?.id}`);
+    resumed.call.cancel();
   });
 
   test("lists plugin's agents again after plugin host crashes", async () => {

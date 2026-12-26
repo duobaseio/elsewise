@@ -8,6 +8,7 @@ import { DirectoryListing_Entry_Type as Type } from '../gen/elsewise/daemon/file
 import {
   copyAtomically,
   isCaseInsensitive,
+  isDirectory,
   isRespelling,
   listDirectory,
   refuseCopy,
@@ -130,6 +131,22 @@ describe('listDirectory', () => {
 
   test('fails for a missing directory', async () => {
     await expect(listDirectory(path.join(root, 'missing'), 10)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});
+
+describe('isDirectory', () => {
+  test('returns true for directory and false for file and missing path', async () => {
+    const file = path.join(root, 'file');
+    await fs.writeFile(file, '');
+    expect(await isDirectory(root)).toBe(true);
+    expect(await isDirectory(file)).toBe(false);
+    expect(await isDirectory(path.join(root, 'missing'))).toBe(false);
+  });
+
+  test.skipIf(process.platform === 'win32')('returns false for directory without permission to enter it', async () => {
+    const locked = path.join(root, 'locked');
+    await fs.mkdir(locked, { mode: 0o600 });
+    expect(await isDirectory(locked)).toBe(false);
   });
 });
 

@@ -49,6 +49,18 @@ export async function listDirectory(
   return { entries, truncated: named.length - kept.length, skipped: children.length - named.length };
 }
 
+/**
+ * Returns whether the path is a directory a process can start in.
+ */
+export async function isDirectory(absoluteNativePath: string): Promise<boolean> {
+  try {
+    await fs.access(absoluteNativePath, fs.constants.X_OK);
+    return (await fs.stat(absoluteNativePath)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function typeOf(entry: Dirent<Buffer> | Stats | undefined): DirectoryListing_Entry_Type {
   switch (true) {
     case entry?.isDirectory():

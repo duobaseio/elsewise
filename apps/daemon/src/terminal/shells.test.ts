@@ -99,16 +99,30 @@ describe('start', () => {
     expect(startCommand).toHaveBeenCalledTimes(1);
   });
 
-  test('fails with INVALID_ARGUMENT for a start command without a program', async () => {
-    const startCommand = async () => ({ program: '', args: [], env: {} });
-    const started = shells.start(terminalId, home, { size: SIZE, startCommand });
-    await expect(started).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  test('types the resume command when the terminal starts again', { timeout: 60_000 }, async () => {
+    await fs.writeFile(path.join(home, '.zshrc'), '');
+    settings = { ...settings, shell: process.platform === 'win32' ? null : '/bin/sh' };
+    const cwd = path.join(home, 'app');
+    await fs.mkdir(cwd);
+    const args = ['-p', 'process.env.GREETING + path.basename(process.cwd())'];
+    const resume = { program: 'node', args, env: { GREETING: 'resumed-in-' }, cwd };
+    await store.updateTerminal(terminalId, { exit_code: 0, resume: JSON.stringify(resume) });
+
+    const shell = await shells.start(terminalId, home, { size: SIZE, env: { HOME: home } });
+
+    const screen = async () => stripVTControlCharacters(Buffer.from(await shell.snapshot()).toString());
+    await expect.poll(screen, { timeout: 30_000 }).toContain('resumed-in-app');
   });
 
-  test('fails with INVALID_ARGUMENT for a start command with a line break', async () => {
-    const startCommand = async () => ({ program: 'echo', args: ['a\nb'], env: {} });
-    const started = shells.start(terminalId, home, { size: SIZE, startCommand });
-    await expect(started).rejects.toMatchObject({ code: Code.INVALID_ARGUMENT });
+  test("runs the resume command in place of the terminal's program", async () => {
+    const resume = { program: 'node', args: ['-p', '"resumed"'], env: {}, cwd: path.join(home, 'missing') };
+    const args = JSON.stringify(['-p', '"started"']);
+    await store.updateTerminal(terminalId, { program: 'node', args, exit_code: 0, resume: JSON.stringify(resume) });
+
+    await (await start()).exited;
+
+    const saved = await shells.saved(terminalId);
+    expect(Buffer.from(saved?.buffer ?? []).toString()).toContain('resumed');
   });
 });
 
