@@ -63,6 +63,19 @@ describe('start', () => {
     expect(buffer.indexOf('shell exited')).toBeLessThan(buffer.indexOf('new'));
   });
 
+  test('echoes the input below the restored buffer', async () => {
+    const restore = { buffer: Buffer.from('old 1\r\nold 2'), size: { columns: 80, rows: 24 }, marker: 'shell exited' };
+    const { shell, events } = await start(
+      "process.stdin.once('data', () => process.exit(0)); process.stdout.write('new ');",
+      { restore },
+    );
+    await expect.poll(() => text(events)).toContain('new ');
+    shell.write(Buffer.from('typed\r'));
+    await shell.exited;
+    const buffer = Buffer.from(await shell.snapshot()).toString();
+    expect(buffer).toMatch(/old 1\r\nold 2\r\n.*shell exited\r\n.*new typed/);
+  });
+
   test('answers a program that asks the terminal for the cursor position', async () => {
     const { shell, events } = await start(
       [

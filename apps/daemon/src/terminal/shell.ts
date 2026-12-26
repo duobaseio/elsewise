@@ -216,6 +216,7 @@ export class Shell {
         env: options.env,
         encoding: null,
         useConptyDll: globalThis.process.platform === 'win32',
+        conptyInheritCursor: restore !== undefined,
       });
       const shell = new Shell(terminal, serializer, process);
       if (options.commandLine !== undefined) {
