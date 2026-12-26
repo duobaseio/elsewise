@@ -94,9 +94,9 @@ modules with its plugins, so a plugin cannot choose the code.
 The host serves `PluginHostService` to the daemon alone, with the agents its plugins added. The daemon watches them and
 serves them to WebSocket clients through `AgentService`, whose `WatchAgents` outlives the host: the list is empty while
 no host runs. A terminal's first start asks the host for its agent's command through `GetAgentCommand`, which waits for
-an agent that is not added yet while the plugins are being enabled. A plugin's `setStatus` and `deleteStatus` call
-`TerminalService`, so a status is the terminal's, whichever program runs in it. The sessions a plugin reads are the
-terminals that have an agent.
+an agent that is not added yet while the plugins are being enabled. A plugin's `setStatus` and `setResume`, and the
+methods that delete them, call `TerminalService`, so a status and a resume command are the terminal's, whichever program
+runs in it. The sessions a plugin reads are the terminals that have an agent.
 
 ## Terminals
 
@@ -104,8 +104,10 @@ A terminal is a row of the `terminal` table; its shell is a process the daemon r
 `AttachTerminal` and never by `CreateTerminal`. `GetDefaultShell` returns the shell it is when the settings name none.
 A terminal's program runs without a shell, so the terminal ends with it. An agent is typed into the user's shell at the
 first prompt instead, so the user is back in the shell once it ends. Only the terminal's first start types it: a later
-one starts the shell alone. Each shell in `src/terminal/integrations/` quotes the command line its own way. If the
-user's shell is not one of them, the agent runs in zsh on macOS, bash on Linux and PowerShell on Windows.
+one types the resume command `SetProgramResume` saved to the row, or starts the shell alone if there is none. A terminal
+with a program runs the resume command in its place. Each shell in `src/terminal/integrations/` quotes the command line
+its own way. If the user's shell is not one of them, the agent runs in zsh on macOS, bash on Linux and PowerShell on
+Windows.
 `src/terminal/shell.ts` pairs the pseudoterminal (`@lydell/node-pty`) with a headless xterm (`@xterm/headless`) that
 keeps the buffer, so an attaching client gets the shell's size, the number of clients, one serialized snapshot
 (`@xterm/addon-serialize`) and then the live output. The attach that starts the shell may give variables, which go over

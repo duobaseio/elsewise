@@ -1,6 +1,7 @@
-import type { ProgramStatus, Terminals } from '@elsewise/daemon-plugin';
+import type { ProgramStatus, TerminalCommand, Terminals } from '@elsewise/daemon-plugin';
 import type { Client } from '@elsewise/transport';
 import type { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { toProtoCommand } from '../terminal/command-proto';
 import { toProtoStatus } from '../terminal/status-proto';
 
 /**
@@ -13,9 +14,12 @@ export class TerminalManager implements Terminals {
     this.#terminalClient = terminalClient;
   }
 
-  // TODO: Save the command to the terminal's row once a restored terminal types it.
-  async setResume(): Promise<void> {
-    throw new Error('A resume command cannot be set yet.');
+  async setResume(terminal: string, resume: TerminalCommand): Promise<void> {
+    await this.#terminalClient.setProgramResume({ terminalId: terminal, ...toProtoCommand(resume) });
+  }
+
+  async deleteResume(terminal: string): Promise<void> {
+    await this.#terminalClient.deleteProgramResume({ terminalId: terminal });
   }
 
   async setStatus(terminal: string, status: ProgramStatus): Promise<void> {

@@ -1,5 +1,5 @@
 import type { Scope } from '@elsewise/plugin';
-import type { ProgramStatus } from './terminal';
+import type { ProgramStatus, TerminalCommand } from './terminal';
 
 /**
  * The agents.
@@ -107,7 +107,7 @@ export interface AgentTerminal {
    *
    * The terminal fails to start if it throws an error.
    */
-  command(run: AgentRun): AgentCommand | Promise<AgentCommand>;
+  command(run: AgentRun): TerminalCommand | Promise<TerminalCommand>;
 }
 
 /**
@@ -133,24 +133,4 @@ export interface AgentRun {
    * The absolute native path of the folder the agent starts in.
    */
   readonly cwd: string;
-}
-
-/**
- * The command a terminal runs to start an agent.
- */
-export interface AgentCommand {
-  /**
-   * The program to run (e.g. `claude`).
-   */
-  readonly program: string;
-
-  /**
-   * The program's arguments.
-   */
-  readonly args?: readonly string[];
-
-  /**
-   * The variables added to the environment.
-   */
-  readonly env?: Readonly<Record<string, string>>;
 }

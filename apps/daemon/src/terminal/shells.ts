@@ -1,10 +1,11 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { DaemonSettings, ProgramStatus } from '@elsewise/daemon-plugin';
+import { type DaemonSettings, type ProgramStatus, TerminalCommand } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
 import { parseArgsStringToArgv } from 'string-argv';
 import { whichCommand } from 'which-command';
 import { mergeEnvironment, pathOf } from '../environment';
+import { isDirectory } from '../fs/directory';
 import { type ShellCommand, ShellIntegrations } from './integrations/integrations';
 import { type Exit, Shell, type Size } from './shell';
 import type { TerminalRow, TerminalStore } from './store';
@@ -48,26 +49,6 @@ interface Entry {
 }
 
 /**
- * A command typed into a shell.
- */
-export interface Command {
-  /**
-   * The program to run.
-   */
-  program: string;
-
-  /**
-   * The program's arguments.
-   */
-  args: string[];
-
-  /**
-   * The variables added to the shell's environment.
-   */
-  env: Record<string, string>;
-}
-
-/**
  * How a shell is started.
  */
 export interface StartOptions {
@@ -84,7 +65,7 @@ export interface StartOptions {
   /**
    * Returns the command typed into the login shell the first time the terminal starts.
    */
-  startCommand?: () => Promise<Command>;
+  startCommand?: () => Promise<TerminalCommand>;
 }
 
 /**
@@ -251,10 +232,11 @@ export class Shells {
     const size = options.size ?? { columns: terminal.columns, rows: terminal.rows };
     const env: Record<string, string> = JSON.parse(terminal.env);
     const started = terminal.buffer !== null || terminal.exit_code !== null || terminal.exit_signal !== null;
-    const startCommand = started ? undefined : await options.startCommand?.();
+    const startCommand = TerminalCommand.nullish().parse(
+      started ? JSON.parse(terminal.resume ?? 'null') : await options.startCommand?.(),
+    );
     const [shellProgram = '', ...shellArgs] = parseArgsStringToArgv(settings.shell ?? '');
-    // TODO: Set `OSC7577_TOKEN`, save the command a program reports through OSC 7577 to the row's `resume`, and run it
-    // here in place of the program.
+    // TODO: Set `OSC7577_TOKEN` and save the command a program reports through OSC 7577 to the row's `resume`.
     const merged = mergeEnvironment([
       process.env,
       { COLORTERM: 'truecolor' },
@@ -266,17 +248,12 @@ export class Shells {
     let command: ShellCommand;
     let commandLine: string | undefined;
     if (terminal.program !== '') {
-      command = { program: terminal.program, args: JSON.parse(terminal.args), env: merged };
+      const { program, args } = startCommand ?? { program: terminal.program, args: JSON.parse(terminal.args) };
+      command = { program, args, env: merged };
     } else {
       let userShell = shellProgram === '' ? await loginShell() : { program: shellProgram, args: shellArgs };
       if (startCommand) {
-        if (startCommand.program === '') {
-          throw new TransportError(Code.INVALID_ARGUMENT, 'the program must not be empty');
-        }
         const words = [startCommand.program, ...startCommand.args];
-        if (words.some((word) => /\p{Cc}/u.test(word))) {
-          throw new TransportError(Code.INVALID_ARGUMENT, 'the program and its arguments must be a single line');
-        }
         commandLine = this.#integrations.commandLine(userShell.program, words);
         if (commandLine === undefined) {
           userShell = await fallbackShell();
@@ -288,7 +265,7 @@ export class Shells {
     const shell = await Shell.start({
       program: await resolveProgram(command.program, command.env),
       args: command.args,
-      cwd,
+      cwd: startCommand?.cwd && (await isDirectory(startCommand.cwd)) ? startCommand.cwd : cwd,
       env: command.env,
       size,
       scrollback: settings.scrollback,

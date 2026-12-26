@@ -8,6 +8,7 @@ import type {
   GetAgentCommandResponseSchema,
 } from '../gen/elsewise/daemon/plugin/v1/plugin_host_service_pb';
 import type { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { toProtoCommand } from '../terminal/command-proto';
 import { fromProtoStatus } from '../terminal/status-proto';
 
 /**
@@ -99,13 +100,13 @@ export class AgentManager implements Agents {
       throw new TransportError(Code.NOT_FOUND, `the agent ${request.agentId} does not exist`);
     }
 
-    const { program, args, env } = await added.agent.terminal.command({
+    const command = await added.agent.terminal.command({
       terminal: request.terminalId,
       project: request.projectId,
       workspace: request.workspaceId,
       cwd: toNativeAbsolutePath(request.absolutePath),
     });
-    return { program, args: [...(args ?? [])], env };
+    return toProtoCommand(command);
   }
 
   #notify(): void {

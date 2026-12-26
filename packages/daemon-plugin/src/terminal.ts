@@ -1,18 +1,56 @@
+import type { DeepReadonly } from '@elsewise/plugin';
+import * as z from 'zod';
+
+export type TerminalCommand = DeepReadonly<z.input<typeof TerminalCommand>>;
+
+const SingleLine = z.string().regex(/^\P{Cc}*$/u, { error: 'Not a single line' });
+
+/**
+ * A command that a terminal runs.
+ */
+export const TerminalCommand = z.object({
+  /**
+   * The program to run (e.g. `claude`).
+   */
+  program: SingleLine.min(1),
+
+  /**
+   * The program's arguments.
+   */
+  args: z.array(SingleLine).default([]),
+
+  /**
+   * The variables added to the environment.
+   */
+  env: z.record(z.string(), z.string()).default({}),
+
+  /**
+   * The absolute native path of the folder to start in. Defaults to the folder the terminal starts in.
+   */
+  cwd: z.string().optional(),
+});
+
 /**
  * The terminals.
  */
 export interface Terminals {
   /**
-   * Sets the command that is run in place of `terminal`'s program when the terminal is restored, or null to run the
-   * program with the standard configration. A program in the terminal may set resume by reporting through OSC 7577.
+   * Sets the command that is run in place of `terminal`'s program when the terminal is restored.
    *
    * ```ts
-   * await daemon.terminals.setResume(terminal, { args: ['claude', '--resume', session] });
+   * await daemon.terminals.setResume(terminal, { program: 'claude', args: ['--resume', session] });
    * ```
    *
    * Throws an error if `terminal` is not a terminal's id.
    */
-  setResume(terminal: string, resume: TerminalResume | null): Promise<void>;
+  setResume(terminal: string, resume: TerminalCommand): Promise<void>;
+
+  /**
+   * Deletes the command set by `setResume`.
+   *
+   * Throws an error if `terminal` is not a terminal's id.
+   */
+  deleteResume(terminal: string): Promise<void>;
 
   /**
    * Sets a status of a program in `terminal`. A program in the terminal sets the same statuses by reporting through
@@ -33,21 +71,6 @@ export interface Terminals {
    * Throws an error if `terminal` is not a terminal's id.
    */
   deleteStatus(terminal: string, id?: string): Promise<void>;
-}
-
-/**
- * The command that is run in place of a terminal's program when the terminal is restored.
- */
-export interface TerminalResume {
-  /**
-   * The program and its arguments (e.g. `['claude', '--resume', '8f2c1d']`).
-   */
-  readonly args: readonly string[];
-
-  /**
-   * The absolute native path of the folder to start in. Defaults to the folder the terminal starts in.
-   */
-  readonly cwd?: string;
 }
 
 /**

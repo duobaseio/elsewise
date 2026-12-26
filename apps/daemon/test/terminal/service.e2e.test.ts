@@ -33,6 +33,11 @@ async function create(name = ''): Promise<Terminal> {
   return terminal as Terminal;
 }
 
+async function createProgram(args: string[]): Promise<Terminal> {
+  const { terminal } = await harness.client.createTerminal({ workspaceId, program: process.execPath, args });
+  return terminal as Terminal;
+}
+
 async function getTerminals(workspace = workspaceId): Promise<Terminal[]> {
   return (await harness.client.getTerminals({ workspaceId: workspace })).terminals;
 }
@@ -116,6 +121,57 @@ describe('DeleteProgramStatus', () => {
 
   test('fails with NOT_FOUND for terminal that does not exist', async () => {
     await expect(harness.client.deleteProgramStatus({ terminalId: 'missing' })).rejects.toMatchObject({
+      code: Code.NOT_FOUND,
+    });
+  });
+});
+
+describe('SetProgramResume', () => {
+  test('replaces command run when terminal starts again', async () => {
+    const terminal = await createProgram(['-p', '"started"']);
+    await attach(terminal.id).ended;
+    for (const text of ['first', 'second']) {
+      const args = ['-p', JSON.stringify(text)];
+      await harness.client.setProgramResume({ terminalId: terminal.id, program: process.execPath, args });
+    }
+
+    const attached = attach(terminal.id);
+    await attached.ended;
+
+    expect(attached.text()).toContain('second');
+    expect(attached.text()).not.toContain('first');
+  });
+
+  test('fails with INVALID_ARGUMENT for command without program', async () => {
+    const terminal = await create();
+    await expect(harness.client.setProgramResume({ terminalId: terminal.id })).rejects.toMatchObject({
+      code: Code.INVALID_ARGUMENT,
+    });
+  });
+
+  test('fails with NOT_FOUND for terminal that does not exist', async () => {
+    await expect(harness.client.setProgramResume({ terminalId: 'missing', program: 'claude' })).rejects.toMatchObject({
+      code: Code.NOT_FOUND,
+    });
+  });
+});
+
+describe('DeleteProgramResume', () => {
+  test('runs program again when terminal starts again', async () => {
+    const terminal = await createProgram(['-p', '"started"']);
+    await attach(terminal.id).ended;
+    const args = ['-p', '"resumed"'];
+    await harness.client.setProgramResume({ terminalId: terminal.id, program: process.execPath, args });
+
+    await harness.client.deleteProgramResume({ terminalId: terminal.id });
+
+    const attached = attach(terminal.id);
+    await attached.ended;
+    expect(attached.text().match(/started|resumed/g)).toEqual(['started', 'started']);
+  });
+
+  test('fails with NOT_FOUND for terminal that does not exist', async () => {
+    await expect(harness.client.deleteProgramResume({ terminalId: 'missing' })).rejects.toMatchObject({
       code: Code.NOT_FOUND,
     });
   });

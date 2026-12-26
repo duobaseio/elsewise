@@ -47,6 +47,14 @@ service TerminalService {
 
   // Deletes a status of a program in a terminal and every status nested under it.
   rpc DeleteProgramStatus(DeleteProgramStatusRequest) returns (DeleteProgramStatusResponse);
+
+  // Sets the command that brings back a terminal's program when the terminal starts again.
+  //
+  // Replaces the last one. It is typed into the shell, or run in place of the terminal's program if it has one.
+  rpc SetProgramResume(SetProgramResumeRequest) returns (SetProgramResumeResponse);
+
+  // Deletes the resume command.
+  rpc DeleteProgramResume(DeleteProgramResumeRequest) returns (DeleteProgramResumeResponse);
 }
 
 message GetDefaultShellRequest {}
@@ -267,6 +275,34 @@ message DeleteProgramStatusRequest {
 }
 
 message DeleteProgramStatusResponse {}
+
+message SetProgramResumeRequest {
+  // The terminal.
+  string terminal_id = 1;
+
+  // The program to run (e.g. `claude`).
+  string program = 2;
+
+  // The program's arguments.
+  repeated string args = 3;
+
+  // The variables added to the environment.
+  map<string, string> env = 4;
+
+  // The absolute path of the directory to start in.
+  //
+  // Defaults to the directory the terminal starts in, which is also used once this one is gone.
+  string absolute_path = 5;
+}
+
+message SetProgramResumeResponse {}
+
+message DeleteProgramResumeRequest {
+  // The terminal.
+  string terminal_id = 1;
+}
+
+message DeleteProgramResumeResponse {}
 
 message Terminal {
   // The workspace's id.

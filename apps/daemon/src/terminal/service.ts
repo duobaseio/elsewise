@@ -3,21 +3,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { isEqual } from '@elsewise/core';
-import type { DaemonSettings } from '@elsewise/daemon-plugin';
+import type { DaemonSettings, TerminalCommand } from '@elsewise/daemon-plugin';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { AgentServiceImpl } from '../agent/service';
+import { isDirectory } from '../fs/directory';
 import { attempt, attemptEach, errnoOf } from '../fs/error';
 import { toNativeAbsolutePath, toNativePathOrRoot, toProtocolPath } from '../fs/path';
 import {
   type AttachTerminalRequest,
   type AttachTerminalResponseSchema,
   type CreateTerminalRequest,
+  type DeleteProgramResumeRequest,
   type DeleteProgramStatusRequest,
   DeleteTerminalsResponse_Failure_Reason as DeleteReason,
   type DeleteTerminalsRequest,
   type ExecRequest,
   type ExecResponseSchema,
   type GetTerminalsRequest,
+  type SetProgramResumeRequest,
   type SetProgramStatusRequest,
   type Size as SizeMessage,
   type TerminalSchema,
@@ -26,6 +29,7 @@ import {
   type WatchTerminalsRequest,
   type WatchTerminalsResponseSchema,
 } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { fromProtoCommand } from './command-proto';
 import { exec } from './exec';
 import type { Shell, ShellEvent, Size } from './shell';
 import { loginShell, type Outcome, Shells, type StartOptions } from './shells';
@@ -390,12 +394,31 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     return {};
   }
 
+  async setProgramResume(request: SetProgramResumeRequest) {
+    await this.#updateResume(request.terminalId, fromProtoCommand(request));
+    return {};
+  }
+
+  async deleteProgramResume({ terminalId }: DeleteProgramResumeRequest) {
+    await this.#updateResume(terminalId, undefined);
+    return {};
+  }
+
   async #runningShell(terminalId: string): Promise<Shell | undefined> {
     const shell = this.#shells.get(terminalId);
     if (!shell) {
       await attempt(() => this.#refuseMissingTerminal(terminalId));
     }
     return shell;
+  }
+
+  async #updateResume(terminalId: string, resume: TerminalCommand | undefined): Promise<void> {
+    const terminal = await attempt(() =>
+      this.#store.updateTerminal(terminalId, { resume: resume ? JSON.stringify(resume) : null }),
+    );
+    if (!terminal) {
+      throw new TransportError(Code.NOT_FOUND, 'the terminal does not exist');
+    }
   }
 
   /**
@@ -416,13 +439,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
     const root = toNativeAbsolutePath(workspace.absolute_path);
     let cwd = toNativePathOrRoot(workspace.absolute_path, terminal.relative_path);
-    while (
-      cwd !== root &&
-      !(await fs.stat(cwd).then(
-        (stats) => stats.isDirectory(),
-        () => false,
-      ))
-    ) {
+    while (cwd !== root && !(await isDirectory(cwd))) {
       cwd = path.dirname(cwd);
     }
 
@@ -431,14 +448,16 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     const startCommand =
       agentId === null
         ? undefined
-        : () =>
-            this.#agents.command({
-              agentId,
-              terminalId: terminal.id,
-              projectId: workspace.project_id,
-              workspaceId: workspace.id,
-              absolutePath: toProtocolPath(cwd),
-            });
+        : async () =>
+            fromProtoCommand(
+              await this.#agents.command({
+                agentId,
+                terminalId: terminal.id,
+                projectId: workspace.project_id,
+                workspaceId: workspace.id,
+                absolutePath: toProtocolPath(cwd),
+              }),
+            );
     try {
       return await this.#shells.start(terminal.id, cwd, { ...options, startCommand });
     } catch (error) {
