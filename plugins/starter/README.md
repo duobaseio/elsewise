@@ -144,6 +144,31 @@ Then run `pnpm install` from the workspace root. `pnpm build` from the plugin's 
 `pnpm -r` only runs in the packages under the current folder. Package names must be unique in a workspace, so rename
 `starter`, `starter-frontend` and `starter-daemon`.
 
+## Packing
+
+`ewp pack` builds the plugin and packs it into the bundles the marketplace takes, in `dist/bundles/`:
+
+```bash
+ewp pack
+```
+
+| Bundle                | Contents                                                             |
+|-----------------------|----------------------------------------------------------------------|
+| `frontend.tgz`        | `manifest.json`, `README.md` and `dist/frontend/`                    |
+| `daemon-<target>.tgz` | `manifest.json` and `dist/daemon/`                                   |
+
+Without `daemon.targets`, the daemon part is packed as `daemon-universal.tgz`. With them, it is packed only for the
+platform `ewp pack` runs on, so pack the others on another machine or in CI. `ewp pack --target linux-x64` packs for
+another platform from this one; repeat `--target` for several.
+
+The command it builds with is `elsewise.build` in the root `package.json`. It runs in the plugin's folder and does not
+find the tools in `node_modules`, so have it call a script, e.g. `pnpm build` rather than `vite build`. When it is left
+out, `ewp pack` runs `node --run build`, which skips `prebuild` and `postbuild` scripts.
+
+The plugin needs a `README.md`, which the marketplace shows. The packages a daemon part imports at runtime are not
+packed yet. `ewp pack` refuses a part with a `.env`, `.envrc`, `.netrc` or `.npmrc` file in it, since anyone can read a
+published plugin.
+
 ## Installing
 
 Elsewise loads plugins from its data folder:

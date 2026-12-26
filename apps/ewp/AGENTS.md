@@ -1,7 +1,7 @@
 # CLI
 
 The `ewp` command. It will publish a plugin to the marketplace; today it signs in to the Elsewise service with
-`login`, `logout` and `whoami`.
+`login`, `logout` and `whoami`, and builds a plugin and packs it into the bundles the marketplace takes with `pack`.
 
 The name `elsewise` is kept for the command line that talks to the daemon.
 
@@ -14,17 +14,18 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/main.ts`            | The entry point: builds the program and parses `process.argv`.                   |
 | `src/program.ts`         | `createProgram` builds the `ewp` command and registers every subcommand.         |
 | `src/commands/<name>.ts` | One subcommand per file, exporting a `register<Name>` that adds it to a program. |
+| `src/commands/pack/`     | `pack`: `command.ts` registers it, `pack.ts` packs, `validation.ts` refuses.     |
 | `src/env.ts`             | `env`, the only place that reads an environment variable.                        |
 | `src/auth.ts`            | The service's auth calls: the device flow, issuing an API key and whose it is.   |
 | `src/credentials.ts`     | The sign-ins saved on disk, one for each service origin.                         |
 | `src/error.ts`           | `CliError`, which `main.ts` reports by its message and exits with status 1.      |
-| `src/**/*.test.ts`       | A module's tests, beside it: they parse arguments through `createProgram`.       |
+| `src/**/*.test.ts`       | A module's tests, beside it. A command's run it through `createProgram`.         |
 | `tsdown.config.ts`       | Bundles `src/main.ts` into `dist/ewp.js`, which `bin` points at.                 |
 
 ## Stack
 
 - **commander** parses the command line. Adding a command means a file under `src/commands/` and one `register` line
-  in `program.ts`.
+  in `program.ts`. A command that needs more than one file gets a folder there, with `register<Name>` in `command.ts`.
 - **Zod** validates what comes in: an argument or option through its commander parser, which throws
   `InvalidArgumentError` so commander reports it, and a prompt through its `validate`.
 - **@clack/prompts** asks for what the command line left out. A cancelled prompt exits with status 1.
@@ -32,6 +33,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
   part of it the command line uses instead of having every install fetch the whole package.
 - **`@elsewise/service`** calls every other route, through the client generated from the service's OpenAPI document. A
   route is never called with a hand-written `fetch`.
+- **tar** writes the bundles.
 
 `pnpm dev <args>` runs the sources through tsx, with the variables in `.env` when there is one. `pnpm build` writes
 `dist/ewp.js`, with the dependencies left as imports for the package manager to install and the dev dependencies
@@ -57,6 +59,29 @@ so it cannot issue another key or revoke itself. That shapes the other two comma
 Sign-ins are kept in `credentials.json` under `ewpConfigDir()`, readable by the user alone and keyed by the origin that
 issued them, so a local service and the hosted one do not share one.
 
+## Packing
+
+`pack [folder]` builds the plugin, then packs `<folder>/dist/` into `<folder>/dist/bundles/`: `frontend.tgz`, and for a
+daemon part a `daemon-<target>.tgz`, or `daemon-universal.tgz` when the manifest has no `daemon.targets`. A bundle holds
+`manifest.json` and the part's folder. `frontend.tgz` also holds the plugin's `README.md`: the marketplace takes the
+readme from there, and refuses a daemon bundle with a different one.
+
+A daemon part is packed only for the target this machine is, since native code is built where it runs. The author packs
+the others on another machine or in CI, or forces them with `--target`, once for each.
+
+It builds with the command in `elsewise.build` of the plugin's `package.json`, or else with `node --run build` when
+there is a `build` script, which works whatever package manager the plugin uses. A plugin with neither is packed as it
+is, from `<folder>/dist/` when that has a `manifest.json` and from `<folder>` itself otherwise. Settings for packing go
+in that `elsewise` object, never in `manifest.json`, which ships to users.
+
+It refuses what the marketplace would refuse, so that a bad bundle is never uploaded: no `description` or `README.md`,
+a blank `README.md`, a `manifest.json` or `README.md` that is not UTF-8, anything but files and folders, paths that
+differ only in case, or a bundle, `manifest.json` or `README.md` over the size limits. It also refuses a missing main
+module, which the marketplace does not notice, and a `.env`, `.envrc`, `.netrc` or `.npmrc`, since it may hold secrets.
+A `.DS_Store`, `Thumbs.db` or `desktop.ini` is left out, and so is `dist/daemon/node_modules`.
+
+The limits are the service's, in `bundle.ts` of its repository. Change them together.
+
 ## Environment
 
 Every variable is read through `env` in `src/env.ts`, which validates them with Zod and returns them typed. A new
@@ -69,7 +94,7 @@ variable is added to its schema and to `.env.example`, never read from `process.
 
 ## Planned: credentials for publishing
 
-Nothing below is built. `publish` does not exist yet, and neither do the service's routes for it.
+Nothing below is built. The service has the routes for publishing, but `publish` does not exist yet.
 
 1. **Publishing takes an API key and nothing else.** `currentKey` in `src/credentials.ts` is what `publish` will send:
    the key in `ELSEWISE_TOKEN` before the saved one. A 401 means the key expired, and the person signs in again.
@@ -85,7 +110,7 @@ for machines without one, and the key it would guard can only publish and expire
 ## Output
 
 A command's result goes to stdout through `process.stdout.write`, so it can be piped; prompts and everything else
-are clack's.
+are clack's. What a plugin's build prints goes to stderr.
 
 ## Imports
 
