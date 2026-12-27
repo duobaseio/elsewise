@@ -1,4 +1,5 @@
-import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
+import type { DaemonSettings, Json } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Daemons } from './daemon';

@@ -1,5 +1,5 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { PluginScope } from '@elsewise/core';
+import { TreeScope } from '@elsewise/otherwise';
 import type { BidiCall, CallOptions, Client } from '@elsewise/transport';
 import { describe, expect, test, vi } from 'vitest';
 import { DaemonManager } from '@/daemon/daemon-manager';
@@ -166,7 +166,7 @@ describe('call', () => {
   test('sends payload by scope id and returns response payload', async () => {
     const { daemon: manager, plugins } = daemon();
 
-    const response = await manager.call(new PluginScope('@acme/hello'), 'count', new Uint8Array([1]));
+    const response = await manager.call(new TreeScope('@acme/hello'), 'count', new Uint8Array([1]));
 
     expect(response).toEqual(new Uint8Array([9]));
     expect(plugins.call.mock.calls.map(([request]) => request)).toEqual([
@@ -180,7 +180,7 @@ describe('call', () => {
       signals.push(options?.signal);
       return new Promise(() => {});
     });
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     void manager.call(scope, 'count', new Uint8Array());
     expect(signals[0]?.aborted).toBe(false);
 
@@ -194,7 +194,7 @@ describe('stream', () => {
   test('opens by scope id before payloads', async () => {
     const { daemon: manager, sent } = daemon();
 
-    const stream = manager.stream(new PluginScope('@acme/hello'), 'search');
+    const stream = manager.stream(new TreeScope('@acme/hello'), 'search');
     await stream.send(new Uint8Array([1]));
 
     expect(sent).toEqual([
@@ -207,7 +207,7 @@ describe('stream', () => {
     const { daemon: manager } = daemon();
 
     const responses: Uint8Array[] = [];
-    for await (const response of manager.stream(new PluginScope('@acme/hello'), 'search').responses) {
+    for await (const response of manager.stream(new TreeScope('@acme/hello'), 'search').responses) {
       responses.push(response);
     }
 
@@ -216,7 +216,7 @@ describe('stream', () => {
 
   test('closes and cancels call', () => {
     const { daemon: manager, stream: call } = daemon();
-    const stream = manager.stream(new PluginScope('@acme/hello'), 'search');
+    const stream = manager.stream(new TreeScope('@acme/hello'), 'search');
 
     stream.close();
     stream.cancel();
@@ -227,7 +227,7 @@ describe('stream', () => {
 
   test('disposes custom scope once unread stream finishes', async () => {
     const { daemon: manager, finish } = daemon();
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     const child = scope.child();
     const dispose = vi.spyOn(child, 'dispose');
     vi.spyOn(scope, 'child').mockReturnValue(child);
@@ -241,7 +241,7 @@ describe('stream', () => {
 
   test('cancels on scope dispose', async () => {
     const { daemon: manager, signals } = daemon();
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     manager.stream(scope, 'search');
     expect(signals[0]?.aborted).toBe(false);
 

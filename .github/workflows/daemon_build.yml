@@ -7,6 +7,7 @@ on:
       - .github/workflows/daemon_build.yml
       - apps/daemon/**
       - packages/core/**
+      - packages/otherwise/**
       - packages/transport/ts/**
       - package.json
       - pnpm-lock.yaml
@@ -17,6 +18,7 @@ on:
       - .github/workflows/daemon_build.yml
       - apps/daemon/**
       - packages/core/**
+      - packages/otherwise/**
       - packages/transport/ts/**
       - package.json
       - pnpm-lock.yaml

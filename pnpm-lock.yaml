@@ -161,6 +161,9 @@ importers:
       '@elsewise/daemon-plugin':
         specifier: workspace:*
         version: link:../../packages/daemon-plugin
+      '@elsewise/otherwise':
+        specifier: workspace:*
+        version: link:../../packages/otherwise
       '@elsewise/transport':
         specifier: workspace:*
         version: link:../../packages/transport/ts
@@ -473,6 +476,9 @@ importers:
       '@elsewise/frontend-plugin':
         specifier: workspace:*
         version: link:../../packages/frontend-plugin
+      '@elsewise/otherwise':
+        specifier: workspace:*
+        version: link:../../packages/otherwise
       '@elsewise/transport':
         specifier: workspace:*
         version: link:../../packages/transport/ts
@@ -713,6 +719,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@elsewise/otherwise':
+        specifier: workspace:*
+        version: link:../otherwise
       '@elsewise/plugin':
         specifier: workspace:*
         version: link:../plugin
@@ -754,6 +763,9 @@ importers:
       '@biomejs/biome':
         specifier: 'catalog:'
         version: 2.6.12
+      '@elsewise/otherwise':
+        specifier: workspace:*
+        version: link:../otherwise
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -803,12 +815,30 @@ importers:
       '@biomejs/biome':
         specifier: 'catalog:'
         version: 2.6.12
+      '@elsewise/otherwise':
+        specifier: workspace:*
+        version: link:../otherwise
       '@tanstack/react-router':
         specifier: 'catalog:'
         version: 1.172.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/otherwise:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.12
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

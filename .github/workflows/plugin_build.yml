@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - .github/workflows/plugin_build.yml
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/plugin_build.yml
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml

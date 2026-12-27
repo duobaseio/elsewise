@@ -130,13 +130,14 @@ console.log(`[dev] waiting for renderer at ${RENDERER_URL} ...`);
 await waitForUrl(RENDERER_URL);
 await enqueue(startElectron);
 
-// Rebuild + restart Electron on main/preload changes, on changes to the bridge and core bundled into them, and on
-// changes to the daemon and the transport bundled into it (debounced).
+// Rebuild + restart Electron on main/preload changes, on changes to the bridge, core and otherwise bundled into them,
+// and on changes to the daemon and the transport bundled into it (debounced).
 let timer;
 for (const folder of [
   'src',
   '../../packages/bridge/src',
   '../../packages/core/src',
+  '../../packages/otherwise/src',
   '../daemon/src',
   '../../packages/transport/ts/src',
 ]) {

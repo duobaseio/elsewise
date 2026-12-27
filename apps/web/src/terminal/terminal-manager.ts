@@ -1,8 +1,6 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
 import type {
   ContextMenuGroup,
-  Disposable,
-  Scope,
   TerminalExit,
   TerminalSession,
   TerminalSessionId,
@@ -10,6 +8,7 @@ import type {
   TerminalView,
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';

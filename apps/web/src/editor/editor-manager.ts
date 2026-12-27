@@ -3,15 +3,14 @@ import type { EditorView } from '@codemirror/view';
 import type {
   Commands,
   ContextMenuGroup,
-  Disposable,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSubmenuItem,
   Editor,
   EditorDocument,
   EditorToolbarItem,
-  Scope,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';

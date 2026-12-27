@@ -1,8 +1,8 @@
-import type { Disposable, Manifest, PluginInfo, Scope } from '@elsewise/plugin';
+import { type Disposable, type Scope, TreeScope } from '@elsewise/otherwise';
+import type { Manifest, PluginInfo } from '@elsewise/plugin';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
-import { PluginScope } from './scope';
 
 /**
  * A plugin's lifecycle listeners.
@@ -35,8 +35,8 @@ export interface EnabledSnapshot {
 }
 
 interface Running {
-  readonly scope: PluginScope;
-  readonly listeners: PluginScope;
+  readonly scope: TreeScope;
+  readonly listeners: TreeScope;
 }
 
 /**
@@ -268,8 +268,8 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           }
 
           const created = module.default({ id });
-          const scope = new PluginScope(id);
-          const listeners = new PluginScope(id);
+          const scope = new TreeScope(id);
+          const listeners = new TreeScope(id);
           try {
             await created.onEnable?.(scope, host);
             this.onEnable(scope, listeners, id, created, host);

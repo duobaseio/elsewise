@@ -1,13 +1,13 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
   type DaemonSettings,
-  type Disposable,
   type Json,
   type PluginId,
   ProjectSettings,
   type Settings,
   type SettingUpdate,
 } from '@elsewise/daemon-plugin';
+import type { Disposable } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
 import type { SettingUpdateSchema } from '../gen/elsewise/daemon/settings/v1/settings_pb';
 import type { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_service_pb';

@@ -1,6 +1,7 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { by } from '@elsewise/core';
-import type { Agent, AgentSession, Agents, Scope } from '@elsewise/daemon-plugin';
+import type { Agent, AgentSession, Agents } from '@elsewise/daemon-plugin';
+import type { Scope } from '@elsewise/otherwise';
 import { type Client, Code, TransportError } from '@elsewise/transport';
 import { toNativeAbsolutePath } from '../fs/path';
 import type {

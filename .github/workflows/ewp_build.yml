@@ -9,6 +9,7 @@ on:
       - packages/core/**
       - packages/daemon-plugin/package.json
       - packages/frontend-plugin/package.json
+      - packages/otherwise/**
       - packages/plugin/**
       - packages/service/**
       - plugins/starter/**
@@ -22,6 +23,7 @@ on:
       - packages/core/**
       - packages/daemon-plugin/package.json
       - packages/frontend-plugin/package.json
+      - packages/otherwise/**
       - packages/plugin/**
       - packages/service/**
       - plugins/starter/**

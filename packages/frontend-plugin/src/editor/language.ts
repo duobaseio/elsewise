@@ -2,7 +2,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { LSPClient, LSPClientExtension } from '@codemirror/lsp-client';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { Disposable, Scope } from '@elsewise/plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import type { CompletionItem, CompletionParams, ConfigurationParams } from 'vscode-languageserver-protocol';
 
 /**

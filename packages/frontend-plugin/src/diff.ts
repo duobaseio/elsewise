@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
-import type { FileContent, Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
+import type { FileContent } from '@elsewise/plugin';
 import type { Application } from './plugin';
 import type { WorkspaceId } from './projects/workspaces';
 

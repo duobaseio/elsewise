@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/frontend-plugin';
+import type { Disposable } from '@elsewise/otherwise';
 import { byOrderThenId } from '@/collections/order';
 
 /**

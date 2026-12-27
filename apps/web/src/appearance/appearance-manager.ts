@@ -1,4 +1,5 @@
-import type { ActiveTheme, Appearance, Disposable } from '@elsewise/frontend-plugin';
+import type { ActiveTheme, Appearance } from '@elsewise/frontend-plugin';
+import type { Disposable } from '@elsewise/otherwise';
 
 export class AppearanceManager implements Appearance {
   readonly #brightnessListeners = new Set<(brightness: 'light' | 'dark') => void>();

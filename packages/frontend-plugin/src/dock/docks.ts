@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import type { ComponentType, ReactNode, Ref } from 'react';
 import type { ContextMenuGroup } from '../context-menu';
 import type { Application } from '../plugin';

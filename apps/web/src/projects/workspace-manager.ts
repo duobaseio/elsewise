@@ -1,11 +1,9 @@
 import {
   type ContextMenuGroup,
   DEFAULT_ROUTES,
-  type Disposable,
   type ExistingWorkspace,
   type NewWorkspace,
   type ProjectId,
-  type Scope,
   type Workspace,
   type WorkspaceAggregateStatus,
   type WorkspaceId,
@@ -14,6 +12,7 @@ import {
   type WorkspaceStatusHandle,
   type Workspaces,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';

@@ -3,7 +3,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { Action, Diagnostic } from '@codemirror/lint';
 import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView, HoverTooltipSource } from '@codemirror/view';
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';

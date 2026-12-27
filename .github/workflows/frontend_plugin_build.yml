@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/frontend_plugin_build.yml
       - packages/frontend-plugin/**
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml
@@ -14,6 +15,7 @@ on:
     paths:
       - .github/workflows/frontend_plugin_build.yml
       - packages/frontend-plugin/**
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml

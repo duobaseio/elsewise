@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
-import type { CallHandler, Daemon, Scope, StreamHandler } from '@elsewise/daemon-plugin';
+import type { CallHandler, Daemon, StreamHandler } from '@elsewise/daemon-plugin';
+import type { Scope } from '@elsewise/otherwise';
 import { Code, TransportError } from '@elsewise/transport';
 import type {
   CallRequest,

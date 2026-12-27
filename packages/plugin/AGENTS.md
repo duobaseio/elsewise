@@ -18,7 +18,6 @@ fails on a manifest the schema refuses. In this repo it runs from the sources; `
 
 ## Rules
 
-- **Zod and semver are the only dependencies**, for the manifest's schema and the versions in it.
 - **Nothing with identity.** Types, schemas and pure helpers only, since a plugin that imports it inlines its own copy.
 - **Relative imports only**, without extensions. No aliases.
 - **Comments**: `//` for comments, `/** … */` for doc comments. Wrap prose at 120 columns by hand.

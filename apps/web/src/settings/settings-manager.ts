@@ -1,7 +1,6 @@
 import {
   type DaemonSettings,
   DEFAULT_FRONTEND_SETTINGS,
-  type Disposable,
   type FrontendSettings,
   type Json,
   type JsonSerializable,
@@ -11,13 +10,13 @@ import {
   type ProjectSettings,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
-  type Scope,
   type Settings,
   type SettingsLanguagePreview,
   type SettingUpdate,
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';

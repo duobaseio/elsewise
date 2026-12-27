@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 import { type EnabledSnapshot, type Lifecycle, PluginResolver } from './plugin-resolver';
@@ -486,7 +486,7 @@ describe('disable', () => {
 
     expect(events).toEqual(['dispose first']);
     expect(error).toHaveBeenCalledOnce();
-    expect(error.mock.calls[0]?.[0]).toContain('Scope a failed to dispose');
+    expect(error).toHaveBeenCalledWith('Scope a failed', new Error('Took longer than 15000ms'));
   });
 
   test('re-enables after failed disable', async () => {

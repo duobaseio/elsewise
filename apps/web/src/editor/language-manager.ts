@@ -1,6 +1,7 @@
 import type { LanguageDescription } from '@codemirror/language';
 import { languages as DEFAULT_LANGUAGES } from '@codemirror/language-data';
-import type { EditorLanguages, LanguageServer, Scope } from '@elsewise/frontend-plugin';
+import type { EditorLanguages, LanguageServer } from '@elsewise/frontend-plugin';
+import type { Scope } from '@elsewise/otherwise';
 
 /**
  * The languages and their language servers as plugins see them.

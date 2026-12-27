@@ -1,10 +1,8 @@
 export {
-  type CustomScope,
   DaemonManifestPart,
   DaemonSettings,
   DaemonTarget,
   DEFAULT_DAEMON_SETTINGS,
-  type Disposable,
   FrontendManifestPart,
   type Json,
   type JsonSerializable,
@@ -12,7 +10,6 @@ export {
   PluginId,
   type PluginInfo,
   ProjectSettings,
-  type Scope,
   type SettingUpdate,
 } from '@elsewise/plugin';
 export type { Agent, AgentIcon, AgentRun, AgentSession, Agents, AgentTerminal } from './agent';

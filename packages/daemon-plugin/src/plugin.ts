@@ -1,4 +1,5 @@
-import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
+import type { DaemonSettings, Json } from '@elsewise/plugin';
 import type { Agents } from './agent';
 import type { Settings } from './settings';
 import type { Terminals } from './terminal';

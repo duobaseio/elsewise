@@ -1,5 +1,6 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
-import type { Disposable, ProjectId, WorkspaceId } from '@elsewise/frontend-plugin';
+import type { ProjectId, WorkspaceId } from '@elsewise/frontend-plugin';
+import type { Disposable } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 

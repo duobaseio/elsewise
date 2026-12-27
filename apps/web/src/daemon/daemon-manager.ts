@@ -7,9 +7,9 @@ import {
   type Json,
   type PluginId,
   ProjectSettings,
-  type Scope,
   type SettingUpdate,
 } from '@elsewise/frontend-plugin';
+import type { Scope } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';

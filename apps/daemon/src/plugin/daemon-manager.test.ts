@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { PluginScope } from '@elsewise/core';
+import { TreeScope } from '@elsewise/otherwise';
 import { type Client, Code, TransportError } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CallRequest, StreamRequest } from '../gen/elsewise/daemon/plugin/v1/plugin_service_pb';
@@ -56,14 +56,14 @@ async function collect(responses: AsyncIterable<{ payload?: Uint8Array }>): Prom
 
 describe('dataDir', () => {
   test("creates plugin's folder", async () => {
-    const folder = await daemon.dataDir(new PluginScope('@acme/hello'));
+    const folder = await daemon.dataDir(new TreeScope('@acme/hello'));
 
     expect(folder).toBe(path.join(pluginsData, '@acme', 'hello'));
     expect(await fs.readdir(folder)).toEqual([]);
   });
 
   test('keeps files already in folder', async () => {
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     await fs.writeFile(path.join(await daemon.dataDir(scope), 'index.json'), '{}');
 
     expect(await fs.readdir(await daemon.dataDir(scope))).toEqual(['index.json']);
@@ -72,7 +72,7 @@ describe('dataDir', () => {
 
 describe('call', () => {
   test('returns payload handler returns', async () => {
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', (payload) =>
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', (payload) =>
       encoder.encode(`hello ${decoder.decode(payload)}`),
     );
 
@@ -83,7 +83,7 @@ describe('call', () => {
 
   test('keeps first handler for method and logs later one', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     daemon.handleCall(scope, 'greet', () => encoder.encode('first'));
     daemon.handleCall(scope, 'greet', () => encoder.encode('second'));
 
@@ -94,8 +94,8 @@ describe('call', () => {
   });
 
   test("calls only named plugin's handler", async () => {
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('hello'));
-    daemon.handleCall(new PluginScope('@acme/other'), 'greet', () => encoder.encode('other'));
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', () => encoder.encode('hello'));
+    daemon.handleCall(new TreeScope('@acme/other'), 'greet', () => encoder.encode('other'));
 
     const { payload } = await daemon.call(callRequest('@acme/other', 'greet'), requester.signal);
 
@@ -105,7 +105,7 @@ describe('call', () => {
   test('waits for handler until ready', async () => {
     const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
 
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => encoder.encode('late'));
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', () => encoder.encode('late'));
 
     expect(decoder.decode((await response).payload)).toBe('late');
   });
@@ -116,7 +116,7 @@ describe('call', () => {
     const handler = vi.fn(() => encoder.encode('late'));
 
     cancellation.abort();
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', handler);
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', handler);
 
     await expect(response).rejects.toMatchObject({ code: Code.CANCELLED });
     expect(handler).not.toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe('call', () => {
   });
 
   test('throws UNIMPLEMENTED for stream handler method', async () => {
-    daemon.handleStream(new PluginScope('@acme/hello'), 'greet', async function* () {});
+    daemon.handleStream(new TreeScope('@acme/hello'), 'greet', async function* () {});
     daemon.ready();
 
     await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toMatchObject({
@@ -140,7 +140,7 @@ describe('call', () => {
   });
 
   test('throws UNIMPLEMENTED after scope dispose', async () => {
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
 
@@ -152,7 +152,7 @@ describe('call', () => {
   });
 
   test('keeps handler added while earlier handler is being disposed', async () => {
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     const child = scope.child();
     daemon.handleCall(child, 'greet', () => encoder.encode('old'));
 
@@ -167,7 +167,7 @@ describe('call', () => {
 
   test('ignores and logs handler added to disposed scope', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     await scope.dispose();
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
@@ -179,7 +179,7 @@ describe('call', () => {
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
     daemon.handleCall(scope, 'greet', (_payload, signal) => {
       call(signal);
@@ -196,7 +196,7 @@ describe('call', () => {
 
   test('aborts signal on requester cancel', async () => {
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', (_payload, signal) => {
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', (_payload, signal) => {
       call(signal);
       return new Promise(() => {});
     });
@@ -210,7 +210,7 @@ describe('call', () => {
   });
 
   test('throws error handler throws', async () => {
-    daemon.handleCall(new PluginScope('@acme/hello'), 'greet', () => {
+    daemon.handleCall(new TreeScope('@acme/hello'), 'greet', () => {
       throw new Error('no greeting');
     });
 
@@ -220,7 +220,7 @@ describe('call', () => {
 
 describe('stream', () => {
   test('returns each payload handler returns', async () => {
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', async function* (payloads) {
       for await (const payload of payloads) {
         yield encoder.encode(`echo ${decoder.decode(payload)}`);
       }
@@ -242,7 +242,7 @@ describe('stream', () => {
   });
 
   test('throws INVALID_ARGUMENT for second open', async () => {
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', async function* (payloads) {
       for await (const payload of payloads) {
         yield payload;
       }
@@ -258,7 +258,7 @@ describe('stream', () => {
   });
 
   test('throws INVALID_ARGUMENT for second open that handler catches', async () => {
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* (payloads) {
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', async function* (payloads) {
       try {
         for await (const payload of payloads) {
           yield payload;
@@ -280,7 +280,7 @@ describe('stream', () => {
   test('waits for handler until ready', async () => {
     const responses = collect(daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal));
 
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* () {
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', async function* () {
       yield encoder.encode('late');
     });
 
@@ -295,14 +295,14 @@ describe('stream', () => {
     });
 
     cancellation.abort();
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', handler);
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', handler);
 
     await expect(responses).rejects.toMatchObject({ code: Code.CANCELLED });
     expect(handler).not.toHaveBeenCalled();
   });
 
   test('throws UNIMPLEMENTED for call handler method', async () => {
-    daemon.handleCall(new PluginScope('@acme/hello'), 'echo', (payload) => payload);
+    daemon.handleCall(new TreeScope('@acme/hello'), 'echo', (payload) => payload);
     daemon.ready();
 
     await expect(collect(daemon.stream(streamRequests('@acme/hello', 'echo'), requester.signal))).rejects.toMatchObject(
@@ -313,7 +313,7 @@ describe('stream', () => {
   });
 
   test('throws UNAVAILABLE and aborts signal on scope dispose', async () => {
-    const scope = new PluginScope('@acme/hello');
+    const scope = new TreeScope('@acme/hello');
     const { promise: called, resolve: call } = Promise.withResolvers<AbortSignal>();
     daemon.handleStream(scope, 'echo', async function* (_payloads, signal) {
       yield encoder.encode('first');
@@ -334,7 +334,7 @@ describe('stream', () => {
 
   test("ends handler's responses on requester cancel", async () => {
     const { promise: ended, resolve: end } = Promise.withResolvers<void>();
-    daemon.handleStream(new PluginScope('@acme/hello'), 'echo', async function* () {
+    daemon.handleStream(new TreeScope('@acme/hello'), 'echo', async function* () {
       try {
         yield encoder.encode('first');
         yield encoder.encode('second');

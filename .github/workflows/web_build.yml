@@ -9,6 +9,7 @@ on:
       - packages/bridge/**
       - packages/components/**
       - packages/frontend-plugin/**
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml
@@ -20,6 +21,7 @@ on:
       - packages/bridge/**
       - packages/components/**
       - packages/frontend-plugin/**
+      - packages/otherwise/**
       - packages/plugin/**
       - package.json
       - pnpm-lock.yaml

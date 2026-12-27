@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/frontend-plugin';
+import type { Disposable } from '@elsewise/otherwise';
 
 interface Group<T> {
   readonly id: string;

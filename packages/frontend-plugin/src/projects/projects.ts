@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import type { ContextMenuGroup } from '../context-menu';
 import type { DropdownMenuGroup } from '../dropdown-menu';
 import type { RepositorySource } from './repositories';

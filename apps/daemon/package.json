@@ -27,6 +27,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "catalog:",
     "@elsewise/core": "workspace:*",
+    "@elsewise/otherwise": "workspace:*",
     "@elsewise/daemon-plugin": "workspace:*",
     "@elsewise/transport": "workspace:*",
     "@lydell/node-pty": "1.2.0-beta.19",
