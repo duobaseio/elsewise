@@ -5,6 +5,7 @@
 
 import type { ProgramStatus } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
+import { decodeText } from './base64';
 
 /**
  * What a program reports through OSC 7501.
@@ -26,7 +27,6 @@ const MAX_MESSAGE_BYTES = 2048;
 const KEY = /^[a-z]{1,16}$/;
 const VALUE = /^[A-Za-z0-9_.,+/=-]*$/;
 const NAME = /^[A-Za-z0-9_.+-]{1,32}$/;
-const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const PROGRESS = /^\d{1,3}$/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Required by OSC 7501.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
@@ -79,9 +79,9 @@ export function parseStatusReport(data: string): StatusReport | undefined {
     return undefined;
   }
   const state = STATES[reported as keyof typeof STATES];
-  const title = decodeText(pairs.get('title'), MAX_TITLE_BYTES);
-  const message = decodeText(pairs.get('msg'), MAX_MESSAGE_BYTES);
-  if (title === undefined || message === undefined) {
+  const title = decodeText(pairs.get('title') ?? '');
+  const message = decodeText(pairs.get('msg') ?? '');
+  if (!isValidText(title, MAX_TITLE_BYTES) || !isValidText(message, MAX_MESSAGE_BYTES)) {
     return undefined;
   }
 
@@ -196,31 +196,8 @@ function isId(id: string): boolean {
   return id.length <= MAX_ID_BYTES && segments.length <= MAX_ID_DEPTH && segments.every((part) => NAME.test(part));
 }
 
-function isValidText(text: string, maxBytes: number): boolean {
-  return Buffer.byteLength(text) <= maxBytes && !CONTROL.test(text);
-}
-
-/**
- * Returns the text `value` encodes, empty for no value. Returns undefined if the protocol refuses the text.
- */
-function decodeText(value: string | undefined, maxBytes: number): string | undefined {
-  if (value === undefined || value === '') {
-    return '';
-  }
-  if (!BASE64.test(value) || value.replace(/=+$/, '').length % 4 === 1) {
-    return undefined;
-  }
-  const bytes = Buffer.from(value, 'base64');
-  if (bytes.byteLength > maxBytes) {
-    return undefined;
-  }
-  let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return undefined;
-  }
-  return CONTROL.test(text) ? undefined : text;
+function isValidText(text: string | undefined, maxBytes: number): text is string {
+  return text !== undefined && Buffer.byteLength(text) <= maxBytes && !CONTROL.test(text);
 }
 
 function progressOf(value: string | undefined): number | undefined {

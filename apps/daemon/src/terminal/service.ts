@@ -296,7 +296,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     }
     const shell = await attempt(() => this.#openShell(open.terminalId, { size: requestedSize, env: open.env }));
 
-    let queue: Exclude<ShellEvent, { case: 'statuses' }>[] = [];
+    let queue: Exclude<ShellEvent, { case: 'statuses' | 'resume' }>[] = [];
     let queued = 0; // The bytes of output in the queue.
     let resyncing = false;
     let wake: (() => void) | undefined;
@@ -322,6 +322,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
           resyncing = false;
           break;
         case 'statuses':
+        case 'resume':
           return;
       }
       queue.push(event);
@@ -400,7 +401,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
   }
 
   async deleteProgramResume({ terminalId }: DeleteProgramResumeRequest) {
-    await this.#updateResume(terminalId, undefined);
+    await this.#updateResume(terminalId, null);
     return {};
   }
 
@@ -412,7 +413,7 @@ export class TerminalServiceImpl implements ServiceImpl<typeof TerminalService> 
     return shell;
   }
 
-  async #updateResume(terminalId: string, resume: TerminalCommand | undefined): Promise<void> {
+  async #updateResume(terminalId: string, resume: TerminalCommand | null): Promise<void> {
     const terminal = await attempt(() =>
       this.#store.updateTerminal(terminalId, { resume: resume ? JSON.stringify(resume) : null }),
     );

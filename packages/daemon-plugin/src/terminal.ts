@@ -35,7 +35,8 @@ export const TerminalCommand = z.object({
  */
 export interface Terminals {
   /**
-   * Sets the command that is run in place of `terminal`'s program when the terminal is restored.
+   * Sets the command that is run in place of `terminal`'s program when the terminal is restored. A program in the
+   * terminal sets the same command by reporting through OSC 7577.
    *
    * ```ts
    * await daemon.terminals.setResume(terminal, { program: 'claude', args: ['--resume', session] });

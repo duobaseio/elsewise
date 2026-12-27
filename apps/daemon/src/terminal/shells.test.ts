@@ -6,7 +6,7 @@ import { type DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-p
 import { Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { whichCommand } from 'which-command';
-import { osc133 } from '../../test/terminal/shell';
+import { osc133, osc7577 } from '../../test/terminal/shell';
 import { type DatabaseHandle, openDatabase } from '../database/database';
 import { MIGRATIONS } from '../gen/migrations';
 import { ProjectStore } from '../project/store';
@@ -123,6 +123,40 @@ describe('start', () => {
 
     const saved = await shells.saved(terminalId);
     expect(Buffer.from(saved?.buffer ?? []).toString()).toContain('resumed');
+  });
+
+  test('runs the command a program reported when the terminal starts again', async () => {
+    const argv = [process.execPath, '-p', '"resumed"'].map((arg) => Buffer.from(arg).toString('base64'));
+    const args = JSON.stringify(['-e', `${osc7577(`argv=${argv}`)} setInterval(() => {}, 1000);`]);
+    await store.updateTerminal(terminalId, { program: 'node', args });
+    await start();
+    await expect.poll(async () => (await store.getTerminal(terminalId))?.resume).toContain('resumed');
+    (await shells.kill(terminalId, 'stopped'))();
+
+    await (await start()).exited;
+
+    const saved = await shells.saved(terminalId);
+    expect(Buffer.from(saved?.buffer ?? []).toString()).toContain('resumed');
+  });
+
+  test('keeps the environment of the command a program was started with', async () => {
+    const args = JSON.stringify(['-e', osc7577('argv=bnZpbQ==')]);
+    const resume = JSON.stringify({ program: 'node', args: JSON.parse(args), env: { GREETING: 'hi' } });
+    await store.updateTerminal(terminalId, { program: 'node', args, exit_code: 0, resume });
+
+    await (await start()).exited;
+
+    const saved = await shells.saved(terminalId);
+    expect(JSON.parse(saved?.resume ?? '')).toEqual({ program: 'nvim', args: [], env: { GREETING: 'hi' } });
+  });
+
+  test('deletes the resume command a program clears', async () => {
+    const args = JSON.stringify(['-e', osc7577('clear=1')]);
+    await store.updateTerminal(terminalId, { program: 'node', args, resume: '{"program":"nvim"}' });
+
+    await (await start()).exited;
+
+    expect((await shells.saved(terminalId))?.resume).toBeNull();
   });
 });
 

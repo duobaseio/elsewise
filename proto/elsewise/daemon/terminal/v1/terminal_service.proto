@@ -42,7 +42,8 @@ service TerminalService {
 
   // Sets a status of a program in a terminal.
   //
-  // Replaces the status with the same id. Ignored if the shell is not running.
+  // Replaces the status with the same id. Ignored if the shell is not running. A program may report through the Program
+  // Status Protocol (OSC 7501).
   rpc SetProgramStatus(SetProgramStatusRequest) returns (SetProgramStatusResponse);
 
   // Deletes a status of a program in a terminal and every status nested under it.
@@ -50,7 +51,7 @@ service TerminalService {
 
   // Sets the command that brings back a terminal's program when the terminal starts again.
   //
-  // Replaces the last one. It is typed into the shell, or run in place of the terminal's program if it has one.
+  // A program may report through the Program Resume Protocol (OSC 7577).
   rpc SetProgramResume(SetProgramResumeRequest) returns (SetProgramResumeResponse);
 
   // Deletes the resume command.
