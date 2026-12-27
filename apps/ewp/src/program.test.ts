@@ -194,12 +194,12 @@ describe('whoami', () => {
   test('asks the service who the saved key acts as', async () => {
     signedIn();
     answer([200, current]);
-    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
 
     await run('whoami');
 
-    const printed = write.mock.calls.map(([line]) => line).join('');
-    expect(printed).toContain('octocat (octocat@example.com)');
+    const printed = vi.mocked(log.success).mock.lastCall?.[0];
+    expect(printed).toContain('Signed in as octocat.');
+    expect(printed).toContain('octocat@example.com');
     expect(printed).toContain('ew_u_key… "CLI", from ewp login');
     expect(printed).toContain('marketplace:publish');
     expect(printed).toContain('(in 12 hours)');
@@ -209,7 +209,6 @@ describe('whoami', () => {
     signedIn();
     vi.stubEnv('ELSEWISE_TOKEN', 'ew_u_ci');
     answer([200, current]);
-    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
 
     await run('whoami');
 
@@ -226,7 +225,6 @@ describe('whoami', () => {
   test('reads a sign-in saved beside one that does not parse', async () => {
     fs.writeFileSync(file(), JSON.stringify({ [API]: saved, 'https://other.example': { key: '' } }));
     answer([200, current]);
-    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
 
     await run('whoami');
 
