@@ -118,3 +118,16 @@ export const ARGUMENTS = [
 export function osc133(body: string): string {
   return `\x1b]133;${body}\x07`;
 }
+
+/**
+ * Returns the script that reports `pairs` through OSC 7577.
+ */
+export function osc7577(pairs: string): string {
+  return [
+    '{',
+    `const body = 'pid=' + process.pid + ':time=' + Math.floor(Date.now() / 1000) + ':${pairs}';`,
+    "const hash = require('node:crypto').createHash('sha256').update(body + ':' + process.env.OSC7577_TOKEN);",
+    "process.stdout.write('\\x1b]7577;' + body + ':mac=' + hash.digest('hex') + '\\x1b\\\\');",
+    '}',
+  ].join(' ');
+}

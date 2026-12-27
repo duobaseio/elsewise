@@ -236,7 +236,6 @@ export class Shells {
       started ? JSON.parse(terminal.resume ?? 'null') : await options.startCommand?.(),
     );
     const [shellProgram = '', ...shellArgs] = parseArgsStringToArgv(settings.shell ?? '');
-    // TODO: Set `OSC7577_TOKEN` and save the command a program reports through OSC 7577 to the row's `resume`.
     const merged = mergeEnvironment([
       process.env,
       { COLORTERM: 'truecolor' },
@@ -296,6 +295,11 @@ export class Shells {
             this.#save(entry, {});
           }, settings.saveDelay);
           break;
+        case 'resume':
+          this.#save(entry, {
+            resume: event.value ? JSON.stringify({ ...event.value, env: startCommand?.env }) : null,
+          });
+          break;
         case 'clients':
         case 'statuses':
         case 'exit':
@@ -353,14 +357,14 @@ export class Shells {
   }
 
   /**
-   * Saves the shell's size and buffer.
+   * Saves the shell's size and buffer along with `values`.
    */
-  #save(entry: Entry, state: { exit_code?: number | null; exit_signal?: string | null }): Promise<void> {
+  #save(entry: Entry, values: Partial<Pick<TerminalRow, 'exit_code' | 'exit_signal' | 'resume'>>): Promise<void> {
     entry.saving = entry.saving
       .then(async () => {
         const buffer = await entry.shell.snapshot();
         const { columns, rows } = entry.shell.size;
-        await this.#store.updateTerminal(entry.terminal.id, { columns, rows, buffer, ...state });
+        await this.#store.updateTerminal(entry.terminal.id, { columns, rows, buffer, ...values });
       })
       .catch((error: unknown) => {
         console.error(`terminal ${entry.terminal.id}: the shell state could not be saved:`, error);

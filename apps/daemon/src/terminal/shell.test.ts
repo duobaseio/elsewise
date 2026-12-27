@@ -1,6 +1,7 @@
 import type { Terminal } from '@xterm/headless';
 import xterm from '@xterm/headless';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { osc7577 } from '../../test/terminal/shell';
 import { type Exit, Shell, type ShellEvent, type ShellOptions } from './shell';
 
 const shells: Shell[] = [];
@@ -335,5 +336,32 @@ describe('statuses', () => {
     );
     await shell.exited;
     expect(text(events)).toContain('7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth');
+  });
+});
+
+describe('resume', () => {
+  const wait = 'setInterval(() => {}, 1000);';
+
+  function resumes(events: ShellEvent[]) {
+    return events.flatMap((event) => (event.case === 'resume' ? [event.value?.program] : []));
+  }
+
+  test('calls listener with the command a program reports and clears', async () => {
+    const { events } = await start(`${osc7577('argv=bnZpbQ==,LVM=')} ${osc7577('clear=1')} ${wait}`);
+    await expect.poll(() => resumes(events)).toEqual(['nvim', undefined]);
+    expect(events).toContainEqual({ case: 'resume', value: { program: 'nvim', args: ['-S'], env: {} } });
+  });
+
+  test('ignores a command signed with another token', async () => {
+    const { shell, events } = await start(`process.env.OSC7577_TOKEN = 'other'; ${osc7577('argv=bnZpbQ==')}`);
+    await shell.exited;
+    expect(resumes(events)).toEqual([]);
+  });
+
+  test('ignores a command reported before the last one', async () => {
+    const earlier = 'const now = Date.now(); Date.now = () => now - 10_000;';
+    const { shell, events } = await start(`${osc7577('argv=bnZpbQ==')} ${earlier} ${osc7577('clear=1')}`);
+    await shell.exited;
+    expect(resumes(events)).toEqual(['nvim']);
   });
 });

@@ -1,11 +1,12 @@
 import os from 'node:os';
-import type { ProgramStatus } from '@elsewise/daemon-plugin';
+import type { ProgramStatus, TerminalCommand } from '@elsewise/daemon-plugin';
 import { type IPty, spawn } from '@lydell/node-pty';
 import type { SerializeAddon } from '@xterm/addon-serialize';
 import serialize from '@xterm/addon-serialize';
 import unicode11 from '@xterm/addon-unicode11';
 import type { Terminal } from '@xterm/headless';
 import xterm from '@xterm/headless';
+import { createResumeToken, parseResumeReport } from './resume';
 import { isStatusQuery, ProgramStatuses, parseStatusReport, STATUS_SUPPORT, type StatusReport } from './status';
 
 /**
@@ -30,6 +31,7 @@ export type ShellEvent =
   | { case: 'clients'; value: number }
   | { case: 'buffer'; value: Uint8Array }
   | { case: 'statuses'; value: ProgramStatus[] }
+  | { case: 'resume'; value: TerminalCommand | null }
   | { case: 'exit'; value: Exit };
 
 export interface ShellOptions {
@@ -132,13 +134,14 @@ export class Shell {
   readonly #process: IPty;
   readonly #listeners = new Set<(event: ShellEvent) => void>();
   readonly #statuses = new ProgramStatuses();
+  #resumeTime = 0;
   #clients = 0;
   #exit: Exit | undefined;
   #pending = 0;
   #paused = false;
   #disposed = false;
 
-  private constructor(terminal: Terminal, serializer: SerializeAddon, process: IPty) {
+  private constructor(terminal: Terminal, serializer: SerializeAddon, process: IPty, resumeToken: string) {
     this.#terminal = terminal;
     this.#serializer = serializer;
     this.#process = process;
@@ -153,6 +156,16 @@ export class Shell {
       }
       const report = parseStatusReport(data);
       this.#notifyStatuses(report !== undefined && this.#statuses.apply(report));
+      return true;
+    });
+
+    // OSC 7577: Program Resume Protocol.
+    terminal.parser.registerOscHandler(7577, (data) => {
+      const report = parseResumeReport(data, resumeToken, Date.now() / 1000);
+      if (report && report.time >= this.#resumeTime) {
+        this.#resumeTime = report.time;
+        this.#notify({ case: 'resume', value: report.resume });
+      }
       return true;
     });
 
@@ -208,17 +221,18 @@ export class Shell {
         await apply(terminal, `${RESET}\r\n\x1b[2m${restore.marker}\x1b[0m\r\n`);
         terminal.resize(size.columns, size.rows);
       }
+      const resumeToken = createResumeToken();
       const process = spawn(options.program, options.args, {
         name: 'xterm-256color',
         cols: size.columns,
         rows: size.rows,
         cwd: options.cwd,
-        env: options.env,
+        env: { ...options.env, OSC7577_TOKEN: resumeToken },
         encoding: null,
         useConptyDll: globalThis.process.platform === 'win32',
         conptyInheritCursor: restore !== undefined,
       });
-      const shell = new Shell(terminal, serializer, process);
+      const shell = new Shell(terminal, serializer, process, resumeToken);
       if (options.commandLine !== undefined) {
         shell.#type(options.commandLine);
       }
