@@ -109,8 +109,10 @@ for machines without one, and the key it would guard can only publish and expire
 
 ## Output
 
-A command's result goes to stdout through `process.stdout.write`, so it can be piped; prompts and everything else
-are clack's. What a plugin's build prints goes to stderr.
+Everything the command line prints goes through clack: a command's result to stdout, and an error to stderr.
+
+What a plugin's build prints goes straight to stderr, never through clack: catching it would hide a question the build
+asks and mix up the order of its output and errors.
 
 ## Imports
 

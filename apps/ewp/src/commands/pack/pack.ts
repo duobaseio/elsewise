@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { log } from '@clack/prompts';
 import { currentTarget, readJsonSync } from '@elsewise/core/node';
 import { type DaemonTarget, Manifest } from '@elsewise/plugin';
 import { create } from 'tar';
@@ -92,6 +93,7 @@ function build(folder: string): string {
   if (!command) {
     return fs.existsSync(path.join(dist, 'manifest.json')) ? dist : folder;
   }
+  log.step(`Building with \`${command}\``, { output: process.stderr });
   const { status } = spawnSync(command, { cwd: folder, shell: true, stdio: ['inherit', 2, 'inherit'] });
   if (status !== 0) {
     throw new CliError(`\`${command}\` failed.`);

@@ -1,3 +1,4 @@
+import { log } from '@clack/prompts';
 import { DaemonTarget } from '@elsewise/plugin';
 import { type Command, InvalidArgumentError } from 'commander';
 import { formatSize } from './files';
@@ -15,9 +16,8 @@ export function registerPack(program: Command): void {
     .action(async (folder: string, { target }: { target?: DaemonTarget[] }) => {
       const bundles = await pack(folder, target);
       const width = Math.max(...bundles.map(({ file }) => file.length));
-      for (const { file, size } of bundles) {
-        process.stdout.write(`${file.padEnd(width)}  ${formatSize(size)}\n`);
-      }
+      const lines = bundles.map(({ file, size }) => `${file.padEnd(width)}  ${formatSize(size)}`);
+      log.success(['Packed the plugin.', ...lines].join('\n'));
     });
 }
 

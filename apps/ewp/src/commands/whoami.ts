@@ -1,3 +1,4 @@
+import { log } from '@clack/prompts';
 import type { Command } from 'commander';
 import { keyIdentity } from '../auth';
 import { currentKey } from '../credentials';
@@ -27,14 +28,13 @@ export function registerWhoami(program: Command): void {
 
       const source = env().token ? 'ELSEWISE_TOKEN' : 'ewp login';
       const rows = [
-        ['User', `${identity.user.name} (${identity.user.email})`],
+        ['Email', identity.user.email],
         ['Key', `${key.slice(0, KEY_PREFIX_LENGTH)}… "${identity.key.name}", from ${source}`],
         ['Scopes', identity.key.scopes.join(', ')],
         ['Expires', expiry(identity.key.expiresAt)],
       ];
-      for (const [label, value] of rows) {
-        process.stdout.write(`${label.padEnd(9)}${value}\n`);
-      }
+      const lines = rows.map(([label, value]) => `${label.padEnd(9)}${value}`);
+      log.success([`Signed in as ${identity.user.name}.`, ...lines].join('\n'));
     });
 }
 
