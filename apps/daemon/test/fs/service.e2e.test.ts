@@ -65,6 +65,28 @@ function fileHash(seen: WatchFilesResponse[], relativePath: string): Uint8Array 
   return state?.case === 'unavailable' ? state.value.reason : state?.value?.hash;
 }
 
+/**
+ * Watches the root for the whole test and returns once its changes are notified.
+ *
+ * On Windows, `@parcel/watcher` may subscribe before the OS starts watching, and a change made in between is lost.
+ */
+async function watchRoot(): Promise<void> {
+  const call = harness.client.watchDirectories();
+  const { seen } = collect(call.responses);
+  await call.send({ root, relativePaths: [''] });
+  await expect.poll(() => directoryNames(seen, '')).toEqual([]);
+
+  const probe = harness.nativeAt('probe');
+  let writes = 0;
+  await expect
+    .poll(async () => {
+      await fs.writeFile(probe, `${writes++}`);
+      return directoryNames(seen, '');
+    })
+    .toEqual(['probe']);
+  await fs.rm(probe);
+}
+
 describe('paths', () => {
   test('rejects a unary call for a relative root or a path that leaves the root', async () => {
     const relative = harness.client.readFile({ root: 'relative', relativePath: 'a.txt' });
@@ -105,6 +127,8 @@ describe('paths', () => {
 });
 
 describe('WatchDirectories', () => {
+  beforeEach(watchRoot);
+
   test('reports a directory immediately and whenever it changes', async () => {
     await fs.writeFile(harness.nativeAt('a.txt'), '');
     const call = harness.client.watchDirectories();
@@ -147,6 +171,8 @@ describe('WatchDirectories', () => {
 });
 
 describe('WatchFiles', () => {
+  beforeEach(watchRoot);
+
   test('reports a file immediately and whenever its content changes', async () => {
     await fs.writeFile(harness.nativeAt('a.txt'), 'one');
     const call = harness.client.watchFiles();
