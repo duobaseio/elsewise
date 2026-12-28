@@ -28,7 +28,7 @@
     "@hey-api/openapi-ts": "^0.99.0",
     "@tanstack/react-query": "catalog:",
     "@types/node": "catalog:",
-    "typescript": "npm:typescript@^6.0.3"
+    "typescript": "npm:typescript@^7.0.0"
   },
   "dependencies": {
     "zod": "catalog:"
