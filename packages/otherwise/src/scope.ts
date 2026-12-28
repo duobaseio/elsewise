@@ -59,7 +59,7 @@ export interface Scope {
   handle(error: unknown): void;
 
   /**
-   * Returns a scope that is disposed with this scope.
+   * Returns a new scope that is disposed with this scope each time the function is called.
    */
   child(options?: ScopeOptions): DisposableScope;
 }
@@ -129,7 +129,8 @@ export class TreeScope implements DisposableScope {
     }
 
     // Node has no `reportError`.
-    const message = scope.label === undefined ? `Scope ${scope.id} failed` : `Scope ${scope.id} (${scope.label}) failed`;
+    const message =
+      scope.label === undefined ? `Scope ${scope.id} failed` : `Scope ${scope.id} (${scope.label}) failed`;
     const reportError: unknown = Reflect.get(globalThis, 'reportError');
     if (typeof reportError === 'function') {
       reportError(new Error(message, { cause: error }));

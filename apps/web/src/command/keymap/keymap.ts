@@ -1,7 +1,6 @@
 import { type Extension, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { isEqual } from '@elsewise/core';
 import {
   BundledKeymap,
   DEFAULT_COMMANDS,
@@ -13,6 +12,7 @@ import {
   type TerminalView,
   type Workspace,
 } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import { useMemo, useReducer, useRef } from 'react';

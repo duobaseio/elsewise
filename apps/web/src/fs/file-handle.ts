@@ -1,5 +1,5 @@
-import { isEqual } from '@elsewise/core';
 import type { FileContent } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
 import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/file_system_service_pb';
 

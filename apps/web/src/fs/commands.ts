@@ -1,5 +1,4 @@
 import { toast } from '@elsewise/components/components/toast';
-import { isEqual } from '@elsewise/core';
 import {
   DEFAULT_COMMAND_GROUPS,
   DEFAULT_COMMANDS,
@@ -7,6 +6,7 @@ import {
   type FileTreeCommand,
   type Workspace,
 } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import type { ApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { FILE_MANAGER } from '@/projects/commands';

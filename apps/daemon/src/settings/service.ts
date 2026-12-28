@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
-import { isEqual } from '@elsewise/core';
 import { loadSettings, readJsonSync } from '@elsewise/core/node';
 import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { Code, type HandlerContext, type ServiceImpl, TransportError } from '@elsewise/transport';
 import type { ConfigDirectory } from '../directories';
 import { errnoOf } from '../fs/error';

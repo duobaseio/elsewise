@@ -9,6 +9,22 @@ class Point {
   }
 }
 
+const POINT = new Point(1);
+
+class Range {
+  from: number;
+  #to: number;
+
+  constructor(from: number, to: number) {
+    this.from = from;
+    this.#to = to;
+  }
+
+  equals(other: Range): boolean {
+    return this.from === other.from && this.#to === other.#to;
+  }
+}
+
 describe('isEqual', () => {
   test.each<[string, unknown, unknown]>([
     ['same primitive', 1, 1],
@@ -22,7 +38,8 @@ describe('isEqual', () => {
       Object.assign(Object.create(null), { a: 1 }),
       Object.assign(Object.create(null), { a: 1 }),
     ],
-    ['class instances', new Point(1), new Point(1)],
+    ['same class instance', POINT, POINT],
+    ['class instances with equals', new Range(1, 2), new Range(1, 2)],
     ['arrays', [1, [2, 3]], [1, [2, 3]]],
     ['dates', new Date(5), new Date(5)],
     ['regular expressions', /a/gi, /a/gi],
@@ -48,6 +65,10 @@ describe('isEqual', () => {
     ['undefined key and missing key', { a: 1, b: undefined }, { a: 1 }],
     ['object and array', {}, []],
     ['other constructor', new Point(1), { x: 1 }],
+    ['class instances without equals', new Point(1), new Point(1)],
+    ['class instances with unequal equals', new Range(1, 2), new Range(1, 3)],
+    ['plain objects with equals', { a: 1, equals: () => true }, { a: 2, equals: () => true }],
+    ['errors', new Error('a'), new Error('a')],
     ['other length', [1, 2], [1, 2, 3]],
     ['other order', [1, 2], [2, 1]],
     ['other date', new Date(5), new Date(6)],

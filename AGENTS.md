@@ -10,8 +10,10 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   says what replaces it: `// TODO: Bind through a terminal command once commands have a terminal scope.`
 - **Never throw inside a `try` that its own `catch` receives.** A `try` wraps only the call that can fail. What the
   code throws itself goes before or after the block, where it does not pass through the `catch`.
-- **Compare values with `isEqual` from `@elsewise/core`.** It compares objects, arrays, maps, sets and bytes by what
-  they hold. Never compare `JSON.stringify` output or write a `sameX` function.
+- **Compare values with `isEqual` from `@elsewise/otherwise`.** It compares objects, arrays, maps, sets and bytes by
+  what they hold. Never compare `JSON.stringify` output or write a `sameX` function.
+  * An instance of a class is only equal to itself, unless the class has an `equals(other)` method, which `isEqual`
+    calls.
   * `isEqual(undefined, undefined)` is `true`. Check for `undefined` first where two missing values must differ.
 - **Sort with the comparators from `@elsewise/core`.** `by` compares items by what its selector returns, `chain` tries
   each comparator until one tells the items apart, and `descending` reverses one:
