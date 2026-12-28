@@ -16,6 +16,7 @@ let queued: Effect[] = [];
 let flushing = false;
 let cycle = 0;
 let tracking = 0;
+let batching = 0;
 
 export const { link, unlink, propagate, checkDirty } = createReactiveSystem({
   update: (node: ValueNode) => node.update(),
@@ -26,6 +27,19 @@ export const { link, unlink, propagate, checkDirty } = createReactiveSystem({
   },
   unwatched() {},
 });
+
+/**
+ * Runs `run`, deferring all effects until the outermost batch ends.
+ */
+export function batch(run: () => void): void {
+  batching++;
+  try {
+    run();
+  } finally {
+    batching--;
+    flush();
+  }
+}
 
 /**
  * Marks `node` as changed and runs the effects that depend on it, once the effect that is running has ended.
@@ -41,11 +55,11 @@ export function trigger(node: ReactiveNode): void {
 }
 
 /**
- * Runs the queued effects, and those that they queue, unless an effect is running. An effect queued more than `LIMIT`
- * times is stopped.
+ * Runs the queued effects, and those that they queue, unless an effect is running or a batch is open. An effect queued
+ * more than `LIMIT` times is stopped.
  */
 export function flush(): void {
-  if (flushing || tracking > 0) {
+  if (flushing || tracking > 0 || batching > 0) {
     return;
   }
 

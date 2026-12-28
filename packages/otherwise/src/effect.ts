@@ -4,7 +4,6 @@ import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
 // TODO: Run effects in the order they were created.
-// TODO: Run once for several sets inside a `batch`.
 // TODO: Skip a value that is set and set back before the effect runs.
 // TODO: Let `watch` take a computed.
 

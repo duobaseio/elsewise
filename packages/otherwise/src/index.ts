@@ -1,5 +1,6 @@
 export { type EffectContext, effect } from './effect';
 export { type Equatable, isEqual } from './equal';
+export { batch } from './graph';
 export {
   type Disposable,
   type DisposableScope,

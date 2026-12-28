@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { effect } from './effect';
+import { batch } from './graph';
 import { TreeScope } from './scope';
 import { VALUE_NODE, ValueNotifier } from './value';
 
@@ -333,6 +334,71 @@ describe('dispose', () => {
 
     expect(logs).toEqual(['late']);
     expect(late[VALUE_NODE].subs).toBeUndefined();
+  });
+});
+
+describe('batch', () => {
+  test('runs effect once for several sets', () => {
+    const width = new ValueNotifier(10);
+    const height = new ValueNotifier(10);
+    effect(scope, ({ watch }) => void logs.push(`${watch(width)} ${watch(height)}`));
+
+    batch(() => {
+      width.set(1);
+      height.set(1);
+    });
+
+    expect(logs).toEqual(['10 10', '1 1']);
+  });
+
+  test('runs effects when outermost batch ends', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    batch(() => {
+      batch(() => active.set('b'));
+      logs.push('inner ended');
+    });
+
+    expect(logs).toEqual(['a', 'inner ended', 'b']);
+  });
+
+  test('returns new value from peek', () => {
+    const active = new ValueNotifier('a');
+
+    batch(() => {
+      active.set('b');
+      logs.push(active.peek());
+    });
+
+    expect(logs).toEqual(['b']);
+  });
+
+  test('runs effects when run throws', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+    const fail = () => {
+      throw new Error('failed');
+    };
+
+    expect(() =>
+      batch(() => {
+        active.set('b');
+        fail();
+        active.set('c');
+      }),
+    ).toThrow('failed');
+    expect(logs).toEqual(['a', 'b']);
+  });
+
+  test('runs effects at once after batch', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    batch(() => active.set('b'));
+    active.set('c');
+
+    expect(logs).toEqual(['a', 'b', 'c']);
   });
 });
 
