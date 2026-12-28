@@ -1,6 +1,6 @@
 # Otherwise
 
-Elsewise's state management/signals package. Because it's trendy for every JS/TS project to create their own.
+Elsewise's state management/signals package. Because it's fashionable for every JS/TS project to [reinvent the wheel](https://en.wikipedia.org/wiki/Not_invented_here).
 
 Why we decided to create our own package:
 * Lack of error isolation. Faulty listeners should not prevent state from propagating to other listeners.

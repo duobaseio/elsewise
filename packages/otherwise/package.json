@@ -21,6 +21,9 @@
     "lint": "biome lint",
     "check": "biome check"
   },
+  "dependencies": {
+    "alien-signals": "3.2.1"
+  },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@types/node": "catalog:",

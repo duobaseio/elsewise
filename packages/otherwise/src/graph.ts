@@ -1,0 +1,112 @@
+import { createReactiveSystem, type Link, type ReactiveNode } from 'alien-signals/system';
+import type { Effect, Watch } from './effect';
+import { VALUE_NODE, type ValueNode } from './value';
+
+// TODO: Import `ReactiveFlags` once it is not a const enum, which cannot be imported with `verbatimModuleSyntax`.
+export const NONE = 0;
+export const MUTABLE = 1;
+export const WATCHING = 2;
+export const RECURSED_CHECK = 4;
+export const DIRTY = 16;
+export const PENDING = 32;
+
+let queued: Effect[] = [];
+let flushing = false;
+let cycle = 0;
+let tracking = 0;
+
+export const { link, unlink, propagate, checkDirty } = createReactiveSystem({
+  update: (node: ValueNode) => node.update(),
+  notify(node: Effect) {
+    // Not notified again until it has run.
+    node.flags &= ~WATCHING;
+    queued.push(node);
+  },
+  unwatched() {},
+});
+
+/**
+ * Marks `node` as changed and runs the effects that depend on it, once the effect that is running has ended.
+ */
+export function trigger(node: ReactiveNode): void {
+  if (node.subs === undefined) {
+    return;
+  }
+
+  node.flags = MUTABLE | DIRTY;
+  propagate(node.subs, tracking > 0);
+  flush();
+}
+
+/**
+ * Runs the queued effects, and those that they queue, unless an effect is running.
+ */
+export function flush(): void {
+  if (flushing || tracking > 0) {
+    return;
+  }
+
+  flushing = true;
+  try {
+    while (queued.length > 0) {
+      const effects = queued;
+      queued = [];
+      for (const effect of effects) {
+        effect.update();
+      }
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+/**
+ * Calls `run`, and makes `node` depend on each value that `run` passes to `watch` and on no other. `watch` throws once
+ * `run` has returned.
+ */
+export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
+  node.depsTail = undefined;
+  node.flags = WATCHING | RECURSED_CHECK;
+  const version = ++cycle;
+  let active = true;
+
+  tracking++;
+  try {
+    const watch: Watch = (source) => {
+      if (!active) {
+        throw new Error('watch was called after its run ended');
+      }
+
+      link(source[VALUE_NODE], node, version);
+      return source.peek();
+    };
+
+    run(watch);
+  } finally {
+    tracking--;
+    active = false;
+    node.flags &= ~RECURSED_CHECK;
+    prune(node);
+  }
+}
+
+function prune(node: ReactiveNode) {
+  let stale = node.depsTail !== undefined ? node.depsTail.nextDep : node.deps;
+  while (stale !== undefined) {
+    stale = unlink(stale, node);
+  }
+}
+
+/**
+ * Removes everything `node` depends on.
+ */
+export function untrack(node: ReactiveNode): void {
+  node.flags = NONE;
+
+  let dependency: Link | undefined = node.depsTail;
+  while (dependency !== undefined) {
+    const previous = dependency.prevDep;
+    unlink(dependency, node);
+    dependency = previous;
+  }
+}

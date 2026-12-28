@@ -1,3 +1,4 @@
+export { type EffectContext, effect } from './effect';
 export { type Equatable, isEqual } from './equal';
 export {
   type Disposable,
@@ -7,4 +8,4 @@ export {
   type ScopeOptions,
   TreeScope,
 } from './scope';
-export { ValueListenable, ValueNotifier, type ValueNotifierOptions } from './value';
+export { type ValueListenable, ValueNotifier, type ValueNotifierOptions } from './value';

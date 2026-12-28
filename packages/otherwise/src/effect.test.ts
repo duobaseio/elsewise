@@ -1,0 +1,251 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { effect } from './effect';
+import { TreeScope } from './scope';
+import { VALUE_NODE, ValueNotifier } from './value';
+
+let scope: TreeScope;
+let errors: unknown[];
+let logs: unknown[];
+
+beforeEach(() => {
+  errors = [];
+  logs = [];
+  scope = new TreeScope('@test/a', { onError: (error) => void errors.push(error) });
+});
+
+describe('effect', () => {
+  test('runs at once', () => {
+    const active = new ValueNotifier('a');
+
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+    logs.push('created');
+
+    expect(logs).toEqual(['a', 'created']);
+  });
+
+  test('runs again on watched change', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    active.set('b');
+    active.set('c');
+
+    expect(logs).toEqual(['a', 'b', 'c']);
+  });
+
+  test('runs every effect of value', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(`first ${watch(active)}`));
+    effect(scope, ({ watch }) => void logs.push(`second ${watch(active)}`));
+
+    active.set('b');
+
+    expect(logs).toEqual(['first a', 'second a', 'first b', 'second b']);
+  });
+
+  test('skips equal value', () => {
+    const size = new ValueNotifier({ width: 10, height: 10 });
+    effect(scope, ({ watch }) => void logs.push(watch(size).width));
+
+    size.set({ width: 10, height: 10 });
+
+    expect(logs).toEqual([10]);
+  });
+
+  test('skips peeked change', () => {
+    const theme = new ValueNotifier('light');
+    effect(scope, () => void logs.push(theme.peek()));
+
+    theme.set('dark');
+
+    expect(logs).toEqual(['light']);
+  });
+
+  test('runs once per change of value watched twice', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(`${watch(active)} ${watch(active)}`));
+
+    active.set('b');
+
+    expect(logs).toEqual(['a a', 'b b']);
+  });
+
+  test('watches only what latest run watched', () => {
+    const left = new ValueNotifier('l1');
+    const right = new ValueNotifier('r1');
+    const useLeft = new ValueNotifier(true);
+    effect(scope, ({ watch }) => void logs.push(watch(useLeft) ? watch(left) : watch(right)));
+
+    right.set('r2');
+    useLeft.set(false);
+    left.set('l2');
+    right.set('r3');
+
+    expect(logs).toEqual(['l1', 'r2', 'r3']);
+    expect(left[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('runs watchers of value set in effect after it ends', () => {
+    const active = new ValueNotifier({ name: 'None' });
+    const title = new ValueNotifier('');
+    effect(scope, ({ watch }) => {
+      title.set(watch(active).name);
+      logs.push('named');
+    });
+    effect(scope, ({ watch }) => void logs.push(watch(title)));
+    logs = [];
+
+    active.set({ name: 'Terminal' });
+
+    expect(logs).toEqual(['named', 'Terminal']);
+  });
+
+  test('runs watchers of value set in first run after it ends', () => {
+    const title = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(title)));
+
+    effect(scope, () => {
+      title.set('b');
+      logs.push('set');
+    });
+
+    expect(logs).toEqual(['a', 'set', 'b']);
+  });
+
+  test('throws on watch after run', () => {
+    const active = new ValueNotifier('a');
+    let late: (() => string) | undefined;
+    effect(scope, ({ watch }) => {
+      late = () => watch(active);
+    });
+
+    expect(() => late?.()).toThrow('watch was called after its run ended');
+    expect(active[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('throws on watch across async gap', async () => {
+    const active = new ValueNotifier('a');
+    let late: Promise<string> | undefined;
+    effect(scope, ({ watch }) => {
+      late = Promise.resolve().then(() => watch(active));
+    });
+
+    await expect(late).rejects.toThrow('watch was called after its run ended');
+    expect(active[VALUE_NODE].subs).toBeUndefined();
+  });
+});
+
+describe('scope', () => {
+  test('stops effect at once when disposed', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    void scope.dispose();
+    active.set('b');
+
+    expect(logs).toEqual(['a']);
+  });
+
+  test('skips effect in disposed scope', async () => {
+    await scope.dispose();
+
+    effect(scope, () => void logs.push('ran'));
+
+    expect(logs).toEqual([]);
+  });
+});
+
+describe('run scope', () => {
+  test('disposes run scope before next run', () => {
+    const active = new ValueNotifier('a');
+    const scopes: { disposed: boolean }[] = [];
+    effect(scope, ({ watch, scope }) => {
+      watch(active);
+      scopes.push(scope);
+    });
+
+    active.set('b');
+
+    expect(scopes.map(({ disposed }) => disposed)).toEqual([true, false]);
+  });
+
+  test('disposes run scope when effect is disposed', () => {
+    let run: { disposed: boolean } | undefined;
+    const dispose = effect(scope, ({ scope }) => {
+      run = scope;
+    });
+
+    void dispose();
+
+    expect(run?.disposed).toBe(true);
+  });
+
+  test('stops nested effect when outer effect runs again', async () => {
+    const a = { title: new ValueNotifier('a1') };
+    const b = { title: new ValueNotifier('b1') };
+    const active = new ValueNotifier(a);
+    effect(scope, ({ watch, scope }) => {
+      const view = watch(active);
+      effect(scope, ({ watch }) => void logs.push(watch(view.title)));
+    });
+
+    active.set(b);
+    a.title.set('a2');
+    b.title.set('b2');
+
+    expect(logs).toEqual(['a1', 'b1', 'b2']);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(a.title[VALUE_NODE].subs).toBeUndefined();
+  });
+});
+
+describe('dispose', () => {
+  test('stops effect', () => {
+    const active = new ValueNotifier('a');
+    const dispose = effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    void dispose();
+    active.set('b');
+
+    expect(logs).toEqual(['a']);
+    expect(active[VALUE_NODE].subs).toBeUndefined();
+  });
+});
+
+describe('errors', () => {
+  test('sends thrown error to scope handler', () => {
+    const error = new Error('failed');
+
+    effect(scope, () => {
+      throw error;
+    });
+
+    expect(errors).toEqual([error]);
+  });
+
+  test('continues past throwing effect', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(`first ${watch(active)}`));
+    effect(scope, ({ watch }) => {
+      throw new Error(watch(active));
+    });
+    effect(scope, ({ watch }) => void logs.push(`third ${watch(active)}`));
+
+    active.set('b');
+
+    expect(logs).toEqual(['first a', 'third a', 'first b', 'third b']);
+    expect(errors).toEqual([new Error('a'), new Error('b')]);
+  });
+
+  test('keeps throwing effect active', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => {
+      throw new Error(watch(active));
+    });
+
+    active.set('b');
+    active.set('c');
+
+    expect(errors).toEqual([new Error('a'), new Error('b'), new Error('c')]);
+  });
+});

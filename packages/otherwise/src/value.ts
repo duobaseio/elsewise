@@ -1,4 +1,8 @@
+import type { Link, ReactiveNode } from 'alien-signals/system';
 import { isEqual } from './equal';
+import { MUTABLE, trigger } from './graph';
+
+export const VALUE_NODE = Symbol('node');
 
 /**
  * A value notifier's options.
@@ -13,24 +17,26 @@ export interface ValueNotifierOptions<T> {
 /**
  * A value that can be read.
  */
-export abstract class ValueListenable<T> {
+export interface ValueListenable<T> {
+  readonly [VALUE_NODE]: ValueNode;
+
   /**
    * Returns the current value.
    */
-  abstract peek(): T;
+  peek(): T;
 }
 
 /**
- * A value that can be read and set.
+ * A value that can be read and written.
  */
-export class ValueNotifier<T> extends ValueListenable<T> {
+export class ValueNotifier<T> implements ValueListenable<T> {
+  readonly [VALUE_NODE] = new ValueNode();
   readonly #equals: (a: T, b: T) => boolean;
   #value: T;
 
   constructor(initial: T, options?: ValueNotifierOptions<T>) {
-    super();
-    this.#value = initial;
     this.#equals = options?.equals ?? isEqual;
+    this.#value = initial;
   }
 
   peek(): T {
@@ -38,11 +44,25 @@ export class ValueNotifier<T> extends ValueListenable<T> {
   }
 
   /**
-   * Sets the value. Does nothing if it is equal to the current value.
+   * Sets the value. Does nothing if they are equal.
    */
   set(value: T): void {
-    if (!this.#equals(this.#value, value)) {
-      this.#value = value;
+    if (this.#equals(this.#value, value)) {
+      return;
     }
+
+    this.#value = value;
+    trigger(this[VALUE_NODE]);
+  }
+}
+
+export class ValueNode implements ReactiveNode {
+  flags = MUTABLE;
+  subs?: Link;
+  subsTail?: Link;
+
+  update(): boolean {
+    this.flags = MUTABLE;
+    return true;
   }
 }

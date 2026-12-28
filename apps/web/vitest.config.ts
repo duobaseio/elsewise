@@ -96,6 +96,7 @@ function browserProject(
         '@elsewise/core > semver',
         '@elsewise/core > @elsewise/plugin > semver/functions/valid.js',
         '@elsewise/core > @elsewise/plugin > semver/ranges/valid.js',
+        '@elsewise/otherwise > alien-signals/system',
       ],
     },
     test: {
