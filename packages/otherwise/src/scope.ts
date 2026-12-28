@@ -62,6 +62,11 @@ export interface Scope {
    * Returns a new scope that is disposed with this scope each time the function is called.
    */
   child(options?: ScopeOptions): DisposableScope;
+
+  /**
+   * Returns a signal that is aborted when the scope is disposed.
+   */
+  toAbortSignal(): AbortSignal;
 }
 
 /**
@@ -83,6 +88,7 @@ export class TreeScope implements DisposableScope {
   #parent: TreeScope | undefined;
   #children: (Disposable | TreeScope)[] = [];
   #pending: Promise<void> | undefined;
+  #abort: AbortController | undefined;
   #onError: ErrorHandler | undefined;
 
   /**
@@ -150,18 +156,38 @@ export class TreeScope implements DisposableScope {
     return child;
   }
 
-  dispose(): Promise<void> {
-    this.#pending ??= Promise.resolve().then(async () => {
-      if (this.#parent !== undefined) {
-        this.#parent.#children = this.#parent.#children.filter((entry) => entry !== this);
-      }
+  toAbortSignal(): AbortSignal {
+    this.#abort ??= new AbortController();
+    if (this.disposed) {
+      this.#abort.abort();
+    }
+    return this.#abort.signal;
+  }
 
-      for (const entry of this.#children.toReversed()) {
-        await this.#release(entry);
-      }
-      this.#children = [];
-    });
+  dispose(): Promise<void> {
+    if (this.#pending === undefined) {
+      this.#pending = Promise.resolve().then(async () => {
+        if (this.#parent !== undefined) {
+          this.#parent.#children = this.#parent.#children.filter((entry) => entry !== this);
+        }
+
+        for (const entry of this.#children.toReversed()) {
+          await this.#release(entry);
+        }
+        this.#children = [];
+      });
+      this.#abortSignals();
+    }
     return this.#pending;
+  }
+
+  #abortSignals() {
+    this.#abort?.abort();
+    for (const entry of this.#children) {
+      if (entry instanceof TreeScope) {
+        entry.#abortSignals();
+      }
+    }
   }
 
   async #release(entry: Disposable | TreeScope) {

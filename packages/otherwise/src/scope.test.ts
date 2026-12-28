@@ -355,3 +355,48 @@ describe('dispose', () => {
     expect(scope.disposed).toBe(false);
   });
 });
+
+describe('toAbortSignal', () => {
+  test('aborts signal at once when disposed', () => {
+    const scope = new TreeScope('@test/a');
+    const signal = scope.toAbortSignal();
+
+    void scope.dispose();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  test('aborts child signal when parent is disposed', () => {
+    const scope = new TreeScope('@test/a');
+    const signal = scope.child().child().toAbortSignal();
+
+    void scope.dispose();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  test('keeps parent signal when child is disposed', () => {
+    const scope = new TreeScope('@test/a');
+    const signal = scope.toAbortSignal();
+
+    void scope.child().dispose();
+
+    expect(signal.aborted).toBe(false);
+  });
+
+  test('returns aborted signal in disposed scope', () => {
+    const scope = new TreeScope('@test/a');
+    const child = scope.child();
+    void scope.dispose();
+
+    expect(scope.toAbortSignal().aborted).toBe(true);
+    expect(child.toAbortSignal().aborted).toBe(true);
+    expect(child.child().toAbortSignal().aborted).toBe(true);
+  });
+
+  test('returns same signal', () => {
+    const scope = new TreeScope('@test/a');
+
+    expect(scope.toAbortSignal()).toBe(scope.toAbortSignal());
+  });
+});

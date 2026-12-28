@@ -1,11 +1,9 @@
 import type { Link, ReactiveNode } from 'alien-signals/system';
-import { checkDirty, DIRTY, flush, PENDING, track, untrack, WATCHING } from './graph';
+import { checkDirty, DIRTY, flush, NONE, PENDING, track, untrack, WATCHING } from './graph';
 import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
 // TODO: Run effects in the order they were created.
-// TODO: Handle an async `run`, which type-checks today. Send its rejection to the scope, where it is unhandled now,
-//  and ignore that of a run that was superseded.
 // TODO: Run once for several sets inside a `batch`.
 // TODO: Skip a value that is set and set back before the effect runs.
 // TODO: Let `watch` take a computed.
@@ -37,9 +35,10 @@ export interface EffectContext {
 /**
  * Runs `run` immediately, then whenever a value it watches changes, until `scope` is disposed.
  *
- * Errors thrown inside `run` are forward to the scope's error handler.
+ * Errors thrown inside `run` are forwarded to the scope's error handler, unless they are a promise's rejection after
+ * the run's scope is disposed.
  */
-export function effect(scope: Scope, run: (context: EffectContext) => void): Disposable {
+export function effect(scope: Scope, run: (context: EffectContext) => void | Promise<void>): Disposable {
   const effect = new Effect(scope, run);
   return () => effect.dispose();
 }
@@ -49,10 +48,10 @@ export class Effect implements ReactiveNode {
   deps?: Link;
   depsTail?: Link;
   readonly #scope: Scope;
-  readonly #run: (context: EffectContext) => void;
+  readonly #run: (context: EffectContext) => void | Promise<void>;
   #current: DisposableScope | undefined;
 
-  constructor(scope: Scope, run: (context: EffectContext) => void) {
+  constructor(scope: Scope, run: (context: EffectContext) => void | Promise<void>) {
     this.#scope = scope;
     this.#run = run;
 
@@ -67,11 +66,25 @@ export class Effect implements ReactiveNode {
 
     if (this.flags & DIRTY || (this.flags & PENDING && this.deps !== undefined && checkDirty(this.deps, this))) {
       void this.#current?.dispose();
+      // An abort listener of the run's scope may have disposed the effect or its scope.
+      if (this.flags === NONE || this.#scope.disposed) {
+        return;
+      }
+
       const scope = this.#scope.child();
       this.#current = scope;
 
       try {
-        track(this, (watch) => this.#run({ watch, scope }));
+        track(this, (watch) => {
+          const result = this.#run({ watch, scope });
+          if (result instanceof Promise) {
+            result.catch((error: unknown) => {
+              if (!scope.disposed) {
+                this.#scope.handle(error);
+              }
+            });
+          }
+        });
       } catch (error) {
         this.#scope.handle(error);
       }

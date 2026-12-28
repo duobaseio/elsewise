@@ -153,6 +153,18 @@ describe('scope', () => {
 
     expect(logs).toEqual([]);
   });
+
+  test('skips effect in scope disposed by abort listener of run scope', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch, scope: run }) => {
+      logs.push(watch(active));
+      run.toAbortSignal().addEventListener('abort', () => void scope.dispose());
+    });
+
+    active.set('b');
+
+    expect(logs).toEqual(['a']);
+  });
 });
 
 describe('run scope', () => {
@@ -199,6 +211,70 @@ describe('run scope', () => {
   });
 });
 
+describe('async run', () => {
+  test('sends rejection to scope handler', async () => {
+    const error = new Error('failed');
+
+    effect(scope, async () => {
+      throw error;
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(errors).toEqual([error]);
+  });
+
+  test('sends watch after await to scope handler', async () => {
+    const active = new ValueNotifier('a');
+
+    effect(scope, async ({ watch }) => {
+      await Promise.resolve();
+      watch(active);
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(errors).toEqual([new Error('watch was called after its run ended')]);
+  });
+
+  test('ignores rejection of superseded run', async () => {
+    const active = new ValueNotifier('a');
+    effect(scope, async ({ watch }) => {
+      const value = watch(active);
+      await Promise.resolve();
+      throw new Error(value);
+    });
+
+    active.set('b');
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(errors).toEqual([new Error('b')]);
+  });
+
+  test('ignores rejection after effect is disposed', async () => {
+    const dispose = effect(scope, async () => {
+      await Promise.resolve();
+      throw new Error('failed');
+    });
+
+    void dispose();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(errors).toEqual([]);
+  });
+
+  test('aborts run signal when next run starts', () => {
+    const active = new ValueNotifier('a');
+    const signals: AbortSignal[] = [];
+    effect(scope, ({ watch, scope }) => {
+      watch(active);
+      signals.push(scope.toAbortSignal());
+    });
+
+    active.set('b');
+
+    expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
+  });
+});
+
 describe('dispose', () => {
   test('stops effect', () => {
     const active = new ValueNotifier('a');
@@ -206,6 +282,20 @@ describe('dispose', () => {
 
     void dispose();
     active.set('b');
+
+    expect(logs).toEqual(['a']);
+    expect(active[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('stops effect disposed by abort listener of run scope', () => {
+    const active = new ValueNotifier('a');
+    const dispose = effect(scope, ({ watch, scope }) => {
+      logs.push(watch(active));
+      scope.toAbortSignal().addEventListener('abort', () => void dispose());
+    });
+
+    active.set('b');
+    active.set('c');
 
     expect(logs).toEqual(['a']);
     expect(active[VALUE_NODE].subs).toBeUndefined();
