@@ -155,7 +155,7 @@ ewp pack
 | Bundle                | Contents                                                             |
 |-----------------------|----------------------------------------------------------------------|
 | `frontend.tgz`        | `manifest.json`, `README.md` and `dist/frontend/`                    |
-| `daemon-<target>.tgz` | `manifest.json` and `dist/daemon/`                                   |
+| `daemon-<target>.tgz` | `manifest.json`, `dist/daemon/` and its dependencies                 |
 
 Without `daemon.targets`, the daemon part is packed as `daemon-universal.tgz`. With them, it is packed only for the
 platform `ewp pack` runs on, so pack the others on another machine or in CI. `ewp pack --target linux-x64` packs for
@@ -165,9 +165,13 @@ The command it builds with is `elsewise.build` in the root `package.json`. It ru
 find the tools in `node_modules`, so have it call a script, e.g. `pnpm build` rather than `vite build`. When it is left
 out, `ewp pack` runs `node --run build`, which skips `prebuild` and `postbuild` scripts.
 
-The plugin needs a `README.md`, which the marketplace shows. The packages a daemon part imports at runtime are not
-packed yet. `ewp pack` refuses a part with a `.env`, `.envrc`, `.netrc` or `.npmrc` file in it, since anyone can read a
-published plugin.
+The daemon part's `dependencies` are packed with it, at the versions in `pnpm-lock.yaml`. This needs pnpm 12.8 or newer
+and a `pnpm-workspace.yaml`. To use another package manager, have Vite bundle them into `main.js` with
+`ssr: { noExternal: true }` and list them in `devDependencies`. That does not work for native code. Install scripts only
+run when packing for the platform `ewp pack` runs on, so pack there if a dependency needs its script.
+
+The plugin needs a `README.md`, which the marketplace shows. `ewp pack` refuses a part with a `.env`, `.envrc`, `.netrc`
+or `.npmrc` file in it, since anyone can read a published plugin.
 
 ## Installing
 

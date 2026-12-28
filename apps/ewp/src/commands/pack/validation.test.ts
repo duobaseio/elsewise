@@ -4,7 +4,14 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { MiB } from './files';
-import { requireAcceptable, requirePart, requireReadme, requireSize, requireText } from './validation';
+import {
+  requireAcceptable,
+  requirePart,
+  requireReadme,
+  requireSize,
+  requireText,
+  requireUniversal,
+} from './validation';
 
 let folder: string;
 
@@ -118,6 +125,16 @@ describe('requireAcceptable', () => {
 
     write('one-more.svg');
     expect(() => requireAcceptable(folder, 'frontend.tgz')).toThrow('frontend.tgz has 10001 files and folders.');
+  });
+});
+
+describe('requireUniversal', () => {
+  test('refuses native code', () => {
+    write('daemon/main.js');
+    expect(() => requireUniversal(folder, 'daemon-universal.tgz')).not.toThrow();
+
+    const native = path.relative(folder, write('daemon/watcher.node'));
+    expect(() => requireUniversal(folder, 'daemon-universal.tgz')).toThrow(`would hold ${native}, which only runs on`);
   });
 });
 
