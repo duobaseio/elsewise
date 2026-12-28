@@ -76,9 +76,7 @@ export function installDependencies(folder: string, target: string, staging: str
 function requirePnpm(folder: string): void {
   const { stdout } = execaSync('pnpm', ['--version'], { cwd: folder, reject: false });
   if (!satisfies(stdout, '>=12.8.0')) {
-    throw new CliError(
-      "Packing the daemon part's `dependencies` needs pnpm 12.8 or newer. Install pnpm globally or include it as a `devDependencies`.",
-    );
+    throw new CliError("Packing the daemon part's `dependencies` needs pnpm 12.8 or newer.");
   }
 }
 
