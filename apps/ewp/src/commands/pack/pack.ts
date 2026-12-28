@@ -33,6 +33,11 @@ const PackageJson = z
 const SYSTEM_FILE = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 
 /**
+ * What a daemon part's bundle runs on.
+ */
+export type BundleTarget = DaemonTarget | 'universal';
+
+/**
  * A packed part of a plugin.
  */
 export interface Bundle {
@@ -45,6 +50,19 @@ export interface Bundle {
    * The size of `file` in bytes.
    */
   size: number;
+}
+
+/**
+ * A packed plugin.
+ */
+export interface PackedPlugin {
+  manifest: Manifest;
+  frontend: Bundle;
+
+  /**
+   * The daemon part's bundles. Empty for a plugin without a daemon part.
+   */
+  daemons: (Bundle & { target: BundleTarget })[];
 }
 
 /**
@@ -61,7 +79,7 @@ export interface Bundle {
  * for this machine, and any other is packed as universal.
  * @throws {CliError} The build failed, or the marketplace would refuse the plugin.
  */
-export async function pack(folder: string, forced: DaemonTarget[] = []): Promise<Bundle[]> {
+export async function pack(folder: string, forced: DaemonTarget[] = []): Promise<PackedPlugin> {
   const output = path.join(folder, 'dist', 'bundles');
   fs.rmSync(output, { recursive: true, force: true });
 
@@ -77,11 +95,13 @@ export async function pack(folder: string, forced: DaemonTarget[] = []): Promise
 
   fs.mkdirSync(output, { recursive: true });
   try {
-    const bundles = [await packPart(folder, built, path.join(output, 'frontend.tgz'))];
+    const frontend = await packPart(folder, built, path.join(output, 'frontend.tgz'));
+    const daemons: PackedPlugin['daemons'] = [];
     for (const target of targets) {
-      bundles.push(await packPart(folder, built, path.join(output, `daemon-${target}.tgz`), target));
+      const bundle = await packPart(folder, built, path.join(output, `daemon-${target}.tgz`), target);
+      daemons.push({ ...bundle, target });
     }
-    return bundles;
+    return { manifest, frontend, daemons };
   } catch (error) {
     fs.rmSync(output, { recursive: true, force: true });
     throw error;
@@ -109,25 +129,25 @@ function readManifest(file: string): Manifest {
   return manifest;
 }
 
-function daemonTargets({ daemon }: Manifest, forced: DaemonTarget[]): string[] {
-  const supported: string[] | undefined = daemon?.targets;
+function daemonTargets({ daemon }: Manifest, forced: DaemonTarget[]): BundleTarget[] {
+  const supported = daemon?.targets;
   if (supported === undefined) {
     if (forced.length > 0) {
       throw new CliError('`--target` needs a daemon part that lists its platforms in `daemon.targets`.');
     }
     return daemon ? ['universal'] : [];
   }
-  const targets = forced.length > 0 ? [...new Set(forced)] : [currentTarget()];
-  const unsupported = targets.find((target) => !supported.includes(target));
+  const requested: string[] = forced.length > 0 ? forced : [currentTarget()];
+  const unsupported = requested.find((target) => !supported.some((platform) => platform === target));
   if (unsupported !== undefined) {
     throw new CliError(
       `The daemon part does not run on ${unsupported}. Pack a platform it runs on with \`--target\`: ${supported.join(', ')}.`,
     );
   }
-  return targets;
+  return supported.filter((target) => requested.includes(target));
 }
 
-async function packPart(folder: string, built: string, file: string, target?: string): Promise<Bundle> {
+async function packPart(folder: string, built: string, file: string, target?: BundleTarget): Promise<Bundle> {
   const part = target === undefined ? 'frontend' : 'daemon';
   const modules = path.join(built, 'daemon', 'node_modules');
   const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'ewp-pack-'));

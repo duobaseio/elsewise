@@ -129,7 +129,10 @@ export async function requireSize(file: string): Promise<void> {
   requireAtMost(`${name} unpacks to`, await unpackedSize(file), MAX_UNPACKED_SIZE);
 }
 
-function requireExists(location: string): void {
+/**
+ * Throws an error unless there is a file or folder at `location`.
+ */
+export function requireExists(location: string): void {
   if (!fs.existsSync(location)) {
     throw new CliError(`${location} does not exist.`);
   }
