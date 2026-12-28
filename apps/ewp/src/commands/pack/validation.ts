@@ -108,6 +108,19 @@ export function requireAcceptable(staging: string, name: string): void {
 }
 
 /**
+ * Throws an error if the bundle has native code.
+ */
+export function requireUniversal(staging: string, name: string): void {
+  const native = entriesOf(staging).find((entry) => entry.name.endsWith('.node'));
+  if (native !== undefined) {
+    const relative = path.relative(staging, path.join(native.parentPath, native.name));
+    throw new CliError(
+      `${name} would hold ${relative}, which only runs on some platforms. List the ones it runs on in \`daemon.targets\`.`,
+    );
+  }
+}
+
+/**
  * Throws an error unless the bundle at `file` is within the packed and unpacked marketplace's sizes.
  */
 export async function requireSize(file: string): Promise<void> {

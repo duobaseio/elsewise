@@ -28,7 +28,9 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "commander": "catalog:",
+    "execa": "catalog:",
     "open": "^11.0.4",
+    "semver": "catalog:",
     "tar": "^8.1.12",
     "zod": "catalog:"
   },
@@ -38,6 +40,7 @@
     "@elsewise/plugin": "workspace:*",
     "@elsewise/service": "workspace:*",
     "@types/node": "catalog:",
+    "@types/semver": "catalog:",
     "better-auth": "^1.7.29",
     "tsdown": "catalog:",
     "tsx": "catalog:",

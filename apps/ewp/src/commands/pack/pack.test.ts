@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { currentTarget } from '@elsewise/core/node';
 import { DaemonTarget } from '@elsewise/plugin';
+import { execaSync } from 'execa';
 import { list } from 'tar';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CliError } from '../../error';
@@ -91,6 +92,32 @@ test('packs a daemon part without its node_modules', async () => {
 
   expect(bundles()).toEqual(['daemon-universal.tgz', 'frontend.tgz']);
   expect(await entries('daemon-universal.tgz')).toEqual(['daemon/', 'daemon/main.js', 'manifest.json']);
+});
+
+test('packs the dependencies of a daemon part', async () => {
+  writeDaemon({});
+  write({
+    'pnpm-workspace.yaml': 'packages: [daemon, shared]',
+    'daemon/package.json': { name: 'daemon', dependencies: { shared: 'workspace:*' } },
+    'shared/package.json': { name: 'shared', version: '1.0.0' },
+  });
+  execaSync('pnpm', ['install', '--lockfile-only'], { cwd: folder });
+
+  await run();
+
+  expect(await entries('daemon-universal.tgz')).toContain('daemon/node_modules/shared/package.json');
+});
+
+test('refuses native code in a universal bundle', async () => {
+  writeDaemon({});
+  write({ 'dist/daemon/watcher.node': '' });
+
+  await expect(run()).rejects.toThrow(`would hold ${path.join('daemon', 'watcher.node')}, which only runs on some`);
+
+  writeDaemon({ targets: DaemonTarget.options });
+  await run();
+
+  expect(await entries(`daemon-${currentTarget()}.tgz`)).toContain('daemon/watcher.node');
 });
 
 describe('daemon.targets', () => {
@@ -204,11 +231,4 @@ test('refuses a manifest without a description', async () => {
   write({ 'dist/manifest.json': { ...MANIFEST, description: undefined } });
 
   await expect(run()).rejects.toThrow('has no description.');
-});
-
-test('refuses a manifest that is not JSON', async () => {
-  write({ 'dist/manifest.json': '{' });
-
-  await expect(run()).rejects.toThrow(CliError);
-  await expect(run()).rejects.toThrow(`Cannot read ${path.join(folder, 'dist', 'manifest.json')}`);
 });

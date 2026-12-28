@@ -19,6 +19,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/auth.ts`            | The service's auth calls: the device flow, issuing an API key and whose it is.   |
 | `src/credentials.ts`     | The sign-ins saved on disk, one for each service origin.                         |
 | `src/error.ts`           | `CliError`, which `main.ts` reports by its message and exits with status 1.      |
+| `src/run.ts`             | `run` starts another program and throws a `CliError` when it fails.              |
 | `src/**/*.test.ts`       | A module's tests, beside it. A command's run it through `createProgram`.         |
 | `tsdown.config.ts`       | Bundles `src/main.ts` into `dist/ewp.js`, which `bin` points at.                 |
 
@@ -79,6 +80,16 @@ a blank `README.md`, a `manifest.json` or `README.md` that is not UTF-8, anythin
 differ only in case, or a bundle, `manifest.json` or `README.md` over the size limits. It also refuses a missing main
 module, which the marketplace does not notice, and a `.env`, `.envrc`, `.netrc` or `.npmrc`, since it may hold secrets.
 A `.DS_Store`, `Thumbs.db` or `desktop.ini` is left out, and so is `dist/daemon/node_modules`.
+
+The `dependencies` and `optionalDependencies` of the daemon part go into its bundle as `daemon/node_modules`. They are
+read from `daemon/package.json`, or from the plugin's own `package.json` when it is a single package, and installed
+fresh by `dependencies.ts` with `pnpm deploy`, at the versions in `pnpm-lock.yaml`. `pnpm install --frozen-lockfile
+--lockfile-only` runs first, since `pnpm deploy` silently leaves out a dependency that is not in the lockfile. pnpm
+before 12.8 ignores the platform it is given and installs this machine's packages, so an older one is refused.
+
+Install scripts run only when packing for this machine, and `pack` warns about the ones that did not. Whether a package
+works on a platform is up to the author. A universal bundle is refused when pnpm skipped a package made for another
+platform or it has a `.node` file, since it would only run on some platforms.
 
 The limits are the service's, in `bundle.ts` of its repository. Change them together.
 

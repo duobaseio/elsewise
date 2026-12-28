@@ -1,13 +1,15 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { log } from '@clack/prompts';
-import { currentTarget, readJsonSync } from '@elsewise/core/node';
+import { currentTarget } from '@elsewise/core/node';
 import { type DaemonTarget, Manifest } from '@elsewise/plugin';
 import { create } from 'tar';
 import * as z from 'zod';
 import { CliError } from '../../error';
+import { run } from '../../run';
+import { installDependencies } from './dependencies';
+import { readJson } from './files';
 import {
   MAX_MANIFEST_SIZE,
   requireAcceptable,
@@ -15,6 +17,7 @@ import {
   requireReadme,
   requireSize,
   requireText,
+  requireUniversal,
 } from './validation';
 
 const PackageJson = z
@@ -74,10 +77,9 @@ export async function pack(folder: string, forced: DaemonTarget[] = []): Promise
 
   fs.mkdirSync(output, { recursive: true });
   try {
-    const bundles = [await packPart(folder, built, 'frontend', path.join(output, 'frontend.tgz'))];
-    // TODO: Pack the daemon part's dependencies into its bundle.
+    const bundles = [await packPart(folder, built, path.join(output, 'frontend.tgz'))];
     for (const target of targets) {
-      bundles.push(await packPart(folder, built, 'daemon', path.join(output, `daemon-${target}.tgz`)));
+      bundles.push(await packPart(folder, built, path.join(output, `daemon-${target}.tgz`), target));
     }
     return bundles;
   } catch (error) {
@@ -94,10 +96,7 @@ function build(folder: string): string {
     return fs.existsSync(path.join(dist, 'manifest.json')) ? dist : folder;
   }
   log.step(`Building with \`${command}\``, { output: process.stderr });
-  const { status } = spawnSync(command, { cwd: folder, shell: true, stdio: ['inherit', 2, 'inherit'] });
-  if (status !== 0) {
-    throw new CliError(`\`${command}\` failed.`);
-  }
+  run(command, [], { cwd: folder, shell: true });
   return dist;
 }
 
@@ -128,21 +127,8 @@ function daemonTargets({ daemon }: Manifest, forced: DaemonTarget[]): string[] {
   return targets;
 }
 
-function readJson<T>(file: string, schema: z.ZodType<T>): T {
-  let json: unknown;
-  try {
-    json = readJsonSync(file);
-  } catch (error) {
-    throw new CliError(`Cannot read ${file}: ${(error as Error).message}`);
-  }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) {
-    throw new CliError(`${file} is malformed:\n${z.prettifyError(parsed.error)}`);
-  }
-  return parsed.data;
-}
-
-async function packPart(folder: string, built: string, part: 'frontend' | 'daemon', file: string): Promise<Bundle> {
+async function packPart(folder: string, built: string, file: string, target?: string): Promise<Bundle> {
+  const part = target === undefined ? 'frontend' : 'daemon';
   const modules = path.join(built, 'daemon', 'node_modules');
   const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'ewp-pack-'));
   try {
@@ -154,6 +140,12 @@ async function packPart(folder: string, built: string, part: 'frontend' | 'daemo
       recursive: true,
       filter: (source) => !SYSTEM_FILE.test(path.basename(source)) && source !== modules,
     });
+    if (target !== undefined) {
+      installDependencies(folder, target, path.join(staging, part));
+    }
+    if (target === 'universal') {
+      requireUniversal(staging, path.basename(file));
+    }
     requireAcceptable(staging, path.basename(file));
     await create({ cwd: staging, file, gzip: true, portable: true, strict: true }, fs.readdirSync(staging));
   } finally {
