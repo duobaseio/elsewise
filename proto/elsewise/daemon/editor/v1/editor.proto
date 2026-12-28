@@ -1,0 +1,30 @@
+edition = "2024";
+
+package elsewise.daemon.editor.v1;
+
+// The open file and the lines selected in it.
+//
+// Nothing is selected when the lines are in the old version of a file shown in a diff.
+message Selection {
+  // The file's path in the workspace.
+  string relative_path = 1;
+
+  // The selected lines.
+  //
+  // Unset when nothing is selected.
+  Lines lines = 2;
+
+  // The selected text, which includes edits that are not saved.
+  //
+  // Limited to the first 10,000 characters. Empty when nothing is selected.
+  string text = 3;
+}
+
+// A range of lines.
+message Lines {
+  // The first line's number, starting at 1.
+  uint32 start = 1;
+
+  // The last line's number, inclusive.
+  uint32 end = 2;
+}

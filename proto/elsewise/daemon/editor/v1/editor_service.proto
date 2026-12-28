@@ -1,0 +1,50 @@
+edition = "2024";
+
+package elsewise.daemon.editor.v1;
+
+import "elsewise/daemon/editor/v1/editor.proto";
+
+// The state of each client's editor.
+service EditorService {
+  // Streams a client's selection to the daemon.
+  //
+  // A client sends its selection when it changes and when the client gains focus. Each request replaces the one before
+  // it. The client is removed when the stream ends.
+  rpc StreamSelection(stream StreamSelectionRequest) returns (StreamSelectionResponse);
+
+  // Streams the list of clients and their selections.
+  rpc WatchSelections(WatchSelectionsRequest) returns (stream WatchSelectionsResponse);
+}
+
+message StreamSelectionRequest {
+  // The id of the workspace the client shows.
+  //
+  // Empty when it shows none.
+  string workspace_id = 1;
+
+  // The selection.
+  //
+  // Unset when no file is open.
+  Selection selection = 2;
+}
+
+message StreamSelectionResponse {}
+
+message WatchSelectionsRequest {}
+
+message WatchSelectionsResponse {
+  // Every client, sorted by newest request first.
+  repeated Client clients = 1;
+
+  message Client {
+    // The id of the workspace the client shows.
+    //
+    // Empty when it shows none.
+    string workspace_id = 1;
+
+    // The selection.
+    //
+    // Unset when no file is open.
+    Selection selection = 2;
+  }
+}
