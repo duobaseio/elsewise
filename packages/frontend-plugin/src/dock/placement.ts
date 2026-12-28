@@ -17,8 +17,7 @@ export type Placement = TabPlacement | GroupPlacement;
  * A place among a group's tabs.
  */
 export type TabPlacement =
-  | { readonly tab: 'before' | 'after'; readonly of: Panel }
-  | { readonly tab: 'first' | 'last'; readonly with: Panel };
+  { readonly tab: 'before' | 'after'; readonly of: Panel } | { readonly tab: 'first' | 'last'; readonly with: Panel };
 
 /**
  * A place for a new group.

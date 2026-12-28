@@ -11,9 +11,7 @@ import type { FileSystemService } from '@/gen/elsewise/daemon/file_system/v1/fil
  * * `unavailable` if the file cannot be read, with why.
  */
 export type FileHandleState =
-  | { readonly type: 'loading' }
-  | FileContent
-  | { readonly type: 'unavailable'; readonly message: string };
+  { readonly type: 'loading' } | FileContent | { readonly type: 'unavailable'; readonly message: string };
 
 /**
  * A file open in an editor, loaded and saved through the daemon.
