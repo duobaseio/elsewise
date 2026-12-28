@@ -34,7 +34,7 @@ describe('constructor', () => {
     editor.languages.addServers(scope, [server(() => fake)]);
     servers.connect(ROOT, 'Toy', URI);
     await started();
-    await scope.dispose();
+    scope.dispose();
 
     expect(fake.closed).toBe(true);
   });
@@ -47,7 +47,7 @@ describe('constructor', () => {
     const scope = APPLICATION_SCOPE.child();
     editor.languages.addServers(scope, [server(() => new Promise((resolve) => (open = resolve)))]);
     servers.connect(ROOT, 'Toy', URI);
-    await scope.dispose();
+    scope.dispose();
     open(fake);
     await started();
 
@@ -85,7 +85,7 @@ describe('onChange', () => {
     const unsubscribe = new LanguageServers(editor).onChange(listener);
     const scope = APPLICATION_SCOPE.child();
     editor.languages.addServers(scope, [server(() => new StubTransport())]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
 

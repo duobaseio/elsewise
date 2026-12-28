@@ -25,62 +25,58 @@ describe('label', () => {
 });
 
 describe('add', () => {
-  test('keeps disposable until disposed', async () => {
+  test('keeps disposable until disposed', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
 
     scope.add(() => void events.push('dispose'));
 
     expect(events).toEqual([]);
-    await scope.dispose();
+    scope.dispose();
     expect(events).toEqual(['dispose']);
   });
 
-  test('disposes at once in disposed scope', async () => {
+  test('disposes at once in disposed scope', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
-    await scope.dispose();
+    scope.dispose();
 
     scope.add(() => void events.push('dispose'));
 
     expect(events).toEqual(['dispose']);
   });
 
-  test('disposes at once while disposing', async () => {
+  test('disposes at once while disposing', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     scope.add(() => scope.add(() => void events.push('late')));
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['late']);
   });
 
-  test('disposes at once in child of disposing scope', async () => {
+  test('disposes at once in child of disposing scope', () => {
     const events: string[] = [];
-    const gate = Promise.withResolvers<void>();
     const scope = new TreeScope('@test/a');
     const child = scope.child();
-    scope.add(() => gate.promise);
-    const disposed = scope.dispose();
+    scope.add(() => child.add(() => void events.push('late')));
 
-    child.add(() => void events.push('late'));
+    scope.dispose();
 
     expect(events).toEqual(['late']);
-    gate.resolve();
-    await disposed;
   });
 
-  test('handles throwing disposable in disposed scope', async () => {
+  test('handles throwing disposable in disposed scope', () => {
     const scope = new TreeScope('@test/a');
-    await scope.dispose();
+    scope.dispose();
     const error = new Error('failed');
 
     scope.add(() => {
       throw error;
     });
 
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalledWith('Scope @test/a failed', error));
+    expect(console.error).toHaveBeenCalledWith('Scope @test/a failed', error);
   });
 });
 
@@ -179,10 +175,10 @@ describe('handle', () => {
     expect(parent).toHaveBeenCalledWith(thrown, child, expect.any(Function));
   });
 
-  test('uses parent handler in child of disposed scope', async () => {
+  test('uses parent handler in child of disposed scope', () => {
     const onError = vi.fn();
     const scope = new TreeScope('@test/a', { onError });
-    await scope.dispose();
+    scope.dispose();
     const child = scope.child();
     const error = new Error('failed');
 
@@ -191,11 +187,11 @@ describe('handle', () => {
     expect(onError).toHaveBeenCalledWith(error, child, expect.any(Function));
   });
 
-  test('uses handler after dispose', async () => {
+  test('uses handler after dispose', () => {
     const onError = vi.fn();
     const scope = new TreeScope('@test/a', { onError });
     const child = scope.child();
-    await child.dispose();
+    child.dispose();
     const error = new Error('failed');
 
     child.handle(error);
@@ -209,19 +205,19 @@ describe('child', () => {
     expect(new TreeScope('@test/a').child().id).toBe('@test/a');
   });
 
-  test('is disposed with parent', async () => {
+  test('is disposed with parent', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     const child = scope.child();
     child.add(() => void events.push('dispose'));
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(child.disposed).toBe(true);
     expect(events).toEqual(['dispose']);
   });
 
-  test('is disposed in place among disposables', async () => {
+  test('is disposed in place among disposables', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     scope.add(() => void events.push('first'));
@@ -229,15 +225,15 @@ describe('child', () => {
     scope.add(() => void events.push('third'));
     child.add(() => void events.push('second'));
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['third', 'second', 'first']);
   });
 
-  test('is disposed in disposed scope', async () => {
+  test('is disposed in disposed scope', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
-    await scope.dispose();
+    scope.dispose();
 
     const child = scope.child();
     child.add(() => void events.push('dispose'));
@@ -248,66 +244,73 @@ describe('child', () => {
 });
 
 describe('dispose', () => {
-  test('disposes in reverse order', async () => {
+  test('disposes in reverse order', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     scope.add(() => void events.push('first'));
     scope.add(() => void events.push('second'));
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['second', 'first']);
   });
 
-  test('waits for each disposable', async () => {
+  test('calls disposables before returning', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
-    scope.add(() => void events.push('first'));
+    scope.add(() => void events.push('dispose'));
+
+    scope.dispose();
+    events.push('returned');
+
+    expect(events).toEqual(['dispose', 'returned']);
+  });
+
+  test('sends rejection of async disposable to handler', async () => {
+    const onError = vi.fn();
+    const scope = new TreeScope('@test/a', { onError });
+    const error = new Error('failed');
     scope.add(async () => {
-      await Promise.resolve();
-      events.push('second');
+      throw error;
     });
 
-    await scope.dispose();
+    scope.dispose();
 
-    expect(events).toEqual(['second', 'first']);
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(error, scope, expect.any(Function)));
   });
 
   test('marks scope disposed at once', () => {
     const scope = new TreeScope('@test/a');
 
-    void scope.dispose();
+    scope.dispose();
 
     expect(scope.disposed).toBe(true);
   });
 
-  test('marks children disposed at once', async () => {
-    const gate = Promise.withResolvers<void>();
+  test('marks scope and children disposed before calling disposables', () => {
+    const disposed: boolean[] = [];
     const scope = new TreeScope('@test/a');
     const child = scope.child();
     const grandchild = child.child();
-    scope.add(() => gate.promise);
+    scope.add(() => void disposed.push(scope.disposed, child.disposed, grandchild.disposed));
 
-    const disposed = scope.dispose();
+    scope.dispose();
 
-    expect(child.disposed).toBe(true);
-    expect(grandchild.disposed).toBe(true);
-    gate.resolve();
-    await disposed;
+    expect(disposed).toEqual([true, true, true]);
   });
 
-  test('disposes once', async () => {
+  test('disposes once', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     scope.add(() => void events.push('dispose'));
 
-    await Promise.all([scope.dispose(), scope.dispose()]);
-    await scope.dispose();
+    scope.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['dispose']);
   });
 
-  test('continues past throwing disposable', async () => {
+  test('continues past throwing disposable', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     const error = new Error('failed');
@@ -316,13 +319,13 @@ describe('dispose', () => {
       throw error;
     });
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['first']);
     expect(console.error).toHaveBeenCalledWith('Scope @test/a failed', error);
   });
 
-  test('sends throwing disposable to handler', async () => {
+  test('sends throwing disposable to handler', () => {
     const onError = vi.fn();
     const scope = new TreeScope('@test/a', { onError });
     const error = new Error('failed');
@@ -330,27 +333,27 @@ describe('dispose', () => {
       throw error;
     });
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(onError).toHaveBeenCalledWith(error, scope, expect.any(Function));
   });
 
-  test('leaves parent', async () => {
+  test('leaves parent', () => {
     const events: string[] = [];
     const scope = new TreeScope('@test/a');
     const child = scope.child();
     child.add(() => void events.push('dispose'));
 
-    await child.dispose();
-    await scope.dispose();
+    child.dispose();
+    scope.dispose();
 
     expect(events).toEqual(['dispose']);
   });
 
-  test('keeps parent', async () => {
+  test('keeps parent', () => {
     const scope = new TreeScope('@test/a');
 
-    await scope.child().dispose();
+    scope.child().dispose();
 
     expect(scope.disposed).toBe(false);
   });
@@ -361,7 +364,7 @@ describe('toAbortSignal', () => {
     const scope = new TreeScope('@test/a');
     const signal = scope.toAbortSignal();
 
-    void scope.dispose();
+    scope.dispose();
 
     expect(signal.aborted).toBe(true);
   });
@@ -370,7 +373,7 @@ describe('toAbortSignal', () => {
     const scope = new TreeScope('@test/a');
     const signal = scope.child().child().toAbortSignal();
 
-    void scope.dispose();
+    scope.dispose();
 
     expect(signal.aborted).toBe(true);
   });
@@ -379,7 +382,7 @@ describe('toAbortSignal', () => {
     const scope = new TreeScope('@test/a');
     const signal = scope.toAbortSignal();
 
-    void scope.child().dispose();
+    scope.child().dispose();
 
     expect(signal.aborted).toBe(false);
   });
@@ -387,7 +390,7 @@ describe('toAbortSignal', () => {
   test('returns aborted signal in disposed scope', () => {
     const scope = new TreeScope('@test/a');
     const child = scope.child();
-    void scope.dispose();
+    scope.dispose();
 
     expect(scope.toAbortSignal().aborted).toBe(true);
     expect(child.toAbortSignal().aborted).toBe(true);

@@ -16,7 +16,7 @@ describe('APPLICATION_SCOPE', () => {
     const child = APPLICATION_SCOPE.child();
     child.add(() => void events.push('dispose'));
 
-    await child.dispose();
+    child.dispose();
 
     expect(child.id).toBe('@elsewise');
     expect(events).toEqual(['dispose']);

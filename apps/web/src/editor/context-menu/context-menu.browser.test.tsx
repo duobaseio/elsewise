@@ -59,7 +59,7 @@ describe('EditorContextMenu', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.keyboard('{Escape}');
 
-    await scope.dispose();
+    scope.dispose();
     await open(view, 0);
     expect(labels()).toEqual(['Item', '-', 'Show context actions', '-', 'Paste', '-', 'Compare with']);
     expect(menuitem('More').query()).toBeNull();

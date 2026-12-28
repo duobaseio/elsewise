@@ -89,7 +89,10 @@ export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
         throw new Error('watch was called after its run ended');
       }
 
-      link(source[VALUE_NODE], node, version);
+      // Make sure node did not dispose itself during this run.
+      if (node.flags !== NONE) {
+        link(source[VALUE_NODE], node, version);
+      }
       return source.peek();
     };
 

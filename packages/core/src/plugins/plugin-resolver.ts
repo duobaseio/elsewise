@@ -9,6 +9,8 @@ import type { InstalledPlugin, InvalidPlugin } from './plugin';
  */
 export interface Lifecycle<Host> {
   onEnable?(scope: Scope, host: Host): void | Promise<void>;
+
+  onDisable?(host: Host): void | Promise<void>;
 }
 
 /**
@@ -37,6 +39,7 @@ export interface EnabledSnapshot {
 interface Running {
   readonly scope: TreeScope;
   readonly listeners: TreeScope;
+  readonly onDisable: () => void | Promise<void>;
 }
 
 /**
@@ -273,10 +276,13 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           try {
             await created.onEnable?.(scope, host);
             this.onEnable(scope, listeners, id, created, host);
-            entry.state = { status: 'enabled', running: { scope, listeners } };
+            entry.state = {
+              status: 'enabled',
+              running: { scope, listeners, onDisable: () => created.onDisable?.(host) },
+            };
           } catch (error) {
-            await listeners.dispose();
-            await scope.dispose();
+            listeners.dispose();
+            scope.dispose();
             throw error;
           }
         } catch (error) {
@@ -290,8 +296,8 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   }
 
   /**
-   * Called when a plugin is enabled. When it is disabled, `listeners` is disposed before `scope`, so that no listener
-   * is called while `scope` is being disposed.
+   * Called when a plugin is enabled. When it is disabled, `listeners` is disposed before its `onDisable` is called and
+   * `scope` is disposed, so that no listener is called while it is being disabled.
    */
   protected abstract onEnable(scope: Scope, listeners: Scope, id: string, plugin: Plugin, host: Host): void;
 
@@ -401,8 +407,13 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         if (state.status === 'enabled' && state.running !== undefined) {
           const { running } = state;
           entry.state = { status: 'enabled' };
-          await running.listeners.dispose();
-          await running.scope.dispose();
+          running.listeners.dispose();
+          try {
+            await running.onDisable();
+          } catch (error) {
+            console.error(`Plugin ${id} failed to disable`, error);
+          }
+          running.scope.dispose();
         }
 
         if ('error' in entry.plugin) {

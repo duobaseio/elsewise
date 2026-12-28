@@ -140,14 +140,14 @@ describe('scope', () => {
     const active = new ValueNotifier('a');
     effect(scope, ({ watch }) => void logs.push(watch(active)));
 
-    void scope.dispose();
+    scope.dispose();
     active.set('b');
 
     expect(logs).toEqual(['a']);
   });
 
-  test('skips effect in disposed scope', async () => {
-    await scope.dispose();
+  test('skips effect in disposed scope', () => {
+    scope.dispose();
 
     effect(scope, () => void logs.push('ran'));
 
@@ -158,7 +158,7 @@ describe('scope', () => {
     const active = new ValueNotifier('a');
     effect(scope, ({ watch, scope: run }) => {
       logs.push(watch(active));
-      run.toAbortSignal().addEventListener('abort', () => void scope.dispose());
+      run.toAbortSignal().addEventListener('abort', () => scope.dispose());
     });
 
     active.set('b');
@@ -181,18 +181,37 @@ describe('run scope', () => {
     expect(scopes.map(({ disposed }) => disposed)).toEqual([true, false]);
   });
 
+  test('calls disposables of run scope before next run', () => {
+    const active = new ValueNotifier('a');
+    const slots = new Map<string, string>();
+    effect(scope, ({ watch, scope }) => {
+      const value = watch(active);
+      slots.set('slot', value);
+      logs.push(`set ${value}`);
+      scope.add(() => {
+        slots.delete('slot');
+        logs.push(`delete ${value}`);
+      });
+    });
+
+    active.set('b');
+
+    expect(logs).toEqual(['set a', 'delete a', 'set b']);
+    expect(slots.get('slot')).toBe('b');
+  });
+
   test('disposes run scope when effect is disposed', () => {
     let run: { disposed: boolean } | undefined;
     const dispose = effect(scope, ({ scope }) => {
       run = scope;
     });
 
-    void dispose();
+    dispose();
 
     expect(run?.disposed).toBe(true);
   });
 
-  test('stops nested effect when outer effect runs again', async () => {
+  test('stops nested effect when outer effect runs again', () => {
     const a = { title: new ValueNotifier('a1') };
     const b = { title: new ValueNotifier('b1') };
     const active = new ValueNotifier(a);
@@ -206,7 +225,6 @@ describe('run scope', () => {
     b.title.set('b2');
 
     expect(logs).toEqual(['a1', 'b1', 'b2']);
-    await new Promise((resolve) => setTimeout(resolve));
     expect(a.title[VALUE_NODE].subs).toBeUndefined();
   });
 });
@@ -255,7 +273,7 @@ describe('async run', () => {
       throw new Error('failed');
     });
 
-    void dispose();
+    dispose();
     await new Promise((resolve) => setTimeout(resolve));
 
     expect(errors).toEqual([]);
@@ -280,7 +298,7 @@ describe('dispose', () => {
     const active = new ValueNotifier('a');
     const dispose = effect(scope, ({ watch }) => void logs.push(watch(active)));
 
-    void dispose();
+    dispose();
     active.set('b');
 
     expect(logs).toEqual(['a']);
@@ -291,7 +309,7 @@ describe('dispose', () => {
     const active = new ValueNotifier('a');
     const dispose = effect(scope, ({ watch, scope }) => {
       logs.push(watch(active));
-      scope.toAbortSignal().addEventListener('abort', () => void dispose());
+      scope.toAbortSignal().addEventListener('abort', () => dispose());
     });
 
     active.set('b');
@@ -299,6 +317,22 @@ describe('dispose', () => {
 
     expect(logs).toEqual(['a']);
     expect(active[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('skips link of watch after effect disposed itself', () => {
+    const active = new ValueNotifier('a');
+    const late = new ValueNotifier('late');
+    const dispose = effect(scope, ({ watch }) => {
+      if (watch(active) === 'b') {
+        dispose();
+        logs.push(watch(late));
+      }
+    });
+
+    active.set('b');
+
+    expect(logs).toEqual(['late']);
+    expect(late[VALUE_NODE].subs).toBeUndefined();
   });
 });
 

@@ -184,7 +184,7 @@ describe('call', () => {
     void manager.call(scope, 'count', new Uint8Array());
     expect(signals[0]?.aborted).toBe(false);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(signals[0]?.aborted).toBe(true);
   });
@@ -245,7 +245,7 @@ describe('stream', () => {
     manager.stream(scope, 'search');
     expect(signals[0]?.aborted).toBe(false);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(signals[0]?.aborted).toBe(true);
   });

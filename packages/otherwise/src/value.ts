@@ -2,6 +2,14 @@ import type { Link, ReactiveNode } from 'alien-signals/system';
 import { isEqual } from './equal';
 import { MUTABLE, trigger } from './graph';
 
+// TODO: Compare with the value that the watchers last saw in `ValueNode.update`, which always returns `true`. A value
+//  that is set and set back is not a change.
+// TODO: Add `computed`, a value that is computed from those it watches on its first read after one of them changed.
+// TODO: Throw on `set` while a computed is computing.
+// TODO: Add `MapNotifier`, a map that is set one entry at a time and watched as a whole.
+// TODO: Add `awaited`, a value that holds the state of a promise.
+// TODO: Add `streamed`, a value that is set by a function that runs only while the value is watched.
+
 export const VALUE_NODE = Symbol('node');
 
 /**

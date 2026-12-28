@@ -161,7 +161,7 @@ export class PluginStore extends PluginResolver<
       listeners.add(
         application.terminals.onClose((view) => {
           this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
-          void scopes.get(view.terminal)?.dispose();
+          scopes.get(view.terminal)?.dispose();
           scopes.delete(view.terminal);
         }),
       );

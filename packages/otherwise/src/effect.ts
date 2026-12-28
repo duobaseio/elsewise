@@ -7,8 +7,6 @@ import type { ValueListenable } from './value';
 // TODO: Run once for several sets inside a `batch`.
 // TODO: Skip a value that is set and set back before the effect runs.
 // TODO: Let `watch` take a computed.
-// TODO: Remove the links at once when the scope is disposed. `TreeScope.dispose` calls `dispose` a tick later.
-// TODO: Remove the link that `watch` adds after the effect disposed itself in the same run.
 
 /**
  * Watches the given listenable for changes.
@@ -65,7 +63,7 @@ export class Effect implements ReactiveNode {
     }
 
     if (this.flags & DIRTY || (this.flags & PENDING && this.deps !== undefined && checkDirty(this.deps, this))) {
-      void this.#current?.dispose();
+      this.#current?.dispose();
       // An abort listener of the run's scope may have disposed the effect or its scope.
       if (this.flags === NONE || this.#scope.disposed) {
         return;
@@ -101,6 +99,6 @@ export class Effect implements ReactiveNode {
 
   dispose(): void {
     untrack(this);
-    void this.#current?.dispose();
+    this.#current?.dispose();
   }
 }

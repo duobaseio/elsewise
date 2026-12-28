@@ -296,7 +296,7 @@ test('disposes addons once disposed', async () => {
   const scope = APPLICATION_SCOPE.child();
   setup.manager.addAddons(scope, [() => ({ activate() {}, dispose })]);
 
-  await scope.dispose();
+  scope.dispose();
 
   expect(dispose).toHaveBeenCalledOnce();
 });
@@ -312,11 +312,11 @@ test('keeps addon while another scope adds it', async () => {
   setup.manager.addAddons(first, [factory]);
   setup.manager.addAddons(second, [factory]);
 
-  await first.dispose();
+  first.dispose();
 
   expect(dispose).not.toHaveBeenCalled();
 
-  await second.dispose();
+  second.dispose();
 
   expect(dispose).toHaveBeenCalledOnce();
 });

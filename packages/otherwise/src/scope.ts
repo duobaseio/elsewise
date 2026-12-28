@@ -1,14 +1,12 @@
 /**
- * A function that releases a resource when called. Returned promises are always awaited.
+ * A function that releases a resource when called.
  */
-export type Disposable = () => void | Promise<void>;
+export type Disposable = () => void;
 
 /**
  * An error middleware for a scope and its children. `next` passes an error on to the parent scope's.
  */
 export type ErrorHandler = (error: unknown, scope: Scope, next: (error: unknown) => void) => void;
-
-const DISPOSE_TIMEOUT = 15_000;
 
 /**
  * A scope's options.
@@ -47,9 +45,9 @@ export interface Scope {
   readonly disposed: boolean;
 
   /**
-   * Adds a disposable that is disposed with the scope, in reverse order of adding.
+   * Adds a disposable that is called when the scope is disposed, in reverse order of adding.
    *
-   * It is immediately disposed if this scope is already disposed.
+   * It is immediately called if this scope is already disposed.
    */
   add(disposable: Disposable): void;
 
@@ -74,9 +72,9 @@ export interface Scope {
  */
 export interface DisposableScope extends Scope {
   /**
-   * Idempotently disposes the scope.
+   * Idempotently disposes the scope. Every disposable has been called once this returns.
    */
-  dispose(): Promise<void>;
+  dispose(): void;
 }
 
 /**
@@ -87,7 +85,7 @@ export class TreeScope implements DisposableScope {
   readonly label: string | undefined;
   #parent: TreeScope | undefined;
   #children: (Disposable | TreeScope)[] = [];
-  #pending: Promise<void> | undefined;
+  #disposed = false;
   #abort: AbortController | undefined;
   #onError: ErrorHandler | undefined;
 
@@ -105,7 +103,7 @@ export class TreeScope implements DisposableScope {
 
   add(disposable: Disposable): void {
     if (this.disposed) {
-      void this.#release(disposable);
+      this.#release(disposable);
     } else {
       this.#children.push(disposable);
     }
@@ -148,9 +146,7 @@ export class TreeScope implements DisposableScope {
   child(options?: ScopeOptions): TreeScope {
     const child = new TreeScope(this.id, options);
     child.#parent = this;
-    if (this.disposed) {
-      child.#pending = Promise.resolve();
-    } else {
+    if (!this.disposed) {
       this.#children.push(child);
     }
     return child;
@@ -164,21 +160,26 @@ export class TreeScope implements DisposableScope {
     return this.#abort.signal;
   }
 
-  dispose(): Promise<void> {
-    if (this.#pending === undefined) {
-      this.#pending = Promise.resolve().then(async () => {
-        if (this.#parent !== undefined) {
-          this.#parent.#children = this.#parent.#children.filter((entry) => entry !== this);
-        }
-
-        for (const entry of this.#children.toReversed()) {
-          await this.#release(entry);
-        }
-        this.#children = [];
-      });
-      this.#abortSignals();
+  dispose(): void {
+    if (this.#disposed) {
+      return;
     }
-    return this.#pending;
+
+    this.#disposed = true;
+    this.#abortSignals();
+    if (this.#parent !== undefined) {
+      this.#parent.#children = this.#parent.#children.filter((entry) => entry !== this);
+    }
+
+    const children = this.#children;
+    this.#children = [];
+    for (const entry of children.toReversed()) {
+      if (entry instanceof TreeScope) {
+        entry.dispose();
+      } else {
+        this.#release(entry);
+      }
+    }
   }
 
   #abortSignals() {
@@ -190,28 +191,19 @@ export class TreeScope implements DisposableScope {
     }
   }
 
-  async #release(entry: Disposable | TreeScope) {
-    if (entry instanceof TreeScope) {
-      await entry.dispose();
-      return;
-    }
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
+  #release(disposable: Disposable) {
     try {
-      await Promise.race([
-        entry(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`Took longer than ${DISPOSE_TIMEOUT}ms`)), DISPOSE_TIMEOUT);
-        }),
-      ]);
+      // An async function is assignable to a disposable. Its rejection would otherwise be unhandled.
+      const result: unknown = disposable();
+      if (result instanceof Promise) {
+        result.catch((error: unknown) => this.handle(error));
+      }
     } catch (error) {
       this.handle(error);
-    } finally {
-      clearTimeout(timer);
     }
   }
 
   get disposed(): boolean {
-    return this.#pending !== undefined || (this.#parent?.disposed ?? false);
+    return this.#disposed || (this.#parent?.disposed ?? false);
   }
 }

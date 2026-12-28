@@ -60,7 +60,7 @@ export class DaemonManager implements Daemon {
       );
       return response.payload;
     } finally {
-      void child.dispose();
+      child.dispose();
     }
   }
 

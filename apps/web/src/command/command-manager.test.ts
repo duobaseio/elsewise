@@ -187,7 +187,7 @@ describe('add', () => {
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
       { id: 'format', label: 'Format', scope: 'editor', group: EDITOR, run: () => true },
     ]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.commands.get('rename')?.label).toBe('First');
     expect(manager.commands.get('format')).toBeUndefined();
@@ -200,7 +200,7 @@ describe('add', () => {
     manager.add(APPLICATION_SCOPE, [
       { id: 'rename', label: 'Second', scope: 'editor', group: EDITOR, run: () => true },
     ]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.commands.get('rename')).toBeUndefined();
   });
@@ -211,7 +211,7 @@ describe('add', () => {
     manager.onChange(listener);
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -222,14 +222,14 @@ describe('add', () => {
     manager.add(APPLICATION_SCOPE, added);
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, added);
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.commands.get('rename')).toBe(added[0]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const manager = commands();
     manager.add(scope, [{ id: 'rename', label: 'Rename', scope: 'editor', group: EDITOR, run: () => true }]);
@@ -291,7 +291,7 @@ describe('addGroups', () => {
       { id: 'inC', label: 'In C', scope: 'editor', group: 'c', run: () => true },
       { id: 'inD', label: 'In D', scope: 'editor', group: 'd', run: () => true },
     ]);
-    await scope.dispose();
+    scope.dispose();
 
     expect([...manager.groups.keys()].filter((id) => id.length === 1)).toEqual(['d']);
     expect(manager.commands.has('inC')).toBe(false);
@@ -307,8 +307,8 @@ describe('addGroups', () => {
       { id: 'inA', label: 'In A', scope: 'editor', group: 'a', run: () => true },
       { id: 'inEditor', label: 'In editor', scope: 'editor', group: EDITOR, run: () => true },
     ]);
-    await groupScope.dispose();
-    await commandScope.dispose();
+    groupScope.dispose();
+    commandScope.dispose();
 
     expect(manager.commands.has('inEditor')).toBe(false);
   });
@@ -319,14 +319,14 @@ describe('addGroups', () => {
     manager.onChange(listener);
     const scope = APPLICATION_SCOPE.child();
     manager.addGroups(scope, [{ id: 'a', label: 'A' }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const manager = commands();
     manager.addGroups(scope, [{ id: '@example/plugin', label: 'Example' }]);
@@ -562,7 +562,7 @@ describe('keymap', () => {
 
     expect(manager.keymap.keys.editor.get('Ctrl-k')).toEqual(['rename']);
 
-    await scope.dispose();
+    scope.dispose();
     expect(manager.keymap.keys.editor.has('Ctrl-k')).toBe(false);
   });
 });

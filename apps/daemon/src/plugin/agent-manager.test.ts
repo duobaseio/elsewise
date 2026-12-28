@@ -74,7 +74,7 @@ describe('add', () => {
   test('removes agents on scope dispose', async () => {
     agents.add(scope, [{ name: 'Claude Code', icon, terminal }]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(await list()).toEqual([]);
   });

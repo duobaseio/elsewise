@@ -144,7 +144,7 @@ describe('call', () => {
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
 
-    await scope.dispose();
+    scope.dispose();
 
     await expect(daemon.call(callRequest('@acme/hello', 'greet'), requester.signal)).rejects.toMatchObject({
       code: Code.UNIMPLEMENTED,
@@ -168,7 +168,7 @@ describe('call', () => {
   test('ignores and logs handler added to disposed scope', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const scope = new TreeScope('@acme/hello');
-    await scope.dispose();
+    scope.dispose();
     daemon.handleCall(scope, 'greet', () => encoder.encode('hello'));
     daemon.ready();
 
@@ -188,7 +188,7 @@ describe('call', () => {
     const response = daemon.call(callRequest('@acme/hello', 'greet'), requester.signal);
     const signal = await called;
 
-    await scope.dispose();
+    scope.dispose();
 
     await expect(response).rejects.toMatchObject({ code: Code.UNAVAILABLE });
     expect(signal.aborted).toBe(true);
@@ -325,7 +325,7 @@ describe('stream', () => {
     const next = responses.next();
     const signal = await called;
 
-    await scope.dispose();
+    scope.dispose();
 
     await expect(next).rejects.toBeInstanceOf(TransportError);
     await expect(next).rejects.toMatchObject({ code: Code.UNAVAILABLE });

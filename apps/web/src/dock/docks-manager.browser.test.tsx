@@ -133,7 +133,7 @@ describe('addPanelSources', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelSources(scope, [TOOL]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(docks.panelSources).toEqual([REPORT]);
   });
@@ -145,7 +145,7 @@ describe('addPanelSources', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelSources(scope, [{ ...REPORT, tab: false }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(docks.panelSources).toEqual([REPORT]);
   });
@@ -159,7 +159,7 @@ describe('addPanelSources', () => {
     const report = attached.addPanel(REPORT.id, { tab: 'after', of: FILE });
     const tool = attached.addPanel(TOOL.id, { edge: 'bottom' });
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(attached.panels).toEqual([FILE, FILE_TREE, tool]);
     expect(report).not.toBeNull();
@@ -175,7 +175,7 @@ describe('onPanelSourcesChange', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelSources(scope, [REPORT]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
@@ -207,7 +207,7 @@ describe('addPanelMenu', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(docks.panelMenu).toHaveLength(1);
   });
@@ -232,7 +232,7 @@ describe('onPanelMenuChange', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
@@ -316,7 +316,7 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
     expect(docks.contextMenu).toHaveLength(10);
-    await scope.dispose();
+    scope.dispose();
 
     expect(docks.contextMenu).toHaveLength(9);
   });
@@ -330,7 +330,7 @@ describe('onContextMenuChange', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(changed).toHaveBeenCalledTimes(2);
   });
