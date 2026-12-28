@@ -3,7 +3,6 @@ import { checkDirty, DIRTY, flush, PENDING, track, untrack, WATCHING } from './g
 import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
-// TODO: Stop an effect that runs more than 100 times in one flush. Two effects that set each other's values loop.
 // TODO: Run effects in the order they were created.
 // TODO: Handle an async `run`, which type-checks today. Send its rejection to the scope, where it is unhandled now,
 //  and ignore that of a run that was superseded.
@@ -80,6 +79,11 @@ export class Effect implements ReactiveNode {
     } else {
       this.flags = WATCHING;
     }
+  }
+
+  abort(error: unknown): void {
+    this.dispose();
+    this.#scope.handle(error);
   }
 
   dispose(): void {

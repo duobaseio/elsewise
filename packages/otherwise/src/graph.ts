@@ -10,6 +10,8 @@ export const RECURSED_CHECK = 4;
 export const DIRTY = 16;
 export const PENDING = 32;
 
+const LIMIT = 100;
+
 let queued: Effect[] = [];
 let flushing = false;
 let cycle = 0;
@@ -39,7 +41,8 @@ export function trigger(node: ReactiveNode): void {
 }
 
 /**
- * Runs the queued effects, and those that they queue, unless an effect is running.
+ * Runs the queued effects, and those that they queue, unless an effect is running. An effect queued more than `LIMIT`
+ * times is stopped.
  */
 export function flush(): void {
   if (flushing || tracking > 0) {
@@ -47,11 +50,20 @@ export function flush(): void {
   }
 
   flushing = true;
+  const runs = new Map<Effect, number>();
   try {
     while (queued.length > 0) {
       const effects = queued;
       queued = [];
       for (const effect of effects) {
+        const count = (runs.get(effect) ?? 0) + 1;
+        runs.set(effect, count);
+
+        if (LIMIT < count) {
+          effect.abort(new Error(`effect ran more than ${LIMIT} times in one flush`));
+          continue;
+        }
+
         effect.update();
       }
     }

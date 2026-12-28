@@ -248,4 +248,38 @@ describe('errors', () => {
 
     expect(errors).toEqual([new Error('a'), new Error('b'), new Error('c')]);
   });
+
+  test('stops effect that runs more than 100 times in flush', () => {
+    const a = new ValueNotifier(0);
+    const b = new ValueNotifier(0);
+    effect(scope, ({ watch }) => b.set(watch(a) + 1));
+    effect(scope, ({ watch }) => a.set(watch(b) + 1));
+
+    expect(errors).toEqual([new Error('effect ran more than 100 times in one flush')]);
+  });
+
+  test('keeps other effect in loop active', () => {
+    const a = new ValueNotifier(0);
+    const b = new ValueNotifier(0);
+    effect(scope, ({ watch }) => b.set(watch(a) + 1));
+    effect(scope, ({ watch }) => a.set(watch(b) + 1));
+
+    b.set(-1);
+
+    expect(a.peek()).toBe(0);
+    expect(a[VALUE_NODE].subs).toBeUndefined();
+    expect(errors).toHaveLength(1);
+  });
+
+  test('counts runs per flush', () => {
+    const active = new ValueNotifier(0);
+    effect(scope, ({ watch }) => void logs.push(`${watch(active)}`));
+
+    for (let value = 1; value <= 150; value++) {
+      active.set(value);
+    }
+
+    expect(logs).toHaveLength(151);
+    expect(errors).toEqual([]);
+  });
 });
