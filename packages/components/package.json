@@ -72,7 +72,7 @@
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@fontsource-variable/public-sans": "catalog:",
     "@phosphor-icons/react": "^2.1.10",
-    "@pierre/trees": "1.2.0",
+    "@pierre/trees": "1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "inter-ui": "^4.1.1",
