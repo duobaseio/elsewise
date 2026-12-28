@@ -3,6 +3,7 @@ import manifest from '../package.json' with { type: 'json' };
 import { registerLogin } from './commands/login';
 import { registerLogout } from './commands/logout';
 import { registerPack } from './commands/pack/command';
+import { registerPublish } from './commands/publish/command';
 import { registerWhoami } from './commands/whoami';
 
 /**
@@ -15,6 +16,7 @@ export function createProgram(): Command {
   registerLogout(program);
   registerWhoami(program);
   registerPack(program);
+  registerPublish(program);
 
   return program;
 }

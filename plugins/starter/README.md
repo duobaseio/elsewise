@@ -181,6 +181,28 @@ spawn(process.execPath, [server, '--stdio']);
 The plugin needs a `README.md`, which the marketplace shows. `ewp pack` refuses a part with a `.env`, `.envrc`, `.netrc`
 or `.npmrc` file in it, since anyone can read a published plugin.
 
+## Publishing
+
+`ewp publish` packs the plugin and publishes it to the marketplace as the `version` in `manifest.json`:
+
+```bash
+ewp login
+ewp publish
+```
+
+The plugin's scope, `example` in `@example/starter`, has to be a publisher you manage. A published version cannot be
+changed, so raise `version` for the next one.
+
+With `daemon.targets`, every platform is published together. Give each one with `--target`, as for `ewp pack`, or run
+`ewp pack` on each platform, collect the bundles from every `dist/bundles/` in one folder and publish that:
+
+```bash
+ewp publish --bundles bundles/
+```
+
+Pack them all from the same source, since their manifests have to match. Every machine makes the same `frontend.tgz`, so
+keep any one of them.
+
 ## Installing
 
 Elsewise loads plugins from its data folder:

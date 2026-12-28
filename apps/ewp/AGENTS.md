@@ -1,7 +1,7 @@
 # CLI
 
-The `ewp` command. It will publish a plugin to the marketplace; today it signs in to the Elsewise service with
-`login`, `logout` and `whoami`, and builds a plugin and packs it into the bundles the marketplace takes with `pack`.
+The `ewp` command. It signs in to the Elsewise service with `login`, `logout` and `whoami`, builds a plugin and packs it
+into the bundles the marketplace takes with `pack`, and publishes them with `publish`.
 
 The name `elsewise` is kept for the command line that talks to the daemon.
 
@@ -15,6 +15,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/program.ts`         | `createProgram` builds the `ewp` command and registers every subcommand.         |
 | `src/commands/<name>.ts` | One subcommand per file, exporting a `register<Name>` that adds it to a program. |
 | `src/commands/pack/`     | `pack`: `command.ts` registers it, `pack.ts` packs, `validation.ts` refuses.     |
+| `src/commands/publish/`  | `publish`: `command.ts` registers it, `publish.ts` uploads and publishes.        |
 | `src/env.ts`             | `env`, the only place that reads an environment variable.                        |
 | `src/auth.ts`            | The service's auth calls: the device flow, issuing an API key and whose it is.   |
 | `src/credentials.ts`     | The sign-ins saved on disk, one for each service origin.                         |
@@ -93,6 +94,26 @@ platform or it has a `.node` file, since it would only run on some platforms.
 
 The limits are the service's, in `bundle.ts` of its repository. Change them together.
 
+## Publishing
+
+`publish [folder]` runs `pack`, asks the service for a link to upload each bundle to, uploads them one at a time, and
+tells the service to publish the version. The service checks the bundles before the version is public, and its reason
+for refusing one is printed as it is. When that last request gets no answer or a server error, the version may be public
+all the same, so `publish` says that instead of reporting a failure.
+
+The links go straight to the storage, so a bundle is uploaded with `fetch` and the headers the service gave, never with
+the API key.
+
+A published version cannot be changed, so all its bundles are uploaded together: `publish` refuses a daemon part that is
+not packed for every platform in `daemon.targets`.
+
+`publish --bundles <folder>` publishes what `pack` made on several machines, without the plugin's folder. `bundles.ts`
+reads the manifest from `frontend.tgz` and takes the daemon bundles it calls for. It refuses one that is missing, cannot
+be read to its end or has a different manifest, which the marketplace refuses too.
+
+It sends the key from `currentKey` in `src/credentials.ts`: the one in `ELSEWISE_TOKEN` before the saved one. Without a
+key it stops before the build.
+
 ## Environment
 
 Every variable is read through `env` in `src/env.ts`, which validates them with Zod and returns them typed. A new
@@ -105,14 +126,12 @@ variable is added to its schema and to `.env.example`, never read from `process.
 
 ## Planned: credentials for publishing
 
-Nothing below is built. The service has the routes for publishing, but `publish` does not exist yet.
+Nothing below is built.
 
-1. **Publishing takes an API key and nothing else.** `currentKey` in `src/credentials.ts` is what `publish` will send:
-   the key in `ELSEWISE_TOKEN` before the saved one. A 401 means the key expired, and the person signs in again.
-2. **CI passes a longer-lived key in `ELSEWISE_TOKEN`**, created in the web app with the same scope.
-3. **A theft is visible and reversible.** The organization is told of every publish, a published version cannot be
+1. **CI passes a longer-lived key in `ELSEWISE_TOKEN`**, created in the web app with the same scope.
+2. **A theft is visible and reversible.** The organization is told of every publish, a published version cannot be
    replaced, and the web app lists the keys and revokes them.
-4. **Later, CI publishes without a secret.** A GitHub workflow proves which repository it runs for through OIDC, and
+3. **Later, CI publishes without a secret.** A GitHub workflow proves which repository it runs for through OIDC, and
    the service checks that against the plugin's settings.
 
 The saved key stays in a file. The OS keychain is left out until someone needs it: it costs native code and a fallback

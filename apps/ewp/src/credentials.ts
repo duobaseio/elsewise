@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ewpConfigDir } from '@elsewise/core/node';
 import * as z from 'zod';
 import { env } from './env';
+import { CliError } from './error';
 
 const Credential = z.object({ key: z.string().min(1), expiresAt: z.iso.datetime().nullable() });
 
@@ -21,6 +22,15 @@ const Credentials = z.record(z.string(), Credential.optional().catch(undefined))
  */
 export function currentKey(): string | undefined {
   return env().token ?? readCredential()?.key;
+}
+
+/**
+ * Returns the error to throw when there is no API key or the service refuses it.
+ */
+export function signInError(): CliError {
+  return new CliError(
+    env().token ? 'The service did not accept the API key in ELSEWISE_TOKEN.' : 'Not signed in. Run `ewp login`.',
+  );
 }
 
 /**

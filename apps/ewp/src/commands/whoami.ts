@@ -1,9 +1,8 @@
 import { log } from '@clack/prompts';
 import type { Command } from 'commander';
 import { keyIdentity } from '../auth';
-import { currentKey } from '../credentials';
+import { currentKey, signInError } from '../credentials';
 import { env } from '../env';
-import { CliError } from '../error';
 
 /**
  * How many characters of an API key are printed.
@@ -21,9 +20,7 @@ export function registerWhoami(program: Command): void {
       const key = currentKey();
       const identity = key && (await keyIdentity(key));
       if (!identity) {
-        throw new CliError(
-          env().token ? 'The service did not accept the API key in ELSEWISE_TOKEN.' : 'Not signed in. Run `ewp login`.',
-        );
+        throw signInError();
       }
 
       const source = env().token ? 'ELSEWISE_TOKEN' : 'ewp login';
