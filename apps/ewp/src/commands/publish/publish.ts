@@ -62,7 +62,7 @@ export async function publish(folder: string, { target, bundles }: PublishOption
     await uploadBundle(bundle, signed);
   }
 
-  log.step('Waiting for the marketplace to check the plugin', { output: process.stderr });
+  log.step('Elsewise marketplace is verifying the plugin', { output: process.stderr });
   const published = await marketplacePluginVersionControllerPublishV1({
     ...version,
     body: { uploadId: upload.uploadId },
