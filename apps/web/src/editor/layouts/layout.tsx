@@ -97,8 +97,7 @@ export function sessionHistory(session: EditorSession | null): Extension {
 }
 
 export type EditorSource =
-  | { readonly type: 'workingTree'; readonly root?: URL; readonly file?: FileHandle }
-  | { readonly type: 'blob' };
+  { readonly type: 'workingTree'; readonly root?: URL; readonly file?: FileHandle } | { readonly type: 'blob' };
 
 export interface EditorExtensionsOptions {
   /**

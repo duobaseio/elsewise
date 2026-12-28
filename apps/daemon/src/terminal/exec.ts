@@ -41,9 +41,7 @@ export interface ExecOptions {
  * What a program emits.
  */
 export type ExecEvent =
-  | { case: 'stdout'; value: Uint8Array }
-  | { case: 'stderr'; value: Uint8Array }
-  | { case: 'exit'; value: Exit };
+  { case: 'stdout'; value: Uint8Array } | { case: 'stderr'; value: Uint8Array } | { case: 'exit'; value: Exit };
 
 /**
  * Runs a program to completion and yields its events.

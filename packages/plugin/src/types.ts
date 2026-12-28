@@ -26,8 +26,7 @@ export type JsonSerializable<T> = T extends string | number | boolean | null
  * A file's content.
  */
 export type FileContent =
-  | { readonly type: 'text'; readonly content: string }
-  | { readonly type: 'binary'; readonly content: Uint8Array };
+  { readonly type: 'text'; readonly content: string } | { readonly type: 'binary'; readonly content: Uint8Array };
 
 /**
  * Returns `value` without the keys whose value is `undefined`.
