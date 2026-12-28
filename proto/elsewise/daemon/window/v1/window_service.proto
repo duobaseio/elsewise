@@ -1,0 +1,46 @@
+edition = "2024";
+
+package elsewise.daemon.window.v1;
+
+import "elsewise/daemon/window/v1/panel.proto";
+
+// Tracks what is open in every window of the app.
+service WindowService {
+  // Streams a window's panels to the daemon.
+  //
+  // A window sends a request when the stream opens and each time its panels or focus change. Each request replaces the
+  // one before it. The window is removed when the stream ends.
+  rpc StreamWindow(stream StreamWindowRequest) returns (StreamWindowResponse);
+
+  // Streams the list of windows and their panels.
+  rpc WatchWindows(WatchWindowsRequest) returns (stream WatchWindowsResponse);
+}
+
+message StreamWindowRequest {
+  // The open panels, sorted by last focused first.
+  //
+  // Hidden panels are included. The file tree is not.
+  repeated Panel panels = 1;
+
+  // Whether the window has focus.
+  bool focused = 2;
+}
+
+message StreamWindowResponse {}
+
+message WatchWindowsRequest {}
+
+message WatchWindowsResponse {
+  // The windows, sorted by last focused first.
+  repeated Window windows = 1;
+
+  message Window {
+    // The open panels, sorted by last focused first.
+    //
+    // Hidden panels are included. The file tree is not.
+    repeated Panel panels = 1;
+
+    // Whether the window has focus.
+    bool focused = 2;
+  }
+}

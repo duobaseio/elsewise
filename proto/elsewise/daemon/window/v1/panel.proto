@@ -1,0 +1,50 @@
+edition = "2024";
+
+package elsewise.daemon.window.v1;
+
+// A panel open in a window.
+message Panel {
+  // The id of the workspace the panel belongs to.
+  string workspace_id = 1;
+
+  // Whether the panel is on screen. It is not when it is behind another tab or its group is hidden.
+  bool shown = 2;
+
+  // Whether the panel has focus in its window.
+  //
+  // Stays true when the window loses focus.
+  bool focused = 3;
+
+  // What the panel shows.
+  oneof content {
+    Custom custom = 4;
+    File file = 5;
+    Terminal terminal = 6;
+  }
+
+  // A panel that a plugin adds.
+  message Custom {
+    // The panel's type, e.g. "@acme/graphs/graph".
+    string type = 1;
+
+    // The plugin's own data.
+    //
+    // Limited to 64 KiB. Unset when there is none.
+    oneof data {
+      string text = 2;
+      bytes binary = 3;
+    }
+  }
+
+  // A file open in the editor.
+  message File {
+    // The file's path.
+    string absolute_path = 1;
+  }
+
+  // A terminal.
+  message Terminal {
+    // The terminal's id.
+    string terminal_id = 1;
+  }
+}
