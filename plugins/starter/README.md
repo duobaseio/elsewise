@@ -170,6 +170,14 @@ and a `pnpm-workspace.yaml`. To use another package manager, have Vite bundle th
 `ssr: { noExternal: true }` and list them in `devDependencies`. That does not work for native code. Install scripts only
 run when packing for the platform `ewp pack` runs on, so pack there if a dependency needs its script.
 
+The shortcuts in `node_modules/.bin` are not packed, since most of them need Node on the user's `PATH`. To start a
+dependency's command, run its file with the Node the daemon part runs on:
+
+```ts
+const server = createRequire(import.meta.url).resolve('typescript-language-server/lib/cli.mjs');
+spawn(process.execPath, [server, '--stdio']);
+```
+
 The plugin needs a `README.md`, which the marketplace shows. `ewp pack` refuses a part with a `.env`, `.envrc`, `.netrc`
 or `.npmrc` file in it, since anyone can read a published plugin.
 
