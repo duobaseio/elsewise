@@ -36,50 +36,41 @@ export interface ValueListenable<T> {
  * A value that can be read and written.
  */
 export class ValueNotifier<T> implements ValueListenable<T> {
-  readonly [VALUE_NODE]: ValueNotifierNode<T>;
+  readonly [VALUE_NODE] = new ValueNotifierNode();
   readonly #equals: (a: T, b: T) => boolean;
+  #current: T;
 
   constructor(initial: T, options?: ValueNotifierOptions<T>) {
     this.#equals = options?.equals ?? isEqual;
-    this[VALUE_NODE] = new ValueNotifierNode(initial, this.#equals);
+    this.#current = initial;
   }
 
   peek(): T {
-    return this[VALUE_NODE].current;
+    return this.#current;
   }
 
   /**
    * Sets the value. Does nothing if they are equal.
    */
   set(value: T): void {
-    const node = this[VALUE_NODE];
-    if (this.#equals(node.current, value)) {
+    if (this.#equals(this.#current, value)) {
       return;
     }
 
-    node.current = value;
-    trigger(node);
+    this.#current = value;
+    trigger(this[VALUE_NODE]);
   }
 }
 
-class ValueNotifierNode<T> implements ValueNode {
+class ValueNotifierNode implements ValueNode {
   flags = MUTABLE;
   subs?: Link;
   subsTail?: Link;
-  current: T;
-  #previous: T;
-  readonly #equals: (a: T, b: T) => boolean;
 
-  constructor(initial: T, equals: (a: T, b: T) => boolean) {
-    this.current = initial;
-    this.#previous = initial;
-    this.#equals = equals;
-  }
-
+  // Always update even if value A => B => A. MobX, Vue and Solid does too. Skipping it breaks effects that reset
+  // watched values. See also: https://github.com/stackblitz/alien-signals/issues/99
   update(): boolean {
     this.flags = MUTABLE;
-    const changed = !this.#equals(this.#previous, this.current);
-    this.#previous = this.current;
-    return changed;
+    return true;
   }
 }

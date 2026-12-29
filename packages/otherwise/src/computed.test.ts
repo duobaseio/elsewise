@@ -199,7 +199,7 @@ describe('computed', () => {
     expect(logs).toEqual([2, 6]);
   });
 
-  test('skips run for value set and set back', () => {
+  test('skips effect for value set and set back', () => {
     const count = new ValueNotifier(1);
     const double = computed(({ watch }) => {
       runs++;
@@ -213,7 +213,7 @@ describe('computed', () => {
     });
 
     expect(logs).toEqual([2]);
-    expect(runs).toBe(1);
+    expect(runs).toBe(2);
   });
 });
 

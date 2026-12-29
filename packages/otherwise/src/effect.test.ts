@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
+import { computed } from './computed';
 import { effect } from './effect';
 import { batch } from './graph';
 import { TreeScope } from './scope';
@@ -391,7 +392,7 @@ describe('batch', () => {
     expect(logs).toEqual(['a', 'b']);
   });
 
-  test('skips value set and set back', () => {
+  test('runs effect once for value set and set back', () => {
     const active = new ValueNotifier('a');
     effect(scope, ({ watch }) => void logs.push(watch(active)));
 
@@ -400,10 +401,10 @@ describe('batch', () => {
       active.set('a');
     });
 
-    expect(logs).toEqual(['a']);
+    expect(logs).toEqual(['a', 'a']);
   });
 
-  test('skips value set and set back in effect', () => {
+  test('runs effect once for value set and set back in effect', () => {
     const source = new ValueNotifier(0);
     const active = new ValueNotifier('a');
     effect(scope, ({ watch }) => void logs.push(watch(active)));
@@ -416,7 +417,7 @@ describe('batch', () => {
 
     source.set(1);
 
-    expect(logs).toEqual(['a']);
+    expect(logs).toEqual(['a', 'a']);
   });
 
   test('runs effect that watched value before it was set back', () => {
@@ -443,9 +444,8 @@ describe('batch', () => {
     expect(logs).toEqual(['b', 'a']);
   });
 
-  test('runs effect for value set back to unequal value', () => {
-    const a = { name: 'a' };
-    const active = new ValueNotifier(a, { equals: Object.is });
+  test('returns value that effect ran with from peek', () => {
+    const active = new ValueNotifier({ name: 'a' });
     effect(scope, ({ watch }) => void logs.push(watch(active)));
 
     batch(() => {
@@ -453,7 +453,7 @@ describe('batch', () => {
       active.set({ name: 'a' });
     });
 
-    expect(logs).toEqual([a, { name: 'a' }]);
+    expect(logs.at(-1)).toBe(active.peek());
   });
 
   test('runs effects at once after batch', () => {
@@ -464,6 +464,209 @@ describe('batch', () => {
     active.set('c');
 
     expect(logs).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('set in effect', () => {
+  test('runs effect again after it set watched value back', () => {
+    const requested = new ValueNotifier(false);
+    effect(scope, ({ watch }) => {
+      if (watch(requested)) {
+        requested.set(false);
+        logs.push('run');
+      }
+    });
+
+    requested.set(true);
+    requested.set(true);
+    requested.set(true);
+
+    expect(logs).toEqual(['run', 'run', 'run']);
+    expect(requested.peek()).toBe(false);
+  });
+
+  test('runs effect again after it clamped watched value', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch }) => {
+      if (watch(count) > 10) {
+        count.set(10);
+      }
+    });
+
+    count.set(11);
+    count.set(11);
+
+    expect(count.peek()).toBe(10);
+  });
+
+  test('does not run effect that set watched value when other effect watches value', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch }) => {
+      logs.push('run');
+      count.set(watch(count) + 1);
+    });
+
+    effect(scope, ({ watch }) => void watch(count));
+
+    expect(logs).toEqual(['run']);
+    expect(count.peek()).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('does not run effect that set watched value when created after other effect', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch }) => void logs.push(watch(count)));
+
+    effect(scope, ({ watch }) => count.set(watch(count) + 1));
+
+    expect(logs).toEqual([0, 1]);
+    expect(errors).toEqual([]);
+  });
+
+  test('runs effect that set watched value once for other change', () => {
+    const count = new ValueNotifier(0);
+    const other = new ValueNotifier('a');
+    effect(scope, ({ watch }) => {
+      watch(other);
+      count.set(watch(count) + 1);
+    });
+    effect(scope, ({ watch }) => void logs.push(watch(count)));
+
+    other.set('b');
+
+    expect(logs).toEqual([1, 2]);
+    expect(errors).toEqual([]);
+  });
+
+  test('runs effect that set value of watched computed once for other change', () => {
+    const count = new ValueNotifier(0);
+    const double = computed(({ watch }) => watch(count) * 2);
+    effect(scope, ({ watch }) => void logs.push(watch(double)));
+    effect(scope, ({ watch }) => {
+      watch(double);
+      count.set(count.peek() + 1);
+    });
+
+    count.set(5);
+
+    expect(logs).toEqual([0, 2, 10, 12]);
+    expect(errors).toEqual([]);
+  });
+
+  test('runs effect again after it set value and then watched computed of value', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(({ watch }) => watch(count) * 2);
+    effect(scope, ({ watch }) => {
+      const value = watch(count);
+      if (value % 2 === 0) {
+        count.set(value + 1);
+      }
+      logs.push(watch(double));
+    });
+
+    count.set(10);
+    count.set(20);
+
+    expect(logs).toEqual([2, 22, 42]);
+  });
+
+  test('runs effect again after it set two values of watched computed', () => {
+    const x = new ValueNotifier(0);
+    const y = new ValueNotifier(0);
+    const sum = computed(({ watch }) => watch(x) + watch(y));
+    effect(scope, ({ watch }) => {
+      const value = watch(sum);
+      logs.push(value);
+      if (value > 10) {
+        x.set(1);
+        y.set(1);
+      }
+    });
+
+    x.set(20);
+    x.set(5);
+
+    expect(logs).toEqual([0, 20, 6]);
+  });
+
+  test('runs effect again after it set value of watched computed back', () => {
+    const requested = new ValueNotifier(false);
+    const pending = computed(({ watch }) => watch(requested));
+    effect(scope, ({ watch }) => {
+      if (watch(pending)) {
+        requested.set(false);
+        logs.push('run');
+      }
+    });
+
+    requested.set(true);
+    requested.set(true);
+    requested.set(true);
+
+    expect(logs).toEqual(['run', 'run', 'run']);
+    expect(requested.peek()).toBe(false);
+  });
+
+  test('skips effect for equal computed after other watched values were set', () => {
+    const a = new ValueNotifier(0);
+    const b = new ValueNotifier(0);
+    const count = new ValueNotifier(0);
+    const even = computed(({ watch }) => watch(count) % 2 === 0);
+    effect(scope, ({ watch }) => {
+      watch(a);
+      watch(b);
+      watch(even);
+      logs.push('run');
+    });
+    batch(() => {
+      a.set(1);
+      b.set(1);
+    });
+
+    count.set(2);
+
+    expect(logs).toEqual(['run', 'run']);
+  });
+
+  test('counts run of effect that set watched value once', () => {
+    const count = new ValueNotifier(0);
+    const own = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    effect(scope, ({ watch }) => {
+      const value = watch(count);
+      own.set(watch(own) + 1);
+      other.set(value);
+    });
+
+    effect(scope, ({ watch }) => {
+      const value = watch(other);
+      if (value < 70) {
+        count.set(value + 1);
+      }
+    });
+
+    expect(count.peek()).toBe(70);
+    expect(errors).toEqual([]);
+  });
+
+  test('runs effect again for value set by error handler', () => {
+    const attempt = new ValueNotifier(0);
+    const retrying = new TreeScope('@test/b', { onError: () => attempt.set(attempt.peek() + 1) });
+    const started = new ValueNotifier(false);
+    effect(retrying, ({ watch }) => {
+      if (!watch(started)) {
+        return;
+      }
+
+      logs.push(watch(attempt));
+      if (attempt.peek() < 3) {
+        throw new Error('failed');
+      }
+    });
+
+    started.set(true);
+
+    expect(logs).toEqual([0, 1, 2, 3]);
   });
 });
 

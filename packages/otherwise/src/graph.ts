@@ -49,11 +49,13 @@ export function batch(run: () => void): void {
  * Marks `node` as changed and runs the effects that depend on it, once the effect that is running has ended.
  */
 export function trigger(node: ReactiveNode): void {
-  node.flags = MUTABLE | DIRTY;
-  if (node.subs !== undefined) {
-    propagate(node.subs, tracking > 0);
-    flush();
+  if (node.subs === undefined) {
+    return;
   }
+
+  node.flags = MUTABLE | DIRTY;
+  propagate(node.subs, tracking > 0);
+  flush();
 }
 
 /**
@@ -129,6 +131,21 @@ function prune(node: ReactiveNode) {
   while (stale !== undefined) {
     stale = unlink(stale, node);
   }
+}
+
+/**
+ * Brings every value that `node` watches up to date.
+ */
+export function refreshDependencies(node: ReactiveNode): void {
+  for (let dependency = node.deps; dependency !== undefined; dependency = dependency.nextDep) {
+    if (isValue(dependency.dep)) {
+      refresh(dependency.dep);
+    }
+  }
+}
+
+function isValue(node: ReactiveNode): node is ValueNode {
+  return 'update' in node;
 }
 
 /**

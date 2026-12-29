@@ -1,5 +1,5 @@
 import type { Link, ReactiveNode } from 'alien-signals/system';
-import { checkDirty, DIRTY, flush, NONE, PENDING, track, untrack, WATCHING } from './graph';
+import { checkDirty, DIRTY, flush, NONE, PENDING, refreshDependencies, track, untrack, WATCHING } from './graph';
 import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
@@ -29,6 +29,12 @@ export interface EffectContext {
 
 /**
  * Runs `run` immediately, then whenever a value it watches changes, until `scope` is disposed.
+ *
+ * It is safe to set a value that is also watched:
+ *
+ * ```ts
+ * effect(scope, ({ watch }) => count.set(watch(count) + 1)); // Does not re-run the effect.
+ * ```
  *
  * Errors thrown inside `run` are forwarded to the scope's error handler, unless they are a promise's rejection after
  * the run's scope is disposed.
@@ -69,6 +75,7 @@ export class Effect implements ReactiveNode {
       const scope = this.#scope.child();
       this.#current = scope;
 
+      let failure: { error: unknown } | undefined;
       try {
         track(this, WATCHING, (watch) => {
           const result = this.#run({ watch, scope });
@@ -81,8 +88,20 @@ export class Effect implements ReactiveNode {
           }
         });
       } catch (error) {
-        this.#scope.handle(error);
+        failure = { error };
       }
+
+      if (this.flags !== NONE) {
+        this.flags = WATCHING;
+      }
+      refreshDependencies(this);
+
+      if (failure !== undefined) {
+        // This needs to be lass since a scope's error handler MAY set a value that this effect watches.
+        // Doing this last ensures that the effect will re-run.
+        this.#scope.handle(failure.error);
+      }
+
       flush();
     } else {
       this.flags = WATCHING;
