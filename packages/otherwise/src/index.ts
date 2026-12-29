@@ -1,6 +1,7 @@
 export { type ComputedContext, type ComputedOptions, computed } from './computed';
 export { type EffectContext, effect } from './effect';
 export { type Equatable, isEqual } from './equal';
+export { type Listenable, Notifier } from './event';
 export { batch } from './graph';
 export {
   type Disposable,
