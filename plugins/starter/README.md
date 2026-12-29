@@ -11,6 +11,12 @@ servers.
 | `frontend/`     | The frontend part, built against `@elsewise/frontend-plugin`. |
 | `daemon/`       | The daemon part, built against `@elsewise/daemon-plugin`.     |
 
+`ewp init` creates a plugin from it, in a new folder with the plugin's name, and asks whether to add a daemon part:
+
+```bash
+ewp init @acme/todo
+```
+
 ## Manifest
 
 `manifest.json` describes the plugin and its parts. A plugin has a frontend part, and may have a daemon part. The parts

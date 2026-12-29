@@ -1,7 +1,8 @@
 # CLI
 
-The `ewp` command. It signs in to the Elsewise service with `login`, `logout` and `whoami`, builds a plugin and packs it
-into the bundles the marketplace takes with `pack`, and publishes them with `publish`.
+The `ewp` command. It creates a plugin with `init`, signs in to the Elsewise service with `login`, `logout` and
+`whoami`, builds a plugin and packs it into the bundles the marketplace takes with `pack`, and publishes them with
+`publish`.
 
 The name `elsewise` is kept for the command line that talks to the daemon.
 
@@ -14,6 +15,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/main.ts`            | The entry point: builds the program and parses `process.argv`.                   |
 | `src/program.ts`         | `createProgram` builds the `ewp` command and registers every subcommand.         |
 | `src/commands/<name>.ts` | One subcommand per file, exporting a `register<Name>` that adds it to a program. |
+| `src/commands/init/`     | `init`: `command.ts` registers it, `init.ts` fills in what `starter.ts` copies.  |
 | `src/commands/pack/`     | `pack`: `command.ts` registers it, `pack.ts` packs, `validation.ts` refuses.     |
 | `src/commands/publish/`  | `publish`: `command.ts` registers it, `publish.ts` uploads and publishes.        |
 | `src/env.ts`             | `env`, the only place that reads an environment variable.                        |
@@ -22,7 +24,7 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/error.ts`           | `CliError`, which `main.ts` reports by its message and exits with status 1.      |
 | `src/run.ts`             | `run` starts another program and throws a `CliError` when it fails.              |
 | `src/**/*.test.ts`       | A module's tests, beside it. A command's run it through `createProgram`.         |
-| `tsdown.config.ts`       | Bundles `src/main.ts` into `dist/ewp.js`, which `bin` points at.                 |
+| `tsdown.config.ts`       | Bundles `src/main.ts` into `dist/ewp.js`, and copies the starter beside it.      |
 
 ## Stack
 
@@ -40,6 +42,30 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 `pnpm dev <args>` runs the sources through tsx, with the variables in `.env` when there is one. `pnpm build` writes
 `dist/ewp.js`, with the dependencies left as imports for the package manager to install and the dev dependencies
 it imports bundled in.
+
+## Creating a plugin
+
+`init [id] [folder]` copies `plugins/starter` into a new folder with the plugin's name. It asks for the id when it is
+left out, and refuses a folder that has anything but `.git` in it.
+
+It also asks whether the plugin has a daemon part, unless `--daemon` or `--no-daemon` says so. Without a terminal to ask
+in, the plugin has only a frontend part. Its `main.ts` is then the one in `init.ts`, as the starter's calls the daemon.
+
+It asks whether to create a git repository too, unless `--git` or `--no-git` says so. Without a terminal, it creates
+none.
+
+It then runs `pnpm install` in the new folder. When that or `git init` fails, the files are kept and `init` only warns.
+
+The build copies the starter into `dist/starter/`, so a plugin starts from the one its `ewp` was released with. Run
+from source, `init` reads `plugins/starter` itself. `starter.ts` leaves out the lockfile and the repo's own docs, which
+do not fit a new plugin, and every dotfile, since a `.env` in the starter would ship with `ewp`. `init` writes a
+`.gitignore` of its own. Any other file added to the starter is copied.
+
+`init` puts the plugin's id and names in place of the starter's, and a version of each `@elsewise/*` package in place
+of its link to this repo. The version is the one in the package's `package.json` when `ewp` is built, so release the
+packages before `ewp`. The `description` and `topics` describe the starter, so `init` replaces them with a general
+description, which publishing requires, and no topics. It sets each JSON field by name and leaves the code alone, so
+the starter's code never mentions the starter.
 
 ## Signing in
 

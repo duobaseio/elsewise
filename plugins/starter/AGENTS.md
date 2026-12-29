@@ -1,6 +1,6 @@
 # Starter
 
-A starter template for an Elsewise plugin, with a frontend part and a daemon part, which plugin authors copy. It is
+A starter template for an Elsewise plugin, with a frontend part and a daemon part, which `ewp init` copies. It is
 its own pnpm workspace, fenced from the repo's: run pnpm from **this folder**, and run `pnpm install` here after the
 repo's.
 

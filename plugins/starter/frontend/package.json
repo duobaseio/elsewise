@@ -2,7 +2,7 @@
   "name": "starter-frontend",
   "private": true,
   "type": "module",
-  "description": "The starter's frontend part, which runs in the app.",
+  "description": "The frontend part, which runs in the app.",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit"
