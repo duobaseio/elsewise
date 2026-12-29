@@ -29,6 +29,7 @@ describe('ewp logout', () => {
     await ewpLogout();
 
     expect(readCredential()).toBeUndefined();
+    expect(log.success).toHaveBeenCalledWith(expect.stringContaining('works until it expires'));
   });
 
   test('warns that the key in the environment is still used', async () => {
@@ -36,6 +37,6 @@ describe('ewp logout', () => {
 
     await ewpLogout();
 
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('ELSEWISE_TOKEN'));
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('ELSEWISE_TOKEN'), { output: process.stderr });
   });
 });

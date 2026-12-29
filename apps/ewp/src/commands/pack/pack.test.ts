@@ -54,7 +54,13 @@ beforeEach(() => {
     printed += chunk;
     return true;
   });
-  write({ 'README.md': '# Git', 'dist/manifest.json': MANIFEST, 'dist/frontend/main.js': 'export {};' });
+  write({
+    'README.md': '# Git',
+    'package.json': {},
+    'manifest.json': MANIFEST,
+    'dist/manifest.json': MANIFEST,
+    'dist/frontend/main.js': 'export {};',
+  });
 });
 
 afterEach(() => {
@@ -186,6 +192,14 @@ test('replaces the bundles of an earlier pack', async () => {
 
   await run();
 
+  expect(bundles()).toEqual(['frontend.tgz']);
+});
+
+test('leaves a folder without a plugin as it is', async () => {
+  fs.rmSync(path.join(folder, 'manifest.json'));
+  write({ 'dist/bundles/frontend.tgz': 'mine' });
+
+  await expect(run()).rejects.toThrow('There is no plugin in');
   expect(bundles()).toEqual(['frontend.tgz']);
 });
 

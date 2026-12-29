@@ -26,7 +26,7 @@ export function env(variables: NodeJS.ProcessEnv = process.env): Env {
   });
   if (!result.success) {
     const problems = result.error.issues.map((issue) => `  ${variableOf(issue.path)}: ${issue.message}`);
-    throw new CliError(`Invalid environment:\n${problems.join('\n')}\nSee .env.example.`);
+    throw new CliError(`Invalid environment:\n${problems.join('\n')}`);
   }
   return result.data;
 }

@@ -36,6 +36,18 @@ const MAX_ENTRIES = 10_000;
 const SECRET_FILE = /^\.(npmrc|netrc|envrc|env(\.(?!example$).+)?)$/i;
 
 /**
+ * Throws an error unless `folder` has a plugin.
+ */
+export function requirePlugin(folder: string): void {
+  const missing = ['package.json', 'manifest.json'].find((file) => !fs.existsSync(path.join(folder, file)));
+  if (missing !== undefined) {
+    throw new CliError(
+      `There is no plugin in ${path.resolve(folder)}: it has no ${missing}. Run this in a plugin's folder, or give the folder's path.`,
+    );
+  }
+}
+
+/**
  * Throws an error unless `file` is a README the marketplace accepts.
  */
 export function requireReadme(file: string): void {

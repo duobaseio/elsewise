@@ -22,8 +22,9 @@ const ewpInit = (...args: string[]) => createProgram().parseAsync(['init', ...ar
 const manifest = () => JSON.parse(fs.readFileSync(path.join(folder, 'todo', 'manifest.json'), 'utf8'));
 const nextSteps = () => vi.mocked(log.message).mock.lastCall?.[0];
 
-function terminal(isTTY: boolean): void {
-  vi.spyOn(process, 'stdin', 'get').mockReturnValue({ isTTY } as typeof process.stdin);
+function terminal(stdin: boolean, stderr: boolean): void {
+  vi.spyOn(process, 'stdin', 'get').mockReturnValue({ isTTY: stdin } as typeof process.stdin);
+  vi.spyOn(process, 'stderr', 'get').mockReturnValue({ isTTY: stderr } as typeof process.stderr);
 }
 
 beforeEach(() => {
@@ -43,7 +44,7 @@ afterEach(() => {
 
 describe('ewp init', () => {
   describe('in a terminal', () => {
-    beforeEach(() => terminal(true));
+    beforeEach(() => terminal(true, true));
 
     test('asks for the id, the daemon part and a git repository', async () => {
       vi.mocked(text).mockResolvedValueOnce('@acme/todo');
@@ -55,6 +56,17 @@ describe('ewp init', () => {
       expect(run).toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd: 'todo' });
     });
 
+    test('asks on stderr', async () => {
+      vi.mocked(text).mockResolvedValueOnce('@acme/todo');
+      vi.mocked(confirm).mockResolvedValue(false);
+
+      await ewpInit();
+
+      for (const [options] of [...vi.mocked(text).mock.calls, ...vi.mocked(confirm).mock.calls]) {
+        expect(options.output).toBe(process.stderr);
+      }
+    });
+
     test('creates nothing when a question is cancelled', async () => {
       vi.mocked(text).mockResolvedValueOnce('@acme/todo');
       vi.mocked(confirm).mockResolvedValueOnce(CANCEL_SYMBOL);
@@ -64,8 +76,11 @@ describe('ewp init', () => {
     });
   });
 
-  describe('without a terminal', () => {
-    beforeEach(() => terminal(false));
+  describe.each([
+    [false, true],
+    [true, false],
+  ])('without a terminal (stdin %s, stderr %s)', (stdin, stderr) => {
+    beforeEach(() => terminal(stdin, stderr));
 
     test('refuses a missing id', async () => {
       await expect(ewpInit()).rejects.toThrow("Give the plugin's id");

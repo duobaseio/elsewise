@@ -14,18 +14,17 @@ import {
   MAX_MANIFEST_SIZE,
   requireAcceptable,
   requirePart,
+  requirePlugin,
   requireReadme,
   requireSize,
   requireText,
   requireUniversal,
 } from './validation';
 
-const PackageJson = z
-  .object({
-    elsewise: z.strictObject({ build: z.string().trim().min(1).optional() }).optional(),
-    scripts: z.record(z.string(), z.string()).optional(),
-  })
-  .default({});
+const PackageJson = z.object({
+  elsewise: z.strictObject({ build: z.string().trim().min(1).optional() }).optional(),
+  scripts: z.record(z.string(), z.string()).optional(),
+});
 
 /**
  * The names of files an operating system adds to folders (e.g. `.DS_Store`).
@@ -80,6 +79,7 @@ export interface PackedPlugin {
  * @throws {CliError} The build failed, or the marketplace would refuse the plugin.
  */
 export async function pack(folder: string, forced: DaemonTarget[] = []): Promise<PackedPlugin> {
+  requirePlugin(folder);
   const output = path.join(folder, 'dist', 'bundles');
   fs.rmSync(output, { recursive: true, force: true });
 

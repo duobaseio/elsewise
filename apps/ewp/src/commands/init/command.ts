@@ -2,8 +2,9 @@ import { type CANCEL_SYMBOL, confirm, isCancel, log, text } from '@clack/prompts
 import { PluginId } from '@elsewise/plugin';
 import { type Command, InvalidArgumentError } from 'commander';
 import { CliError } from '../../error';
+import { DOCS } from '../../links';
 import { run } from '../../run';
-import { DOCS, init } from './init';
+import { init } from './init';
 
 const EXPECTED = 'Expected a scope and a name of lowercase letters, digits and hyphens (e.g. @acme/todo).';
 
@@ -13,13 +14,21 @@ const EXPECTED = 'Expected a scope and a name of lowercase letters, digits and h
 export function registerInit(program: Command): void {
   program
     .command('init')
-    .description('Create a plugin from the starter.')
+    .description('Create a plugin from the starter and install its dependencies with pnpm.')
     .argument('[id]', "the plugin's id (e.g. @acme/todo)", parseId)
     .argument('[folder]', "the folder to create it in, by default the plugin's name")
     .option('--daemon', 'add a daemon part, which runs on the daemon machine in Node.js')
     .option('--no-daemon', 'create only a frontend part')
     .option('--git', 'create a git repository')
     .option('--no-git', 'do not create a git repository')
+    .addHelpText(
+      'after',
+      `
+Examples:
+  ewp init
+  ewp init @acme/todo
+  ewp init @acme/todo ./plugins/todo --daemon --no-git`,
+    )
     .action(async (given: PluginId | undefined, folder: string | undefined, options: InitOptions) => {
       const id = given ?? (await askId());
       const daemon = options.daemon ?? (await askDaemon());
@@ -82,13 +91,14 @@ function parseId(value: string): PluginId {
 }
 
 async function askId(): Promise<PluginId> {
-  if (!process.stdin.isTTY) {
+  if (!canAsk()) {
     throw new CliError("Give the plugin's id (e.g. `ewp init @acme/todo`).");
   }
   const id = await text({
     message: "What is the plugin's id?",
     placeholder: '@acme/todo',
     validate: (value) => (PluginId.safeParse(value).success ? undefined : EXPECTED),
+    output: process.stderr,
   });
   return answered(id);
 }
@@ -102,10 +112,14 @@ function askGit(): Promise<boolean> {
 }
 
 async function ask(message: string, initialValue: boolean): Promise<boolean> {
-  if (!process.stdin.isTTY) {
+  if (!canAsk()) {
     return false;
   }
-  return answered(await confirm({ message, initialValue }));
+  return answered(await confirm({ message, initialValue, output: process.stderr }));
+}
+
+function canAsk(): boolean {
+  return process.stdin.isTTY && process.stderr.isTTY;
 }
 
 function answered<T>(answer: T | typeof CANCEL_SYMBOL): T {

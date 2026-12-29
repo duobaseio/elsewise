@@ -27,6 +27,14 @@ function answer(status: number, body: unknown): void {
   fetch.mockResolvedValueOnce(Response.json(body, { status }));
 }
 
+function neverAnswer(): void {
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+  fetch.mockImplementation(async (input, init) => {
+    new Request(input, init).signal.throwIfAborted();
+    return new Promise(() => {});
+  });
+}
+
 beforeEach(() => {
   vi.stubEnv('ELSEWISE_API_URL', API);
   fetch = vi.fn<typeof globalThis.fetch>();
@@ -53,7 +61,19 @@ describe('requestDeviceCode', () => {
   test('fails when the service cannot be reached', async () => {
     fetch.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(requestDeviceCode()).rejects.toThrow(`Could not reach ${API}.`);
+    await expect(requestDeviceCode()).rejects.toThrow(`No answer from ${API}.`);
+  });
+
+  test('gives up on a service that does not answer', async () => {
+    neverAnswer();
+
+    await expect(requestDeviceCode()).rejects.toThrow(`No answer from ${API}.`);
+  });
+
+  test('fails when the answer has no code', async () => {
+    fetch.mockResolvedValueOnce(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }));
+
+    await expect(requestDeviceCode()).rejects.toThrow('The service did not start the sign-in.');
   });
 
   test('states why the service refuses', async () => {
@@ -109,7 +129,7 @@ describe('awaitToken', () => {
   test('fails when the service can no longer be reached', async () => {
     fetch.mockRejectedValue(new TypeError('fetch failed'));
 
-    const done = expect(awaitToken({ ...code, expires_in: 12 })).rejects.toThrow(`Could not reach ${API}.`);
+    const done = expect(awaitToken({ ...code, expires_in: 12 })).rejects.toThrow(`No answer from ${API}.`);
     await vi.advanceTimersByTimeAsync(12_000);
     await done;
   });
@@ -151,7 +171,13 @@ describe('createApiKey', () => {
   test('fails when the service cannot be reached', async () => {
     fetch.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(createApiKey('token')).rejects.toThrow(`Could not reach ${API}.`);
+    await expect(createApiKey('token')).rejects.toThrow(`No answer from ${API}.`);
+  });
+
+  test('gives up on a service that does not answer', async () => {
+    neverAnswer();
+
+    await expect(createApiKey('token')).rejects.toThrow(`No answer from ${API}.`);
   });
 
   test('fails when the service refuses', async () => {
@@ -172,7 +198,19 @@ describe('keyIdentity', () => {
   test('fails when the service cannot be reached', async () => {
     fetch.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(keyIdentity('ew_u_key')).rejects.toThrow(`Could not reach ${API}.`);
+    await expect(keyIdentity('ew_u_key')).rejects.toThrow(`No answer from ${API}.`);
+  });
+
+  test('gives up on a service that does not answer', async () => {
+    neverAnswer();
+
+    await expect(keyIdentity('ew_u_key')).rejects.toThrow(`No answer from ${API}.`);
+  });
+
+  test('fails when the answer has no user', async () => {
+    fetch.mockResolvedValueOnce(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }));
+
+    await expect(keyIdentity('ew_u_key')).rejects.toThrow('The service did not say who is signed in.');
   });
 
   test('returns nothing when the service no longer accepts the key', async () => {

@@ -5,9 +5,8 @@ import daemonPlugin from '../../../../../packages/daemon-plugin/package.json' wi
 import frontendPlugin from '../../../../../packages/frontend-plugin/package.json' with { type: 'json' };
 import plugin from '../../../../../packages/plugin/package.json' with { type: 'json' };
 import { CliError } from '../../error';
+import { DOCS } from '../../links';
 import { copyStarter, STARTER } from './starter';
-
-export const DOCS = 'https://github.com/duobaseio/elsewise/tree/main/plugins/starter';
 
 /**
  * Creates the plugin `id` from the starter in the given folder.

@@ -10,6 +10,7 @@ const directory = vi.hoisted(() => ({ path: '' }));
 
 vi.mock('@elsewise/core/node', () => ({ ewpConfigDir: () => directory.path }));
 vi.mock('@clack/prompts', () => ({ log: { success: vi.fn() } }));
+vi.mock('../step', () => ({ step: <T>(_message: string, work: Promise<T>) => work }));
 
 const saved = { key: 'ew_u_key', expiresAt: '2026-01-01T12:00:00.000Z' };
 const current = {
