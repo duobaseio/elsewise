@@ -15,6 +15,7 @@ const file = () => path.join(directory.path, 'credentials.json');
 beforeEach(() => {
   directory.path = fs.mkdtempSync(path.join(os.tmpdir(), 'ewp-credentials-test-'));
   vi.stubEnv('ELSEWISE_API_URL', API);
+  vi.stubEnv('ELSEWISE_TOKEN', '');
   vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00.000Z') });
 });
 

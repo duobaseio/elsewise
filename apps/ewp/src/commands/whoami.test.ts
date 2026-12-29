@@ -26,11 +26,13 @@ beforeEach(() => {
   directory.path = fs.mkdtempSync(path.join(os.tmpdir(), 'ewp-whoami-test-'));
   fetch = vi.fn<typeof globalThis.fetch>();
   vi.stubGlobal('fetch', fetch);
+  vi.stubEnv('ELSEWISE_TOKEN', '');
   vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00.000Z') });
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   fs.rmSync(directory.path, { recursive: true, force: true });
 });
