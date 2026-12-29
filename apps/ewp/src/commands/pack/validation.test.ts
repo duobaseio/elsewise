@@ -7,6 +7,7 @@ import { MiB } from './files';
 import {
   requireAcceptable,
   requirePart,
+  requirePlugin,
   requireReadme,
   requireSize,
   requireText,
@@ -28,6 +29,24 @@ beforeEach(() => {
 
 afterEach(() => {
   fs.rmSync(folder, { recursive: true, force: true });
+});
+
+describe('requirePlugin', () => {
+  test('accepts a folder with a package.json and a manifest.json', () => {
+    write('package.json');
+    write('manifest.json');
+
+    expect(() => requirePlugin(folder)).not.toThrow();
+  });
+
+  test.each([
+    ['package.json', 'manifest.json'],
+    ['manifest.json', 'package.json'],
+  ])('refuses a folder with only a %s', (existing, missing) => {
+    write(existing);
+
+    expect(() => requirePlugin(folder)).toThrow(`There is no plugin in ${folder}: it has no ${missing}.`);
+  });
 });
 
 describe('requireReadme', () => {

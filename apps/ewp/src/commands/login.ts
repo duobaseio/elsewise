@@ -1,10 +1,11 @@
-import { log, spinner } from '@clack/prompts';
+import { log } from '@clack/prompts';
 import type { Command } from 'commander';
 import open from 'open';
-import { awaitToken, createApiKey, keyIdentity, requestDeviceCode, signOut } from '../auth';
+import { API_KEY_HOURS, awaitToken, createApiKey, keyIdentity, requestDeviceCode, signOut } from '../auth';
 import { writeCredential } from '../credentials';
 import { env } from '../env';
 import { CliError } from '../error';
+import { step } from '../step';
 
 /**
  * Registers `login`.
@@ -14,38 +15,31 @@ export function registerLogin(program: Command): void {
     .command('login')
     .description('Sign in to Elsewise through the browser.')
     .action(async () => {
-      const code = await requestDeviceCode();
-      log.info(`Confirm the code ${code.user_code} at ${code.verification_uri}`);
+      const code = await step('Starting the sign-in', requestDeviceCode());
+      log.info(`Confirm the code ${code.user_code} at ${code.verification_uri}`, { output: process.stderr });
       open(code.verification_uri_complete).catch(() => {});
 
-      // TODO: Remove `fail` and `onCancel` once clack's spinner exits with an error on Ctrl+C.
-      const fail = () => {
-        process.exitCode = 1;
-      };
-      process.once('exit', fail);
-      const waiting = spinner({ onCancel: () => process.exit(1) });
-      waiting.start('Waiting for the sign-in to be approved');
-      const token = await awaitToken(code).finally(() => {
-        process.off('exit', fail);
-        waiting.clear();
-      });
+      const token = await step('Waiting for the sign-in to be approved', awaitToken(code));
 
       let ended = false;
-      const apiKey = await createApiKey(token).finally(async () => {
+      const issued = createApiKey(token).finally(async () => {
         ended = await signOut(token).catch(() => false);
       });
-      const identity = await keyIdentity(apiKey.key);
+      const apiKey = await step('Creating an API key', issued);
+      const identity = await step('Checking the API key', keyIdentity(apiKey.key));
       if (!identity) {
         throw new CliError('The service did not accept the API key it issued.');
       }
 
       writeCredential(apiKey);
-      log.success(`Signed in as ${identity.user.name}.`);
+      log.success(`Signed in as ${identity.user.name} for ${API_KEY_HOURS} hours.`);
       if (!ended) {
-        log.warn('The service could not end the session the sign-in used.');
+        log.warn('The service could not end the session the sign-in used.', { output: process.stderr });
       }
       if (env().token) {
-        log.warn('ELSEWISE_TOKEN is set, so its API key is used in place of this sign-in.');
+        log.warn('ELSEWISE_TOKEN is set, so its API key is used in place of this sign-in.', {
+          output: process.stderr,
+        });
       }
     });
 }

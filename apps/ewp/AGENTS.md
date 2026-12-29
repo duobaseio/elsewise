@@ -21,8 +21,10 @@ Run pnpm from the **repo root**: `pnpm --filter @elsewise/ewp <script>`.
 | `src/env.ts`             | `env`, the only place that reads an environment variable.                        |
 | `src/auth.ts`            | The service's auth calls: the device flow, issuing an API key and whose it is.   |
 | `src/credentials.ts`     | The sign-ins saved on disk, one for each service origin.                         |
-| `src/error.ts`           | `CliError`, which `main.ts` reports by its message and exits with status 1.      |
+| `src/error.ts`           | `CliError`, and `messageOf`, which `main.ts` prints before it exits with 1.      |
 | `src/run.ts`             | `run` starts another program and throws a `CliError` when it fails.              |
+| `src/step.ts`            | `step` shows what a command is waiting for.                                      |
+| `src/links.ts`           | The links the command line prints.                                               |
 | `src/**/*.test.ts`       | A module's tests, beside it. A command's run it through `createProgram`.         |
 | `tsdown.config.ts`       | Bundles `src/main.ts` into `dist/ewp.js`, and copies the starter beside it.      |
 
@@ -83,6 +85,7 @@ so it cannot issue another key or revoke itself. That shapes the other two comma
 - **`logout` forgets the key** and leaves it to expire, as revoking one takes a session.
 
 `login` and `logout` act on the saved key alone, and warn when `ELSEWISE_TOKEN` is set that its key is the one used.
+`login` says how long the key lasts, and `logout` that it works until then.
 
 Sign-ins are kept in `credentials.json` under `ewpConfigDir()`, readable by the user alone and keyed by the origin that
 issued them, so a local service and the hosted one do not share one.
@@ -101,6 +104,8 @@ It builds with the command in `elsewise.build` of the plugin's `package.json`, o
 there is a `build` script, which works whatever package manager the plugin uses. A plugin with neither is packed as it
 is, from `<folder>/dist/` when that has a `manifest.json` and from `<folder>` itself otherwise. Settings for packing go
 in that `elsewise` object, never in `manifest.json`, which ships to users.
+
+It refuses a folder that does not have both a `package.json` and a `manifest.json`, before it touches anything in it.
 
 It refuses what the marketplace would refuse, so that a bad bundle is never uploaded: no `description` or `README.md`,
 a blank `README.md`, a `manifest.json` or `README.md` that is not UTF-8, anything but files and folders, paths that
@@ -165,7 +170,21 @@ for machines without one, and the key it would guard can only publish and expire
 
 ## Output
 
-Everything the command line prints goes through clack: a command's result to stdout, and an error to stderr.
+Everything the command line prints goes through clack. Only a command's result goes to stdout (e.g. the bundles `pack`
+made). Questions, steps, warnings and errors go to stderr, so they still show when stdout goes to a file.
+
+A command says what it does before it waits for the service, through `step` in `src/step.ts`: a spinner in a terminal,
+and a plain line anywhere else. Work that prints something itself, like a build, gets a `log.step` instead, since a
+spinner would write over it.
+
+Every request to the service ends after `REQUEST_TIMEOUT` from `src/auth.ts`, so that a service that does not answer
+cannot hang a command. The two without a limit are an upload and the last request of `publish`, which take longer the
+larger the bundles are.
+
+`main.ts` prints a `CliError` and a system error (e.g. no permission to write a file) by their message alone. Any other
+error is a bug in `ewp`, so it is printed with its stack trace and a link to report it.
+
+`--help` shows examples for every command that takes arguments. The links it prints are in `src/links.ts`.
 
 What a plugin's build prints goes straight to stderr, never through clack: catching it would hide a question the build
 asks and mix up the order of its output and errors.

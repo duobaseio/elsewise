@@ -40,6 +40,8 @@ function write(files: Record<string, string>): void {
 async function packWith(manifest: object, targets?: DaemonTarget[]): Promise<void> {
   write({
     'README.md': '# Git',
+    'package.json': '{}',
+    'manifest.json': JSON.stringify(manifest),
     'dist/manifest.json': JSON.stringify(manifest),
     'dist/frontend/main.js': 'export {};',
     'dist/daemon/main.js': 'export {};',

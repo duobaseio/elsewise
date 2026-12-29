@@ -10,10 +10,8 @@ const directory = vi.hoisted(() => ({ path: '' }));
 
 vi.mock('@elsewise/core/node', () => ({ ewpConfigDir: () => directory.path }));
 vi.mock('open', () => ({ default: vi.fn(async () => undefined) }));
-vi.mock('@clack/prompts', () => ({
-  log: { info: vi.fn(), success: vi.fn(), warn: vi.fn() },
-  spinner: () => ({ start: vi.fn(), clear: vi.fn() }),
-}));
+vi.mock('@clack/prompts', () => ({ log: { info: vi.fn(), success: vi.fn(), warn: vi.fn() } }));
+vi.mock('../step', () => ({ step: <T>(_message: string, work: Promise<T>) => work }));
 
 const API = 'http://localhost:3000';
 const ewpLogin = () => createProgram().parseAsync(['login'], { from: 'user' });
@@ -90,6 +88,17 @@ describe('ewp login', () => {
       `${API}/auth/sign-out`,
       `${API}/v1/auth/api-keys/current`,
     ]);
+    expect(log.success).toHaveBeenCalledWith('Signed in as octocat for 12 hours.');
+  });
+
+  test('prints the code to confirm to stderr', async () => {
+    answer([200, code], ...approved);
+
+    const done = ewpLogin();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await done;
+
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('ABCD-EFGH'), { output: process.stderr });
   });
 
   test('ends the session when the service issues no key', async () => {
@@ -110,6 +119,6 @@ describe('ewp login', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     await done;
 
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('ELSEWISE_TOKEN'));
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('ELSEWISE_TOKEN'), { output: process.stderr });
   });
 });

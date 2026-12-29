@@ -9,7 +9,7 @@
       "onFail": "error"
     }
   },
-  "description": "The Elsewise command line.",
+  "description": "The Elsewise plugin command line (EWP CLI).",
   "bin": {
     "ewp": "./dist/ewp.js"
   },

@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from '@clack/prompts';
 import type { DaemonTarget, Manifest } from '@elsewise/plugin';
 import {
   marketplacePluginVersionControllerCreateUploadV1,
@@ -8,9 +7,11 @@ import {
   type StorageSignedUploadDto,
 } from '@elsewise/service';
 import * as z from 'zod';
+import { REQUEST_TIMEOUT } from '../../auth';
 import { currentKey, signInError } from '../../credentials';
 import { env } from '../../env';
 import { CliError } from '../../error';
+import { step } from '../../step';
 import { formatSize } from '../pack/files';
 import { type Bundle, type PackedPlugin, pack } from '../pack/pack';
 import { readBundles } from './bundles';
@@ -45,34 +46,17 @@ export async function publish(folder: string, { target, bundles }: PublishOption
     bundles === undefined ? await pack(folder, target) : await readBundles(bundles);
   requireEveryTarget(manifest, daemons);
 
-  const [scope = '', name = ''] = manifest.id.slice(1).split('/');
-  const version = { baseUrl: env().apiUrl, auth: key, path: { scope, name, version: manifest.version } };
-  const { data: upload, ...answer } = await marketplacePluginVersionControllerCreateUploadV1({
-    ...version,
-    body: { frontend: { size: frontend.size }, daemons: daemons.map(({ target, size }) => ({ target, size })) },
-  });
-  requireAccepted(manifest, answer);
-  if (!upload) {
-    throw new CliError('The service did not say where to upload the bundles.');
-  }
-
+  const upload = await step(
+    `Publishing ${manifest.id} ${manifest.version} to ${env().apiUrl}`,
+    createUpload(key, { manifest, frontend, daemons }),
+  );
   await uploadBundle(frontend, upload.frontend);
   for (const bundle of daemons) {
     const signed = upload.daemons.find(({ target }) => target === bundle.target);
     await uploadBundle(bundle, signed);
   }
 
-  log.step('Elsewise marketplace is verifying the plugin', { output: process.stderr });
-  const published = await marketplacePluginVersionControllerPublishV1({
-    ...version,
-    body: { uploadId: upload.uploadId },
-  });
-  if (!published.response || published.response.status >= 500) {
-    throw new CliError(
-      `The marketplace did not confirm that ${manifest.id} ${manifest.version} was published. Run \`ewp publish\` again to check.`,
-    );
-  }
-  requireAccepted(manifest, published);
+  await step('Elsewise marketplace is verifying the plugin', publishUpload(key, manifest, upload.uploadId));
   return manifest;
 }
 
@@ -86,10 +70,41 @@ function requireEveryTarget({ daemon }: Manifest, daemons: PackedPlugin['daemons
   }
 }
 
+async function createUpload(key: string, { manifest, frontend, daemons }: PackedPlugin) {
+  const { data, ...answer } = await marketplacePluginVersionControllerCreateUploadV1({
+    ...versionRoute(key, manifest),
+    body: { frontend: { size: frontend.size }, daemons: daemons.map(({ target, size }) => ({ target, size })) },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+  });
+  requireAccepted(manifest, answer);
+  if (!data) {
+    throw new CliError('The service did not say where to upload the bundles.');
+  }
+  return data;
+}
+
+async function publishUpload(key: string, manifest: Manifest, uploadId: string): Promise<void> {
+  const answer = await marketplacePluginVersionControllerPublishV1({
+    ...versionRoute(key, manifest),
+    body: { uploadId },
+  });
+  if (!answer.response || answer.response.status >= 500) {
+    throw new CliError(
+      `The marketplace did not confirm that ${manifest.id} ${manifest.version} was published. Run \`ewp publish\` again to check.`,
+    );
+  }
+  requireAccepted(manifest, answer);
+}
+
+function versionRoute(key: string, { id, version }: Manifest) {
+  const [scope = '', name = ''] = id.slice(1).split('/');
+  return { baseUrl: env().apiUrl, auth: key, path: { scope, name, version } };
+}
+
 function requireAccepted({ id, version }: Manifest, answer: { error?: unknown; response?: Response }): void {
   const { error, response } = answer;
   if (!response) {
-    throw new CliError(`Could not reach ${env().apiUrl}.`);
+    throw new CliError(`No answer from ${env().apiUrl}.`);
   }
   if (response.status === 401) {
     throw signInError();
@@ -100,13 +115,17 @@ function requireAccepted({ id, version }: Manifest, answer: { error?: unknown; r
   }
 }
 
-async function uploadBundle({ file, size }: Bundle, signed: StorageSignedUploadDto | undefined): Promise<void> {
-  const name = path.basename(file);
-  log.step(`Uploading ${name} (${formatSize(size)})`, { output: process.stderr });
+async function uploadBundle(bundle: Bundle, signed: StorageSignedUploadDto | undefined): Promise<void> {
+  await step(`Uploading ${path.basename(bundle.file)} (${formatSize(bundle.size)})`, send(bundle.file, signed));
+}
+
+async function send(file: string, signed: StorageSignedUploadDto | undefined): Promise<void> {
   const body = await fs.openAsBlob(file);
   const response =
     signed && (await fetch(signed.url, { method: 'PUT', headers: signed.headers, body }).catch(() => undefined));
   if (!response?.ok) {
-    throw new CliError(`Could not upload ${name}${response ? `: The storage answered ${response.status}` : ''}.`);
+    throw new CliError(
+      `Could not upload ${path.basename(file)}${response ? `: The storage answered ${response.status}` : ''}.`,
+    );
   }
 }

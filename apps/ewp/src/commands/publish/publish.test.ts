@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createProgram } from '../../program';
+import { step } from '../../step';
 import { pack } from '../pack/pack';
 
 const config = vi.hoisted(() => ({ path: '' }));
@@ -11,6 +12,8 @@ vi.mock('@elsewise/core/node', async (original) => ({
   ...(await original<object>()),
   ewpConfigDir: () => config.path,
 }));
+
+vi.mock('../../step', () => ({ step: vi.fn((_message, work) => work) }));
 
 const API = 'http://localhost:3000';
 const STORAGE = 'http://localhost:9000';
@@ -78,6 +81,7 @@ function answerPublished(): void {
 }
 
 beforeEach(() => {
+  vi.mocked(step).mockClear();
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ewp-publish-test-'));
   config.path = path.join(folder, 'config');
   printed = '';
@@ -89,7 +93,13 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetch);
   vi.stubEnv('ELSEWISE_API_URL', API);
   vi.stubEnv('ELSEWISE_TOKEN', 'ew_u_key');
-  write({ 'README.md': '# Git', 'dist/manifest.json': MANIFEST, 'dist/frontend/main.js': 'export {};' });
+  write({
+    'README.md': '# Git',
+    'package.json': {},
+    'manifest.json': MANIFEST,
+    'dist/manifest.json': MANIFEST,
+    'dist/frontend/main.js': 'export {};',
+  });
 });
 
 afterEach(() => {
@@ -118,7 +128,19 @@ describe('publish', () => {
     expect(Buffer.from((await upload?.arrayBuffer()) ?? [])).toEqual(bundle('frontend.tgz'));
     expect([publish?.method, publish?.url]).toEqual(['PUT', VERSION]);
     expect(await publish?.json()).toEqual({ uploadId: UPLOAD_ID });
+    expect(vi.mocked(step).mock.calls[0]?.[0]).toBe(`Publishing @example/git 1.2.3 to ${API}`);
     expect(printed).toContain('Published @example/git 1.2.3.');
+  });
+
+  test('limits the wait for the upload links alone', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    answerUpload();
+    answer(200);
+    answerPublished();
+
+    await run();
+
+    expect(requests().map(({ signal }) => signal.aborted)).toEqual([true, false, false]);
   });
 
   test("uploads each platform's daemon bundle to its own URL", async () => {
@@ -232,6 +254,6 @@ describe('publish', () => {
   test('fails when the service cannot be reached', async () => {
     fetch.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(run()).rejects.toThrow(`Could not reach ${API}.`);
+    await expect(run()).rejects.toThrow(`No answer from ${API}.`);
   });
 });

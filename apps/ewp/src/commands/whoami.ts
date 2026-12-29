@@ -3,6 +3,7 @@ import type { Command } from 'commander';
 import { keyIdentity } from '../auth';
 import { currentKey, signInError } from '../credentials';
 import { env } from '../env';
+import { step } from '../step';
 
 /**
  * How many characters of an API key are printed.
@@ -18,7 +19,7 @@ export function registerWhoami(program: Command): void {
     .description('Print who is signed in and the API key that is used.')
     .action(async () => {
       const key = currentKey();
-      const identity = key && (await keyIdentity(key));
+      const identity = key && (await step('Checking the API key', keyIdentity(key)));
       if (!identity) {
         throw signInError();
       }
