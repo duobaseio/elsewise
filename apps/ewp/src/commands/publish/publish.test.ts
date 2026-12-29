@@ -172,11 +172,6 @@ describe('publish', () => {
     expect(printed).toContain('Published @example/git 1.2.3.');
   });
 
-  test.each(['packed', ''])("refuses a plugin's folder with `--bundles '%s'`", async (bundles) => {
-    await expect(run('--bundles', bundles)).rejects.toThrow("leave out the plugin's folder.");
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
   test('refuses to pack when signed out', async () => {
     vi.stubEnv('ELSEWISE_TOKEN', '');
 

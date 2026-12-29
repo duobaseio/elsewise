@@ -47,6 +47,8 @@ Rules for the whole repository. Each package's own `AGENTS.md` adds to these.
   * The listeners are kept in `listeners`, or `xListeners` when an object has several sets.
   * `notify` calls the listeners. Never `emit`, `publish` or `announce`.
   * Docs and test names say "calls": ``Calls `listener` when a panel opens.``, `calls listener with each new theme`.
+- **Order tests like the code they check.** The `describe` blocks of `auth.test.ts` follow the order of the functions in
+  `auth.ts`.
 - **Name a branch `<type>/<slug>`**, with the slug in kebab case and leading with the area when one fits:
   `feature/daemon-exec`, `fix/terminal-resize`, `refactor/proto-naming-consistency`. The type is one of:
   * `feature`: new functionality.
