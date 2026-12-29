@@ -1,9 +1,9 @@
 import type { Link, ReactiveNode } from 'alien-signals/system';
-import { checkDirty, DIRTY, flush, NONE, PENDING, refreshDependencies, track, untrack, WATCHING } from './graph';
+import { checkDirty, DIRTY, flush, LIMIT, NONE, PENDING, refreshDependencies, track, untrack, WATCHING } from './graph';
 import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
-// TODO: Run effects in the order they were created.
+const effects = new WeakMap<Scope, Effect>();
 
 /**
  * Watches the given listenable for changes.
@@ -48,11 +48,20 @@ export class Effect implements ReactiveNode {
   flags = WATCHING | DIRTY;
   deps?: Link;
   depsTail?: Link;
+  readonly parent: Effect | undefined;
   readonly #scope: Scope;
   readonly #run: (context: EffectContext) => void | Promise<void>;
   #current: DisposableScope | undefined;
 
   constructor(scope: Scope, run: (context: EffectContext) => void | Promise<void>) {
+    for (let current: Scope | undefined = scope; current !== undefined; current = current.parent) {
+      const parent = effects.get(current);
+      if (parent !== undefined) {
+        this.parent = parent;
+        break;
+      }
+    }
+
     this.#scope = scope;
     this.#run = run;
 
@@ -60,20 +69,26 @@ export class Effect implements ReactiveNode {
     this.update();
   }
 
-  update(): void {
+  update(limited = false): boolean {
     if (this.#scope.disposed) {
-      return;
+      return false;
     }
 
     if (this.flags & DIRTY || (this.flags & PENDING && this.deps !== undefined && checkDirty(this.deps, this))) {
+      if (limited) {
+        this.abort(new Error(`effect ran more than ${LIMIT} times in one flush`));
+        return false;
+      }
+
       this.#current?.dispose();
       // An abort listener of the run's scope may have disposed the effect or its scope.
       if (this.flags === NONE || this.#scope.disposed) {
-        return;
+        return false;
       }
 
       const scope = this.#scope.child();
       this.#current = scope;
+      effects.set(scope, this);
 
       let failure: { error: unknown } | undefined;
       try {
@@ -97,15 +112,17 @@ export class Effect implements ReactiveNode {
       refreshDependencies(this);
 
       if (failure !== undefined) {
-        // This needs to be lass since a scope's error handler MAY set a value that this effect watches.
+        // This needs to be last since a scope's error handler MAY set a value that this effect watches.
         // Doing this last ensures that the effect will re-run.
         this.#scope.handle(failure.error);
       }
 
       flush();
-    } else {
-      this.flags = WATCHING;
+      return true;
     }
+
+    this.flags = WATCHING;
+    return false;
   }
 
   abort(error: unknown): void {

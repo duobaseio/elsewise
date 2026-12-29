@@ -201,6 +201,13 @@ describe('handle', () => {
 });
 
 describe('child', () => {
+  test('has scope as parent', () => {
+    const scope = new TreeScope('@test/a');
+
+    expect(scope.parent).toBeUndefined();
+    expect(scope.child().parent).toBe(scope);
+  });
+
   test('inherits id', () => {
     expect(new TreeScope('@test/a').child().id).toBe('@test/a');
   });

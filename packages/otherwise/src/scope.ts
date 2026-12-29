@@ -40,6 +40,11 @@ export interface Scope {
   readonly label: string | undefined;
 
   /**
+   * The scope that this scope is a child of.
+   */
+  readonly parent: Scope | undefined;
+
+  /**
    * Whether the scope is disposed.
    */
   readonly disposed: boolean;
@@ -99,6 +104,10 @@ export class TreeScope implements DisposableScope {
     this.id = id;
     this.label = options?.label;
     this.#onError = options?.onError;
+  }
+
+  get parent(): TreeScope | undefined {
+    return this.#parent;
   }
 
   add(disposable: Disposable): void {

@@ -10,7 +10,7 @@ export const RECURSED_CHECK = 4;
 export const DIRTY = 16;
 export const PENDING = 32;
 
-const LIMIT = 100;
+export const LIMIT = 100;
 
 export interface ValueNode extends ReactiveNode {
   update(): boolean;
@@ -61,8 +61,8 @@ export function trigger(node: ReactiveNode): void {
 }
 
 /**
- * Runs the queued effects, and those that they queue, unless an effect is running or a batch is open. An effect queued
- * more than `LIMIT` times is stopped.
+ * Runs the queued effects, and those that they queue, unless an effect is running or a batch is open. An effect that
+ * runs more than `LIMIT` times is stopped.
  */
 export function flush(): void {
   if (flushing || tracking > 0 || batching > 0) {
@@ -76,19 +76,27 @@ export function flush(): void {
       const effects = queued;
       queued = [];
       for (const effect of effects) {
-        const count = (runs.get(effect) ?? 0) + 1;
-        runs.set(effect, count);
-
-        if (LIMIT < count) {
-          effect.abort(new Error(`effect ran more than ${LIMIT} times in one flush`));
-          continue;
-        }
-
-        effect.update();
+        runEffect(effect, runs);
       }
     }
   } finally {
     flushing = false;
+  }
+}
+
+function runEffect(effect: Effect, runs: Map<Effect, number>): void {
+  if (effect.parent !== undefined) {
+    runEffect(effect.parent, runs);
+  }
+
+  // Disposed, or a parent that has nothing to do.
+  if (effect.flags === NONE || effect.flags === WATCHING) {
+    return;
+  }
+
+  const count = runs.get(effect) ?? 0;
+  if (effect.update(count === LIMIT)) {
+    runs.set(effect, count + 1);
   }
 }
 

@@ -229,6 +229,113 @@ describe('run scope', () => {
     expect(logs).toEqual(['a1', 'b1', 'b2']);
     expect(a.title[VALUE_NODE].subs).toBeUndefined();
   });
+
+  test('skips nested effect that outer effect replaces', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch, scope }) => {
+      effect(scope, ({ watch }) => void logs.push(`nested ${watch(count)}`));
+      logs.push(`outer ${watch(count)}`);
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['nested 1', 'outer 1']);
+  });
+
+  test('skips effect nested two levels deep', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch, scope }) => {
+      effect(scope, ({ scope }) => {
+        effect(scope, ({ watch }) => void logs.push(`nested ${watch(count)}`));
+      });
+      logs.push(`outer ${watch(count)}`);
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['nested 1', 'outer 1']);
+  });
+
+  test('skips nested effect after other nested effect set value that outer effect watches', () => {
+    const count = new ValueNotifier(0);
+    const total = new ValueNotifier(0);
+    effect(scope, ({ watch, scope }) => {
+      logs.push(`outer ${watch(total)}`);
+      effect(scope, ({ watch }) => total.set(watch(count)));
+      effect(scope, ({ watch }) => void logs.push(`nested ${watch(count)}`));
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['outer 1', 'nested 1']);
+  });
+
+  test('skips nested effect in child of run scope that outer effect replaces', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ watch, scope }) => {
+      effect(scope.child(), ({ watch }) => void logs.push(`nested ${watch(count)}`));
+      logs.push(`outer ${watch(count)}`);
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['nested 1', 'outer 1']);
+  });
+
+  test('skips nested effect created after await that outer effect replaces', async () => {
+    const count = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    effect(scope, async ({ watch, scope }) => {
+      const value = watch(count);
+      await Promise.resolve();
+      effect(scope, ({ watch }) => void logs.push(`nested ${value} ${watch(other)}`));
+    });
+    await Promise.resolve();
+    logs = [];
+
+    batch(() => {
+      other.set(1);
+      count.set(1);
+    });
+    await Promise.resolve();
+
+    expect(logs).toEqual(['nested 1 1']);
+  });
+
+  test('runs effect created in run with other scope before outer effect', () => {
+    const count = new ValueNotifier(0);
+    let created = false;
+    effect(scope, ({ watch }) => {
+      if (!created) {
+        created = true;
+        effect(scope, ({ watch }) => void logs.push(`other ${watch(count)}`));
+      }
+
+      logs.push(`outer ${watch(count)}`);
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['other 1', 'outer 1']);
+  });
+
+  test('runs nested effect when outer effect is unchanged', () => {
+    const count = new ValueNotifier(0);
+    effect(scope, ({ scope }) => {
+      logs.push('outer');
+      effect(scope, ({ watch }) => void logs.push(`nested ${watch(count)}`));
+    });
+    logs = [];
+
+    count.set(1);
+
+    expect(logs).toEqual(['nested 1']);
+  });
 });
 
 describe('async run', () => {
@@ -727,6 +834,56 @@ describe('errors', () => {
     expect(a.peek()).toBe(0);
     expect(a[VALUE_NODE].subs).toBeUndefined();
     expect(errors).toHaveLength(1);
+  });
+
+  test('keeps effect queued more than 100 times that did not run', () => {
+    const count = new ValueNotifier(0);
+    const large = computed(({ watch }) => watch(count) > 1000);
+    effect(scope, ({ watch }) => void logs.push(watch(large)));
+    const steps = Array.from({ length: 152 }, () => new ValueNotifier(0));
+    for (let index = 0; index < 151; index++) {
+      effect(scope, ({ watch }) => {
+        const step = watch(steps[index]);
+        if (step > 0) {
+          count.set(index + 1);
+          steps[index + 1].set(step);
+        }
+      });
+    }
+
+    steps[0].set(1);
+    count.set(2000);
+
+    expect(logs).toEqual([false, true]);
+    expect(errors).toEqual([]);
+  });
+
+  test('keeps effect that ran 100 times and is queued again without change', () => {
+    const count = new ValueNotifier(0);
+    const copy = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    const large = computed(({ watch }) => watch(other) > 1000);
+    effect(scope, ({ watch }) => void logs.push(`${watch(count)} ${watch(large)}`));
+    effect(scope, ({ watch }) => copy.set(watch(count)));
+    effect(scope, ({ watch }) => {
+      const value = watch(copy);
+      if (value === 0) {
+        return;
+      }
+
+      if (value < 100) {
+        count.set(value + 1);
+      } else {
+        other.set(1);
+      }
+    });
+    logs = [];
+
+    count.set(1);
+    count.set(500);
+
+    expect(logs).toHaveLength(101);
+    expect(errors).toEqual([]);
   });
 
   test('counts runs per flush', () => {
