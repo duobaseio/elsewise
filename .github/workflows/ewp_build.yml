@@ -7,8 +7,11 @@ on:
       - .github/workflows/ewp_build.yml
       - apps/ewp/**
       - packages/core/**
+      - packages/daemon-plugin/package.json
+      - packages/frontend-plugin/package.json
       - packages/plugin/**
       - packages/service/**
+      - plugins/starter/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -17,8 +20,11 @@ on:
       - .github/workflows/ewp_build.yml
       - apps/ewp/**
       - packages/core/**
+      - packages/daemon-plugin/package.json
+      - packages/frontend-plugin/package.json
       - packages/plugin/**
       - packages/service/**
+      - plugins/starter/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

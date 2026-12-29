@@ -2,7 +2,7 @@
   "name": "starter-daemon",
   "private": true,
   "type": "module",
-  "description": "The starter's daemon part, which runs in the daemon.",
+  "description": "The daemon part, which runs in the daemon.",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit"
