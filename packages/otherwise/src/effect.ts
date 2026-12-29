@@ -4,7 +4,6 @@ import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
 // TODO: Run effects in the order they were created.
-// TODO: Let `watch` take a computed.
 
 /**
  * Watches the given listenable for changes.
@@ -71,7 +70,7 @@ export class Effect implements ReactiveNode {
       this.#current = scope;
 
       try {
-        track(this, (watch) => {
+        track(this, WATCHING, (watch) => {
           const result = this.#run({ watch, scope });
           if (result instanceof Promise) {
             result.catch((error: unknown) => {

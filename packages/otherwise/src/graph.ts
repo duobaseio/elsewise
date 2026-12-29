@@ -1,6 +1,6 @@
 import { createReactiveSystem, type Link, type ReactiveNode } from 'alien-signals/system';
 import type { Effect, Watch } from './effect';
-import { VALUE_NODE, type ValueNode } from './value';
+import { VALUE_NODE } from './value';
 
 // TODO: Import `ReactiveFlags` once it is not a const enum, which cannot be imported with `verbatimModuleSyntax`.
 export const NONE = 0;
@@ -11,6 +11,10 @@ export const DIRTY = 16;
 export const PENDING = 32;
 
 const LIMIT = 100;
+
+export interface ValueNode extends ReactiveNode {
+  update(): boolean;
+}
 
 let queued: Effect[] = [];
 let flushing = false;
@@ -25,7 +29,7 @@ export const { link, unlink, propagate, checkDirty, shallowPropagate } = createR
     node.flags &= ~WATCHING;
     queued.push(node);
   },
-  unwatched() {},
+  unwatched: unwatch,
 });
 
 /**
@@ -88,9 +92,9 @@ export function flush(): void {
  * Calls `run`, and makes `node` depend on each value that `run` passes to `watch` and on no other. `watch` throws once
  * `run` has returned.
  */
-export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
+export function track<T>(node: ReactiveNode, flags: number, run: (watch: Watch) => T): T {
   node.depsTail = undefined;
-  node.flags = WATCHING | RECURSED_CHECK;
+  node.flags = flags | RECURSED_CHECK;
   const version = ++cycle;
   let active = true;
 
@@ -102,10 +106,7 @@ export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
       }
 
       const value = source[VALUE_NODE];
-      // What watched it before ran with another value, which this run does not see.
-      if (value.flags & DIRTY && value.update() && value.subs !== undefined) {
-        shallowPropagate(value.subs);
-      }
+      refresh(value);
 
       // Make sure node did not dispose itself during this run.
       if (node.flags !== NONE) {
@@ -114,7 +115,7 @@ export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
       return source.peek();
     };
 
-    run(watch);
+    return run(watch);
   } finally {
     tracking--;
     active = false;
@@ -127,6 +128,31 @@ function prune(node: ReactiveNode) {
   let stale = node.depsTail !== undefined ? node.depsTail.nextDep : node.deps;
   while (stale !== undefined) {
     stale = unlink(stale, node);
+  }
+}
+
+/**
+ * Brings `node` up to date, and marks what watches it as changed if it did. What watched it before ran with another
+ * value.
+ */
+export function refresh(node: ValueNode): void {
+  if (node.flags & DIRTY || (node.flags & PENDING && node.deps !== undefined && checkDirty(node.deps, node))) {
+    if (node.update() && node.subs !== undefined) {
+      shallowPropagate(node.subs);
+    }
+  } else {
+    node.flags &= ~PENDING;
+  }
+}
+
+/**
+ * Makes a computed that nothing watches stop watching, so that the values it watched do not hold it. It runs again on
+ * its next read.
+ */
+export function unwatch(node: ValueNode): void {
+  if (node.deps !== undefined) {
+    untrack(node);
+    node.flags = MUTABLE | DIRTY;
   }
 }
 

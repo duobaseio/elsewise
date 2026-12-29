@@ -1,6 +1,6 @@
-import type { Link, ReactiveNode } from 'alien-signals/system';
+import type { Link } from 'alien-signals/system';
 import { isEqual } from './equal';
-import { MUTABLE, trigger } from './graph';
+import { MUTABLE, trigger, type ValueNode } from './graph';
 
 // TODO: Add `computed`, a value that is computed from those it watches on its first read after one of them changed.
 // TODO: Throw on `set` while a computed is computing.
@@ -60,10 +60,6 @@ export class ValueNotifier<T> implements ValueListenable<T> {
     node.current = value;
     trigger(node);
   }
-}
-
-export interface ValueNode extends ReactiveNode {
-  update(): boolean;
 }
 
 class ValueNotifierNode<T> implements ValueNode {

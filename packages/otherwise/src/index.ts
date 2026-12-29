@@ -1,3 +1,4 @@
+export { type ComputedContext, type ComputedOptions, computed } from './computed';
 export { type EffectContext, effect } from './effect';
 export { type Equatable, isEqual } from './equal';
 export { batch } from './graph';
