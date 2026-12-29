@@ -2,8 +2,6 @@ import type { Link, ReactiveNode } from 'alien-signals/system';
 import { isEqual } from './equal';
 import { MUTABLE, trigger } from './graph';
 
-// TODO: Compare with the value that the watchers last saw in `ValueNode.update`, which always returns `true`. A value
-//  that is set and set back is not a change.
 // TODO: Add `computed`, a value that is computed from those it watches on its first read after one of them changed.
 // TODO: Throw on `set` while a computed is computing.
 // TODO: Add `MapNotifier`, a map that is set one entry at a time and watched as a whole.
@@ -38,39 +36,54 @@ export interface ValueListenable<T> {
  * A value that can be read and written.
  */
 export class ValueNotifier<T> implements ValueListenable<T> {
-  readonly [VALUE_NODE] = new ValueNode();
+  readonly [VALUE_NODE]: ValueNotifierNode<T>;
   readonly #equals: (a: T, b: T) => boolean;
-  #value: T;
 
   constructor(initial: T, options?: ValueNotifierOptions<T>) {
     this.#equals = options?.equals ?? isEqual;
-    this.#value = initial;
+    this[VALUE_NODE] = new ValueNotifierNode(initial, this.#equals);
   }
 
   peek(): T {
-    return this.#value;
+    return this[VALUE_NODE].current;
   }
 
   /**
    * Sets the value. Does nothing if they are equal.
    */
   set(value: T): void {
-    if (this.#equals(this.#value, value)) {
+    const node = this[VALUE_NODE];
+    if (this.#equals(node.current, value)) {
       return;
     }
 
-    this.#value = value;
-    trigger(this[VALUE_NODE]);
+    node.current = value;
+    trigger(node);
   }
 }
 
-export class ValueNode implements ReactiveNode {
+export interface ValueNode extends ReactiveNode {
+  update(): boolean;
+}
+
+class ValueNotifierNode<T> implements ValueNode {
   flags = MUTABLE;
   subs?: Link;
   subsTail?: Link;
+  current: T;
+  #previous: T;
+  readonly #equals: (a: T, b: T) => boolean;
+
+  constructor(initial: T, equals: (a: T, b: T) => boolean) {
+    this.current = initial;
+    this.#previous = initial;
+    this.#equals = equals;
+  }
 
   update(): boolean {
     this.flags = MUTABLE;
-    return true;
+    const changed = !this.#equals(this.#previous, this.current);
+    this.#previous = this.current;
+    return changed;
   }
 }

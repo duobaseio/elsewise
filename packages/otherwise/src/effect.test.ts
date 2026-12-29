@@ -391,6 +391,71 @@ describe('batch', () => {
     expect(logs).toEqual(['a', 'b']);
   });
 
+  test('skips value set and set back', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    batch(() => {
+      active.set('b');
+      active.set('a');
+    });
+
+    expect(logs).toEqual(['a']);
+  });
+
+  test('skips value set and set back in effect', () => {
+    const source = new ValueNotifier(0);
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+    effect(scope, ({ watch }) => {
+      if (watch(source) === 1) {
+        active.set('b');
+        active.set('a');
+      }
+    });
+
+    source.set(1);
+
+    expect(logs).toEqual(['a']);
+  });
+
+  test('runs effect that watched value before it was set back', () => {
+    const active = new ValueNotifier('a');
+    effect(scope, ({ watch }) => void logs.push(`first ${watch(active)}`));
+
+    batch(() => {
+      active.set('b');
+      effect(scope, ({ watch }) => void logs.push(`second ${watch(active)}`));
+      active.set('a');
+    });
+
+    expect(logs).toContain('second a');
+    expect(logs.at(-1)).toMatch(/ a$/);
+  });
+
+  test('runs effect for unwatched value set before it was watched', () => {
+    const active = new ValueNotifier('a');
+    active.set('b');
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    active.set('a');
+
+    expect(logs).toEqual(['b', 'a']);
+  });
+
+  test('runs effect for value set back to unequal value', () => {
+    const a = { name: 'a' };
+    const active = new ValueNotifier(a, { equals: Object.is });
+    effect(scope, ({ watch }) => void logs.push(watch(active)));
+
+    batch(() => {
+      active.set({ name: 'b' });
+      active.set({ name: 'a' });
+    });
+
+    expect(logs).toEqual([a, { name: 'a' }]);
+  });
+
   test('runs effects at once after batch', () => {
     const active = new ValueNotifier('a');
     effect(scope, ({ watch }) => void logs.push(watch(active)));

@@ -18,7 +18,7 @@ let cycle = 0;
 let tracking = 0;
 let batching = 0;
 
-export const { link, unlink, propagate, checkDirty } = createReactiveSystem({
+export const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: ValueNode) => node.update(),
   notify(node: Effect) {
     // Not notified again until it has run.
@@ -45,13 +45,11 @@ export function batch(run: () => void): void {
  * Marks `node` as changed and runs the effects that depend on it, once the effect that is running has ended.
  */
 export function trigger(node: ReactiveNode): void {
-  if (node.subs === undefined) {
-    return;
-  }
-
   node.flags = MUTABLE | DIRTY;
-  propagate(node.subs, tracking > 0);
-  flush();
+  if (node.subs !== undefined) {
+    propagate(node.subs, tracking > 0);
+    flush();
+  }
 }
 
 /**
@@ -103,9 +101,15 @@ export function track(node: ReactiveNode, run: (watch: Watch) => void): void {
         throw new Error('watch was called after its run ended');
       }
 
+      const value = source[VALUE_NODE];
+      // What watched it before ran with another value, which this run does not see.
+      if (value.flags & DIRTY && value.update() && value.subs !== undefined) {
+        shallowPropagate(value.subs);
+      }
+
       // Make sure node did not dispose itself during this run.
       if (node.flags !== NONE) {
-        link(source[VALUE_NODE], node, version);
+        link(value, node, version);
       }
       return source.peek();
     };
