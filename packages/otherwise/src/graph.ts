@@ -14,6 +14,8 @@ const LIMIT = 100;
 
 export interface ValueNode extends ReactiveNode {
   update(): boolean;
+
+  unwatch(): void;
 }
 
 let queued: Effect[] = [];
@@ -29,7 +31,7 @@ export const { link, unlink, propagate, checkDirty, shallowPropagate } = createR
     node.flags &= ~WATCHING;
     queued.push(node);
   },
-  unwatched: unwatch,
+  unwatched: (node: ValueNode) => node.unwatch(),
 });
 
 /**
@@ -110,7 +112,7 @@ export function track<T>(node: ReactiveNode, flags: number, run: (watch: Watch) 
       const value = source[VALUE_NODE];
       refresh(value);
 
-      // Make sure node did not dispose itself during this run.
+      // Ensure node did not dispose itself during this run.
       if (node.flags !== NONE) {
         link(value, node, version);
       }
@@ -149,8 +151,7 @@ function isValue(node: ReactiveNode): node is ValueNode {
 }
 
 /**
- * Brings `node` up to date, and marks what watches it as changed if it did. What watched it before ran with another
- * value.
+ * Updates `node` if it is dirty or a dependency changed. Marks its subscribers as dirty if it changed.
  */
 export function refresh(node: ValueNode): void {
   if (node.flags & DIRTY || (node.flags & PENDING && node.deps !== undefined && checkDirty(node.deps, node))) {
@@ -159,17 +160,6 @@ export function refresh(node: ValueNode): void {
     }
   } else {
     node.flags &= ~PENDING;
-  }
-}
-
-/**
- * Makes a computed that nothing watches stop watching, so that the values it watched do not hold it. It runs again on
- * its next read.
- */
-export function unwatch(node: ValueNode): void {
-  if (node.deps !== undefined) {
-    untrack(node);
-    node.flags = MUTABLE | DIRTY;
   }
 }
 

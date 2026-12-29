@@ -1,10 +1,10 @@
 import type { Link } from 'alien-signals/system';
 import type { Watch } from './effect';
 import { isEqual } from './equal';
-import { DIRTY, MUTABLE, refresh, track, unwatch, type ValueNode } from './graph';
+import { DIRTY, MUTABLE, refresh, track, untrack, type ValueNode } from './graph';
+import type { Scope } from './scope';
 import { VALUE_NODE, type ValueListenable } from './value';
 
-// TODO: Keep an unwatched computed's result until a value it watched changes.
 // TODO: Throw on a read of itself in a later run, and on a `set` while a computed is computing.
 
 /**
@@ -15,6 +15,11 @@ export interface ComputedOptions<T> {
    * Returns whether two results are equal. Defaults to {@link isEqual}.
    */
   equals?: (a: T, b: T) => boolean;
+
+  /**
+   * Keeps the result while nothing watches the computed, until the scope is disposed.
+   */
+  scope?: Scope;
 }
 
 /**
@@ -28,10 +33,24 @@ export interface ComputedContext {
 }
 
 /**
- * A memoized value that runs on the first peek/watch, then whenever a value it watches changes, until `scope` is
- * disposed.
+ * A lazily computed value that:
+ * * runs on every call to `peek()` if it is unwatched and unscoped (or its `scope` is disposed).
+ * * otherwise runs on the first read, then again after a value it watches changes.
+ *
+ * A computed with a `scope` is held until the scope is disposed. Do not give a short-lived computed a long-lived
+ * scope, as each one is not cleared until then.
+ * ```ts
+ * while (true) {
+ *   // Leaks one computed per iteration until `scope` is disposed.
+ *   computed(({ watch }) => watch(count) * 2, { scope }).peek();
+ * }
+ * ```
  */
 export function computed<T>(run: (context: ComputedContext) => T, options?: ComputedOptions<T>): ValueListenable<T> {
+  // TODO: Memoize unwatched & unscoped computeds sometime in the distant future. It is fucking complicated.
+  //  alien-signals links even without any watches. This causes a leak since there is nothing that unlinks them.
+  //  See https://github.com/stackblitz/alien-signals/issues/79. They consider this "intended design". I say that design
+  //  is stupid.
   return new Computed(run, options);
 }
 
@@ -39,14 +58,14 @@ class Computed<T> implements ValueListenable<T> {
   readonly [VALUE_NODE]: ComputedNode<T>;
 
   constructor(run: (context: ComputedContext) => T, options?: ComputedOptions<T>) {
-    this[VALUE_NODE] = new ComputedNode(run, options?.equals ?? isEqual);
+    this[VALUE_NODE] = new ComputedNode(run, options?.equals ?? isEqual, options?.scope);
   }
 
   peek(): T {
     const node = this[VALUE_NODE];
     refresh(node);
     if (node.subs === undefined) {
-      unwatch(node);
+      node.unwatch();
     }
 
     return node.current;
@@ -61,11 +80,19 @@ class ComputedNode<T> implements ValueNode {
   subsTail?: Link;
   readonly #run: (context: ComputedContext) => T;
   readonly #equals: (a: T, b: T) => boolean;
+  readonly #scope: Scope | undefined;
   #current: { value: T } | { error: unknown } | undefined;
 
-  constructor(run: (context: ComputedContext) => T, equals: (a: T, b: T) => boolean) {
+  constructor(run: (context: ComputedContext) => T, equals: (a: T, b: T) => boolean, scope: Scope | undefined) {
     this.#run = run;
     this.#equals = equals;
+    this.#scope = scope;
+
+    scope?.add(() => {
+      if (this.subs === undefined) {
+        this.unwatch();
+      }
+    });
   }
 
   get current(): T {
@@ -99,5 +126,18 @@ class ComputedNode<T> implements ValueNode {
 
     this.#current = result;
     return true;
+  }
+
+  unwatch(): void {
+    // Stays linked to its dependencies, which keeps its result up to date, until its scope is disposed.
+    if (this.#scope !== undefined && !this.#scope.disposed) {
+      return;
+    }
+
+    if (this.deps !== undefined) {
+      untrack(this);
+    }
+
+    this.flags = MUTABLE | DIRTY;
   }
 }

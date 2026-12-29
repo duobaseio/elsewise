@@ -73,4 +73,6 @@ class ValueNotifierNode implements ValueNode {
     this.flags = MUTABLE;
     return true;
   }
+
+  unwatch(): void {}
 }

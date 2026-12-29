@@ -217,7 +217,134 @@ describe('computed', () => {
   });
 });
 
+describe('scope', () => {
+  test('runs once for several unwatched reads', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(
+      ({ watch }) => {
+        runs++;
+        return watch(count) * 2;
+      },
+      { scope },
+    );
+
+    double.peek();
+    double.peek();
+
+    expect(runs).toBe(1);
+  });
+
+  test('runs again after dependency changes', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(
+      ({ watch }) => {
+        runs++;
+        return watch(count) * 2;
+      },
+      { scope },
+    );
+    double.peek();
+
+    count.set(2);
+
+    expect(double.peek()).toBe(4);
+    expect(double.peek()).toBe(4);
+    expect(runs).toBe(2);
+  });
+
+  test('keeps result after last effect is disposed', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(
+      ({ watch }) => {
+        runs++;
+        return watch(count) * 2;
+      },
+      { scope },
+    );
+    const dispose = effect(new TreeScope('@test/b'), ({ watch }) => void watch(double));
+
+    dispose();
+
+    expect(double.peek()).toBe(2);
+    expect(runs).toBe(1);
+  });
+
+  test('is held by dependency until scope is disposed', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(({ watch }) => watch(count) * 2, { scope });
+    double.peek();
+
+    expect(count[VALUE_NODE].subs).toBeDefined();
+
+    scope.dispose();
+
+    expect(count[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('runs again for each unwatched read after scope is disposed', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(
+      ({ watch }) => {
+        runs++;
+        return watch(count) * 2;
+      },
+      { scope },
+    );
+    double.peek();
+    scope.dispose();
+
+    double.peek();
+    double.peek();
+
+    expect(runs).toBe(3);
+    expect(count[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('runs again for each unwatched read when scope is already disposed', () => {
+    const count = new ValueNotifier(1);
+    scope.dispose();
+    const double = computed(
+      ({ watch }) => {
+        runs++;
+        return watch(count) * 2;
+      },
+      { scope },
+    );
+
+    double.peek();
+    double.peek();
+
+    expect(runs).toBe(2);
+    expect(count[VALUE_NODE].subs).toBeUndefined();
+  });
+
+  test('stays watched by effect after scope is disposed', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(({ watch }) => watch(count) * 2, { scope });
+    const dispose = effect(new TreeScope('@test/b'), ({ watch }) => void logs.push(watch(double)));
+
+    scope.dispose();
+    count.set(2);
+
+    expect(logs).toEqual([2, 4]);
+
+    dispose();
+
+    expect(count[VALUE_NODE].subs).toBeUndefined();
+  });
+});
+
 describe('unwatched', () => {
+  test('runs again for each read without dependencies', () => {
+    const count = new ValueNotifier(1);
+    const double = computed(() => count.peek() * 2);
+    double.peek();
+
+    count.set(2);
+
+    expect(double.peek()).toBe(4);
+  });
+
   test('runs again for each read', () => {
     const count = new ValueNotifier(1);
     const double = computed(({ watch }) => {
