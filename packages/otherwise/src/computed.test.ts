@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { computed } from './computed';
 import { effect } from './effect';
 import { batch } from './graph';
-import { TreeScope } from './scope';
-import { VALUE_NODE, ValueNotifier } from './value';
+import { type Disposable, TreeScope } from './scope';
+import { VALUE_NODE, type ValueListenable, ValueNotifier } from './value';
 
 let scope: TreeScope;
 let errors: unknown[];
@@ -335,6 +335,25 @@ describe('scope', () => {
 });
 
 describe('unwatched', () => {
+  test('runs again after run disposed last effect', () => {
+    const count = new ValueNotifier(1);
+    let dispose: Disposable = () => {};
+    const same = computed(({ watch }) => {
+      const value = watch(count);
+      if (value === 2) {
+        dispose();
+      }
+
+      return value;
+    });
+    dispose = effect(scope, ({ watch }) => void watch(same));
+    count.set(2);
+
+    count.set(3);
+
+    expect(same.peek()).toBe(3);
+  });
+
   test('runs again for each read without dependencies', () => {
     const count = new ValueNotifier(1);
     const double = computed(() => count.peek() * 2);
@@ -473,5 +492,134 @@ describe('errors', () => {
 
     expect(logs).toEqual([0.5, 0.25]);
     expect(errors).toEqual([new Error('zero')]);
+  });
+});
+
+describe('set in computed', () => {
+  test('runs effect for value that computed set', () => {
+    const count = new ValueNotifier(1);
+    const copy = new ValueNotifier(0);
+    const double = computed(({ watch }) => {
+      copy.set(watch(count));
+      return watch(count) * 2;
+    });
+    effect(scope, ({ watch }) => void logs.push(watch(copy)));
+    effect(scope, ({ watch }) => void watch(double));
+
+    count.set(2);
+
+    expect(logs).toEqual([0, 1, 2]);
+    expect(errors).toEqual([]);
+  });
+
+  test('stops computeds that set dependency of each other', () => {
+    const a = new ValueNotifier(0);
+    const b = new ValueNotifier(0);
+    const first = computed(({ watch }) => {
+      if (++runs < 1000) {
+        b.set(watch(a) + 1);
+      }
+
+      return 0;
+    });
+    const second = computed(({ watch }) => {
+      if (++runs < 1000) {
+        a.set(watch(b) + 1);
+      }
+
+      return 0;
+    });
+
+    effect(scope, ({ watch }) => void watch(first));
+    effect(scope, ({ watch }) => void watch(second));
+
+    expect(runs).toBeLessThan(1000);
+    expect(errors).toEqual([new Error('no effect ran in more than 100 passes of one flush')]);
+  });
+});
+
+describe('cycle', () => {
+  test('throws when computed peeks itself', () => {
+    const self: ValueListenable<number> = computed(() => self.peek() + 1);
+
+    expect(() => self.peek()).toThrow(new Error('computed read itself'));
+  });
+
+  test('throws when computed watches itself in later run', () => {
+    const active = new ValueNotifier(false);
+    const self: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(self) + 1 : 0));
+    self.peek();
+
+    active.set(true);
+
+    expect(() => self.peek()).toThrow(new Error('computed read itself'));
+  });
+
+  test('sends error to scope handler when watched computed watches itself in later run', () => {
+    const active = new ValueNotifier(false);
+    const self: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(self) + 1 : 0));
+    effect(scope, ({ watch }) => void logs.push(watch(self)));
+
+    active.set(true);
+
+    expect(logs).toEqual([0]);
+    expect(errors).toEqual([new Error('computed read itself')]);
+  });
+
+  test('throws when computeds watch each other', () => {
+    const a: ValueListenable<number> = computed(({ watch }) => watch(b) + 1);
+    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
+
+    expect(() => a.peek()).toThrow(new Error('computed read itself'));
+  });
+
+  test('throws when computeds watch each other in later run', () => {
+    const active = new ValueNotifier(false);
+    const a: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(b) + 1 : 0));
+    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
+    b.peek();
+
+    active.set(true);
+
+    expect(() => b.peek()).toThrow(new Error('computed read itself'));
+    expect(() => a.peek()).toThrow(new Error('computed read itself'));
+  });
+
+  test('sends error to scope handler when watched computeds watch each other in later run', () => {
+    const active = new ValueNotifier(false);
+    const a: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(c) + 1 : 0));
+    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
+    const c: ValueListenable<number> = computed(({ watch }) => watch(b) + 1);
+    effect(scope, ({ watch }) => void logs.push(watch(c)));
+
+    active.set(true);
+
+    expect(logs).toEqual([2]);
+    expect(errors).toEqual([new Error('computed read itself')]);
+  });
+
+  test('runs again after computeds with scope stop watching each other', () => {
+    const active = new ValueNotifier(true);
+    const a: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(b) + 1 : 0), { scope });
+    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1, { scope });
+    expect(() => a.peek()).toThrow(new Error('computed read itself'));
+
+    active.set(false);
+
+    expect(b.peek()).toBe(1);
+    expect(a.peek()).toBe(0);
+  });
+
+  test('runs again after computeds stop watching each other', () => {
+    const active = new ValueNotifier(false);
+    const a: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(b) + 1 : 0));
+    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
+    effect(scope, ({ watch }) => void logs.push(watch(b)));
+    active.set(true);
+
+    active.set(false);
+
+    expect(logs).toEqual([1, 1]);
+    expect(a.peek()).toBe(0);
   });
 });

@@ -1,11 +1,9 @@
 import type { Link } from 'alien-signals/system';
 import type { Watch } from './effect';
 import { isEqual } from './equal';
-import { DIRTY, MUTABLE, refresh, track, untrack, type ValueNode } from './graph';
+import { DIRTY, MUTABLE, RECURSED_CHECK, refresh, track, untrack, type ValueNode } from './graph';
 import type { Scope } from './scope';
 import { VALUE_NODE, type ValueListenable } from './value';
-
-// TODO: Throw on a read of itself in a later run, and on a `set` while a computed is computing.
 
 /**
  * A computed's options.
@@ -45,6 +43,8 @@ export interface ComputedContext {
  *   computed(({ watch }) => watch(count) * 2, { scope }).peek();
  * }
  * ```
+ *
+ * Do not set values inside `run`. Doing so may result in an infinite loop or stale values.
  */
 export function computed<T>(run: (context: ComputedContext) => T, options?: ComputedOptions<T>): ValueListenable<T> {
   // TODO: Memoize unwatched & unscoped computeds sometime in the distant future. It is fucking complicated.
@@ -108,9 +108,25 @@ class ComputedNode<T> implements ValueNode {
   }
 
   update(): boolean {
+    if (this.flags & RECURSED_CHECK) {
+      throw new Error('computed read itself');
+    }
+
     let result: { value: T } | { error: unknown };
     try {
-      result = { value: track(this, MUTABLE, (watch) => this.#run({ watch })) };
+      // Dirty while it runs, so that a computed that depends on it is not taken as up to date.
+      result = {
+        value: track(this, MUTABLE | DIRTY, (watch) => {
+          try {
+            return this.#run({ watch });
+          } finally {
+            // Stays dirty if it was unwatched during the run.
+            if (this.flags & RECURSED_CHECK) {
+              this.flags &= ~DIRTY;
+            }
+          }
+        }),
+      };
     } catch (error) {
       result = { error };
     }

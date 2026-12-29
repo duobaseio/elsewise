@@ -61,8 +61,11 @@ export function trigger(node: ReactiveNode): void {
 }
 
 /**
- * Runs the queued effects, and those that they queue, unless an effect is running or a batch is open. An effect that
- * runs more than `LIMIT` times is stopped.
+ * Runs the queued effects, and those that they queue, unless an effect is running or a batch is open.
+ *
+ * Stops an effect that runs more than `LIMIT` times.
+ *
+ * Stops all queued effects if computeds keep setting values.
  */
 export function flush(): void {
   if (flushing || tracking > 0 || batching > 0) {
@@ -71,12 +74,25 @@ export function flush(): void {
 
   flushing = true;
   const runs = new Map<Effect, number>();
+  let idle = 0;
   try {
     while (queued.length > 0) {
       const effects = queued;
       queued = [];
+
+      let ran = false;
       for (const effect of effects) {
-        runEffect(effect, runs);
+        if (runEffect(effect, runs)) {
+          ran = true;
+        }
+      }
+
+      if (!ran && LIMIT < ++idle) {
+        const stopped = queued;
+        queued = [];
+        for (const effect of stopped) {
+          effect.abort(new Error(`no effect ran in more than ${LIMIT} passes of one flush`));
+        }
       }
     }
   } finally {
@@ -84,20 +100,21 @@ export function flush(): void {
   }
 }
 
-function runEffect(effect: Effect, runs: Map<Effect, number>): void {
-  if (effect.parent !== undefined) {
-    runEffect(effect.parent, runs);
-  }
+function runEffect(effect: Effect, runs: Map<Effect, number>): boolean {
+  const ran = effect.parent !== undefined && runEffect(effect.parent, runs);
 
   // Disposed, or a parent that has nothing to do.
   if (effect.flags === NONE || effect.flags === WATCHING) {
-    return;
+    return ran;
   }
 
   const count = runs.get(effect) ?? 0;
   if (effect.update(count === LIMIT)) {
     runs.set(effect, count + 1);
+    return true;
   }
+
+  return ran;
 }
 
 /**
@@ -118,12 +135,15 @@ export function track<T>(node: ReactiveNode, flags: number, run: (watch: Watch) 
       }
 
       const value = source[VALUE_NODE];
-      refresh(value);
-
-      // Ensure node did not dispose itself during this run.
-      if (node.flags !== NONE) {
-        link(value, node, version);
+      try {
+        refresh(value);
+      } finally {
+        // Ensure node did not dispose itself during this run.
+        if (node.flags !== NONE) {
+          link(value, node, version);
+        }
       }
+
       return source.peek();
     };
 
