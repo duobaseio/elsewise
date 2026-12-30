@@ -28,6 +28,7 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
   readonly [VALUE_NODE] = new ValueNotifierNode();
   readonly #equals: (a: V, b: V) => boolean;
   readonly #current: Map<K, V>;
+  #monotonic = 0;
 
   /**
    * Creates a {@link MapNotifier} that holds `map`. Keys are found as `map` finds them.
@@ -44,6 +45,13 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
   }
 
   /**
+   * The number of times the map has changed.
+   */
+  get monotonic(): number {
+    return this.#monotonic;
+  }
+
+  /**
    * Sets the key's value. Does nothing if the key has an equal value.
    */
   set(key: K, value: V): void {
@@ -53,6 +61,7 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
     }
 
     this.#current.set(key, value);
+    this.#monotonic++;
     trigger(this[VALUE_NODE]);
   }
 
@@ -61,6 +70,7 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
    */
   delete(key: K): void {
     if (this.#current.delete(key)) {
+      this.#monotonic++;
       trigger(this[VALUE_NODE]);
     }
   }
@@ -71,6 +81,7 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
   clear(): void {
     if (this.#current.size > 0) {
       this.#current.clear();
+      this.#monotonic++;
       trigger(this[VALUE_NODE]);
     }
   }

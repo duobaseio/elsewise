@@ -1,36 +1,29 @@
-import { effect, type Listenable, TreeScope, type ValueListenable } from '@elsewise/otherwise';
-import { useCallback, useEffect, useEffectEvent, useReducer, useSyncExternalStore } from 'react';
+import { effect, type Listenable, MapNotifier, TreeScope, type ValueListenable } from '@elsewise/otherwise';
+import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
 /**
  * Returns the value, and renders the component again when it changes.
  */
 export function useWatch<T>(value: ValueListenable<T>): T {
-  const [, render] = useReducer((count: number) => count + 1, 0);
   const subscribe = useCallback(
     (listener: () => void) => {
       const scope = new TreeScope('@elsewise/web');
       let first = true;
-      let previous: T;
       effect(scope, ({ watch }) => {
-        const current = watch(value);
-        switch (true) {
-          case first:
-            first = false;
-            break;
-          // React skips the render when the value is the same object, e.g. a `MapNotifier`'s map changed in place.
-          case Object.is(current, previous):
-            render();
-            break;
-          default:
-            listener();
+        watch(value);
+        if (first) {
+          first = false;
+        } else {
+          listener();
         }
-        previous = current;
       });
       return () => scope.dispose();
     },
     [value],
   );
-  return useSyncExternalStore(subscribe, () => value.peek());
+  // A `MapNotifier`'s map is the same object after a change, which React takes as no change.
+  useSyncExternalStore(subscribe, () => (value instanceof MapNotifier ? value.monotonic : value.peek()));
+  return value.peek();
 }
 
 /**

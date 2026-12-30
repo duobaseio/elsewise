@@ -6,8 +6,9 @@ import {
   type ValueListenable,
   ValueNotifier,
 } from '@elsewise/otherwise';
+import { useEffect } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { renderHook } from 'vitest-browser-react';
+import { render, renderHook } from 'vitest-browser-react';
 import { useListen, useWatch } from '@/hooks';
 
 describe('useWatch', () => {
@@ -62,6 +63,26 @@ describe('useWatch', () => {
     statuses.set('a.ts', 'modified');
 
     await expect.poll(() => result.current).toBe('modified');
+  });
+
+  test('renders again when map is changed before component watches it', async () => {
+    const statuses = new MapNotifier<string, string>();
+    function Sibling() {
+      useEffect(() => statuses.set('a.ts', 'modified'), []);
+      return null;
+    }
+    function Status() {
+      return <p>{useWatch(statuses).get('a.ts') ?? 'none'}</p>;
+    }
+
+    const screen = await render(
+      <>
+        <Sibling />
+        <Status />
+      </>,
+    );
+
+    await expect.element(screen.getByText('modified')).toBeInTheDocument();
   });
 
   test('does not log error for computed returning new array', async () => {

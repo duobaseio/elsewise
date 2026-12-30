@@ -36,6 +36,47 @@ describe('MapNotifier', () => {
     });
   });
 
+  describe('monotonic', () => {
+    test('is 0 by default', () => {
+      expect(new MapNotifier<string, number>().monotonic).toBe(0);
+    });
+
+    test('increases on set', () => {
+      const map = new MapNotifier<string, number>();
+
+      map.set('a', 1);
+      map.set('a', 2);
+
+      expect(map.monotonic).toBe(2);
+    });
+
+    test('stays on equal value', () => {
+      const map = new MapNotifier(new Map([['a', 1]]));
+
+      map.set('a', 1);
+
+      expect(map.monotonic).toBe(0);
+    });
+
+    test('increases on delete', () => {
+      const map = new MapNotifier(new Map([['a', 1]]));
+
+      map.delete('a');
+      map.delete('a');
+
+      expect(map.monotonic).toBe(1);
+    });
+
+    test('increases on clear', () => {
+      const map = new MapNotifier(new Map([['a', 1]]));
+
+      map.clear();
+      map.clear();
+
+      expect(map.monotonic).toBe(1);
+    });
+  });
+
   describe('set', () => {
     test('adds entry', () => {
       const counts = new MapNotifier<string, number>();
