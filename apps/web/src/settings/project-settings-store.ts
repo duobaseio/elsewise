@@ -1,8 +1,8 @@
 import { type ProjectId, ProjectSettings, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
+import { KeyedMap } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import { createContext } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
 import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 
 /**

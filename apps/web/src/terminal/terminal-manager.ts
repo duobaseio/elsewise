@@ -9,12 +9,12 @@ import type {
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import type { Disposable, Scope } from '@elsewise/otherwise';
+import { KeyedMap } from '@elsewise/otherwise';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collections/group-set';
-import { KeyedMap } from '@/collections/keyed-map';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';

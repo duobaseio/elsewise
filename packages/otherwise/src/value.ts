@@ -2,7 +2,6 @@ import type { Link } from 'alien-signals/system';
 import { isEqual } from './equal';
 import { MUTABLE, trigger, type ValueNode } from './graph';
 
-// TODO: Add `MapNotifier`, a map that is set one entry at a time and watched as a whole.
 // TODO: Add `awaited`, a value that holds the state of a promise.
 // TODO: Add `streamed`, a value that is set by a function that runs only while the value is watched.
 
@@ -60,7 +59,7 @@ export class ValueNotifier<T> implements ValueListenable<T> {
   }
 }
 
-class ValueNotifierNode implements ValueNode {
+export class ValueNotifierNode implements ValueNode {
   flags = MUTABLE;
   subs?: Link;
   subsTail?: Link;

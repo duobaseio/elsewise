@@ -5,8 +5,8 @@ import type {
   TerminalSessionId,
   WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import { KeyedMap } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
-import { KeyedMap } from '@/collections/keyed-map';
 
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import {

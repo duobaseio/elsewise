@@ -3,6 +3,7 @@ export { type EffectContext, effect } from './effect';
 export { type Equatable, isEqual } from './equal';
 export { type Listenable, Notifier } from './event';
 export { batch } from './graph';
+export { KeyedMap, MapNotifier, type MapNotifierOptions } from './map';
 export {
   type Disposable,
   type DisposableScope,
