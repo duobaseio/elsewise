@@ -42,6 +42,61 @@ describe('flush', () => {
     expect(logs).toEqual([0, 2]);
   });
 
+  test('runs effects queued for next pass after error escapes', () => {
+    vi.stubGlobal('reportError', ({ cause }: Error) => {
+      throw cause;
+    });
+    const scope = new TreeScope('@test/a');
+    const count = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    const logs: number[] = [];
+    effect(scope, ({ watch }) => {
+      if (watch(count) === 1) {
+        other.set(1);
+      }
+    });
+    effect(scope, ({ watch }) => {
+      if (watch(count) === 1) {
+        throw new Error('failed');
+      }
+    });
+    effect(scope, ({ watch }) => void logs.push(watch(other)));
+    expect(() => count.set(1)).toThrow(new Error('failed'));
+
+    count.set(2);
+
+    expect(logs).toEqual([0, 1]);
+  });
+
+  test('runs effect that did not run after error escapes', () => {
+    vi.stubGlobal('reportError', ({ cause }: Error) => {
+      throw cause;
+    });
+    const scope = new TreeScope('@test/a');
+    const count = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    const logs: number[] = [];
+    let failed = false;
+    effect(scope, ({ watch, scope }) => {
+      logs.push(watch(count));
+      scope.add(() => {
+        if (!failed) {
+          failed = true;
+          throw new Error('failed');
+        }
+      });
+    });
+    effect(scope, ({ watch }) => {
+      watch(count);
+      watch(other);
+    });
+    expect(() => count.set(1)).toThrow(new Error('failed'));
+
+    other.set(1);
+
+    expect(logs).toEqual([0, 1]);
+  });
+
   test('runs effects after error before first run escapes', () => {
     const scope = new TreeScope('@test/a');
     const count = new ValueNotifier(0);
