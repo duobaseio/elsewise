@@ -3,8 +3,8 @@ import type { Disposable, Scope } from './scope';
 
 interface Entry<T> {
   scope: Scope;
-  own: Scope;
   listener: (value: T) => void | Promise<void>;
+  removed: boolean;
 }
 
 /**
@@ -28,15 +28,13 @@ export class Notifier<T> implements Listenable<T> {
   #listeners: Entry<T>[] = [];
 
   listen(scope: Scope, listener: (value: T) => void | Promise<void>): Disposable {
-    // A scope of its own, so that removing the listener leaves nothing behind in `scope`.
-    const own = scope.child();
-    const entry: Entry<T> = { scope, own, listener };
+    const entry: Entry<T> = { scope, listener, removed: false };
     this.#listeners = [...this.#listeners, entry];
 
-    own.add(() => {
+    return scope.add(() => {
+      entry.removed = true;
       this.#listeners = this.#listeners.filter((other) => other !== entry);
     });
-    return () => own.dispose();
   }
 
   /**
@@ -50,8 +48,8 @@ export class Notifier<T> implements Listenable<T> {
     }
 
     defer(() => {
-      for (const { scope, own, listener } of listeners) {
-        if (own.disposed) {
+      for (const { scope, listener, removed } of listeners) {
+        if (removed || scope.disposed) {
           continue;
         }
 

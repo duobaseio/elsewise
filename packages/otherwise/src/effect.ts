@@ -52,6 +52,7 @@ export class Effect implements ReactiveNode {
   readonly #scope: Scope;
   readonly #run: (context: EffectContext) => void | Promise<void>;
   #current: DisposableScope | undefined;
+  readonly #remove: Disposable;
 
   constructor(scope: Scope, run: (context: EffectContext) => void | Promise<void>) {
     for (let current: Scope | undefined = scope; current !== undefined; current = current.parent) {
@@ -65,7 +66,10 @@ export class Effect implements ReactiveNode {
     this.#scope = scope;
     this.#run = run;
 
-    scope.add(() => this.dispose());
+    this.#remove = scope.add(() => {
+      untrack(this);
+      this.#current?.dispose();
+    });
     this.update();
   }
 
@@ -131,7 +135,6 @@ export class Effect implements ReactiveNode {
   }
 
   dispose(): void {
-    untrack(this);
-    this.#current?.dispose();
+    this.#remove();
   }
 }

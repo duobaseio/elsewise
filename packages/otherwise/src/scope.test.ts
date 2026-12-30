@@ -78,6 +78,86 @@ describe('add', () => {
 
     expect(console.error).toHaveBeenCalledWith('Scope @test/a failed', error);
   });
+
+  test('returns function that disposes', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+
+    const remove = scope.add(() => void events.push('dispose'));
+    remove();
+
+    expect(events).toEqual(['dispose']);
+  });
+
+  test('disposes once when removed and then disposed', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+    const remove = scope.add(() => void events.push('dispose'));
+
+    remove();
+    scope.dispose();
+
+    expect(events).toEqual(['dispose']);
+  });
+
+  test('disposes once when removed twice', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+    const remove = scope.add(() => void events.push('dispose'));
+
+    remove();
+    remove();
+
+    expect(events).toEqual(['dispose']);
+  });
+
+  test('disposes once when disposed and then removed', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+    const remove = scope.add(() => void events.push('dispose'));
+
+    scope.dispose();
+    remove();
+
+    expect(events).toEqual(['dispose']);
+  });
+
+  test('disposes once when added to disposed scope and then removed', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+    scope.dispose();
+
+    const remove = scope.add(() => void events.push('dispose'));
+    remove();
+
+    expect(events).toEqual(['dispose']);
+  });
+
+  test('keeps other disposables when one is removed', () => {
+    const events: string[] = [];
+    const scope = new TreeScope('@test/a');
+    scope.add(() => void events.push('first'));
+    const remove = scope.add(() => void events.push('second'));
+    scope.add(() => void events.push('third'));
+
+    remove();
+    scope.dispose();
+
+    expect(events).toEqual(['second', 'third', 'first']);
+  });
+
+  test('sends error of removed disposable to handler', () => {
+    const errors: unknown[] = [];
+    const error = new Error('failed');
+    const scope = new TreeScope('@test/a', { onError: (error) => void errors.push(error) });
+    const remove = scope.add(() => {
+      throw error;
+    });
+
+    remove();
+
+    expect(errors).toEqual([error]);
+  });
 });
 
 describe('handle', () => {

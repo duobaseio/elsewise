@@ -53,8 +53,10 @@ export interface Scope {
    * Adds a disposable that is called when the scope is disposed, in reverse order of adding.
    *
    * It is immediately called if this scope is already disposed.
+   *
+   * Returns a function that removes the disposable from the scope and calls it.
    */
-  add(disposable: Disposable): void;
+  add(disposable: Disposable): Disposable;
 
   /**
    * Calls the scope's error handler with `error`.
@@ -110,12 +112,20 @@ export class TreeScope implements DisposableScope {
     return this.#parent;
   }
 
-  add(disposable: Disposable): void {
+  add(disposable: Disposable): Disposable {
     if (this.disposed) {
       this.#release(disposable);
-    } else {
-      this.#children.push(disposable);
+      return () => {};
     }
+
+    this.#children.push(disposable);
+    return () => {
+      const index = this.#children.indexOf(disposable);
+      if (index !== -1) {
+        this.#children.splice(index, 1);
+        this.#release(disposable);
+      }
+    };
   }
 
   handle(error: unknown): void {
