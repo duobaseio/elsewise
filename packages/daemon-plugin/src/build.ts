@@ -2,6 +2,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
+ * The modules which Elsewise's daemon and its plugins must share a single copy of at runtime.
+ *
+ * Plugins should typically declare these modules as peer dependencies.
+ *
+ * See {@link peer} for externalizing them in a bundle.
+ */
+export const PEER_MODULES = ['@elsewise/otherwise'] as const;
+
+/**
+ * Returns whether `id` is one of the {@link PEER_MODULES}, e.g. for a bundler's `external` option.
+ */
+export function peer(id: string): boolean {
+  return PEER_MODULES.some((specifier) => id === specifier);
+}
+
+/**
  * A Vite plugin that links the part's `node_modules` into the output folder.
  */
 export function linkNodeModules() {

@@ -89,6 +89,32 @@ describe('plugin host', () => {
     await expect.poll(() => fs.readdir(folder)).toContain('enabled');
   });
 
+  test('shares otherwise with plugin', async () => {
+    const data = path.join(root, 'peer-data');
+    const folder = path.join(data, 'plugin', 'installed', '@test/a', 'daemon');
+    await installPlugin(data);
+    await fs.writeFile(
+      path.join(folder, 'main.js'),
+      `
+import fs from 'node:fs';
+import { effect, TreeScope, ValueNotifier } from '@elsewise/otherwise';
+const seen = new URL('./seen', import.meta.url);
+export default () => ({
+  onEnable(scope) {
+    const count = new ValueNotifier(1);
+    effect(scope, ({ watch }) => fs.appendFileSync(seen, \`\${scope instanceof TreeScope} \${watch(count)}\\n\`));
+    count.set(2);
+  },
+});
+`,
+    );
+
+    const host = forkHost(data, '20000');
+    onTestFinished(() => void host.kill('SIGKILL'));
+
+    await expect.poll(() => fs.readFile(path.join(folder, 'seen'), 'utf8').catch(() => '')).toBe('true 1\ntrue 2\n');
+  });
+
   test('disables plugins on disconnect', async () => {
     const data = path.join(root, 'host-data');
     const folder = path.join(data, 'plugin', 'installed', '@test/a', 'daemon');
