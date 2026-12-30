@@ -44,4 +44,16 @@ describe('set', () => {
     expect(equals).toHaveBeenCalledWith(initial, { id: 1, name: 'b' });
     expect(user.peek()).toBe(initial);
   });
+
+  test('throws error of equals and keeps value', () => {
+    const error = new Error('failed');
+    const active = new ValueNotifier('a', {
+      equals: () => {
+        throw error;
+      },
+    });
+
+    expect(() => active.set('b')).toThrow(error);
+    expect(active.peek()).toBe('a');
+  });
 });

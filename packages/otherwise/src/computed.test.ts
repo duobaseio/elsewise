@@ -476,6 +476,76 @@ describe('errors', () => {
     expect(logs).toEqual([0.5]);
   });
 
+  test('throws error of equals from peek', () => {
+    const error = new Error('failed');
+    const count = new ValueNotifier(0);
+    const doubled = computed(({ watch }) => watch(count) * 2, {
+      equals: () => {
+        throw error;
+      },
+    });
+    effect(scope, ({ watch }) => void watch(doubled));
+
+    count.set(1);
+
+    expect(() => doubled.peek()).toThrow(error);
+  });
+
+  test('sends error of equals to scope handler of watching effect', () => {
+    const error = new Error('failed');
+    const count = new ValueNotifier(0);
+    const doubled = computed(({ watch }) => watch(count) * 2, {
+      equals: () => {
+        throw error;
+      },
+    });
+    effect(scope, ({ watch }) => void watch(doubled));
+
+    count.set(1);
+
+    expect(errors).toEqual([error]);
+  });
+
+  test('runs other effects after equals threw', () => {
+    const count = new ValueNotifier(0);
+    const other = new ValueNotifier(0);
+    const doubled = computed(({ watch }) => watch(count) * 2, {
+      equals: () => {
+        throw new Error('failed');
+      },
+    });
+    effect(scope, ({ watch }) => void watch(doubled));
+    effect(scope, ({ watch }) => void logs.push(watch(other)));
+
+    batch(() => {
+      count.set(1);
+      other.set(1);
+    });
+    other.set(2);
+
+    expect(logs).toEqual([0, 1, 2]);
+  });
+
+  test('returns new result after equals threw', () => {
+    const error = new Error('failed');
+    const count = new ValueNotifier(0);
+    const doubled = computed(({ watch }) => watch(count) * 2, {
+      equals: (a, b) => {
+        if (b === 2) {
+          throw error;
+        }
+        return a === b;
+      },
+    });
+    effect(scope, ({ watch }) => void logs.push(watch(doubled)));
+
+    count.set(1);
+    count.set(2);
+
+    expect(errors).toEqual([error]);
+    expect(logs).toEqual([0, 4]);
+  });
+
   test('runs effect when result becomes error', () => {
     const count = new ValueNotifier(2);
     const inverse = computed(({ watch }) => {

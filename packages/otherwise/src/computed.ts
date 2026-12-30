@@ -131,13 +131,14 @@ class ComputedNode<T> implements ValueNode {
       result = { error };
     }
 
-    if (
-      this.#current !== undefined &&
-      'value' in this.#current &&
-      'value' in result &&
-      this.#equals(this.#current.value, result.value)
-    ) {
-      return false;
+    if (this.#current !== undefined && 'value' in this.#current && 'value' in result) {
+      try {
+        if (this.#equals(this.#current.value, result.value)) {
+          return false;
+        }
+      } catch (error) {
+        result = { error };
+      }
     }
 
     this.#current = result;
