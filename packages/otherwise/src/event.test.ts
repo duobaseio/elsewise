@@ -15,47 +15,6 @@ beforeEach(() => {
   scope = new TreeScope('@test/a', { onError: (error) => void errors.push(error) });
 });
 
-describe('notify', () => {
-  test('calls listener with each value', () => {
-    const opened = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(value));
-
-    opened.notify('a');
-    opened.notify('b');
-
-    expect(logs).toEqual(['a', 'b']);
-  });
-
-  test('calls listener for equal value', () => {
-    const opened = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(value));
-
-    opened.notify('a');
-    opened.notify('a');
-
-    expect(logs).toEqual(['a', 'a']);
-  });
-
-  test('calls listeners in order added', () => {
-    const opened = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(`first ${value}`));
-    opened.listen(scope, (value) => void logs.push(`second ${value}`));
-
-    opened.notify('a');
-
-    expect(logs).toEqual(['first a', 'second a']);
-  });
-
-  test('does not call listener for earlier notify', () => {
-    const opened = new Notifier<string>();
-    opened.notify('a');
-
-    opened.listen(scope, (value) => void logs.push(value));
-
-    expect(logs).toEqual([]);
-  });
-});
-
 describe('listen', () => {
   test('stops calling listener after it is removed', () => {
     const opened = new Notifier<string>();
@@ -135,6 +94,47 @@ describe('listen', () => {
     opened.notify('b');
 
     expect(logs).toEqual(['b']);
+  });
+});
+
+describe('notify', () => {
+  test('calls listener with each value', () => {
+    const opened = new Notifier<string>();
+    opened.listen(scope, (value) => void logs.push(value));
+
+    opened.notify('a');
+    opened.notify('b');
+
+    expect(logs).toEqual(['a', 'b']);
+  });
+
+  test('calls listener for equal value', () => {
+    const opened = new Notifier<string>();
+    opened.listen(scope, (value) => void logs.push(value));
+
+    opened.notify('a');
+    opened.notify('a');
+
+    expect(logs).toEqual(['a', 'a']);
+  });
+
+  test('calls listeners in order added', () => {
+    const opened = new Notifier<string>();
+    opened.listen(scope, (value) => void logs.push(`first ${value}`));
+    opened.listen(scope, (value) => void logs.push(`second ${value}`));
+
+    opened.notify('a');
+
+    expect(logs).toEqual(['first a', 'second a']);
+  });
+
+  test('does not call listener for earlier notify', () => {
+    const opened = new Notifier<string>();
+    opened.notify('a');
+
+    opened.listen(scope, (value) => void logs.push(value));
+
+    expect(logs).toEqual([]);
   });
 });
 
