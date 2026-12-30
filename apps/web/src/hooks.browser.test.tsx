@@ -1,4 +1,11 @@
-import { computed, type Listenable, Notifier, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
+import {
+  computed,
+  type Listenable,
+  MapNotifier,
+  Notifier,
+  type ValueListenable,
+  ValueNotifier,
+} from '@elsewise/otherwise';
 import { describe, expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 import { useListen, useWatch } from '@/hooks';
@@ -46,6 +53,15 @@ describe('useWatch', () => {
 
     await expect.poll(() => result.current).toEqual([false]);
     expect(values).toEqual([[true], [false]]);
+  });
+
+  test('renders again when map is changed', async () => {
+    const statuses = new MapNotifier<string, string>();
+    const { result } = await renderHook(() => useWatch(statuses).get('a.ts'));
+
+    statuses.set('a.ts', 'modified');
+
+    await expect.poll(() => result.current).toBe('modified');
   });
 
   test('does not log error for computed returning new array', async () => {
