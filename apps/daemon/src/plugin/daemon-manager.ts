@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { CallHandler, Daemon, Scope, StreamHandler } from '@elsewise/daemon-plugin';
 import { Code, TransportError } from '@elsewise/transport';
@@ -24,15 +26,17 @@ export class DaemonManager implements Daemon {
   readonly settings: SettingsManager;
   readonly agents: AgentManager;
   readonly terminals: TerminalManager;
+  readonly #pluginsData: string;
   readonly #callHandlers = new Map<string, ScopedHandler<CallHandler>>();
   readonly #streamHandlers = new Map<string, ScopedHandler<StreamHandler>>();
   #change = Promise.withResolvers<void>();
   #ready = false;
 
-  constructor(settings: SettingsManager, agents: AgentManager, terminals: TerminalManager) {
+  constructor(settings: SettingsManager, agents: AgentManager, terminals: TerminalManager, pluginsData: string) {
     this.settings = settings;
     this.agents = agents;
     this.terminals = terminals;
+    this.#pluginsData = pluginsData;
   }
 
   /**
@@ -42,6 +46,12 @@ export class DaemonManager implements Daemon {
     this.#ready = true;
     this.#change.resolve();
     this.agents.ready();
+  }
+
+  async dataDir(scope: Scope): Promise<string> {
+    const folder = path.join(this.#pluginsData, scope.id);
+    await fs.mkdir(folder, { recursive: true });
+    return folder;
   }
 
   handleCall(scope: Scope, method: string, handler: CallHandler): void {

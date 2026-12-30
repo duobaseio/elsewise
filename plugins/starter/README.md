@@ -226,27 +226,33 @@ An Elsewise run with `pnpm dev` uses `elsewise-dev` in place of `elsewise` in th
 ├── frontend/
 │   └── plugin/
 │       ├── manifest.json
-│       └── @<scope>/
-│           └── <name>/
-│               ├── manifest.json
-│               └── frontend/
-│                   ├── main.js
-│                   ├── themes/
-│                   ├── keymaps/
-│                   ├── system-icon-themes/
-│                   ├── file-icon-themes/
-│                   └── file-icons/
+│       └── installed/
+│           └── @<scope>/
+│               └── <name>/
+│                   ├── manifest.json
+│                   └── frontend/
+│                       ├── main.js
+│                       ├── themes/
+│                       ├── keymaps/
+│                       ├── system-icon-themes/
+│                       ├── file-icon-themes/
+│                       └── file-icons/
 └── daemon/
     └── plugin/
         ├── manifest.json
-        └── @<scope>/
-            └── <name>/
-                ├── manifest.json
-                └── daemon/
-                    └── main.js
+        ├── installed/
+        │   └── @<scope>/
+        │       └── <name>/
+        │           ├── manifest.json
+        │           └── daemon/
+        │               └── main.js
+        └── data/
+            └── @<scope>/
+                └── <name>/
 ```
 
-`plugin/manifest.json` lists which plugins are enabled on that side.
+`plugin/manifest.json` lists which plugins are enabled on that side. `plugin/data/` holds the plugins' data folders,
+which `daemon.dataDir(scope)` returns.
 
 ### Hot-reloading plugins (WIP)
 

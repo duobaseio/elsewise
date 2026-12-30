@@ -89,6 +89,17 @@ export interface Daemon {
   readonly terminals: Terminals;
 
   /**
+   * Returns the absolute native path of the plugin's data folder. Creates the folder if it does not exist.
+   *
+   * ```ts
+   * const file = path.join(await daemon.dataDir(scope), 'index.json');
+   * ```
+   *
+   * The folder is kept when the plugin is updated.
+   */
+  dataDir(scope: Scope): Promise<string>;
+
+  /**
    * Handles the calls the plugin's frontend part makes to `method`. All calls are automatically namespaced to the
    * plugin's id. Ignored if the plugin already handles calls to `method`.
    *

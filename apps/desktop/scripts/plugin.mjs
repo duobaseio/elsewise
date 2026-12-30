@@ -6,9 +6,9 @@
 // `add` takes a plugin laid out as installed: manifest.json, and a folder per part. It defaults to the current folder,
 // as a plugin without code has no build. It takes the id from the manifest and installs each part it has on that
 // part's side: the frontend part under <frontend data folder>, the daemon part under <daemon data folder>, or the
-// folder ELSEWISE_DAEMON_DATA names. On each side, it copies the manifest to plugin/<id>/ and links plugin/<id>/<part>
-// to <folder>/<part>/. A rebuild needs no second `add`, but a change to the manifest does. Restart Elsewise, and the
-// daemon, to load the change.
+// folder ELSEWISE_DAEMON_DATA names. On each side, it copies the manifest to plugin/installed/<id>/ and links
+// plugin/installed/<id>/<part> to <folder>/<part>/. A rebuild needs no second `add`, but a change to the manifest does.
+// Restart Elsewise, and the daemon, to load the change.
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
@@ -67,7 +67,7 @@ if (command === 'add') {
   }
 
   for (const [part, source] of Object.entries(sources)) {
-    const folder = path.join(sides[part], 'plugin', id);
+    const folder = path.join(sides[part], 'plugin', 'installed', id);
     fs.mkdirSync(folder, { recursive: true });
     fs.copyFileSync(path.join(root, 'manifest.json'), path.join(folder, 'manifest.json'));
     fs.rmSync(path.join(folder, part), { recursive: true, force: true });
@@ -78,8 +78,8 @@ if (command === 'add') {
 } else {
   for (const part of Object.keys(sides)) {
     // Removes the plugin's settings too, which sit in its folder.
-    fs.rmSync(path.join(sides[part], 'plugin', id), { recursive: true, force: true });
-    const scope = path.dirname(path.join(sides[part], 'plugin', id));
+    fs.rmSync(path.join(sides[part], 'plugin', 'installed', id), { recursive: true, force: true });
+    const scope = path.dirname(path.join(sides[part], 'plugin', 'installed', id));
     if (fs.existsSync(scope) && fs.readdirSync(scope).length === 0) {
       fs.rmdirSync(scope);
     }

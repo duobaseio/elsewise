@@ -16,7 +16,7 @@ vi.mock('@elsewise/core/node', async (importOriginal) => {
 });
 
 const ENTRIES_FILE = path.join(frontendDataDir(), 'plugin', 'manifest.json');
-const PLUGINS_FOLDER = path.join(frontendDataDir(), 'plugin');
+const PLUGINS_FOLDER = path.join(frontendDataDir(), 'plugin', 'installed');
 const ENTRY = { id: '@acme/hello', enabled: true };
 const MANIFEST = {
   id: '@acme/hello',
@@ -42,11 +42,11 @@ const MALFORMED: [string, unknown, RegExp][] = [
 ];
 
 beforeEach(() => {
-  fs.mkdirSync(PLUGINS_FOLDER);
+  fs.mkdirSync(PLUGINS_FOLDER, { recursive: true });
 });
 
 afterEach(() => {
-  fs.rmSync(PLUGINS_FOLDER, { recursive: true, force: true });
+  fs.rmSync(path.dirname(PLUGINS_FOLDER), { recursive: true, force: true });
   vi.restoreAllMocks();
 });
 

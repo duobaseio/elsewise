@@ -8,14 +8,14 @@ import { readJsonFolder } from '../fs/json-folder';
 import { readFileIcons, readFileIconThemes, readSystemIconThemes } from './icons';
 
 const PLUGINS = path.join(frontendDataDir(), 'plugin', 'manifest.json');
-const ROOT = path.join(frontendDataDir(), 'plugin');
+const ROOT = path.join(frontendDataDir(), 'plugin', 'installed');
 
 /**
  * Handles the renderer's `plugins:list`, `plugins:get` and `plugins:set`.
  *
- * A list returns each plugin's folder in `<frontend data folder>/plugin` with its `manifest.json`, the themes, keymaps
- * and icons in its frontend part, and whether `<frontend data folder>/plugin/manifest.json` enables it. A get returns
- * only the folder with the id, or `undefined` if there is none.
+ * A list returns each plugin's folder in `<frontend data folder>/plugin/installed` with its `manifest.json`, the
+ * themes, keymaps and icons in its frontend part, and whether `<frontend data folder>/plugin/manifest.json` enables it.
+ * A get returns only the folder with the id, or `undefined` if there is none.
  *
  * A set replaces `plugin/manifest.json`.
  *

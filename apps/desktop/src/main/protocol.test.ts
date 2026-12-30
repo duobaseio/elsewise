@@ -10,7 +10,7 @@ const { DATA, files } = vi.hoisted(() => ({
   // The files on disk, by `file:` url. Electron's `net.fetch` rejects for any other.
   files: new Map<string, string>(),
 }));
-const PLUGINS = path.join(DATA, 'plugin');
+const PLUGINS = path.join(DATA, 'plugin', 'installed');
 const FILE_ICON_THEMES = path.join(DATA, 'config', 'file-icon-themes');
 const RENDERER = path.join(__dirname, '../renderer');
 
@@ -152,6 +152,7 @@ describe('handleAppScheme', () => {
     // Everything it could reach exists, so only the check refuses it.
     for (const file of [
       path.join(DATA, 'secret.js'),
+      path.join(DATA, 'plugin', 'secret.js'),
       path.join(PLUGINS, '@acme', 'hello'),
       path.join(PLUGINS, 'hello', 'frontend', 'main.js'),
     ]) {

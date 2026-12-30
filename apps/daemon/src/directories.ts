@@ -45,6 +45,11 @@ export interface DataDirectory {
   pluginsManifest: string;
 
   /**
+   * The folder with the plugins' data folders.
+   */
+  pluginsData: string;
+
+  /**
    * The folder with the startup scripts the terminals' shells load.
    */
   terminalIntegrations: string;
@@ -83,8 +88,9 @@ export function dataDirectory(root: string): DataDirectory {
   return {
     root,
     database: path.join(root, 'elsewise.db'),
-    plugins: path.join(root, 'plugin'),
+    plugins: path.join(root, 'plugin', 'installed'),
     pluginsManifest: path.join(root, 'plugin', 'manifest.json'),
+    pluginsData: path.join(root, 'plugin', 'data'),
     terminalIntegrations: path.join(root, 'terminal', 'integrations'),
   };
 }

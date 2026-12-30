@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { PluginScope } from '@elsewise/core';
 import { type Client, Code, TransportError } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -10,19 +13,23 @@ import { TerminalManager } from './terminal-manager';
 
 const requester = new AbortController();
 
+let pluginsData: string;
 let daemon: DaemonManager;
 
-beforeEach(() => {
+beforeEach(async () => {
+  pluginsData = await fs.mkdtemp(path.join(os.tmpdir(), 'elsewise-plugin-data-'));
   const terminalClient = {} as Client<typeof TerminalService>;
   daemon = new DaemonManager(
     {} as SettingsManager,
     new AgentManager(terminalClient),
     new TerminalManager(terminalClient),
+    pluginsData,
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
+  await fs.rm(pluginsData, { recursive: true, force: true });
 });
 
 const encoder = new TextEncoder();
@@ -46,6 +53,22 @@ async function collect(responses: AsyncIterable<{ payload?: Uint8Array }>): Prom
   }
   return seen;
 }
+
+describe('dataDir', () => {
+  test("creates plugin's folder", async () => {
+    const folder = await daemon.dataDir(new PluginScope('@acme/hello'));
+
+    expect(folder).toBe(path.join(pluginsData, '@acme', 'hello'));
+    expect(await fs.readdir(folder)).toEqual([]);
+  });
+
+  test('keeps files already in folder', async () => {
+    const scope = new PluginScope('@acme/hello');
+    await fs.writeFile(path.join(await daemon.dataDir(scope), 'index.json'), '{}');
+
+    expect(await fs.readdir(await daemon.dataDir(scope))).toEqual(['index.json']);
+  });
+});
 
 describe('call', () => {
   test('returns payload handler returns', async () => {

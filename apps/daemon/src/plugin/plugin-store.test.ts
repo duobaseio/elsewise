@@ -18,7 +18,7 @@ import { TerminalManager } from './terminal-manager';
 // A main module that records what happens to it, with `enabled` for an enable, through a module it and the test share.
 function tracked(enabled = 'enable'): string {
   return `
-import { events } from '../../../../recorder.mjs';
+import { events } from '../../../../../recorder.mjs';
 export default ({ id }) => ({
   onEnable(scope) {
     events.push(\`${enabled} \${id}\`);
@@ -34,6 +34,7 @@ function daemonManager(settingsClient = {} as Client<typeof SettingsService>): D
     new SettingsManager(DEFAULT_DAEMON_SETTINGS, settingsClient),
     new AgentManager(terminalClient),
     new TerminalManager(terminalClient),
+    data.pluginsData,
   );
 }
 
@@ -173,7 +174,7 @@ describe('loadAll', () => {
   });
 
   test('rejects malformed plugin/manifest.json', async () => {
-    await fs.mkdir(data.plugins);
+    await fs.mkdir(data.plugins, { recursive: true });
     await fs.writeFile(data.pluginsManifest, '[1]');
 
     await expect(store.loadAll()).rejects.toThrow();
@@ -338,7 +339,7 @@ describe('enableAll', () => {
   test('calls daemon settings listener while enabled', async () => {
     await install('@test/a', {
       code: `
-import { events } from '../../../../recorder.mjs';
+import { events } from '../../../../../recorder.mjs';
 export default () => ({
   onDaemonSettingsChange(daemon, settings) {
     events.push(\`scrollback \${settings.terminal.scrollback} \${daemon.settings.daemon.terminal.scrollback}\`);
@@ -407,7 +408,7 @@ export default () => ({
   test('calls plugin daemon settings listener with own updates while enabled', async () => {
     await install('@test/a', {
       code: `
-import { events } from '../../../../recorder.mjs';
+import { events } from '../../../../../recorder.mjs';
 export default () => ({
   onPluginDaemonSettingsChange(daemon, settings) {
     events.push(\`greeting \${settings.greeting} \${daemon.settings.daemon.terminal.scrollback}\`);
