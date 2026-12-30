@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.stubEnv('XDG_DATA_HOME', path.join(home, 'data'));
   vi.stubEnv('LOCALAPPDATA', home);
 
-  const plugin = path.join(frontendDataDir(), 'plugin', '@acme', 'test', 'frontend');
+  const plugin = path.join(frontendDataDir(), 'plugin', 'installed', '@acme', 'test', 'frontend');
   fs.mkdirSync(plugin, { recursive: true });
   fs.writeFileSync(path.join(plugin, 'main.js'), 'export const loaded = true;');
   fs.writeFileSync(path.join(plugin, 'page.html'), '<!doctype html><title>test</title>');

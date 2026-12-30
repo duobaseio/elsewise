@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { daemonConfigDir, daemonDataDir, loadSettings, projectDir } from '@elsewise/core/node';
 import { DaemonSettings, DEFAULT_DAEMON_SETTINGS } from '@elsewise/daemon-plugin';
@@ -11,7 +12,7 @@ import { startWebSocketServer } from './websocket';
 const port = Number(process.env.ELSEWISE_DAEMON_PORT ?? 0);
 const token = process.env.ELSEWISE_DAEMON_TOKEN ?? randomBytes(32).toString('base64url');
 const config = configDirectory(process.env.ELSEWISE_DAEMON_CONFIG ?? daemonConfigDir());
-const dataDirectory = process.env.ELSEWISE_DAEMON_DATA ?? daemonDataDir();
+const dataDirectory = path.resolve(process.env.ELSEWISE_DAEMON_DATA ?? daemonDataDir());
 const codeDirectory = process.env.ELSEWISE_DAEMON_CODE ?? projectDir();
 
 // Everything the daemon runs inherits its environment.

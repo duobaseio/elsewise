@@ -7,8 +7,8 @@ import { type InstalledPlugin, type InvalidPlugin, PluginEntry } from '../plugin
 /**
  * Returns the plugins in `folder`, enabled as `pluginsManifest` says.
  *
- * A plugin's folder is `<folder>/<id>` (e.g. `plugin/@elsewise/git`). Any other folder directly in `folder` is
- * reported as an invalid plugin.
+ * A plugin's folder is `<folder>/<id>` (e.g. `plugin/installed/@elsewise/git`). Any other folder directly in `folder`
+ * is reported as an invalid plugin.
  *
  * Disables every plugin if `pluginsManifest` does not exist. Throws an error if it is malformed.
  */

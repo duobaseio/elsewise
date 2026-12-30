@@ -68,12 +68,16 @@ on. The bundles import those as they are published, so a native addon, or a pack
 
 The plugins' daemon parts run in the plugin host, a process of its own, so a plugin that hangs or crashes leaves the
 services running. `PluginSupervisor` forks `plugin/plugin-host` from beside `main`, with the data directory and the
-close timeout as its arguments and its output on the daemon's stderr. The host reads `plugin/` there, which holds the
-installed plugins and `manifest.json`, the list of which are enabled, and enables the plugins through the `PluginStore`.
+close timeout as its arguments and its output on the daemon's stderr. The host reads the installed plugins in
+`plugin/installed/` there and `plugin/manifest.json`, the list of which are enabled, and enables the plugins through the
+`PluginStore`.
 It logs an uncaught error and keeps running, and ignores `SIGINT` and `SIGTERM`, which the daemon acts on. When it
 exits by itself the supervisor restarts it, and stops after three crashes in five minutes. The daemon's close
 disconnects the host, which disables its plugins and exits; the host does the same when the daemon dies. A host that
 takes longer than the close timeout, 20 seconds, exits by itself, and the supervisor kills it.
+
+What a plugin saves goes in `plugin/data/<id>/` in the data directory, which `Daemon.dataDir` returns. It is outside
+`plugin/installed/`, so installing a new version of the plugin leaves it alone.
 
 The fork's IPC channel carries a `Channel` over an `IpcWire`, so it uses the `advanced` serialization and nothing else
 may send over it. The supervisor registers the channel with the daemon, which serves the host every service a WebSocket

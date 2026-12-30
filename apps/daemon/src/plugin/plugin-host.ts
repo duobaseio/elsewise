@@ -16,7 +16,8 @@ if (root === undefined || closeTimeout === undefined) {
   throw new Error('plugin host: no data directory or close timeout');
 }
 
-const plugins = new PluginStore(dataDirectory(root));
+const data = dataDirectory(root);
+const plugins = new PluginStore(data);
 let running = true;
 
 process.on('uncaughtException', (error) => console.error('Plugin host caught an uncaught error', error));
@@ -60,6 +61,7 @@ try {
         new SettingsManager(settings, settingsClient),
         new AgentManager(terminalClient),
         new TerminalManager(terminalClient),
+        data.pluginsData,
       );
       daemon = manager;
       start(manager);

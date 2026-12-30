@@ -6,7 +6,7 @@ import { LoadedFileIcons, LoadedFileIconTheme, LoadedSystemIconTheme } from './i
 export type InstalledFrontendPlugin = z.infer<typeof InstalledFrontendPlugin>;
 
 /**
- * The plugins installed on this machine in `<frontend data folder>/plugins`.
+ * The plugins installed on this machine in `<frontend data folder>/plugin/installed`.
  */
 export interface PluginsBridge {
   /**
