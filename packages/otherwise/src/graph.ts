@@ -11,7 +11,6 @@ export const DIRTY = 16;
 export const PENDING = 32;
 
 export const LIMIT = 100;
-const DEFERRED_LIMIT = 10_000;
 
 export interface ValueNode extends ReactiveNode {
   update(): boolean;
@@ -19,21 +18,18 @@ export interface ValueNode extends ReactiveNode {
   unwatch(): void;
 }
 
-let queued: Effect[] = [];
+let queuedEffects: Effect[] = [];
 let flushing = false;
 let cycle = 0;
 let tracking = 0;
 let batching = 0;
-
-let deferred: { cascade: { count: number }; run: () => void }[] = [];
-let cascade: { count: number } | undefined;
 
 export const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: ValueNode) => node.update(),
   notify(node: Effect) {
     // Not notified again until it has run.
     node.flags &= ~WATCHING;
-    queued.push(node);
+    queuedEffects.push(node);
   },
   unwatched: (node: ValueNode) => node.unwatch(),
 });
@@ -80,19 +76,9 @@ export function flush(): void {
   const runs = new Map<Effect, number>();
   let idle = 0;
   try {
-    while (queued.length > 0 || deferred.length > 0) {
-      const next = queued.length === 0 ? deferred.shift() : undefined;
-      if (next !== undefined) {
-        // Effects that run for this are counted on their own.
-        runs.clear();
-        idle = 0;
-        cascade = next.cascade;
-        next.run();
-        continue;
-      }
-
-      const effects = queued;
-      queued = [];
+    while (queuedEffects.length > 0) {
+      const effects = queuedEffects;
+      queuedEffects = [];
 
       let ran = false;
       for (const effect of effects) {
@@ -102,8 +88,8 @@ export function flush(): void {
       }
 
       if (!ran && LIMIT < ++idle) {
-        const stopped = queued;
-        queued = [];
+        const stopped = queuedEffects;
+        queuedEffects = [];
         for (const effect of stopped) {
           effect.abort(new Error(`no effect ran in more than ${LIMIT} passes of one flush`));
         }
@@ -111,24 +97,7 @@ export function flush(): void {
     }
   } finally {
     flushing = false;
-    cascade = undefined;
   }
-}
-
-/**
- * Calls `run` once the queued effects have run.
- *
- * Throws if one `run`, and the effects and `run`s that follow from it, call this more than `DEFERRED_LIMIT` times.
- */
-export function defer(run: () => void): void {
-  const current = cascade;
-  if (current !== undefined && DEFERRED_LIMIT < ++current.count) {
-    deferred = deferred.filter((other) => other.cascade !== current);
-    throw new Error(`notify caused more than ${DEFERRED_LIMIT} notifies`);
-  }
-
-  deferred.push({ cascade: current ?? { count: 0 }, run });
-  flush();
 }
 
 function runEffect(effect: Effect, runs: Map<Effect, number>): boolean {

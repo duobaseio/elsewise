@@ -15,3 +15,5 @@ Built on [alien-signals](https://github.com/stackblitz/alien-signals)'s graph en
 Changes are propagated using graph coloring in two phases:
 1. Mark. `set` marks the value `DIRTY` and everything that depends on it `PENDING`. It then queues the dependent effects (`trigger`).
 2. Check and run. Each queued effect re-runs if a dependency changed (`flush`, `Effect.update`).
+
+Events (`Notifier`) are not part of the graph. `notify` calls the listeners at once.

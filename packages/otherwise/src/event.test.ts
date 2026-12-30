@@ -224,7 +224,7 @@ describe('errors', () => {
 });
 
 describe('batch', () => {
-  test('calls listener when batch ends', () => {
+  test('calls listener at once in batch', () => {
     const opened = new Notifier<string>();
     opened.listen(scope, (value) => void logs.push(value));
 
@@ -233,10 +233,10 @@ describe('batch', () => {
       logs.push('end');
     });
 
-    expect(logs).toEqual(['end', 'a']);
+    expect(logs).toEqual(['a', 'end']);
   });
 
-  test('calls listener after effects of batch', () => {
+  test('calls listener before effects of batch', () => {
     const opened = new Notifier<string>();
     const count = new ValueNotifier(0);
     opened.listen(scope, (value) => void logs.push(`listener ${value}`));
@@ -244,69 +244,29 @@ describe('batch', () => {
     logs = [];
 
     batch(() => {
-      opened.notify('a');
       count.set(1);
+      opened.notify('a');
     });
 
-    expect(logs).toEqual(['effect 1', 'listener a']);
+    expect(logs).toEqual(['listener a', 'effect 1']);
   });
 
-  test('calls listeners in order notified', () => {
+  test('calls listener with value set earlier in batch', () => {
     const opened = new Notifier<string>();
-    const closed = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(`opened ${value}`));
-    closed.listen(scope, (value) => void logs.push(`closed ${value}`));
+    const active = new ValueNotifier('a');
+    opened.listen(scope, () => void logs.push(active.peek()));
 
     batch(() => {
-      closed.notify('a');
+      active.set('b');
       opened.notify('b');
-      closed.notify('c');
     });
 
-    expect(logs).toEqual(['closed a', 'opened b', 'closed c']);
-  });
-
-  test('does not call listener added after notify in batch', () => {
-    const opened = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(`first ${value}`));
-
-    batch(() => {
-      opened.notify('a');
-      opened.listen(scope, (value) => void logs.push(`second ${value}`));
-    });
-
-    expect(logs).toEqual(['first a']);
-  });
-
-  test('does not call listener removed after notify in batch', () => {
-    const opened = new Notifier<string>();
-    const unsubscribe = opened.listen(scope, (value) => void logs.push(value));
-
-    batch(() => {
-      opened.notify('a');
-      unsubscribe();
-    });
-
-    expect(logs).toEqual([]);
-  });
-
-  test('calls listener when batch that threw ends', () => {
-    const opened = new Notifier<string>();
-    opened.listen(scope, (value) => void logs.push(value));
-
-    expect(() =>
-      batch(() => {
-        opened.notify('a');
-        throw new Error('failed');
-      }),
-    ).toThrow(new Error('failed'));
-
-    expect(logs).toEqual(['a']);
+    expect(logs).toEqual(['b']);
   });
 });
 
 describe('effect', () => {
-  test('calls listener after effect that notified ended', () => {
+  test('calls listener during run of effect that notified', () => {
     const opened = new Notifier<string>();
     const active = new ValueNotifier('a');
     opened.listen(scope, (value) => void logs.push(`listener ${value}`));
@@ -317,44 +277,10 @@ describe('effect', () => {
     });
     active.set('b');
 
-    expect(logs).toEqual(['effect a', 'listener a', 'effect b', 'listener b']);
+    expect(logs).toEqual(['listener a', 'effect a', 'listener b', 'effect b']);
   });
 
-  test('does not call listener that effect added after notify in batch', () => {
-    const opened = new Notifier<string>();
-    const version = new ValueNotifier(0);
-    effect(scope, ({ watch, scope }) => {
-      const current = watch(version);
-      opened.listen(scope, (value) => void logs.push(`${value} ${current}`));
-    });
-
-    batch(() => {
-      opened.notify('a');
-      version.set(1);
-    });
-    opened.notify('b');
-
-    expect(logs).toEqual(['b 1']);
-  });
-
-  test('counts runs of effect per notify', () => {
-    const changed = new Notifier<number>();
-    const count = new ValueNotifier(-1);
-    changed.listen(scope, (value) => count.set(value));
-    effect(scope, ({ watch }) => void logs.push(watch(count)));
-    logs = [];
-
-    batch(() => {
-      for (let value = 0; value < 150; value++) {
-        changed.notify(value);
-      }
-    });
-
-    expect(logs).toHaveLength(150);
-    expect(errors).toEqual([]);
-  });
-
-  test('runs effects for value set by listener before next notify', () => {
+  test('runs effects for value set by listener before next listener', () => {
     const opened = new Notifier<string>();
     const active = new ValueNotifier('');
     opened.listen(scope, (value) => active.set(value));
@@ -362,17 +288,14 @@ describe('effect', () => {
     opened.listen(scope, (value) => void logs.push(`listener ${value}`));
     logs = [];
 
-    batch(() => {
-      opened.notify('a');
-      opened.notify('b');
-    });
+    opened.notify('a');
 
-    expect(logs).toEqual(['listener a', 'effect a', 'listener b', 'effect b']);
+    expect(logs).toEqual(['effect a', 'listener a']);
   });
 });
 
 describe('notify in listener', () => {
-  test('calls listeners of notify in listener after other listeners', () => {
+  test('calls listeners of notify in listener before other listeners', () => {
     const opened = new Notifier<string>();
     const closed = new Notifier<string>();
     opened.listen(scope, (value) => {
@@ -384,10 +307,10 @@ describe('notify in listener', () => {
 
     opened.notify('a');
 
-    expect(logs).toEqual(['first a', 'second a', 'closed a']);
+    expect(logs).toEqual(['closed a', 'first a', 'second a']);
   });
 
-  test('throws when listener notifies itself more than 10000 times', () => {
+  test('throws when notify is nested more than 100 deep', () => {
     const count = new Notifier<number>();
     count.listen(scope, (value) => {
       logs.push(value);
@@ -396,91 +319,50 @@ describe('notify in listener', () => {
 
     count.notify(1);
 
-    expect(logs).toHaveLength(10001);
-    expect(errors).toEqual([new Error('notify caused more than 10000 notifies')]);
+    expect(logs).toHaveLength(100);
+    expect(errors).toEqual([new Error('notify nested more than 100 deep')]);
   });
 
-  test('throws when listener and effect keep notifying each other', () => {
+  test('skips other listeners after notify is nested more than 100 deep', () => {
     const count = new Notifier<number>();
-    const latest = new ValueNotifier(0);
-    count.listen(scope, (value) => latest.set(value));
-    effect(scope, ({ watch }) => {
-      if (watch(latest) > 0) {
-        count.notify(watch(latest) + 1);
-      }
-    });
-
-    count.notify(1);
-
-    expect(errors).toEqual([new Error('notify caused more than 10000 notifies')]);
-  });
-
-  test('throws when listeners that each notify again cause more than 10000 notifies', () => {
-    const count = new Notifier<number>();
-    let calls = 0;
     const listener = (value: number) => {
-      if (++calls < 60000) {
-        count.notify(value + 1);
-      }
+      logs.push(value);
+      count.notify(value + 1);
     };
     count.listen(scope, listener);
     count.listen(scope, listener);
 
     count.notify(1);
 
-    expect(calls).toBeLessThan(60000);
-    expect(errors).toContainEqual(new Error('notify caused more than 10000 notifies'));
+    expect(logs).toHaveLength(100);
+    expect(errors).toEqual([new Error('notify nested more than 100 deep')]);
   });
 
-  test('calls listener for more than 100 notifies in batch', () => {
+  test('calls listeners again after notify was nested more than 100 deep', () => {
+    const count = new Notifier<number>();
+    count.listen(scope, (value) => {
+      if (value > 0) {
+        count.notify(value + 1);
+      }
+    });
+    count.listen(scope, (value) => void logs.push(value));
+    count.notify(1);
+    logs = [];
+
+    count.notify(0);
+
+    expect(logs).toEqual([0]);
+  });
+
+  test('calls listener for more than 100 notifies in a row', () => {
     const count = new Notifier<number>();
     count.listen(scope, (value) => void logs.push(value));
 
-    batch(() => {
-      for (let value = 0; value < 150; value++) {
-        count.notify(value);
-      }
-    });
+    for (let value = 0; value < 150; value++) {
+      count.notify(value);
+    }
 
     expect(logs).toHaveLength(150);
     expect(errors).toEqual([]);
-  });
-
-  test('calls listeners for more than 10000 notifies in batch that each cause notify', () => {
-    const opened = new Notifier<number>();
-    const closed = new Notifier<number>();
-    opened.listen(scope, (value) => closed.notify(value));
-    closed.listen(scope, (value) => void logs.push(value));
-
-    batch(() => {
-      for (let value = 0; value < 10001; value++) {
-        opened.notify(value);
-      }
-    });
-
-    expect(logs).toHaveLength(10001);
-    expect(errors).toEqual([]);
-  });
-
-  test('calls listeners of other notify after notify caused more than 10000 notifies', () => {
-    const count = new Notifier<number>();
-    const listener = (value: number) => count.notify(value + 1);
-    count.listen(scope, listener);
-    count.listen(scope, listener);
-    const other = new Notifier<number>();
-    other.listen(scope, (value) => {
-      logs.push(value);
-      if (value < 100) {
-        other.notify(value + 1);
-      }
-    });
-
-    batch(() => {
-      count.notify(1);
-      other.notify(1);
-    });
-
-    expect(logs).toHaveLength(100);
-    expect(errors).toContainEqual(new Error('notify caused more than 10000 notifies'));
   });
 });

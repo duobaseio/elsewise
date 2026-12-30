@@ -1,5 +1,8 @@
-import { defer } from './graph';
+import { LIMIT } from './graph';
 import type { Disposable, Scope } from './scope';
+
+let depth = 0;
+let aborted = false;
 
 interface Entry<T> {
   scope: Scope;
@@ -9,6 +12,8 @@ interface Entry<T> {
 
 /**
  * An event that can be listened to.
+ *
+ * Listeners are called immediately, even in a batch.
  */
 export interface Listenable<T> {
   /**
@@ -23,6 +28,8 @@ export interface Listenable<T> {
 
 /**
  * An event that can be listened to and notified.
+ *
+ * Listeners are called immediately, even in a batch.
  */
 export class Notifier<T> implements Listenable<T> {
   #listeners: Entry<T>[] = [];
@@ -38,17 +45,25 @@ export class Notifier<T> implements Listenable<T> {
   }
 
   /**
-   * Calls the listeners with `value` after any queued effects, once the outermost batch or the containing effect has
-   * ended.
+   * Calls the listeners with `value`.
+   *
+   * Listeners are called immediately, even in a batch.
    */
   notify(value: T): void {
-    const listeners = this.#listeners;
-    if (listeners.length === 0) {
-      return;
+    // TODO: Explore syncing listenerables/notifiers with the engine.
+    if (depth === LIMIT) {
+      aborted = true;
+      throw new Error(`notify nested more than ${LIMIT} deep`);
     }
 
-    defer(() => {
-      for (const { scope, listener, removed } of listeners) {
+    depth++;
+    try {
+      for (const { scope, listener, removed } of this.#listeners) {
+        // Listeners that each notify again would otherwise retry at every level.
+        if (aborted) {
+          break;
+        }
+
         if (removed || scope.disposed) {
           continue;
         }
@@ -69,6 +84,11 @@ export class Notifier<T> implements Listenable<T> {
           });
         }
       }
-    });
+    } finally {
+      depth--;
+      if (depth === 0) {
+        aborted = false;
+      }
+    }
   }
 }
