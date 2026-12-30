@@ -72,8 +72,8 @@ export function flush(): void {
     return;
   }
 
-  flushing = true;
   const runs = new Map<Effect, number>();
+  flushing = true;
   let effects: Effect[] = [];
   let index = 0;
   let idle = 0;
@@ -98,12 +98,11 @@ export function flush(): void {
       }
     }
   } finally {
+    flushing = false;
     // Prevent unhandled errors, e.g. stack overflow errors, from causing subsequent effects to be skipped.
     if (index < effects.length) {
       queuedEffects = [...effects.slice(index + 1), ...queuedEffects, effects[index]];
     }
-
-    flushing = false;
   }
 }
 

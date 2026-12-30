@@ -41,4 +41,31 @@ describe('flush', () => {
 
     expect(logs).toEqual([0, 2]);
   });
+
+  test('runs effects after error before first run escapes', () => {
+    const scope = new TreeScope('@test/a');
+    const count = new ValueNotifier(0);
+    const logs: number[] = [];
+    effect(scope, ({ watch }) => void logs.push(watch(count)));
+    vi.stubGlobal(
+      'Map',
+      class {
+        constructor() {
+          throw new RangeError('Maximum call stack size exceeded');
+        }
+      },
+    );
+    let thrown: unknown;
+    try {
+      count.set(1);
+    } catch (error) {
+      thrown = error;
+    }
+    vi.unstubAllGlobals();
+    expect(thrown).toEqual(new RangeError('Maximum call stack size exceeded'));
+
+    count.set(2);
+
+    expect(logs).toEqual([0, 2]);
+  });
 });
