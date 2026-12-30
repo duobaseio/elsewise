@@ -239,11 +239,13 @@ describe('WatchFiles', () => {
   });
 
   test('reports a file whose directory was changed', async () => {
-    await fs.mkdir(harness.nativeAt('src'));
-    await fs.writeFile(harness.nativeAt('src', 'a.ts'), '');
     const call = harness.client.watchFiles();
     const { seen } = collect(call.responses);
     await call.send({ root, relativePaths: ['src/a.ts'] });
+    await expect.poll(() => fileHash(seen, 'src/a.ts')).toBe(FileReason.NOT_FOUND);
+
+    await fs.mkdir(harness.nativeAt('src'));
+    await fs.writeFile(harness.nativeAt('src', 'a.ts'), '');
     await expect.poll(() => fileHash(seen, 'src/a.ts')).toEqual(sha256(''));
 
     await fs.rename(harness.nativeAt('src'), harness.nativeAt('lib'));
