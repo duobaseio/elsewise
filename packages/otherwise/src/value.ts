@@ -2,8 +2,6 @@ import type { Link } from 'alien-signals/system';
 import { isEqual } from './equal';
 import { MUTABLE, trigger, type ValueNode } from './graph';
 
-// TODO: Add `streamed`, a value that is set by a function that runs only while the value is watched.
-
 export const VALUE_NODE = Symbol('node');
 
 /**

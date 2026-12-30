@@ -13,4 +13,5 @@ export {
   type ScopeOptions,
   TreeScope,
 } from './scope';
+export { type StreamedContext, streamed } from './streamed';
 export { type ValueListenable, ValueNotifier, type ValueNotifierOptions } from './value';
