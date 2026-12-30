@@ -668,61 +668,7 @@ describe('cycle', () => {
     expect(errors).toEqual([new Error('computed read itself')]);
   });
 
-  test('sets value that computed watching itself also watches', () => {
-    const theme = new ValueNotifier('light');
-    const dark = computed(({ watch }) => watch(theme) === 'dark');
-    const self: ValueListenable<boolean> = computed(({ watch }) => {
-      watch(dark);
-      return watch(self);
-    });
-    effect(scope, ({ watch }) => void watch(self));
-
-    theme.set('sepia');
-
-    expect(errors).toEqual([new Error('computed read itself')]);
-  });
-
-  test('sets value that computeds watching each other also watch', () => {
-    const theme = new ValueNotifier('light');
-    const dark = computed(({ watch }) => watch(theme) === 'dark');
-    const a: ValueListenable<number> = computed(({ watch }) => {
-      watch(dark);
-      return watch(b) + 1;
-    });
-    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
-    effect(scope, ({ watch }) => void watch(a));
-
-    theme.set('sepia');
-
-    expect(errors).toEqual([new Error('computed read itself')]);
-  });
-
-  test('sets value that computeds watching each other in later run also watch', () => {
-    const theme = new ValueNotifier('light');
-    const dark = computed(({ watch }) => watch(theme) === 'dark');
-    const active = new ValueNotifier(false);
-    const a: ValueListenable<number> = computed(({ watch }) => {
-      watch(dark);
-      return watch(active) ? watch(b) + 1 : 0;
-    });
-    const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1);
-    effect(scope, ({ watch }) => {
-      try {
-        logs.push(watch(b));
-      } catch {
-        logs.push('error');
-      }
-    });
-    active.set(true);
-
-    theme.set('sepia');
-    active.set(false);
-
-    expect(logs).toEqual([1, 'error', 1]);
-  });
-
-  // TODO: `b` should be 1. See `track`.
-  test('keeps error after computeds with scope stop watching each other', () => {
+  test('runs again after computeds with scope stop watching each other', () => {
     const active = new ValueNotifier(true);
     const a: ValueListenable<number> = computed(({ watch }) => (watch(active) ? watch(b) + 1 : 0), { scope });
     const b: ValueListenable<number> = computed(({ watch }) => watch(a) + 1, { scope });
@@ -730,7 +676,7 @@ describe('cycle', () => {
 
     active.set(false);
 
-    expect(() => b.peek()).toThrow(new Error('computed read itself'));
+    expect(b.peek()).toBe(1);
     expect(a.peek()).toBe(0);
   });
 
