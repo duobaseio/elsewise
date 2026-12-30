@@ -135,13 +135,12 @@ export function track<T>(node: ReactiveNode, flags: number, run: (watch: Watch) 
       }
 
       const value = source[VALUE_NODE];
-      try {
-        refresh(value);
-      } finally {
-        // Ensure node did not dispose itself during this run.
-        if (node.flags !== NONE) {
-          link(value, node, version);
-        }
+      // TODO: Link even if `refresh` throws. alien-signals' `checkDirty` loops forever on a cycle of linked computeds.
+      //  we will need to vendor alien-signals and patch it.
+      refresh(value);
+      // Ensure node did not dispose itself during this run.
+      if (node.flags !== NONE) {
+        link(value, node, version);
       }
 
       return source.peek();
