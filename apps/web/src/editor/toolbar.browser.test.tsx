@@ -271,7 +271,7 @@ describe('useToolbarExtension', () => {
     await mount(editor, application);
     await expect.element(page.getByRole('button', { name: 'a' })).toBeInTheDocument();
 
-    await scope.dispose();
+    scope.dispose();
 
     await expect.element(page.getByRole('button', { name: 'a' })).not.toBeInTheDocument();
   });

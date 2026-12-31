@@ -9,8 +9,8 @@ import {
   DialogTitle,
 } from '@elsewise/components/components/dialog';
 import { toast } from '@elsewise/components/components/toast';
-import { isEqual } from '@elsewise/core';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { useMutation } from '@tanstack/react-query';
 import { useApplicationManager } from '@/application-context';
 import { daemonQuery } from '@/daemon/daemons-manager';

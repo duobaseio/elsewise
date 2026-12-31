@@ -49,7 +49,7 @@ describe('add', () => {
 
     expect(settings.localPanels).toEqual([...first, ...second]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(settings.localPanels).toEqual(second);
   });
@@ -70,7 +70,7 @@ describe('add', () => {
     const settings = new SettingsManager(DAEMONS);
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, [localPanel('a')]);
-    await scope.dispose();
+    scope.dispose();
     const again = localPanel('a');
     settings.add(APPLICATION_SCOPE, [again]);
 
@@ -134,7 +134,7 @@ describe('add', () => {
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, [localPanel('a')]);
     settings.add(APPLICATION_SCOPE, [localPanel('b', 'a'), localPanel('c')]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c']);
 
@@ -149,14 +149,14 @@ describe('add', () => {
     settings.onChange(listener);
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, [localPanel('a')]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const settings = new SettingsManager(DAEMONS);
     settings.add(scope, [localPanel('a')]);
@@ -180,7 +180,7 @@ describe('addLanguagePreviews', () => {
       b: { language: 'b', path: 'b.toy', code: 'b' },
     });
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(settings.previews.a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
   });
@@ -198,14 +198,14 @@ describe('addLanguagePreviews', () => {
     settings.onChange(listener);
     const scope = APPLICATION_SCOPE.child();
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const settings = new SettingsManager(DAEMONS);
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);

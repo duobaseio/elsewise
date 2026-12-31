@@ -12,8 +12,8 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from '@elsewise/components/components/combobox';
-import { isEqual } from '@elsewise/core';
 import type { FileIconThemeId, SystemIconThemeId, ThemeId } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { Fragment, useMemo } from 'react';
 import { usePluginStore } from '@/plugins/plugin-store';
 

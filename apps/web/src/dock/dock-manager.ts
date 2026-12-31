@@ -1,4 +1,3 @@
-import { isEqual } from '@elsewise/core';
 import type {
   CustomPanel,
   Dock,
@@ -12,6 +11,7 @@ import type {
   Workspace,
   WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { type DockviewApi, type DockviewIDisposable, Orientation, type SerializedDockview } from 'dockview-react';
 import type { ApplicationManager } from '@/application-manager';
 import { DockStore, isCustomPanel } from './dock-store';

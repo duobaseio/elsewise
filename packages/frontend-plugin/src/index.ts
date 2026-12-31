@@ -1,10 +1,8 @@
 export {
-  type CustomScope,
   DaemonManifestPart,
   DaemonSettings,
   DaemonTarget,
   DEFAULT_DAEMON_SETTINGS,
-  type Disposable,
   type FileContent,
   FrontendManifestPart,
   type Json,
@@ -13,7 +11,6 @@ export {
   PluginId,
   type PluginInfo,
   ProjectSettings,
-  type Scope,
   type SettingUpdate,
   Shell,
 } from '@elsewise/plugin';

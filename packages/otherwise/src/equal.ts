@@ -36,10 +36,21 @@ type TypedArray =
   | BigUint64Array;
 
 /**
+ * A class whose instances say when another is equal. {@link isEqual} calls `equals` with an instance of the same
+ * class.
+ */
+export interface Equatable {
+  equals(other: this): boolean;
+}
+
+/**
  * Returns whether `a` and `b` are deeply equal.
  *
- * Objects are equal when they have the same constructor and equal own properties. Arrays, typed arrays, array
- * buffers, data views, dates, regular expressions, maps and sets are compared by what they hold. Two `NaN`s are equal.
+ * Plain objects are equal when they have equal own properties. Arrays, typed arrays, array buffers, data views, dates,
+ * regular expressions, maps and sets are compared by what they hold. Two `NaN`s are equal.
+ *
+ * An instance of any other class is equal to another of its class if its {@link Equatable.equals} returns `true`, and
+ * only to itself if it has none.
  */
 export function isEqual(a: unknown, b: unknown): boolean {
   if (a === b) {
@@ -48,6 +59,10 @@ export function isEqual(a: unknown, b: unknown): boolean {
 
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null || a.constructor !== b.constructor) {
     return Number.isNaN(a) && Number.isNaN(b);
+  }
+
+  if (isEquatable(a) && isEquatable(b)) {
+    return a.equals(b);
   }
 
   if (a instanceof Date && b instanceof Date) {
@@ -115,6 +130,10 @@ export function isEqual(a: unknown, b: unknown): boolean {
     return true;
   }
 
+  if (!isPlain(a)) {
+    return false;
+  }
+
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&
@@ -129,6 +148,14 @@ function find(values: Iterable<unknown>, target: object): unknown {
     }
   }
   return undefined;
+}
+
+function isPlain(value: object): boolean {
+  return value.constructor === Object || value.constructor === undefined;
+}
+
+function isEquatable(value: object): value is Equatable {
+  return !isPlain(value) && 'equals' in value && typeof value.equals === 'function';
 }
 
 function isTypedArray(value: object): value is TypedArray {

@@ -1,4 +1,5 @@
-import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
+import type { DaemonSettings, Json } from '@elsewise/plugin';
 import type { Agents } from './agent';
 import type { Settings } from './settings';
 import type { Terminals } from './terminal';
@@ -33,11 +34,13 @@ export type StreamHandler = (payloads: AsyncIterable<Uint8Array>, signal: AbortS
  * To create a daemon plugin, export the following default function from your project's main module:
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
+ *   let index: Index;
  *   return {
- *     async onEnable(scope) {
- *       const index = await buildIndex();
- *       scope.add(() => index.close());
+ *     async onEnable(scope, daemon) {
+ *       index = await buildIndex();
+ *       daemon.handleCall(scope, 'search', (payload) => index.search(payload));
  *     },
+ *     onDisable: () => index.close(),
  *   };
  * }
  * ```
@@ -57,6 +60,14 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, daemon: Daemon): void | Promise<void>;
+
+  /**
+   * Called when the plugin is disabled, before `scope` is disposed. No other listener is called once this method is
+   * called.
+   *
+   * The plugin is not enabled again until this method completes. It is not called if {@link onEnable} threw an error.
+   */
+  onDisable?(daemon: Daemon): void | Promise<void>;
 
   /**
    * Called with the daemon's new settings when they change.

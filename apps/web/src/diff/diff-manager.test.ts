@@ -23,7 +23,7 @@ describe('addSources', () => {
 
     expect(manager.list()).toEqual([a]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.list()).toEqual([]);
     expect(notify).toHaveBeenCalledTimes(2);
@@ -31,7 +31,7 @@ describe('addSources', () => {
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const notify = vi.fn();
     const manager = new DiffManager();

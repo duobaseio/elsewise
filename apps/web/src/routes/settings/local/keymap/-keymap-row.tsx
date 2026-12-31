@@ -33,13 +33,13 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { Row } from '@elsewise/components/components/settings';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import { isEqual } from '@elsewise/core';
 import {
   DEFAULT_FRONTEND_SETTINGS,
   type Keymap,
   type KeymapId,
   type SettingsSearchTerm,
 } from '@elsewise/frontend-plugin';
+import { isEqual } from '@elsewise/otherwise';
 import { Fragment, type Ref, type RefObject, useMemo, useRef, useState } from 'react';
 import {
   useCopyKeymap,

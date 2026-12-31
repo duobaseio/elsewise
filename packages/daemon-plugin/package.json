@@ -25,8 +25,12 @@
     "@elsewise/plugin": "workspace:*",
     "zod": "catalog:"
   },
+  "peerDependencies": {
+    "@elsewise/otherwise": "workspace:*"
+  },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@elsewise/otherwise": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

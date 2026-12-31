@@ -45,6 +45,7 @@
     "@elsewise/bridge": "workspace:*",
     "@elsewise/components": "workspace:*",
     "@elsewise/core": "workspace:*",
+    "@elsewise/otherwise": "workspace:*",
     "@elsewise/frontend-plugin": "workspace:*",
     "@elsewise/transport": "workspace:*",
     "@lezer/common": "^1.5.5",

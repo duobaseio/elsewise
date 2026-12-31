@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 import { type EnabledSnapshot, type Lifecycle, PluginResolver } from './plugin-resolver';
@@ -419,19 +419,17 @@ describe('disable', () => {
     expect(events).toEqual(['enable a', 'dispose second', 'dispose first']);
   });
 
-  test('awaits async disposable', async () => {
+  test('awaits onDisable before disposing scope', async () => {
     const { resolver, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            onEnable(scope) {
-              scope.add(() => events.push('dispose first'));
-              scope.add(async () => {
-                await Promise.resolve();
-                events.push('dispose second');
-              });
+            onEnable: (scope) => scope.add(() => events.push('dispose')),
+            async onDisable() {
+              await Promise.resolve();
+              events.push('disable');
             },
           };
         }
@@ -439,7 +437,7 @@ describe('disable', () => {
     );
     await resolver.disable('a');
 
-    expect(events).toEqual(['dispose second', 'dispose first']);
+    expect(events).toEqual(['disable', 'dispose']);
   });
 
   test('continues past throwing disposable', async () => {
@@ -464,29 +462,96 @@ describe('disable', () => {
     expect(error).toHaveBeenCalledOnce();
   });
 
-  test('skips timed-out disposable', async () => {
+  test('calls onDisable between listeners and scope', async () => {
     const { resolver, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            onEnable(scope) {
-              scope.add(() => events.push('dispose first'));
-              scope.add(() => new Promise(() => {}));
+            onEnable: (scope) => scope.add(() => events.push('dispose')),
+            async onDisable() {
+              events.push('disable');
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            },
+            onPing: () => events.push('ping'),
+          };
+        }
+      `),
+    );
+
+    const disabled = resolver.disable('a');
+    await vi.waitFor(() => expect(events).toEqual(['disable']), { interval: 1 });
+    resolver.ping();
+    await disabled;
+
+    expect(events).toEqual(['disable', 'dispose']);
+  });
+
+  test('waits for onDisable before enabling again', async () => {
+    const { resolver, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return {
+            onEnable: () => events.push('enable'),
+            async onDisable() {
+              await new Promise((resolve) => setTimeout(resolve, 5));
+              events.push('disable');
             },
           };
         }
       `),
     );
-    vi.useFakeTimers();
-    const disabled = resolver.disable('a');
-    await vi.advanceTimersByTimeAsync(15_000);
-    await disabled;
 
-    expect(events).toEqual(['dispose first']);
-    expect(error).toHaveBeenCalledOnce();
-    expect(error.mock.calls[0]?.[0]).toContain('Scope a failed to dispose');
+    void resolver.disable('a');
+    await resolver.enable('a', {});
+
+    expect(events).toEqual(['enable', 'disable', 'enable']);
+  });
+
+  test('logs throwing onDisable and disposes scope', async () => {
+    const { resolver, enable } = setUp();
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return {
+            onEnable: (scope) => scope.add(() => events.push('dispose')),
+            onDisable() {
+              throw new Error('failed');
+            },
+          };
+        }
+      `),
+    );
+
+    await resolver.disable('a');
+
+    expect(events).toEqual(['dispose']);
+    expect(error.mock.calls).toContainEqual(['Plugin a failed to disable', new Error('failed')]);
+    expect(resolver.plugins[0]?.status).toBe('disabled');
+  });
+
+  test('skips onDisable of plugin that failed to enable', async () => {
+    const { enable } = setUp();
+
+    await enable(
+      'a',
+      plugin(`
+        export default function () {
+          return {
+            onEnable() {
+              throw new Error('failed');
+            },
+            onDisable: () => events.push('disable'),
+          };
+        }
+      `),
+    );
+
+    expect(events).toEqual([]);
   });
 
   test('re-enables after failed disable', async () => {
@@ -701,15 +766,17 @@ describe('disableAll', () => {
     expect(resolver.plugins.map(({ status }) => status)).toEqual(['disabled', 'disabled']);
   });
 
-  test('waits for dependent to dispose before dependency', async () => {
+  test('waits for dependent to disable before dependency', async () => {
     const gate = Promise.withResolvers<void>();
     vi.stubGlobal('gate', gate.promise);
-    // Disposes only once the global `gate` resolves.
+    // Disables only once the global `gate` resolves.
     const slow = plugin(`
       export default function ({ id }) {
         return {
-          onEnable(scope) {
-            scope.add(async () => { events.push('disposing ' + id); await gate; events.push('dispose ' + id); });
+          async onDisable() {
+            events.push('disabling ' + id);
+            await gate;
+            events.push('disable ' + id);
           },
         };
       }
@@ -719,13 +786,13 @@ describe('disableAll', () => {
     await resolver.enableAll({});
 
     const disabled = resolver.disableAll();
-    await vi.waitFor(() => expect(events).toContain('disposing b'));
+    await vi.waitFor(() => expect(events).toContain('disabling b'));
     expect(events).not.toContain('dispose a');
 
     gate.resolve();
     await disabled;
 
-    expect(events).toEqual(['enable a', 'disposing b', 'dispose b', 'dispose a']);
+    expect(events).toEqual(['enable a', 'disabling b', 'disable b', 'dispose a']);
   });
 });
 

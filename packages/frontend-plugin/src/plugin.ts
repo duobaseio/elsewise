@@ -1,4 +1,5 @@
-import type { DaemonSettings, Json, Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
+import type { DaemonSettings, Json } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
 import type { Daemons } from './daemon';
@@ -52,14 +53,15 @@ export const DEFAULT_ROUTES = {
  * To create a frontend plugin, export the following default function from your project's main module:
  * ```ts
  * export default function ({ id }: PluginInfo): Plugin {
+ *   let index: Index;
  *   return {
  *     async onEnable(scope, app) {
- *       const index = await buildIndex();
- *       scope.add(() => index.close());
+ *       index = await buildIndex();
  *       app.commands.addGroups(scope, [...]);
  *       app.commands.add(scope, [...]);
  *       app.editor.addContextMenu(scope, [...]);
  *     },
+ *     onDisable: () => index.close(),
  *   };
  * }
  * ```
@@ -79,6 +81,14 @@ export interface Plugin {
    * Throwing an error causes the plugin to be disabled and `scope` to be disposed.
    */
   onEnable?(scope: Scope, app: Application): void | Promise<void>;
+
+  /**
+   * Called when the plugin is disabled, before `scope` is disposed. No other listener is called once this method is
+   * called.
+   *
+   * The plugin is not enabled again until this method completes. It is not called if {@link onEnable} threw an error.
+   */
+  onDisable?(app: Application): void | Promise<void>;
 
   /**
    * Called with the new brightness when it changes.

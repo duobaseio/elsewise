@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { create } from '@bufbuild/protobuf';
-import { PluginScope } from '@elsewise/core';
 import type { Agent } from '@elsewise/daemon-plugin';
+import { TreeScope } from '@elsewise/otherwise';
 import { type Client, Code } from '@elsewise/transport';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { toProtocolPath } from '../fs/path';
@@ -16,11 +16,11 @@ const icon = { light: '<svg/>' };
 const terminal = { command: () => ({ program: 'agent' }) };
 
 let agents: AgentManager;
-let scope: PluginScope;
+let scope: TreeScope;
 
 beforeEach(() => {
   agents = new AgentManager({} as Client<typeof TerminalService>);
-  scope = new PluginScope('@acme/agents');
+  scope = new TreeScope('@acme/agents');
 });
 
 afterEach(() => {
@@ -74,7 +74,7 @@ describe('add', () => {
   test('removes agents on scope dispose', async () => {
     agents.add(scope, [{ name: 'Claude Code', icon, terminal }]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(await list()).toEqual([]);
   });

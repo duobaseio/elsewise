@@ -20,6 +20,7 @@ export const PEER_MODULES = [
   '@codemirror/state',
   '@codemirror/view',
   '@elsewise/frontend-plugin',
+  '@elsewise/otherwise',
   '@elsewise/components/',
   '@lezer/common',
   '@lezer/highlight',

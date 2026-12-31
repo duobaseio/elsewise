@@ -7,6 +7,7 @@ import { SettingsService } from '../gen/elsewise/daemon/settings/v1/settings_ser
 import { TerminalService } from '../gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { AgentManager } from './agent-manager';
 import { DaemonManager } from './daemon-manager';
+import { sharePeerModules } from './peer-modules';
 import { PluginStore } from './plugin-store';
 import { SettingsManager } from './settings-manager';
 import { TerminalManager } from './terminal-manager';
@@ -15,6 +16,8 @@ const [root, closeTimeout] = process.argv.slice(2);
 if (root === undefined || closeTimeout === undefined) {
   throw new Error('plugin host: no data directory or close timeout');
 }
+
+sharePeerModules();
 
 const data = dataDirectory(root);
 const plugins = new PluginStore(data);

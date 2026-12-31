@@ -71,6 +71,8 @@ services running. `PluginSupervisor` forks `plugin/plugin-host` from beside `mai
 close timeout as its arguments and its output on the daemon's stderr. The host reads the installed plugins in
 `plugin/installed/` there and `plugin/manifest.json`, the list of which are enabled, and enables the plugins through the
 `PluginStore`.
+The host and its plugins share one copy of each of `PEER_MODULES` in `@elsewise/daemon-plugin/build`.
+`sharePeerModules` makes a plugin's import of one return the host's copy, which is bundled into the host.
 It logs an uncaught error and keeps running, and ignores `SIGINT` and `SIGTERM`, which the daemon acts on. When it
 exits by itself the supervisor restarts it, and stops after three crashes in five minutes. The daemon's close
 disconnects the host, which disables its plugins and exits; the host does the same when the daemon dies. A host that

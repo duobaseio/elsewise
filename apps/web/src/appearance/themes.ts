@@ -1,7 +1,7 @@
 import { type ActiveTheme, BundledTheme, Theme, type ThemeId } from '@elsewise/frontend-plugin';
+import { KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 

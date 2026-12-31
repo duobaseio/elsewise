@@ -373,7 +373,7 @@ describe('searchRepositories', () => {
     const scope = APPLICATION_SCOPE.child();
     projects.addRepositorySources(scope, [async () => [{ id: 'github.elsewise', items: [TOOLS] }]]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(await projects.searchRepositories('', SIGNAL)).toEqual([]);
   });
@@ -405,7 +405,7 @@ describe('addSources', () => {
 
     expect(projects.sources).toContain(a);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(projects.sources).not.toContain(a);
     expect(notify).toHaveBeenCalledTimes(2);
@@ -430,7 +430,7 @@ describe('addSources', () => {
     const second = source('@test/a', 'second');
     projects.addSources(APPLICATION_SCOPE, [second]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([second]);
   });
@@ -453,7 +453,7 @@ describe('addSourceMenu', () => {
 
     expect(projects.sourceMenu.at(-1)).toEqual(group);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(projects.sourceMenu.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
     expect(notify).toHaveBeenCalledTimes(2);

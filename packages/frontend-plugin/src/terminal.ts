@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/plugin';
+import type { Scope } from '@elsewise/otherwise';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import type { ContextMenuGroup } from './context-menu';
 import type { WorkspaceId } from './projects/workspaces';

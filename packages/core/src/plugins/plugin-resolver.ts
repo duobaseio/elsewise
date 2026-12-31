@@ -1,14 +1,16 @@
-import type { Disposable, Manifest, PluginInfo, Scope } from '@elsewise/plugin';
+import { type Disposable, type Scope, TreeScope } from '@elsewise/otherwise';
+import type { Manifest, PluginInfo } from '@elsewise/plugin';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
-import { PluginScope } from './scope';
 
 /**
  * A plugin's lifecycle listeners.
  */
 export interface Lifecycle<Host> {
   onEnable?(scope: Scope, host: Host): void | Promise<void>;
+
+  onDisable?(host: Host): void | Promise<void>;
 }
 
 /**
@@ -35,8 +37,9 @@ export interface EnabledSnapshot {
 }
 
 interface Running {
-  readonly scope: PluginScope;
-  readonly listeners: PluginScope;
+  readonly scope: TreeScope;
+  readonly listeners: TreeScope;
+  readonly onDisable: () => void | Promise<void>;
 }
 
 /**
@@ -268,15 +271,18 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           }
 
           const created = module.default({ id });
-          const scope = new PluginScope(id);
-          const listeners = new PluginScope(id);
+          const scope = new TreeScope(id);
+          const listeners = new TreeScope(id);
           try {
             await created.onEnable?.(scope, host);
             this.onEnable(scope, listeners, id, created, host);
-            entry.state = { status: 'enabled', running: { scope, listeners } };
+            entry.state = {
+              status: 'enabled',
+              running: { scope, listeners, onDisable: () => created.onDisable?.(host) },
+            };
           } catch (error) {
-            await listeners.dispose();
-            await scope.dispose();
+            listeners.dispose();
+            scope.dispose();
             throw error;
           }
         } catch (error) {
@@ -290,8 +296,8 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
   }
 
   /**
-   * Called when a plugin is enabled. When it is disabled, `listeners` is disposed before `scope`, so that no listener
-   * is called while `scope` is being disposed.
+   * Called when a plugin is enabled. When it is disabled, `listeners` is disposed before its `onDisable` is called and
+   * `scope` is disposed, so that no listener is called while it is being disabled.
    */
   protected abstract onEnable(scope: Scope, listeners: Scope, id: string, plugin: Plugin, host: Host): void;
 
@@ -401,8 +407,13 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
         if (state.status === 'enabled' && state.running !== undefined) {
           const { running } = state;
           entry.state = { status: 'enabled' };
-          await running.listeners.dispose();
-          await running.scope.dispose();
+          running.listeners.dispose();
+          try {
+            await running.onDisable();
+          } catch (error) {
+            console.error(`Plugin ${id} failed to disable`, error);
+          }
+          running.scope.dispose();
         }
 
         if ('error' in entry.plugin) {

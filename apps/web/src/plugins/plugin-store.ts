@@ -5,14 +5,8 @@ import type {
   LoadedSystemIconTheme,
 } from '@elsewise/bridge';
 import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSnapshot } from '@elsewise/core';
-import type {
-  CustomScope,
-  Keymap,
-  Plugin as PluginImplementation,
-  Scope,
-  TerminalView,
-  Theme,
-} from '@elsewise/frontend-plugin';
+import type { Keymap, Plugin as PluginImplementation, TerminalView, Theme } from '@elsewise/frontend-plugin';
+import type { DisposableScope, Scope } from '@elsewise/otherwise';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { fileIconWarnings } from '@/appearance/file-icons';
 import type { ApplicationManager } from '@/application-manager';
@@ -156,7 +150,7 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onTerminalOpen || plugin.onTerminalClose) {
-      const scopes = new Map<TerminalView['terminal'], CustomScope>();
+      const scopes = new Map<TerminalView['terminal'], DisposableScope>();
       listeners.add(
         application.terminals.onOpen((view) => {
           const child = scope.child();
@@ -167,7 +161,7 @@ export class PluginStore extends PluginResolver<
       listeners.add(
         application.terminals.onClose((view) => {
           this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
-          void scopes.get(view.terminal)?.dispose();
+          scopes.get(view.terminal)?.dispose();
           scopes.delete(view.terminal);
         }),
       );

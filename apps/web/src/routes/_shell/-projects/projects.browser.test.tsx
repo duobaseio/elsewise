@@ -445,7 +445,7 @@ describe('Projects', () => {
     ]);
     await expect.poll(() => error).toHaveBeenCalledWith('Project icon @test/throwing failed', expect.any(Error));
 
-    await scope.dispose();
+    scope.dispose();
     projects.addIcons(APPLICATION_SCOPE, [
       { id: '@test/next', component: ({ project }) => <span data-testid={`next-${project.name}`} /> },
     ]);
@@ -467,7 +467,7 @@ describe('Projects', () => {
     ]);
     await expect.poll(() => error).toHaveBeenCalledWith('Workspace sidebar item @test/a failed', expect.any(Error));
 
-    await scope.dispose();
+    scope.dispose();
     projects.workspaces.addSidebarItems(APPLICATION_SCOPE, [
       { id: '@test/a', component: () => <button type="button">A</button> },
     ]);
@@ -522,7 +522,7 @@ describe('Projects', () => {
     projects.workspaces.addSidebarItems(scope, [{ id: '@test/a', component: () => <button type="button">A</button> }]);
     await expect.poll(() => buttons('Dhaka')).toEqual(['A', 'Delete Dhaka']);
 
-    await scope.dispose();
+    scope.dispose();
 
     await expect.poll(() => buttons('Dhaka')).toEqual(['Delete Dhaka']);
   });

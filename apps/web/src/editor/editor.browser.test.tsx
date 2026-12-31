@@ -415,7 +415,7 @@ describe('Editor', () => {
     show();
     await expect.poll(() => view.dom.querySelector('.cm-tooltip-hover .blame')).not.toBeNull();
 
-    await scope.dispose();
+    scope.dispose();
     // Waits for the editor to drop the plugin's extensions, which it does on its next render.
     await new Promise((resolve) => setTimeout(resolve, 50));
     view.dispatch({ selection: { anchor: 3 } });
@@ -488,7 +488,7 @@ describe('Editor', () => {
     const view = await mountEditor('fn main() {}\n', 'main.rs', editor);
     await expect.poll(() => firstTokenColor(view)).toBe(rgb(EDITOR.tokens.comment.color));
 
-    await scope.dispose();
+    scope.dispose();
     await expect.poll(() => firstTokenColor(view)).toBe(rgb(EDITOR.tokens.keyword.color));
   });
 
@@ -747,7 +747,7 @@ describe('Editor', () => {
       const { file, base } = await mountDiff('@test/source', 'split', diffs);
       await expect.poll(() => base()?.state.doc.toString()).toBe(BASE);
 
-      await scope.dispose();
+      scope.dispose();
 
       await expect.poll(() => base()).toBeNull();
       expect(file()?.dom.querySelectorAll('.cm-changedLine').length).toBe(0);

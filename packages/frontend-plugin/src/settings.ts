@@ -1,10 +1,10 @@
+import type { Scope } from '@elsewise/otherwise';
 import type {
   DaemonSettings,
   Json,
   JsonSerializable,
   PluginId,
   ProjectSettings,
-  Scope,
   SettingUpdate,
 } from '@elsewise/plugin';
 import type { ComponentType, ReactNode } from 'react';

@@ -1,7 +1,7 @@
 import type { FileTreeGitStatus } from '@elsewise/components/components/file-tree';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
+import { KeyedMap } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
-import { KeyedMap } from '@/collections/keyed-map';
 import { Change } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 

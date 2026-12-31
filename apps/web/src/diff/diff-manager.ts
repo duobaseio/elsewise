@@ -1,4 +1,5 @@
-import type { DiffSource, Diffs, Disposable, Scope } from '@elsewise/frontend-plugin';
+import type { DiffSource, Diffs } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { SortedSet } from '@/collections/sorted-set';

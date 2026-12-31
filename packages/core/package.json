@@ -22,6 +22,7 @@
     "check": "biome check"
   },
   "dependencies": {
+    "@elsewise/otherwise": "workspace:*",
     "@elsewise/plugin": "workspace:*",
     "dependency-graph": "^1.0.0",
     "semver": "catalog:",

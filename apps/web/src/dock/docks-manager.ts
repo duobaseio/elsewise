@@ -1,19 +1,18 @@
-import { isEqual } from '@elsewise/core';
 import {
   type ContextMenuGroup,
   type CustomPanelSource,
   DEFAULT_PANEL_MENU,
   DEFAULT_PANEL_SOURCES,
-  type Disposable,
   type Dock,
   type Docks,
   type Panel,
   type PanelMenuGroup,
   type PanelMenuItem,
   type PanelMenuSubmenuItem,
-  type Scope,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
+import { isEqual } from '@elsewise/otherwise';
 import type { DockviewApi } from 'dockview-react';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';

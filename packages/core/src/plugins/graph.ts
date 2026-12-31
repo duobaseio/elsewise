@@ -1,7 +1,7 @@
+import { isEqual } from '@elsewise/otherwise';
 import type { Manifest } from '@elsewise/plugin';
 import { DepGraph, DepGraphCycleError } from 'dependency-graph';
 import { satisfies } from 'semver';
-import { isEqual } from '../equal';
 import type { InstalledPlugin, InvalidPlugin } from './plugin';
 
 /**

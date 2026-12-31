@@ -2,7 +2,6 @@ import {
   type CloneProgress,
   type ContextMenuGroup,
   DEFAULT_ROUTES,
-  type Disposable,
   type DropdownMenuGroup,
   type DropdownMenuItem,
   type DropdownMenuSubmenuItem,
@@ -17,8 +16,8 @@ import {
   type Projects,
   type RepositoryGroup,
   type RepositorySource,
-  type Scope,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';

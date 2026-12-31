@@ -241,7 +241,7 @@ describe('addContextMenu', () => {
 
     expect(terminals.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
   });
@@ -253,14 +253,14 @@ describe('addContextMenu', () => {
 
     const scope = APPLICATION_SCOPE.child();
     terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
-    await scope.dispose();
+    scope.dispose();
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const terminals = setUp();
     terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);

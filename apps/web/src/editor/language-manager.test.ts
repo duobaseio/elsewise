@@ -26,7 +26,7 @@ describe('add', () => {
 
     expect(manager.languages).toEqual([...second, ...first, ...DEFAULT_LANGUAGES]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.languages).toEqual([...second, ...DEFAULT_LANGUAGES]);
   });
@@ -37,14 +37,14 @@ describe('add', () => {
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, languages);
     manager.add(APPLICATION_SCOPE, languages);
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.languages).toEqual([...languages, ...DEFAULT_LANGUAGES]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const manager = new LanguageManager(() => {});
     manager.add(scope, [language('a')]);
@@ -64,7 +64,7 @@ describe('addServers', () => {
 
     expect(manager.servers).toEqual([...second, ...first]);
 
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.servers).toEqual(second);
   });
@@ -75,14 +75,14 @@ describe('addServers', () => {
     const scope = APPLICATION_SCOPE.child();
     manager.addServers(scope, servers);
     manager.addServers(APPLICATION_SCOPE, servers);
-    await scope.dispose();
+    scope.dispose();
 
     expect(manager.servers).toEqual(servers);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
-    await scope.dispose();
+    scope.dispose();
 
     const manager = new LanguageManager(() => {});
     manager.addServers(scope, [server('a')]);

@@ -1,15 +1,14 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
-import { isEqual } from '@elsewise/core';
 import {
   type ContextMenuGroup,
   DEFAULT_ROUTES,
-  type Disposable,
   type FileTree,
   type FileTreeSelection,
-  type Scope,
   type Workspace,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import type { Disposable, Scope } from '@elsewise/otherwise';
+import { isEqual } from '@elsewise/otherwise';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';

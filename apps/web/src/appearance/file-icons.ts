@@ -1,10 +1,9 @@
 import type { LoadedFileIcon, LoadedFileIcons, LoadedFileIconTheme } from '@elsewise/bridge';
 import { DEFAULT_FILE_ICONS, type FileIcons } from '@elsewise/components/components/file-icon';
-import { isEqual } from '@elsewise/core';
 import type { FileIconThemeId } from '@elsewise/frontend-plugin';
+import { isEqual, KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyedMap } from '@/collections/keyed-map';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useBrightness, useFrontendSettings } from '@/settings/settings';
 
