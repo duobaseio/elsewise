@@ -15,6 +15,7 @@ import {
 import type { FileIconThemeId, SystemIconThemeId, ThemeId } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, useMemo } from 'react';
+import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 
 type Group<T> = { label: string | null; value: string; items: readonly Item<T>[] };
@@ -55,7 +56,7 @@ export function ThemeSelect<T extends ThemeId | FileIconThemeId | SystemIconThem
 ) {
   const { label, themes, theme, className } = props;
   const inheritable = props.inheritable ?? false;
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const groups = useMemo<readonly Group<T>[]>(() => {
     const groups = new Map<string, { label: string | null; value: string; items: Item<T>[] }>();
     for (const [id, { name }] of themes) {

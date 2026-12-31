@@ -29,7 +29,7 @@ export function useWatch<T, R>(value: ValueListenable<T>, select?: (value: T) =>
     [value],
   );
 
-  useSyncExternalStore(subscribe, () => {
+  const snapshot = () => {
     switch (true) {
       case select !== undefined:
         return select(value.peek());
@@ -39,7 +39,10 @@ export function useWatch<T, R>(value: ValueListenable<T>, select?: (value: T) =>
       default:
         return value.peek();
     }
-  });
+  };
+
+  // Last parameter is used for SSR, which is used by node tests.
+  useSyncExternalStore(subscribe, snapshot, snapshot);
 
   return select === undefined ? value.peek() : select(value.peek());
 }

@@ -7,7 +7,7 @@ import type {
 import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSnapshot } from '@elsewise/core';
 import type { Keymap, Plugin as PluginImplementation, TerminalView, Theme } from '@elsewise/frontend-plugin';
 import type { DisposableScope, Scope } from '@elsewise/otherwise';
-import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import { fileIconWarnings } from '@/appearance/file-icons';
 import type { ApplicationManager } from '@/application-manager';
 
@@ -89,22 +89,6 @@ export class PluginStore extends PluginResolver<
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
-    if (plugin.onBrightnessChange) {
-      listeners.add(
-        application.appearance.onBrightnessChange((brightness) =>
-          this.call(id, 'onBrightnessChange', () => plugin.onBrightnessChange?.(application, brightness)),
-        ),
-      );
-    }
-
-    if (plugin.onThemeChange) {
-      listeners.add(
-        application.appearance.onThemeChange((theme) =>
-          this.call(id, 'onThemeChange', () => plugin.onThemeChange?.(application, theme)),
-        ),
-      );
-    }
-
     if (plugin.onKeymapChange) {
       listeners.add(
         application.commands.onKeymapChange((keymap) =>
@@ -214,16 +198,11 @@ export class PluginStore extends PluginResolver<
 
 export const PluginStoreContext = createContext<PluginStore | null>(null);
 
-export function usePluginStore(): PluginStore;
-export function usePluginStore<T>(select: (plugins: PluginStore) => T): T;
-export function usePluginStore<T>(select?: (plugins: PluginStore) => T): PluginStore | T {
+export function usePluginStore(): PluginStore {
   const plugins = useContext(PluginStoreContext);
   if (plugins === null) {
     throw new Error('Missing PluginStoreContext');
   }
 
-  const subscribe = useCallback((listener: () => void) => plugins.onChange(listener), [plugins]);
-  const snapshot = () => (select === undefined ? plugins : select(plugins));
-  // A server render, as in the hooks' Node tests, reads the same snapshot.
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+  return plugins;
 }

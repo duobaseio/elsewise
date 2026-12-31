@@ -19,6 +19,7 @@ import { useMemo, useReducer, useRef } from 'react';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
+import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { frontendSettingsQuery, useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 
@@ -118,7 +119,7 @@ export function useSelectedKeymap(): LoadedKeymap {
  * Returns Elsewise's keymaps, then the user's and the enabled plugins', leaving out the ones that could not be read.
  */
 export function useLoadedKeymaps(): ReadonlyMap<KeymapId, Keymap> {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userKeymapsQuery).data;
 
   return useMemo(() => {
