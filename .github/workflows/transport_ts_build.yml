@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/transport_ts_build.yml
       - packages/transport/ts/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -14,6 +15,7 @@ on:
     paths:
       - .github/workflows/transport_ts_build.yml
       - packages/transport/ts/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

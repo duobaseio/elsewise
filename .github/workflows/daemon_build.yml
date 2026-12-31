@@ -9,6 +9,7 @@ on:
       - packages/core/**
       - packages/otherwise/**
       - packages/transport/ts/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -20,6 +21,7 @@ on:
       - packages/core/**
       - packages/otherwise/**
       - packages/transport/ts/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
