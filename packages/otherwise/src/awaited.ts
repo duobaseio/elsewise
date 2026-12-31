@@ -129,8 +129,8 @@ class Awaited<T> implements PromiseListenable<T> {
     return this.#state.peek();
   }
 
-  watchUnscoped(listener: () => void): Disposable {
-    return watchUnscoped(this[VALUE_NODE], listener);
+  watchUnscoped(listener: (value: AsyncValue<T>) => void): Disposable {
+    return watchUnscoped(this, listener);
   }
 
   peekPromise(): Promise<T> {

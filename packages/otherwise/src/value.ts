@@ -28,10 +28,10 @@ export interface ValueListenable<T> {
   peek(): T;
 
   /**
-   * Calls `listener` after the value changes, until the returned function is called. It is not called with the
-   * current value, and is called once for a batch.
+   * Calls `listener` with the value after it changes, until the returned function is called. It is not called at once,
+   * and is called once for a batch.
    *
-   * Errors thrown by `listener` are reported globally. A listener that keeps changing the value is stopped.
+   * Errors thrown by `listener` are reported globally.
    *
    * ## Warning
    * The listener is not bound to a scope and therefore will never automatically be disposed. This makes it possible
@@ -39,7 +39,7 @@ export interface ValueListenable<T> {
    *
    * It is **strongly** recommended to use an `effect` instead.
    */
-  watchUnscoped(listener: () => void): Disposable;
+  watchUnscoped(listener: (value: T) => void): Disposable;
 }
 
 /**
@@ -59,8 +59,8 @@ export class ValueNotifier<T> implements ValueListenable<T> {
     return this.#current;
   }
 
-  watchUnscoped(listener: () => void): Disposable {
-    return watchUnscoped(this[VALUE_NODE], listener);
+  watchUnscoped(listener: (value: T) => void): Disposable {
+    return watchUnscoped(this, listener);
   }
 
   /**

@@ -59,7 +59,7 @@ class Streamed<T> implements ValueListenable<T> {
     return this.#state.peek();
   }
 
-  watchUnscoped(listener: () => void): Disposable {
-    return watchUnscoped(this[VALUE_NODE], listener);
+  watchUnscoped(listener: (value: T) => void): Disposable {
+    return watchUnscoped(this, listener);
   }
 }

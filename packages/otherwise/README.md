@@ -104,7 +104,7 @@ opened.notify('a.ts'); // logs a.ts
 `listen`. They exist for bindings that have a lifetime of their own, e.g. a React hook.
 
 ```ts
-const stop = count.watchUnscoped(() => console.log(count.peek())); // not called at once
+const stop = count.watchUnscoped((value) => console.log(value)); // not called at once
 count.set(3); // logs 3
 stop();
 

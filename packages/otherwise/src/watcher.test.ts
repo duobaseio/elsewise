@@ -25,14 +25,14 @@ describe('watchUnscoped', () => {
   test('does not call listener at once', () => {
     const count = new ValueNotifier(0);
 
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
 
     expect(logs).toEqual([]);
   });
 
   test('calls listener after value changes', () => {
     const count = new ValueNotifier(0);
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
 
     count.set(1);
     count.set(2);
@@ -45,7 +45,7 @@ describe('watchUnscoped', () => {
 
     batch(() => {
       count.set(1);
-      count.watchUnscoped(() => void logs.push(count.peek()));
+      count.watchUnscoped((value) => void logs.push(value));
     });
 
     expect(logs).toEqual([]);
@@ -54,7 +54,7 @@ describe('watchUnscoped', () => {
   test('calls listener for value set in effect', () => {
     const source = new ValueNotifier(0);
     const count = new ValueNotifier(0);
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
     effect(scope, ({ watch }) => count.set(watch(source) * 2));
 
     source.set(1);
@@ -78,7 +78,7 @@ describe('watchUnscoped', () => {
 
   test('does not call listener for equal value', () => {
     const count = new ValueNotifier(0);
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
 
     count.set(0);
 
@@ -87,7 +87,7 @@ describe('watchUnscoped', () => {
 
   test('calls listener once for batch', () => {
     const count = new ValueNotifier(0);
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
 
     batch(() => {
       count.set(1);
@@ -100,7 +100,7 @@ describe('watchUnscoped', () => {
 
   test('stops calling listener after it is removed', () => {
     const count = new ValueNotifier(0);
-    const stop = count.watchUnscoped(() => void logs.push(count.peek()));
+    const stop = count.watchUnscoped((value) => void logs.push(value));
     count.set(1);
 
     stop();
@@ -113,7 +113,7 @@ describe('watchUnscoped', () => {
 
   test('does not call listener removed in batch', () => {
     const count = new ValueNotifier(0);
-    const stop = count.watchUnscoped(() => void logs.push(count.peek()));
+    const stop = count.watchUnscoped((value) => void logs.push(value));
 
     batch(() => {
       count.set(1);
@@ -154,7 +154,7 @@ describe('computed', () => {
   test('calls listener after computed changes', () => {
     const count = new ValueNotifier(1);
     const doubled = computed(({ watch }) => watch(count) * 2);
-    doubled.watchUnscoped(() => void logs.push(doubled.peek()));
+    doubled.watchUnscoped((value) => void logs.push(value));
 
     count.set(2);
 
@@ -164,7 +164,7 @@ describe('computed', () => {
   test('does not call listener for equal result', () => {
     const count = new ValueNotifier(1);
     const positive = computed(({ watch }) => watch(count) > 0);
-    positive.watchUnscoped(() => void logs.push(positive.peek()));
+    positive.watchUnscoped((value) => void logs.push(value));
 
     count.set(2);
 
@@ -175,7 +175,7 @@ describe('computed', () => {
     const first = new ValueNotifier(1);
     const second = new ValueNotifier(1);
     const sum = computed(({ watch }) => watch(first) + watch(second));
-    sum.watchUnscoped(() => void logs.push(sum.peek()));
+    sum.watchUnscoped((value) => void logs.push(value));
 
     batch(() => {
       first.set(2);
@@ -190,7 +190,7 @@ describe('computed', () => {
     const doubled = computed(({ watch }) => watch(count) * 2);
     const tripled = computed(({ watch }) => watch(count) * 3);
     const sum = computed(({ watch }) => watch(doubled) + watch(tripled));
-    sum.watchUnscoped(() => void logs.push(sum.peek()));
+    sum.watchUnscoped((value) => void logs.push(value));
 
     count.set(2);
 
@@ -242,7 +242,7 @@ describe('computed', () => {
       }
       return value;
     });
-    stop = same.watchUnscoped(() => void logs.push(same.peek()));
+    stop = same.watchUnscoped((value) => void logs.push(value));
 
     batch(() => {
       count.set(1);
@@ -257,17 +257,17 @@ describe('computed', () => {
 describe('values', () => {
   test('calls listener after map changes', () => {
     const names = new MapNotifier(new Map<string, number>());
-    names.watchUnscoped(() => void logs.push(names.monotonic));
+    names.watchUnscoped((value) => void logs.push(new Map(value)));
 
     names.set('a', 1);
     names.delete('a');
 
-    expect(logs).toHaveLength(2);
+    expect(logs).toEqual([new Map([['a', 1]]), new Map()]);
   });
 
   test('calls listener after awaited loads', async () => {
     const user = awaited(scope, async () => 'ada');
-    user.watchUnscoped(() => void logs.push(user.peek()));
+    user.watchUnscoped((value) => void logs.push(value));
 
     await user.peekPromise();
 
@@ -279,7 +279,7 @@ describe('values', () => {
     const count = streamed(scope, 0, (current) => {
       context = current;
     });
-    count.watchUnscoped(() => void logs.push(count.peek()));
+    count.watchUnscoped((value) => void logs.push(value));
 
     context?.set(1);
 
@@ -315,6 +315,24 @@ describe('errors', () => {
     count.set(2);
 
     expect(logs).toEqual([1, 2]);
+  });
+
+  test('reports error of computed and does not call listener', () => {
+    const count = new ValueNotifier(0);
+    const error = new Error('failed');
+    const positive = computed(({ watch }) => {
+      if (watch(count) < 0) {
+        throw error;
+      }
+      return watch(count);
+    });
+    positive.watchUnscoped((value) => void logs.push(value));
+
+    count.set(-1);
+    count.set(1);
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('Watched value failed', error);
+    expect(logs).toEqual([1]);
   });
 
   test('stops listener that keeps setting its value', () => {

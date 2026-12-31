@@ -46,8 +46,8 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
     return this.#current;
   }
 
-  watchUnscoped(listener: () => void): Disposable {
-    return watchUnscoped(this[VALUE_NODE], listener);
+  watchUnscoped(listener: (value: ReadonlyMap<K, V>) => void): Disposable {
+    return watchUnscoped(this, listener);
   }
 
   /**

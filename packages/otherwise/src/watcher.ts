@@ -1,40 +1,34 @@
 import type { Link } from 'alien-signals/system';
-import {
-  DIRTY,
-  LIMIT,
-  linkValue,
-  NONE,
-  refreshDependencies,
-  untrack,
-  type ValueNode,
-  WATCHING,
-  type WatchNode,
-} from './graph';
+import { DIRTY, LIMIT, linkValue, refreshDependencies, untrack, WATCHING, type WatchNode } from './graph';
 import { type Disposable, report } from './scope';
+import { VALUE_NODE, type ValueListenable } from './value';
 
 /**
- * Calls `listener` after `value` changes, until the returned function is called.
+ * Calls `listener` with `value`'s value after it changes, until the returned function is called.
  */
-export function watchUnscoped(value: ValueNode, listener: () => void): Disposable {
+export function watchUnscoped<T>(value: ValueListenable<T>, listener: (value: T) => void): Disposable {
   const watcher = new Watcher(value, listener);
   return () => watcher.dispose();
 }
 
-class Watcher implements WatchNode {
+class Watcher<T> implements WatchNode {
   flags = WATCHING;
   deps?: Link;
   depsTail?: Link;
-  readonly #listener: () => void;
+  #value: ValueListenable<T> | undefined;
+  readonly #listener: (value: T) => void;
 
-  constructor(value: ValueNode, listener: () => void) {
+  constructor(value: ValueListenable<T>, listener: (value: T) => void) {
+    this.#value = value;
     this.#listener = listener;
-    linkValue(value, this);
+    linkValue(value[VALUE_NODE], this);
   }
 
   update(limited = false): boolean {
     refreshDependencies(this);
     // A computed that runs again in the refresh may have disposed this.
-    if (this.flags === NONE) {
+    const source = this.#value;
+    if (source === undefined) {
       return false;
     }
 
@@ -49,8 +43,16 @@ class Watcher implements WatchNode {
       return false;
     }
 
+    let value: T;
     try {
-      this.#listener();
+      value = source.peek();
+    } catch (error) {
+      report('Watched value failed', error);
+      return false;
+    }
+
+    try {
+      this.#listener(value);
     } catch (error) {
       report('Unscoped listener failed', error);
     }
@@ -63,6 +65,7 @@ class Watcher implements WatchNode {
   }
 
   dispose(): void {
+    this.#value = undefined;
     untrack(this);
   }
 }
