@@ -1,5 +1,6 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { describe, expect, test, vi } from 'vitest';
+import { effect, TreeScope } from '@elsewise/otherwise';
+import { describe, expect, test } from 'vitest';
 import { Change, Status_Entry_Conflicted_Type, StatusSchema } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import { type WatchStatusResponse, WatchStatusResponseSchema } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import { GitStatusStore } from './git-status-store';
@@ -66,13 +67,17 @@ describe('watch', () => {
 
   test('replaces statuses on each response', async () => {
     const store = new GitStatusStore();
+    const scope = new TreeScope('test');
     const lists: unknown[] = [];
-    store.onChange(() => lists.push(store.list(SINGAPORE)));
+    effect(scope, ({ watch }) => {
+      lists.push(watch(store.statuses).get(SINGAPORE)?.list);
+    });
 
     watch(store, [status([{ relativePath: 'a.ts', kind: { case: 'untracked', value: {} } }]), status([])]);
 
-    await expect.poll(() => lists).toEqual([[{ path: 'a.ts', status: 'untracked' }], []]);
+    await expect.poll(() => lists).toEqual([undefined, [{ path: 'a.ts', status: 'untracked' }], []]);
     expect(store.get(SINGAPORE, 'a.ts')).toBeNull();
+    scope.dispose();
   });
 
   test('keeps workspaces apart', async () => {
@@ -91,13 +96,10 @@ describe('watch', () => {
       status([{ relativePath: 'a.ts', kind: { case: 'untracked', value: {} } }]),
     ]);
     await expect.poll(() => store.get(SINGAPORE, 'a.ts')).toBe('untracked');
-    const listener = vi.fn();
-    store.onChange(listener);
 
     stop();
 
     expect(aborted()).toBe(true);
     expect(store.list(SINGAPORE)).toEqual([]);
-    expect(listener).toHaveBeenCalledOnce();
   });
 });

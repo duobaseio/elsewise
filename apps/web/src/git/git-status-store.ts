@@ -1,19 +1,22 @@
 import type { FileTreeGitStatus } from '@elsewise/components/components/file-tree';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
-import { KeyedMap } from '@elsewise/otherwise';
+import { KeyedMap, MapNotifier } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
+import { useApplicationManager } from '@/application-context';
 import { Change } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
+import { useWatch } from '@/hooks';
 
 /**
  * The git statuses of the watched workspaces, by workspace and path.
  */
 export class GitStatusStore {
-  readonly #statuses = new KeyedMap<
-    WorkspaceId,
-    { readonly list: readonly FileTreeGitStatus[]; readonly byPath: ReadonlyMap<string, FileTreeGitStatus['status']> }
-  >(({ daemon, project, workspace }) => [daemon, project, workspace]);
-  readonly #changeListeners = new Set<() => void>();
+  readonly statuses = new MapNotifier(
+    new KeyedMap<
+      WorkspaceId,
+      { readonly list: readonly FileTreeGitStatus[]; readonly byPath: ReadonlyMap<string, FileTreeGitStatus['status']> }
+    >(({ daemon, project, workspace }) => [daemon, project, workspace]),
+  );
 
   /**
    * Watches the git status of `workspace`, whose worktree is at `root`, and keeps it up to date.
@@ -51,8 +54,7 @@ export class GitStatusStore {
                 break;
             }
           }
-          this.#statuses.set(workspace, { list, byPath: new Map(list.map(({ path, status }) => [path, status])) });
-          this.#notify();
+          this.statuses.set(workspace, { list, byPath: new Map(list.map(({ path, status }) => [path, status])) });
         }
       } catch (error) {
         if (!abort.signal.aborted) {
@@ -62,9 +64,7 @@ export class GitStatusStore {
     })();
     return () => {
       abort.abort();
-      if (this.#statuses.delete(workspace)) {
-        this.#notify();
-      }
+      this.statuses.delete(workspace);
     };
   }
 
@@ -72,7 +72,7 @@ export class GitStatusStore {
    * Returns the statuses of `workspace`, empty if it is not watched or has none yet.
    */
   list(workspace: WorkspaceId): readonly FileTreeGitStatus[] {
-    return this.#statuses.get(workspace)?.list ?? [];
+    return this.statuses.peek().get(workspace)?.list ?? [];
   }
 
   /**
@@ -81,22 +81,16 @@ export class GitStatusStore {
    * Folder paths end with `/`.
    */
   get(workspace: WorkspaceId, path: string): FileTreeGitStatus['status'] | null {
-    return this.#statuses.get(workspace)?.byPath.get(path) ?? null;
+    return this.statuses.peek().get(workspace)?.byPath.get(path) ?? null;
   }
+}
 
-  /**
-   * Calls `listener` whenever a status changes.
-   *
-   * To stop, call the returned function.
-   */
-  onChange(listener: () => void): () => void {
-    this.#changeListeners.add(listener);
-    return () => this.#changeListeners.delete(listener);
-  }
+export function useGitStatuses(workspace: WorkspaceId): readonly FileTreeGitStatus[] | undefined {
+  const { git } = useApplicationManager();
+  return useWatch(git.statuses, (statuses) => statuses.get(workspace)?.list);
+}
 
-  #notify(): void {
-    for (const listener of this.#changeListeners) {
-      listener();
-    }
-  }
+export function useGitStatus(workspace: WorkspaceId, path: string): FileTreeGitStatus['status'] | null {
+  const { git } = useApplicationManager();
+  return useWatch(git.statuses, (statuses) => statuses.get(workspace)?.byPath.get(path) ?? null);
 }

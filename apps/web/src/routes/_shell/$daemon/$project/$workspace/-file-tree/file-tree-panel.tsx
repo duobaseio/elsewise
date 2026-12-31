@@ -17,6 +17,7 @@ import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
+import { useGitStatuses } from '@/git/git-status-store';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';
@@ -194,7 +195,7 @@ function useWorkspaceTree(
   workspace: Workspace | undefined,
   panel: string,
 ): FileTreeModel {
-  const { docks, fileTree, git } = useApplicationManager();
+  const { docks, fileTree } = useApplicationManager();
   const store = useWorkspaceStateStore();
   const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
@@ -354,17 +355,10 @@ function useWorkspaceTree(
     }, revealing.reject);
   }, [revealing, watcher, fileTree, docks, model, panel, daemon, project, name]);
 
+  const statuses = useGitStatuses({ daemon, project, workspace: name });
   useEffect(() => {
-    const id = { daemon, project, workspace: name };
-    let statuses = git.list(id);
-    model.setGitStatus(statuses);
-    return git.onChange(() => {
-      if (git.list(id) !== statuses) {
-        statuses = git.list(id);
-        model.setGitStatus(statuses);
-      }
-    });
-  }, [git, model, daemon, project, name]);
+    model.setGitStatus(statuses ?? []);
+  }, [model, statuses]);
 
   return model;
 }
