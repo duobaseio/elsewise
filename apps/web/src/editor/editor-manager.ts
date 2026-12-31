@@ -13,7 +13,7 @@ import type {
 import type { Disposable, Scope } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 import type { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
 import { DEFAULT_DIFF_MENU } from '@/editor/diff/default-diff-menu';

@@ -24,7 +24,7 @@ import {
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
-import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
+import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
 import { usePanelMenu, usePanelSources } from '@/dock/docks-manager';
 
