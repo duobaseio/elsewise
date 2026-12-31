@@ -1,7 +1,8 @@
 import { getSearchQuery, type SearchQuery, searchPanelOpen } from '@codemirror/search';
 import { type EditorState, StateEffect, StateField } from '@codemirror/state';
-import type { EditorView } from '@codemirror/view';
-import { useMemo, useSyncExternalStore } from 'react';
+import type { ValueListenable } from '@elsewise/otherwise';
+import { useMemo } from 'react';
+import { useWatch } from '@/hooks';
 
 /**
  * The maximum number of matches that are counted.
@@ -99,17 +100,14 @@ export const toggleReplaceRow = StateEffect.define<boolean>();
 
 /**
  * Returns the editor's state, search query and matches.
- *
- * Updates whenever `onChange` calls its listener.
  */
-export function useSearchBarQuery({
-  view,
-  onChange,
-}: {
-  view: EditorView;
-  onChange: (listener: () => void) => () => void;
-}): { state: EditorState; replace: boolean; query: SearchQuery; matches: Matches } {
-  const state = useSyncExternalStore(onChange, () => view.state);
+export function useSearchBarQuery(editor: ValueListenable<EditorState>): {
+  state: EditorState;
+  replace: boolean;
+  query: SearchQuery;
+  matches: Matches;
+} {
+  const state = useWatch(editor);
   const replace = state.field(replaceRow, false) ?? false;
   const query = getSearchQuery(state);
   const found = state.field(matches);

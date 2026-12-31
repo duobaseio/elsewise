@@ -8,7 +8,7 @@ import {
   search,
   setSearchQuery,
 } from '@codemirror/search';
-import { EditorSelection, type Extension } from '@codemirror/state';
+import { EditorSelection, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, keymap, type Panel, runScopeHandlers } from '@codemirror/view';
 import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
@@ -16,6 +16,7 @@ import { Input } from '@elsewise/components/components/input';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
+import { type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCommandManager } from '@/command/command-manager';
@@ -49,7 +50,7 @@ const PANEL: readonly string[] = [
 interface Mounted {
   view: EditorView;
   dom: HTMLElement;
-  onChange: (listener: () => void) => () => void;
+  state: ValueListenable<EditorState>;
 }
 
 /**
@@ -60,24 +61,15 @@ export function useSearchExtension(): { search: Extension; portal: ReactNode } {
   const extension = useMemo(() => {
     function createPanel(view: EditorView): Panel {
       const dom = document.createElement('div');
-      const listeners = new Set<() => void>();
+      const state = new ValueNotifier(view.state, { equals: Object.is });
       return {
         dom,
         top: true,
-        mount: () =>
-          setMounted({
-            view,
-            dom,
-            onChange: (listener) => {
-              listeners.add(listener);
-              return () => listeners.delete(listener);
-            },
-          }),
-        update: () => {
-          for (const listener of listeners) {
-            listener();
-          }
+        mount: () => {
+          state.set(view.state);
+          setMounted({ view, dom, state });
         },
+        update: (update) => state.set(update.state),
         destroy: () => setMounted(null),
       };
     }
@@ -99,15 +91,15 @@ export function useSearchExtension(): { search: Extension; portal: ReactNode } {
     ];
   }, []);
 
-  const portal = mounted && createPortal(<SearchBar view={mounted.view} onChange={mounted.onChange} />, mounted.dom);
+  const portal = mounted && createPortal(<SearchBar view={mounted.view} state={mounted.state} />, mounted.dom);
   return { search: extension, portal };
 }
 
 /**
  * The editor's search bar.
  */
-export function SearchBar({ view, onChange }: { view: EditorView; onChange: Mounted['onChange'] }) {
-  const { state, replace, query, matches } = useSearchBarQuery({ view, onChange });
+export function SearchBar({ view, state: editor }: { view: EditorView; state: Mounted['state'] }) {
+  const { state, replace, query, matches } = useSearchBarQuery(editor);
   const field = useRef<HTMLInputElement>(null);
   const typed = useRef<string | null>(null);
   const replaceId = useId();
