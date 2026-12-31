@@ -17,14 +17,10 @@ import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runSidebarKeys } from '@/command/keymap/keymap';
 import { NameInput } from '@/components/name-input';
 import type { Workspace } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
+import { useWatch } from '@/hooks';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useRenaming } from '@/projects/sidebar-store';
-import {
-  mapWorkspace,
-  useWorkspaceContextMenu,
-  useWorkspaceSidebarItems,
-  useWorkspaceStatus,
-} from '@/projects/workspace-manager';
+import { mapWorkspace, useWorkspaceStatus } from '@/projects/workspace-manager';
 
 const UNAVAILABLE = { missing: 'Folder missing', broken: 'Not a worktree' } as const;
 
@@ -48,9 +44,9 @@ export function WorkspaceItem({
   const statusId = useId();
   const row = useRef<HTMLDivElement>(null);
 
-  const items = useWorkspaceSidebarItems();
-  const menu = useWorkspaceContextMenu();
   const { commands, projects, sidebar } = useApplicationManager();
+  const items = useWatch(projects.workspaces.sidebarItems);
+  const menu = useWatch(projects.workspaces.contextMenu);
 
   const pluginWorkspace = useMemo(() => mapWorkspace(daemonId, workspace), [daemonId, workspace]);
   const renaming = useRenaming(pluginWorkspace.id);
