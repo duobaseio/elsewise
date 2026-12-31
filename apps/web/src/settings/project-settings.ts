@@ -1,8 +1,12 @@
 import type { ProjectId, ProjectSettings, UserProjectSettings, WorkspaceId } from '@elsewise/frontend-plugin';
+import { type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
+import { useContext, useEffect } from 'react';
 import { daemonQuery } from '@/daemon/daemons-manager';
+import { useWatch } from '@/hooks';
 import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
+
+const NONE = new ValueNotifier<ReadonlyMap<WorkspaceId, ProjectSettings>>(new Map());
 
 /**
  * Returns the project settings of `workspace`, or `undefined` if it has none yet.
@@ -17,9 +21,9 @@ export function useProjectSettings(workspace: WorkspaceId | undefined): ProjectS
         : store.watch({ daemon, project, workspace: id }),
     [store, daemon, project, id],
   );
-  const subscribe = useCallback((listener: () => void) => store?.onChange(listener) ?? (() => {}), [store]);
-  const get = () => (workspace === undefined ? undefined : store?.get(workspace));
-  return useSyncExternalStore(subscribe, get, get);
+  // TODO: Read the store from the application once it holds it, which leaves no component without one.
+  const settings: ValueListenable<ReadonlyMap<WorkspaceId, ProjectSettings>> = store?.settings ?? NONE;
+  return useWatch(settings, (settings) => (workspace === undefined ? undefined : settings.get(workspace)));
 }
 
 /**

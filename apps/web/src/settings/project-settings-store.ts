@@ -1,5 +1,5 @@
 import { type ProjectId, ProjectSettings, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
-import { KeyedMap } from '@elsewise/otherwise';
+import { KeyedMap, MapNotifier } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import { createContext } from 'react';
@@ -25,15 +25,12 @@ export function userProjectSettingsQuery(project: ProjectId | undefined) {
  * The project settings of each watched workspace.
  */
 export class ProjectSettingsStore {
-  readonly #settings = new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [
-    daemon,
-    project,
-    workspace,
-  ]);
+  readonly settings = new MapNotifier(
+    new KeyedMap<WorkspaceId, ProjectSettings>(({ daemon, project, workspace }) => [daemon, project, workspace]),
+  );
   readonly #watches = new KeyedMap<WorkspaceId, { count: number; abort: AbortController }>(
     ({ daemon, project, workspace }) => [daemon, project, workspace],
   );
-  readonly #changeListeners = new Set<() => void>();
   readonly #daemon: (
     id: string,
   ) => Promise<{ readonly settingsService: Pick<Client<typeof SettingsService>, 'watchProjectSettings'> }>;
@@ -74,9 +71,7 @@ export class ProjectSettingsStore {
       if (watch.count === 0) {
         watch.abort.abort();
         this.#watches.delete(workspace);
-        if (this.#settings.delete(workspace)) {
-          this.#notify();
-        }
+        this.settings.delete(workspace);
       }
     };
   }
@@ -92,8 +87,7 @@ export class ProjectSettingsStore {
           break;
         }
 
-        this.#settings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
-        this.#notify();
+        this.settings.set(workspace, ProjectSettings.parse(JSON.parse(settings)));
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -106,23 +100,7 @@ export class ProjectSettingsStore {
    * Returns the project settings of `workspace`, or `undefined` if it is not watched or has none yet.
    */
   get(workspace: WorkspaceId): ProjectSettings | undefined {
-    return this.#settings.get(workspace);
-  }
-
-  /**
-   * Calls `listener` whenever the settings of a workspace change.
-   *
-   * To stop, call the returned function.
-   */
-  onChange(listener: () => void): () => void {
-    this.#changeListeners.add(listener);
-    return () => this.#changeListeners.delete(listener);
-  }
-
-  #notify(): void {
-    for (const listener of this.#changeListeners) {
-      listener();
-    }
+    return this.settings.peek().get(workspace);
   }
 }
 
