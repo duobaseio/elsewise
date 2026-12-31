@@ -18,6 +18,7 @@ import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 import { useGitStatuses } from '@/git/git-status-store';
+import { useWatch } from '@/hooks';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';
@@ -42,7 +43,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
 
   const commands = useCommandManager();
   const { fileTree } = useApplicationManager();
-  const menu = useFileTreeManager((manager) => manager.contextMenu);
+  const menu = useWatch(fileTree.contextMenu);
   const clipboard = useFileTreeManager((manager) => manager.clipboard);
   const cutPaths =
     clipboard?.cut && isEqual(clipboard.workspace, { daemon, project, workspace: workspaceId })

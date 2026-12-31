@@ -7,7 +7,7 @@ import {
   type Workspace,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { isEqual } from '@elsewise/otherwise';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -55,7 +55,7 @@ export class FileTreeManager implements FileTree {
   }>();
 
   readonly #listeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #router: AnyRouter;
   readonly #workspaces: WorkspaceManager;
   #currentClipboard: FileTreeClipboard | null = null;
@@ -77,8 +77,8 @@ export class FileTreeManager implements FileTree {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.peek();
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
