@@ -3,13 +3,13 @@ import { Button } from '@elsewise/components/components/button';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { useDiffManager } from '@/diff/diff-manager';
 import type { DiffState } from '@/editor/diff/diff';
 import { DiffHeader } from '@/editor/diff/diff-header';
 import type { EditorSession } from '@/editor/layouts/layout';
 import { SplitLayout } from '@/editor/layouts/split-layout';
 import { UnifiedLayout } from '@/editor/layouts/unified-layout';
 import type { FileHandle } from '@/fs/file-handle';
+import { useWatch } from '@/hooks';
 
 export interface EditorProps {
   /**
@@ -52,7 +52,7 @@ export function Editor({ workspace, root, relativePath, content, diff, file }: E
   const source = useSyncExternalStore(subscribe, () => diff.source);
   const layout = useSyncExternalStore(subscribe, () => diff.layout);
   const application = useApplicationManager();
-  const sources = useDiffManager((diffs) => diffs.list());
+  const sources = useWatch(application.diffs.sources);
 
   // The base of the source once it has been fetched, or the previous source's while it is fetched, so that the layout
   // stays the same in the meantime.
