@@ -16,12 +16,9 @@ export class GroupSet<T> {
   #added: readonly (readonly Group<T>[])[];
   readonly #current: ValueNotifier<readonly Group<T>[]>;
   readonly #name: string;
-  // TODO: Remove once every manager watches `groups`.
-  readonly #notify: (() => void) | undefined;
 
-  constructor(defaults: readonly Group<T>[], name: string, notify?: () => void) {
+  constructor(defaults: readonly Group<T>[], name: string) {
     this.#name = name;
-    this.#notify = notify;
     this.#added = [defaults];
     this.#current = new ValueNotifier<readonly Group<T>[]>(this.#merge(this.#added.flat()));
   }
@@ -40,11 +37,9 @@ export class GroupSet<T> {
     const added = [...groups];
     this.#added = [...this.#added, added];
     this.#current.set(this.#merge(this.#added.flat()));
-    this.#notify?.();
     return () => {
       this.#added = this.#added.filter((other) => other !== added);
       this.#current.set(this.#merge(this.#added.flat()));
-      this.#notify?.();
     };
   }
 

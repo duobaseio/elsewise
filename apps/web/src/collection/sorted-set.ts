@@ -10,12 +10,9 @@ export class SortedSet<T extends { readonly id: string; readonly order?: number 
   #added: readonly (readonly T[])[] = [];
   readonly #current = new ValueNotifier<readonly T[]>([]);
   readonly #kind: string;
-  // TODO: Remove once every manager watches `items`.
-  readonly #onChange: (() => void) | undefined;
 
-  constructor(kind: string, onChange?: () => void) {
+  constructor(kind: string) {
     this.#kind = kind;
-    this.#onChange = onChange;
   }
 
   get items(): ValueListenable<readonly T[]> {
@@ -45,6 +42,5 @@ export class SortedSet<T extends { readonly id: string; readonly order?: number 
       items.push(item);
     }
     this.#current.set(items.sort(byOrderThenId));
-    this.#onChange?.();
   }
 }
