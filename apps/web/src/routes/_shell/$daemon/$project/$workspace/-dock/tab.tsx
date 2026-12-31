@@ -1,9 +1,9 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
+import { useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
-import { useWatch } from '@/hooks';
 import { DraggableTab } from './draggable-tab';
 
 /**

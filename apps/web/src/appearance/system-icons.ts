@@ -1,10 +1,9 @@
 import type { LoadedSystemIconTheme } from '@elsewise/bridge';
 import type { Icons } from '@elsewise/components/components/icon';
-import type { SystemIconThemeId } from '@elsewise/frontend-plugin';
+import { type SystemIconThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useFrontendSettings } from '@/settings/settings';
 

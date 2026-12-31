@@ -2,7 +2,7 @@ import { DockTabHeader } from '@elsewise/components/components/dock';
 import { Popover, PopoverContent } from '@elsewise/components/components/popover';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import type { CustomPanelSource } from '@elsewise/frontend-plugin';
+import { type CustomPanelSource, useWatch } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -12,7 +12,6 @@ import { ApplicationManagerContext, useApplicationManager } from '@/application-
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import { DaemonsManager } from '@/daemon/daemons-manager';
-import { useWatch } from '@/hooks';
 import { ProjectManager } from '@/projects/project-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { labels } from '../../../../../../../test/context-menu';

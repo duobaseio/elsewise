@@ -12,10 +12,9 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from '@elsewise/components/components/combobox';
-import type { FileIconThemeId, SystemIconThemeId, ThemeId } from '@elsewise/frontend-plugin';
+import { type FileIconThemeId, type SystemIconThemeId, type ThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, useMemo } from 'react';
-import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 
 type Group<T> = { label: string | null; value: string; items: readonly Item<T>[] };

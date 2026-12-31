@@ -9,7 +9,7 @@ import {
 import { StatusIndicator } from '@elsewise/components/components/status-indicator';
 import { toast } from '@elsewise/components/components/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import { DEFAULT_COMMANDS, type Workspace as PluginWorkspace } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, type Workspace as PluginWorkspace, useWatch } from '@elsewise/frontend-plugin';
 import { Link, linkOptions, useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useRef } from 'react';
 import { useApplicationManager } from '@/application-context';
@@ -17,7 +17,6 @@ import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runSidebarKeys } from '@/command/keymap/keymap';
 import { NameInput } from '@/components/name-input';
 import type { Workspace } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
-import { useWatch } from '@/hooks';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useRenaming } from '@/projects/sidebar-store';
 import { mapWorkspace, useWorkspaceStatus } from '@/projects/workspace-manager';

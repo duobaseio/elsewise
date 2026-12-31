@@ -1,9 +1,14 @@
-import type { ProjectId, ProjectSettings, UserProjectSettings, WorkspaceId } from '@elsewise/frontend-plugin';
+import {
+  type ProjectId,
+  type ProjectSettings,
+  type UserProjectSettings,
+  useWatch,
+  type WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContext, useEffect } from 'react';
 import { daemonQuery } from '@/daemon/daemons-manager';
-import { useWatch } from '@/hooks';
 import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
 
 const NONE = new ValueNotifier<ReadonlyMap<WorkspaceId, ProjectSettings>>(new Map());

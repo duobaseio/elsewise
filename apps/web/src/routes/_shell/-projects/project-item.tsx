@@ -18,6 +18,7 @@ import {
   DEFAULT_COMMANDS,
   DEFAULT_PROJECT_CONTEXT_MENU,
   type Project as PluginProject,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useMemo, useRef } from 'react';
@@ -26,7 +27,6 @@ import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runSidebarKeys } from '@/command/keymap/keymap';
 import { NameInput } from '@/components/name-input';
 import type { Project } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
-import { useWatch } from '@/hooks';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
 import { mapProject } from '@/projects/project-manager';

@@ -138,6 +138,7 @@ export {
   TERMINAL_FONT_SIZES,
   ThemeId,
 } from './frontend-settings';
+export { useListen, useWatch } from './hooks';
 export { FileIcon, FileIcons, FileIconTheme, IconPath, SystemIconTheme } from './icon';
 export { Key, Keymap, Keys, PlatformKey } from './keymap';
 export type { FileFilter, PickPathsOptions, Platform } from './platform';

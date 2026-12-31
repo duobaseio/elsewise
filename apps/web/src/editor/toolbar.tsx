@@ -11,6 +11,7 @@ import {
   type EditorCommand,
   type EditorToolbarItem,
   type EditorToolbarProps,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,7 +19,6 @@ import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { CompareToolbarItem } from '@/editor/diff/compare';
 import { DiagnosticsSummary } from '@/editor/scrollbar-markers/diagnostics-summary';
-import { useWatch } from '@/hooks';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 
 interface Mounted extends EditorToolbarProps {

@@ -21,14 +21,13 @@ import {
 } from '@elsewise/components/components/sidebar';
 import { toast } from '@elsewise/components/components/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import { DEFAULT_ROUTES, type Project, type ProjectSource } from '@elsewise/frontend-plugin';
+import { DEFAULT_ROUTES, type Project, type ProjectSource, useWatch } from '@elsewise/frontend-plugin';
 import { useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { DRAG_MODIFIERS, DRAG_PLUGINS, DRAG_SENSORS } from '@/components/drag';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { useWatch } from '@/hooks';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
 import { projectsQuery } from '@/projects/project-manager';
 import { DeleteProjectDialog } from './delete-project-dialog';

@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { Button } from '@elsewise/components/components/button';
-import type { WorkspaceId } from '@elsewise/frontend-plugin';
+import { useWatch, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { DiffState } from '@/editor/diff/diff';
@@ -9,7 +9,6 @@ import type { EditorSession } from '@/editor/layouts/layout';
 import { SplitLayout } from '@/editor/layouts/split-layout';
 import { UnifiedLayout } from '@/editor/layouts/unified-layout';
 import type { FileHandle } from '@/fs/file-handle';
-import { useWatch } from '@/hooks';
 
 export interface EditorProps {
   /**

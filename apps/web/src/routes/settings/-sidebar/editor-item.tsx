@@ -10,10 +10,9 @@ import {
 } from '@elsewise/components/components/combobox';
 import { Icon } from '@elsewise/components/components/icon';
 import { SidebarMenuSubButton, SidebarMenuSubItem } from '@elsewise/components/components/sidebar';
-import type { ProjectId, SettingsPanel } from '@elsewise/frontend-plugin';
+import { type ProjectId, type SettingsPanel, useWatch } from '@elsewise/frontend-plugin';
 import { useNavigate } from '@tanstack/react-router';
 import { useApplicationManager } from '@/application-context';
-import { useWatch } from '@/hooks';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useUpdateUserProjectSettingsSection, useUserProjectSettings } from '@/settings/project-settings';

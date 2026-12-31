@@ -17,6 +17,7 @@ import {
   type EditorDocument,
   type EditorDocumentLayout,
   type LineSeparator,
+  useWatch,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +42,6 @@ import { useSettingsExtension } from '@/editor/settings';
 import { useThemeExtension } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
 import type { FileHandle } from '@/fs/file-handle';
-import { useWatch } from '@/hooks';
 import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 
 export const PLUGINS = new Compartment();

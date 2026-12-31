@@ -1,8 +1,8 @@
 import { getSearchQuery, type SearchQuery, searchPanelOpen } from '@codemirror/search';
 import { type EditorState, StateEffect, StateField } from '@codemirror/state';
+import { useWatch } from '@elsewise/frontend-plugin';
 import type { ValueListenable } from '@elsewise/otherwise';
 import { useMemo } from 'react';
-import { useWatch } from '@/hooks';
 
 /**
  * The maximum number of matches that are counted.

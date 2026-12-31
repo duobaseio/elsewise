@@ -10,6 +10,7 @@ import {
   type KeymapId,
   type Project,
   type TerminalView,
+  useWatch,
   type Workspace,
 } from '@elsewise/frontend-plugin';
 import { isEqual, KeyedMap } from '@elsewise/otherwise';
@@ -19,7 +20,6 @@ import { useMemo, useReducer, useRef } from 'react';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
-import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { frontendSettingsQuery, useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 

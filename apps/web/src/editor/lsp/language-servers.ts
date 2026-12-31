@@ -2,7 +2,7 @@ import { LSPClient, type LSPPlugin } from '@codemirror/lsp-client';
 import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
-import type { LanguageServer, LanguageServerTransport } from '@elsewise/frontend-plugin';
+import { type LanguageServer, type LanguageServerTransport, useWatch } from '@elsewise/frontend-plugin';
 import { type Disposable, effect, TreeScope, type ValueListenable } from '@elsewise/otherwise';
 import DOMPurify from 'dompurify';
 import { createContext, useContext, useMemo } from 'react';
@@ -26,7 +26,6 @@ import { serverHover } from '@/editor/lsp/hover';
 import { serverReferences } from '@/editor/lsp/references';
 import { serverRename } from '@/editor/lsp/rename';
 import { serverSignatureHelp } from '@/editor/lsp/signature-help';
-import { useWatch } from '@/hooks';
 
 /**
  * The known and running language servers.

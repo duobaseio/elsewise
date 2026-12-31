@@ -1,12 +1,11 @@
 import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import type { EditorToolbarProps } from '@elsewise/frontend-plugin';
+import { type EditorToolbarProps, useWatch } from '@elsewise/frontend-plugin';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
-import { useWatch } from '@/hooks';
 
 /**
  * The toolbar's Compare button, which opens the sources while the file is not compared.

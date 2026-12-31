@@ -1,3 +1,4 @@
+import { useListen, useWatch } from '@elsewise/frontend-plugin';
 import {
   computed,
   type Listenable,
@@ -9,7 +10,6 @@ import {
 import { useEffect } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { render, renderHook } from 'vitest-browser-react';
-import { useListen, useWatch } from '@/hooks';
 
 describe('useWatch', () => {
   test('returns value', async () => {

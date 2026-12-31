@@ -38,6 +38,7 @@ import {
   type Keymap,
   type KeymapId,
   type SettingsSearchTerm,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, type Ref, type RefObject, useMemo, useRef, useState } from 'react';
@@ -48,7 +49,6 @@ import {
   useRenameKeymap,
   useSelectedKeymap,
 } from '@/command/keymap/keymap';
-import { useWatch } from '@/hooks';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useUpdateFrontendSettings } from '@/settings/settings';
 

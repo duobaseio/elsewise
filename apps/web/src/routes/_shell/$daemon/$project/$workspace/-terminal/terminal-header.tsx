@@ -3,7 +3,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Kbd } from '@elsewise/components/components/kbd';
 import { Popover, PopoverContent, PopoverTitle } from '@elsewise/components/components/popover';
 import { toast } from '@elsewise/components/components/toast';
-import type { Panel } from '@elsewise/frontend-plugin';
+import { type Panel, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
@@ -12,7 +12,6 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import type { DockManager } from '@/dock/dock-manager';
-import { useWatch } from '@/hooks';
 import { useTerminalManager } from '@/terminal/terminal-manager';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');

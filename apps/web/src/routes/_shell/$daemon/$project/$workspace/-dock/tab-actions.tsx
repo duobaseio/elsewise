@@ -20,6 +20,7 @@ import {
   DEFAULT_PANEL_SOURCES,
   type PanelMenuGroup,
   type PanelMenuItem,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -27,7 +28,6 @@ import { ApplicationManagerContext, useApplicationManager } from '@/application-
 import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
 import { usePanelSources } from '@/dock/docks-manager';
-import { useWatch } from '@/hooks';
 
 export function TabActions(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;

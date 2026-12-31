@@ -2,7 +2,13 @@ import { DEFAULT_WORKSPACE_STATE } from '@elsewise/bridge';
 import { FileTree, type FileTreeModel, useFileTree } from '@elsewise/components/components/file-tree';
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace, type WorkspaceId } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_COMMANDS,
+  type FileTreeSelection,
+  useWatch,
+  type Workspace,
+  type WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
@@ -17,7 +23,6 @@ import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 import { useGitStatuses } from '@/git/git-status-store';
-import { useWatch } from '@/hooks';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';

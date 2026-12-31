@@ -10,12 +10,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@elsewise/components/components/dropdown-menu';
-import type { DiffSource } from '@elsewise/frontend-plugin';
+import { type DiffSource, useWatch } from '@elsewise/frontend-plugin';
 import { Fragment, type ReactElement, type RefObject, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
-import { useWatch } from '@/hooks';
 
 export interface DiffSourceMenuProps {
   readonly view: RefObject<EditorView | null>;
