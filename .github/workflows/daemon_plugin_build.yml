@@ -8,6 +8,7 @@ on:
       - packages/daemon-plugin/**
       - packages/otherwise/**
       - packages/plugin/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -17,6 +18,7 @@ on:
       - packages/daemon-plugin/**
       - packages/otherwise/**
       - packages/plugin/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

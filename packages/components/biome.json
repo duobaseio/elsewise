@@ -1,36 +1,11 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-  "vcs": {
-    "enabled": false,
-    "clientKind": "git",
-    "useIgnoreFile": false
-  },
+  "extends": "//",
   "files": {
-    "ignoreUnknown": false,
-    "includes": [
-      "**/src/**/*",
-      "**/test/**/*",
-      "**/vitest.config.ts",
-      "!**/src/styles.css",
-      "!**/src/lib/file-icons.gen.ts",
-      "!**/src/assets",
-      "!**/__screenshots__"
-    ]
+    "includes": ["!**/src/styles.css", "!**/src/lib/file-icons.gen.ts", "!**/src/assets", "!**/__screenshots__"]
   },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 120
-  },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
-    "enabled": true,
     "rules": {
-      "preset": "recommended",
       "style": {
-        "useBlockStatements": "error",
-        "useConsistentMemberAccessibility": { "level": "error", "options": { "accessibility": "noPublic" } },
         "noRestrictedImports": {
           "level": "error",
           "options": {
@@ -69,16 +44,5 @@
         }
       }
     }
-  ],
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "semicolons": "always"
-    }
-  },
-  "css": {
-    "formatter": {
-      "lineWidth": 120
-    }
-  }
+  ]
 }

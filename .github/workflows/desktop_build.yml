@@ -14,6 +14,7 @@ on:
       - packages/otherwise/**
       - packages/frontend-plugin/**
       - packages/plugin/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -29,6 +30,7 @@ on:
       - packages/otherwise/**
       - packages/frontend-plugin/**
       - packages/plugin/**
+      - biome.json
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
