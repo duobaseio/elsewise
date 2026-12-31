@@ -3,7 +3,7 @@ import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { toast } from '@elsewise/components/components/toast';
 import { type LanguageServer, type LanguageServerTransport, useWatch } from '@elsewise/frontend-plugin';
-import { type Disposable, effect, TreeScope, type ValueListenable } from '@elsewise/otherwise';
+import type { Disposable, ValueListenable } from '@elsewise/otherwise';
 import DOMPurify from 'dompurify';
 import { createContext, useContext, useMemo } from 'react';
 import {
@@ -32,13 +32,12 @@ import { serverSignatureHelp } from '@/editor/lsp/signature-help';
  */
 export class LanguageServers {
   readonly #instances = new Map<LanguageServer, Map<string, LanguageServerInstance>>();
-  readonly #scope = new TreeScope('@elsewise/web');
   readonly #editor: EditorManager;
+  readonly #unwatch: Disposable;
 
   constructor(editor: EditorManager) {
     this.#editor = editor;
-    effect(this.#scope, ({ watch }) => {
-      const servers = watch(editor.languages.servers);
+    this.#unwatch = editor.languages.servers.watchUnscoped((servers) => {
       for (const [server, roots] of this.#instances) {
         if (!servers.includes(server)) {
           for (const running of roots.values()) {
@@ -98,7 +97,7 @@ export class LanguageServers {
    * Stops every server.
    */
   dispose(): void {
-    this.#scope.dispose();
+    this.#unwatch();
     for (const roots of this.#instances.values()) {
       for (const instance of roots.values()) {
         instance.stop();
