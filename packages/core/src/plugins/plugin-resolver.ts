@@ -1,4 +1,4 @@
-import { type Disposable, type Scope, TreeScope } from '@elsewise/otherwise';
+import { type Disposable, type ErrorHandler, type Scope, TreeScope } from '@elsewise/otherwise';
 import type { Manifest, PluginInfo } from '@elsewise/plugin';
 import { satisfies } from 'semver';
 import { dependencyGraph, type Entry, type Part, resolve, type Unsatisfied } from './graph';
@@ -271,8 +271,9 @@ export abstract class PluginResolver<Installed extends InstalledPlugin, Host, Pl
           }
 
           const created = module.default({ id });
-          const scope = new TreeScope(id);
-          const listeners = new TreeScope(id);
+          const onError: ErrorHandler = (error) => console.error(`Plugin ${id} failed`, error);
+          const scope = new TreeScope(id, { onError });
+          const listeners = new TreeScope(id, { onError });
           try {
             await created.onEnable?.(scope, host);
             this.onEnable(scope, listeners, id, created, host);

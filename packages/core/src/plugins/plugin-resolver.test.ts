@@ -216,6 +216,19 @@ describe('enable', () => {
     expect(events).toEqual(['scope a']);
   });
 
+  test('logs scope error with plugin id', async () => {
+    await setUp().enable(
+      'a',
+      plugin(`
+        export default function () {
+          return { onEnable: (scope) => scope.child().handle('failed') };
+        }
+      `),
+    );
+
+    expect(error).toHaveBeenCalledExactlyOnceWith('Plugin a failed', 'failed');
+  });
+
   test('disposes scope of throwing onEnable', async () => {
     await setUp().enable(
       'a',
