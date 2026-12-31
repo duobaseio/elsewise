@@ -131,11 +131,11 @@ describe('enable', () => {
       `),
     );
 
-    expect(editor.contextMenu).toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.peek()).toContainEqual({ id: 'a.group', order: 0, items: [] });
 
     await store.disable('a');
 
-    expect(editor.contextMenu).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.peek()).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
   });
 
   test('adds commands', async () => {

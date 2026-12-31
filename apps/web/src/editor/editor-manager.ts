@@ -10,7 +10,7 @@ import type {
   EditorDocument,
   EditorToolbarItem,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { GroupSet } from '@/collection/group-set';
@@ -34,10 +34,8 @@ export class EditorManager implements Editor {
   #current: EditorView | null = null;
   #addedExtensions: readonly (readonly (Extension | ((document: EditorDocument) => Extension))[])[] = [];
   #currentExtensions: readonly (Extension | ((document: EditorDocument) => Extension))[] = [];
-  readonly #diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(DEFAULT_DIFF_MENU, 'Diff menu', () =>
-    this.#notify(),
-  );
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
+  readonly #diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(DEFAULT_DIFF_MENU, 'Diff menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   #addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
   #currentToolbarItems: readonly EditorToolbarItem[] = [];
   readonly #diffs: DiffManager;
@@ -104,8 +102,8 @@ export class EditorManager implements Editor {
   /**
    * The diff menu's groups, one per id, in order of first addition.
    */
-  get diffMenu(): readonly DropdownMenuGroup[] {
-    return this.#diffMenus.groups.peek();
+  get diffMenu(): ValueListenable<readonly DropdownMenuGroup[]> {
+    return this.#diffMenus.groups;
   }
 
   addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
@@ -119,8 +117,8 @@ export class EditorManager implements Editor {
   /**
    * The context menu's deduplicated groups, one per id, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.peek();
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

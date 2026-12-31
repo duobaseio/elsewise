@@ -84,11 +84,11 @@ describe('addDiffMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     editor.addDiffMenu(scope, [group]);
 
-    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id, 'test']);
+    expect(editor.diffMenu.peek().map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id, 'test']);
 
     scope.dispose();
 
-    expect(editor.diffMenu.map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id]);
+    expect(editor.diffMenu.peek().map(({ id }) => id)).toEqual([DEFAULT_EDITOR_DIFF_MENU.git.id]);
   });
 });
 
@@ -179,11 +179,11 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     editor.addContextMenu(scope, added);
 
-    expect(editor.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
+    expect(editor.contextMenu.peek()).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
     scope.dispose();
 
-    expect(editor.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
+    expect(editor.contextMenu.peek()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -191,10 +191,10 @@ describe('addContextMenu', () => {
     scope.dispose();
 
     const editor = new EditorManager(new DiffManager());
-    const menu = editor.contextMenu;
+    const menu = editor.contextMenu.peek();
     editor.addContextMenu(scope, [group('a', [item('first')])]);
 
-    expect(editor.contextMenu).toEqual(menu);
+    expect(editor.contextMenu.peek()).toEqual(menu);
   });
 });
 
