@@ -1,4 +1,4 @@
-import { useListen, useWatch } from '@elsewise/frontend-plugin';
+import { useListen, useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import {
   computed,
   type Listenable,
@@ -260,5 +260,58 @@ describe('useListen', () => {
     opened.notify('a');
 
     expect(calls).toEqual([]);
+  });
+});
+
+describe('useRefresh', () => {
+  test('returns what read returns', async () => {
+    const changed = new Notifier<void>();
+
+    const { result } = await renderHook(() => useRefresh(changed, () => 'a'));
+
+    expect(result.current).toBe('a');
+  });
+
+  test('renders again when read value differs after notify', async () => {
+    const changed = new Notifier<void>();
+    let name = 'a';
+    const { result } = await renderHook(() => useRefresh(changed, () => name));
+
+    name = 'b';
+    changed.notify();
+
+    await expect.poll(() => result.current).toBe('b');
+  });
+
+  test('does not render again when read value is unchanged', async () => {
+    const changed = new Notifier<void>();
+    let renders = 0;
+    await renderHook(() => {
+      renders++;
+      return useRefresh(changed, () => 'a');
+    });
+    renders = 0;
+
+    changed.notify();
+    await Promise.resolve();
+
+    expect(renders).toBe(0);
+  });
+
+  test('stops listening on unmount', async () => {
+    const changed = new Notifier<void>();
+    let reads = 0;
+    const { unmount } = await renderHook(() =>
+      useRefresh(changed, () => {
+        reads++;
+        return 'a';
+      }),
+    );
+    await unmount();
+    reads = 0;
+
+    changed.notify();
+
+    expect(reads).toBe(0);
   });
 });

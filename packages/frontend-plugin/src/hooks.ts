@@ -39,3 +39,13 @@ export function useListen<T>(event: Listenable<T>, listener: (value: T) => void 
   const call = useEffectEvent(listener);
   useEffect(() => event.listenUnscoped(call), [event]);
 }
+
+/**
+ * Returns what `read` returns, and renders the component again when that differs after `event` notifies.
+ *
+ * `read` must return a primitive or an existing object, never a new one.
+ */
+export function useRefresh<T, R>(event: Listenable<T>, read: () => R): R {
+  const subscribe = useCallback((listener: () => void) => event.listenUnscoped(listener), [event]);
+  return useSyncExternalStore(subscribe, read, read);
+}
