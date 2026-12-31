@@ -140,7 +140,7 @@ describe('open', () => {
   test('opens once for concurrent calls', async () => {
     const terminals = setUp();
     const onOpen = vi.fn<(view: TerminalView) => void>();
-    terminals.onOpen(onOpen);
+    terminals.onOpen.listenUnscoped(onOpen);
 
     const [first, second] = await Promise.all([terminals.open(TOKYO), terminals.open(TOKYO)]);
 
@@ -152,7 +152,7 @@ describe('open', () => {
     const { promise: listed, resolve: list } = Promise.withResolvers<void>();
     const terminals = setUp(listed);
     const onOpen = vi.fn<(view: TerminalView) => void>();
-    terminals.onOpen(onOpen);
+    terminals.onOpen.listenUnscoped(onOpen);
 
     const opening = terminals.open(TOKYO);
     await terminals.delete(TOKYO);
@@ -167,7 +167,7 @@ describe('open', () => {
   test('gets session of restored terminal', async () => {
     const terminals = setUp();
     const onOpen = vi.fn<(view: TerminalView) => void>();
-    terminals.onOpen(onOpen);
+    terminals.onOpen.listenUnscoped(onOpen);
 
     const view = await terminals.open(TOKYO);
 
@@ -181,8 +181,8 @@ describe('onOpen', () => {
     const terminals = setUp();
     const onOpen = vi.fn<(view: TerminalView) => void>();
     const onClose = vi.fn<(view: TerminalView) => void>();
-    terminals.onOpen(onOpen);
-    terminals.onClose(onClose);
+    terminals.onOpen.listenUnscoped(onOpen);
+    terminals.onClose.listenUnscoped(onClose);
 
     const view = await open(terminals);
     await terminals.delete(TOKYO);
@@ -195,7 +195,7 @@ describe('onOpen', () => {
   test('stops telling once disposed', async () => {
     const terminals = setUp();
     const onOpen = vi.fn();
-    terminals.onOpen(onOpen)();
+    terminals.onOpen.listenUnscoped(onOpen)();
 
     await open(terminals);
 
@@ -208,7 +208,7 @@ describe('rename', () => {
     const terminals = setUp();
     await open(terminals);
     const onSessionChange = vi.fn<(view: TerminalView) => void>();
-    terminals.onSessionChange(onSessionChange);
+    terminals.onSessionChange.listenUnscoped(onSessionChange);
 
     await terminals.rename(TOKYO, 'Build');
 
@@ -224,7 +224,7 @@ describe('delete', () => {
     });
     const view = await open(terminals);
     const onClose = vi.fn();
-    terminals.onClose(onClose);
+    terminals.onClose.listenUnscoped(onClose);
 
     await expect(terminals.delete(TOKYO)).rejects.toThrow('the daemon is busy');
     expect(terminals.list()).toEqual([view]);

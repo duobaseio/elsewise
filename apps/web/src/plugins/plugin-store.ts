@@ -135,27 +135,21 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onTerminalOpen || plugin.onTerminalClose) {
       const scopes = new Map<TerminalView['terminal'], DisposableScope>();
-      listeners.add(
-        application.terminals.onOpen((view) => {
-          const child = scope.child();
-          scopes.set(view.terminal, child);
-          this.call(id, 'onTerminalOpen', () => plugin.onTerminalOpen?.(child, application, view));
-        }),
-      );
-      listeners.add(
-        application.terminals.onClose((view) => {
-          this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
-          scopes.get(view.terminal)?.dispose();
-          scopes.delete(view.terminal);
-        }),
-      );
+      application.terminals.onOpen.listen(listeners, (view) => {
+        const child = scope.child();
+        scopes.set(view.terminal, child);
+        this.call(id, 'onTerminalOpen', () => plugin.onTerminalOpen?.(child, application, view));
+      });
+      application.terminals.onClose.listen(listeners, (view) => {
+        this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
+        scopes.get(view.terminal)?.dispose();
+        scopes.delete(view.terminal);
+      });
     }
 
     if (plugin.onTerminalChange) {
-      listeners.add(
-        application.terminals.onSessionChange((view) =>
-          this.call(id, 'onTerminalChange', () => plugin.onTerminalChange?.(application, view)),
-        ),
+      application.terminals.onSessionChange.listen(listeners, (view) =>
+        this.call(id, 'onTerminalChange', () => plugin.onTerminalChange?.(application, view)),
       );
     }
 
