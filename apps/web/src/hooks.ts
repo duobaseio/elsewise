@@ -4,7 +4,14 @@ import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 're
 /**
  * Returns the value, and renders the component again when it changes.
  */
-export function useWatch<T>(value: ValueListenable<T>): T {
+export function useWatch<T>(value: ValueListenable<T>): T;
+/**
+ * Returns what `select` returns for the value, and renders the component again when that changes.
+ *
+ * `select` must return a primitive or an existing object, never a new one.
+ */
+export function useWatch<T, R>(value: ValueListenable<T>, select: (value: T) => R): R;
+export function useWatch<T, R>(value: ValueListenable<T>, select?: (value: T) => R): T | R {
   const subscribe = useCallback(
     (listener: () => void) => {
       const scope = new TreeScope('@elsewise/web');
@@ -21,9 +28,20 @@ export function useWatch<T>(value: ValueListenable<T>): T {
     },
     [value],
   );
-  // A `MapNotifier`'s map is the same object after a change, which React takes as no change.
-  useSyncExternalStore(subscribe, () => (value instanceof MapNotifier ? value.monotonic : value.peek()));
-  return value.peek();
+
+  useSyncExternalStore(subscribe, () => {
+    switch (true) {
+      case select !== undefined:
+        return select(value.peek());
+      // A `MapNotifier`'s map is the same object after a change, which React takes as no change.
+      case value instanceof MapNotifier:
+        return value.monotonic;
+      default:
+        return value.peek();
+    }
+  });
+
+  return select === undefined ? value.peek() : select(value.peek());
 }
 
 /**

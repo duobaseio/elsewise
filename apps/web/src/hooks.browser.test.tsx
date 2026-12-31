@@ -96,6 +96,80 @@ describe('useWatch', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  test('returns what select returns', async () => {
+    const renaming = new ValueNotifier<string | null>('a');
+
+    const { result } = await renderHook(() => useWatch(renaming, (id) => id === 'a'));
+
+    expect(result.current).toBe(true);
+  });
+
+  test('renders again when selected value changes', async () => {
+    const renaming = new ValueNotifier<string | null>(null);
+    const { result } = await renderHook(() => useWatch(renaming, (id) => id === 'a'));
+
+    renaming.set('a');
+
+    await expect.poll(() => result.current).toBe(true);
+  });
+
+  test('does not render again when selected value is unchanged', async () => {
+    const renaming = new ValueNotifier<string | null>(null);
+    const values: boolean[] = [];
+    const { result } = await renderHook(() => {
+      const value = useWatch(renaming, (id) => id === 'a');
+      values.push(value);
+      return value;
+    });
+
+    renaming.set('b');
+    renaming.set('c');
+    renaming.set('a');
+
+    await expect.poll(() => result.current).toBe(true);
+    expect(values).toEqual([false, true]);
+  });
+
+  test('renders again when selected key of map changes', async () => {
+    const statuses = new MapNotifier<string, string>();
+    const { result } = await renderHook(() => useWatch(statuses, (map) => map.get('a.ts')));
+
+    statuses.set('a.ts', 'modified');
+
+    await expect.poll(() => result.current).toBe('modified');
+  });
+
+  test('does not render again when other key of map changes', async () => {
+    const statuses = new MapNotifier<string, string>();
+    const values: (string | undefined)[] = [];
+    const { result } = await renderHook(() => {
+      const value = useWatch(statuses, (map) => map.get('a.ts'));
+      values.push(value);
+      return value;
+    });
+
+    statuses.set('b.ts', 'added');
+    statuses.set('a.ts', 'modified');
+
+    await expect.poll(() => result.current).toBe('modified');
+    expect(values).toEqual([undefined, 'modified']);
+  });
+
+  test('selects with latest select after render', async () => {
+    const renaming = new ValueNotifier<string | null>('b');
+    const { result, rerender } = await renderHook(
+      (props?: { id: string }) => useWatch(renaming, (id) => id === props?.id),
+      { initialProps: { id: 'a' } },
+    );
+    await rerender({ id: 'b' });
+
+    expect(result.current).toBe(true);
+
+    renaming.set('a');
+
+    await expect.poll(() => result.current).toBe(false);
+  });
+
   test('watches new listenable when it changes', async () => {
     const a = new ValueNotifier('a');
     const b = new ValueNotifier('b');
