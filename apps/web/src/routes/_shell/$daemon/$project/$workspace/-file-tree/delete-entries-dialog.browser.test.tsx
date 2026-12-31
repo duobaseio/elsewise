@@ -123,13 +123,13 @@ describe('DeleteEntriesDialog', () => {
       create(DeleteEntriesResponseSchema, { failures: [{ relativePath: 'README.md', message: 'denied' }] }),
     );
     const workspace = SELECTION.workspace.id;
-    application.fileTree.clipboard = { cut: false, workspace, paths: ['src/main.ts', 'README.md', 'docs/a.md'] };
+    application.fileTree.clipboard.set({ cut: false, workspace, paths: ['src/main.ts', 'README.md', 'docs/a.md'] });
     application.fileTree.deleteDialog.openWithPayload(SELECTION);
 
     await userEvent.click(page.getByRole('button', { name: 'Delete' }));
 
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['README.md', 'docs/a.md']);
+    expect(application.fileTree.clipboard.peek()?.paths).toEqual(['README.md', 'docs/a.md']);
   });
 
   test('closes panels at and under deleted paths', async () => {

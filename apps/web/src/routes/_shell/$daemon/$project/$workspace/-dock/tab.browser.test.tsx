@@ -12,8 +12,8 @@ import { ApplicationManagerContext, useApplicationManager } from '@/application-
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import { DaemonsManager } from '@/daemon/daemons-manager';
+import { useWatch } from '@/hooks';
 import { ProjectManager } from '@/projects/project-manager';
-import { useTerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { labels } from '../../../../../../../test/context-menu';
 import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../../test/dock';
@@ -36,10 +36,10 @@ const CLOSE_PANEL = PLATFORM === 'mac' ? '{Meta>}w{/Meta}' : '{Control>}{F4}{/Co
 // A header with a close button, and a field in a popover while a terminal session is renamed, as a terminal's has.
 function RenamedHeader() {
   const { terminals } = useApplicationManager();
-  const renaming = useTerminalManager((manager) => manager.renaming !== null);
+  const renaming = useWatch(terminals.renaming, (renaming) => renaming !== null);
   const anchor = useRef<HTMLSpanElement>(null);
   const stop = () => {
-    terminals.renaming = null;
+    terminals.renaming.set(null);
   };
   return (
     <>
@@ -275,7 +275,7 @@ describe('Tab', () => {
         scope: 'panel',
         group: '@elsewise/panel',
         run: ({ terminals }: ApplicationManager) => {
-          terminals.renaming = { ...WORKSPACE, session: 'any' };
+          terminals.renaming.set({ ...WORKSPACE, session: 'any' });
           return true;
         },
       },
@@ -414,7 +414,7 @@ describe('Tab', () => {
     await hoverReport(mounted, RenamedHeader);
     await expect.element(page.getByText('Report tooltip')).toBeVisible();
 
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
 
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await vi.waitFor(() => expect(page.getByText('Report tooltip').elements()).toHaveLength(0));
@@ -428,7 +428,7 @@ describe('Tab', () => {
     mounted.dock.addPanel(REPORT.id, { tab: 'last', with: FILE });
     await expect.element(page.getByText('Report header')).toBeVisible();
 
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -438,7 +438,7 @@ describe('Tab', () => {
   test('shows tooltip again after popover of header closes', async () => {
     const mounted = await mount();
     await hoverReport(mounted, RenamedHeader);
-    mounted.application.terminals.renaming = { ...WORKSPACE, session: 'any' };
+    mounted.application.terminals.renaming.set({ ...WORKSPACE, session: 'any' });
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await vi.waitFor(() => expect(page.getByRole('textbox', { name: 'Name' }).elements()).toHaveLength(0));

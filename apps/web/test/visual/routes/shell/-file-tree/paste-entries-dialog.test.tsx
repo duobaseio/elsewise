@@ -81,7 +81,7 @@ async function open(
     </QueryClientProvider>,
   );
   const full = { ...clipboard, workspace: WORKSPACE.id };
-  application.fileTree.clipboard = full;
+  application.fileTree.clipboard.set(full);
   application.fileTree.pasteDialog.openWithPayload({ workspace: WORKSPACE, folder, clipboard: full });
   await expect.element(page.getByRole('dialog')).toBeVisible();
   // The backdrop covers the page, so its shot holds the dialog and its suggestions.

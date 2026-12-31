@@ -60,7 +60,7 @@ test.each(THEMES)('terminal header while session is renamed (%s)', async (theme)
   );
   await expect.element(page.getByText('Terminal')).toBeVisible();
 
-  terminals.renaming = SESSION;
+  terminals.renaming.set(SESSION);
   await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
   await new Promise((resolve) => setTimeout(resolve, 300));
 

@@ -186,7 +186,7 @@ test('renames session from field and focuses terminal', async () => {
   const { api } = await mount(setup);
   const id = await show(setup, api);
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
   await userEvent.keyboard('{Enter}');
 
@@ -204,7 +204,7 @@ test('leaves close button unfocused once session of hidden terminal is renamed',
   // The context menu that starts the rename leaves the focus on the tab's first button.
   page.getByRole('button', { name: 'Close Terminal' }).element().focus();
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await userEvent.fill(page.getByRole('textbox', { name: 'Session name' }), 'Build');
   await userEvent.keyboard('{Enter}');
 
@@ -217,7 +217,7 @@ test('opens rename popover below tab from its left edge', async () => {
   const { api } = await mount(setup);
   const id = await show(setup, api);
 
-  setup.manager.renaming = id;
+  setup.manager.renaming.set(id);
   await expect.element(page.getByRole('textbox', { name: 'Session name' })).toHaveFocus();
 
   const tab = document.querySelector('.dv-tab[data-tab-panel-id="terminal:tokyo-1"]') as HTMLElement;

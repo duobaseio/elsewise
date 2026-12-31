@@ -67,7 +67,7 @@ async function mount({
 }
 
 function open(application: ApplicationManager, cut: boolean, entries: readonly PasteEntry[]) {
-  application.fileTree.clipboard = { cut, workspace: WORKSPACE.id, paths: entries.map((entry) => entry.source) };
+  application.fileTree.clipboard.set({ cut, workspace: WORKSPACE.id, paths: entries.map((entry) => entry.source) });
   application.fileTree.overwriteDialog.openWithPayload({ workspace: WORKSPACE, folder: 'src', cut, entries });
 }
 
@@ -206,18 +206,18 @@ describe('OverwriteEntriesDialog', () => {
   test('leaves clipboard alone', async () => {
     const application = await mount();
     open(application, true, ENTRIES);
-    const skipped = application.fileTree.clipboard;
+    const skipped = application.fileTree.clipboard.peek();
     await userEvent.click(page.getByRole('button', { name: 'Skip' }));
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard).toBe(skipped);
+    expect(application.fileTree.clipboard.peek()).toBe(skipped);
 
     open(application, true, ENTRIES);
-    const escaped = application.fileTree.clipboard;
+    const escaped = application.fileTree.clipboard.peek();
     await expect.element(page.getByRole('dialog')).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
-    expect(application.fileTree.clipboard).toBe(escaped);
+    expect(application.fileTree.clipboard.peek()).toBe(escaped);
   });
 
   test('moves clipboard paths of overwritten entries', async () => {
@@ -233,16 +233,16 @@ describe('OverwriteEntriesDialog', () => {
       cut: true,
       entries: ENTRIES,
     });
-    application.fileTree.clipboard = {
+    application.fileTree.clipboard.set({
       cut: false,
       workspace: WORKSPACE.id,
       paths: ['a.ts', 'b.ts', 'docs/', 'other.ts'],
-    };
+    });
 
     await userEvent.click(page.getByRole('button', { name: 'Overwrite' }));
 
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['src/a.ts', 'b.ts', 'src/docs/', 'other.ts']);
+    expect(application.fileTree.clipboard.peek()?.paths).toEqual(['src/a.ts', 'b.ts', 'src/docs/', 'other.ts']);
   });
 
   test('moves open files of overwritten entries', async () => {

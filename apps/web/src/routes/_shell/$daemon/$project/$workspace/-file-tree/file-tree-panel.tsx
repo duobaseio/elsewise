@@ -15,7 +15,6 @@ import type { DaemonManager } from '@/daemon/daemon-manager';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
-import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 import { useGitStatuses } from '@/git/git-status-store';
 import { useWatch } from '@/hooks';
@@ -44,7 +43,7 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
   const commands = useCommandManager();
   const { fileTree } = useApplicationManager();
   const menu = useWatch(fileTree.contextMenu);
-  const clipboard = useFileTreeManager((manager) => manager.clipboard);
+  const clipboard = useWatch(fileTree.clipboard);
   const cutPaths =
     clipboard?.cut && isEqual(clipboard.workspace, { daemon, project, workspace: workspaceId })
       ? clipboard.paths
@@ -59,10 +58,10 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
 
   usePanelFocus(() => model.getFileTreeContainer()?.shadowRoot?.querySelector<HTMLElement>('[role="tree"]')?.focus());
 
-  const renaming = useFileTreeManager((manager) => manager.renaming);
+  const renaming = useWatch(fileTree.renaming);
   useEffect(() => {
     if (renaming !== null && isEqual(renaming.workspace, { daemon, project, workspace: workspaceId })) {
-      fileTree.renaming = null;
+      fileTree.renaming.set(null);
       model.startRenaming(renaming.path);
     }
   }, [renaming, fileTree, model, daemon, project, workspaceId]);
@@ -330,13 +329,13 @@ function useWorkspaceTree(
     };
   }, [client, root, model, store, daemon, project, name, hidden]);
 
-  const revealing = useFileTreeManager((manager) => manager.revealing);
+  const revealing = useWatch(fileTree.revealing);
   useEffect(() => {
     if (revealing === null || watcher === null || !isEqual(revealing.workspace, { daemon, project, workspace: name })) {
       return;
     }
 
-    fileTree.revealing = null;
+    fileTree.revealing.set(null);
     const shown = docks.active?.get(panel);
     if (shown != null && revealing.focus) {
       docks.active?.activate(shown);

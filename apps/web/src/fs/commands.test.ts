@@ -43,7 +43,7 @@ describe('FILE_TREE_CUT', () => {
 
     FILE_TREE_CUT.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }, { relativePath: 'b/' }] });
 
-    expect(application.fileTree.clipboard).toEqual({ cut: true, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
+    expect(application.fileTree.clipboard.peek()).toEqual({ cut: true, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
   });
 
   test('disables empty selection', () => {
@@ -65,7 +65,7 @@ describe('FILE_TREE_COPY', () => {
 
     FILE_TREE_COPY.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a' }, { relativePath: 'b/' }] });
 
-    expect(application.fileTree.clipboard).toEqual({ cut: false, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
+    expect(application.fileTree.clipboard.peek()).toEqual({ cut: false, workspace: WORKSPACE.id, paths: ['a', 'b/'] });
   });
 
   test('disables empty selection', () => {
@@ -152,16 +152,16 @@ describe('FILE_TREE_COPY_RELATIVE_PATH', () => {
 describe('FILE_TREE_CANCEL_CUT', () => {
   test('clears cut', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     FILE_TREE_CANCEL_CUT.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] });
 
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.peek()).toBeNull();
   });
 
   test('enables cut of same workspace', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'b.ts' }] }),
@@ -170,7 +170,7 @@ describe('FILE_TREE_CANCEL_CUT', () => {
 
   test('disables copy', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] }),
@@ -179,7 +179,7 @@ describe('FILE_TREE_CANCEL_CUT', () => {
 
   test('disables cut of other workspace', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: true, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_CANCEL_CUT.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'a.ts' }] }),
@@ -200,7 +200,7 @@ describe('FILE_TREE_PASTE', () => {
     const application = builtInApplication();
     const open = vi.spyOn(application.fileTree.pasteDialog, 'openWithPayload');
     const clipboard = { cut: true, workspace: WORKSPACE.id, paths: ['a.ts'] };
-    application.fileTree.clipboard = clipboard;
+    application.fileTree.clipboard.set(clipboard);
 
     FILE_TREE_PASTE.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/lib/' }] });
     FILE_TREE_PASTE.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/main.ts' }] });
@@ -217,14 +217,14 @@ describe('FILE_TREE_PASTE', () => {
 
   test('enables empty selection', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [] })).toBe(true);
   });
 
   test('enables clipboard of same workspace', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] })).toBe(
       true,
@@ -241,7 +241,7 @@ describe('FILE_TREE_PASTE', () => {
 
   test('disables clipboard of other workspace', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: { ...WORKSPACE.id, workspace: 'x' }, paths: ['a.ts'] });
 
     expect(FILE_TREE_PASTE.enabled?.(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] })).toBe(
       false,
@@ -250,7 +250,7 @@ describe('FILE_TREE_PASTE', () => {
 
   test('disables several paths', () => {
     const application = builtInApplication();
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['a.ts'] });
 
     expect(
       FILE_TREE_PASTE.enabled?.(application, {
@@ -317,7 +317,7 @@ describe('FILE_TREE_RENAME', () => {
 
     FILE_TREE_RENAME.run(application, { workspace: WORKSPACE, entries: [{ relativePath: 'src/' }] });
 
-    expect(application.fileTree.renaming).toEqual({ workspace: WORKSPACE.id, path: 'src/' });
+    expect(application.fileTree.renaming.peek()).toEqual({ workspace: WORKSPACE.id, path: 'src/' });
   });
 
   test('disables several paths', () => {

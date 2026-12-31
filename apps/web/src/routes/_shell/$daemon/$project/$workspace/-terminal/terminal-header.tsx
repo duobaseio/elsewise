@@ -12,6 +12,7 @@ import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import type { DockManager } from '@/dock/dock-manager';
+import { useWatch } from '@/hooks';
 import { useTerminalManager } from '@/terminal/terminal-manager';
 
 const route = getRouteApi('/_shell/$daemon/$project/$workspace');
@@ -27,8 +28,9 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
   const name = useTerminalManager((manager) =>
     session === undefined ? undefined : manager.get({ daemon, project, workspace, session })?.session.name,
   );
-  const renaming = useTerminalManager(
-    ({ renaming }) => session !== undefined && isEqual(renaming, { daemon, project, workspace, session }),
+  const renaming = useWatch(
+    terminals.renaming,
+    (renaming) => session !== undefined && isEqual(renaming, { daemon, project, workspace, session }),
   );
   const title = useRef<HTMLSpanElement>(null);
 
@@ -66,7 +68,7 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
           open={renaming}
           onOpenChange={(open) => {
             if (!open) {
-              terminals.renaming = null;
+              terminals.renaming.set(null);
             }
           }}
         >
@@ -84,11 +86,11 @@ export function TerminalHeader(props: Pick<IDockviewPanelHeaderProps<{ session?:
               label="Session name"
               name={name ?? props.api.title ?? ''}
               onCancel={() => {
-                terminals.renaming = null;
+                terminals.renaming.set(null);
                 terminals.get({ daemon, project, workspace, session })?.terminal.focus();
               }}
               onRename={(renamed) => {
-                terminals.renaming = null;
+                terminals.renaming.set(null);
                 terminals.get({ daemon, project, workspace, session })?.terminal.focus();
                 terminals
                   .rename({ daemon, project, workspace, session }, renamed)
@@ -112,7 +114,7 @@ export function terminalTooltip({ terminals }: ApplicationManager, _dock: DockMa
     return null;
   }
 
-  const { renaming } = terminals;
+  const renaming = terminals.renaming.peek();
   const name = terminals.get(panel.session)?.session.name;
   return name === undefined || isEqual(renaming, panel.session) ? null : (
     <span className="whitespace-nowrap">{name}</span>

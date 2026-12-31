@@ -9,7 +9,7 @@ import type {
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
-import { KeyedMap } from '@elsewise/otherwise';
+import { KeyedMap, ValueNotifier } from '@elsewise/otherwise';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -53,7 +53,6 @@ export class TerminalManager implements Terminals {
   readonly #opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
-  #currentRenaming: TerminalSessionId | null = null;
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
@@ -299,14 +298,7 @@ export class TerminalManager implements Terminals {
   /**
    * The session whose name is edited in its panel's header.
    */
-  get renaming(): TerminalSessionId | null {
-    return this.#currentRenaming;
-  }
-
-  set renaming(renaming: TerminalSessionId | null) {
-    this.#currentRenaming = renaming;
-    this.#notify();
-  }
+  readonly renaming = new ValueNotifier<TerminalSessionId | null>(null);
 
   /**
    * Calls `listener` with each terminal that opens.
