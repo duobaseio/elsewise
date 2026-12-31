@@ -1,6 +1,6 @@
-import type { CustomPanelHandle, Panel } from '@elsewise/frontend-plugin';
+import { type CustomPanelHandle, type Panel, useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps, IDockviewPanelProps } from 'dockview-react';
-import { type ReactNode, useCallback, useRef, useSyncExternalStore } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useApplicationManager } from '@/application-context';
 import type { ApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
@@ -24,7 +24,7 @@ export function CustomHeader(props: Pick<IDockviewPanelHeaderProps, 'api'>) {
 }
 
 export function customTooltip(application: ApplicationManager, dock: DockManager, panel: Panel): ReactNode | null {
-  const source = application.docks.panelSources.find((other) => other.id === panel.type);
+  const source = application.docks.panelSources.peek().find((other) => other.id === panel.type);
   if (source?.tooltip === undefined || !isCustomPanel(panel)) {
     return null;
   }
@@ -57,23 +57,9 @@ export function CustomPanelContent(props: IDockviewPanelProps) {
 function useCustomPanel(id: string) {
   const application = useApplicationManager();
   const { docks } = application;
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const disposables = [docks.onChange(listener), docks.onPanelSourcesChange(listener)];
-      return () => {
-        for (const dispose of disposables) {
-          void dispose();
-        }
-      };
-    },
-    [docks],
-  );
-  const dock = useSyncExternalStore(subscribe, () => docks.active);
-  const panel = useSyncExternalStore(subscribe, () => docks.active?.get(id) ?? null);
-  const source = useSyncExternalStore(
-    subscribe,
-    () => docks.panelSources.find((other) => other.id === panel?.type) ?? null,
-  );
+  const dock = useRefresh(docks.onChange, () => docks.active);
+  const panel = useRefresh(docks.onChange, () => docks.active?.get(id) ?? null);
+  const source = useWatch(docks.panelSources, (sources) => sources.find((other) => other.id === panel?.type) ?? null);
 
   return dock === null || panel === null || !isCustomPanel(panel) || source === null
     ? null

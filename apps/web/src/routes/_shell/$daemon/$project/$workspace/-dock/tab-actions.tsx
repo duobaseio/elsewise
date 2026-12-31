@@ -32,7 +32,7 @@ import { usePanelSources } from '@/dock/docks-manager';
 export function TabActions(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;
   const tabbed = useSyncExternalStore(
-    (listener) => docks?.onChange(listener) ?? (() => {}),
+    (listener) => docks?.onChange.listenUnscoped(listener) ?? (() => {}),
     () => props.panels.some((panel) => docks?.active?.get(panel.id)?.tab === true),
   );
 

@@ -160,26 +160,20 @@ export class PluginStore extends PluginResolver<
     }
 
     if (plugin.onPanelOpen) {
-      listeners.add(
-        application.docks.onPanelOpen((dock, panel) =>
-          this.call(id, 'onPanelOpen', () => plugin.onPanelOpen?.(application, dock, panel)),
-        ),
+      application.docks.onPanelOpen.listen(listeners, ({ dock, panel }) =>
+        this.call(id, 'onPanelOpen', () => plugin.onPanelOpen?.(application, dock, panel)),
       );
     }
 
     if (plugin.onPanelClose) {
-      listeners.add(
-        application.docks.onPanelClose((dock, panel) =>
-          this.call(id, 'onPanelClose', () => plugin.onPanelClose?.(application, dock, panel)),
-        ),
+      application.docks.onPanelClose.listen(listeners, ({ dock, panel }) =>
+        this.call(id, 'onPanelClose', () => plugin.onPanelClose?.(application, dock, panel)),
       );
     }
 
     if (plugin.onDockChange) {
-      listeners.add(
-        application.docks.onChange((dock) =>
-          this.call(id, 'onDockChange', () => plugin.onDockChange?.(application, dock)),
-        ),
+      application.docks.onChange.listen(listeners, (dock) =>
+        this.call(id, 'onDockChange', () => plugin.onDockChange?.(application, dock)),
       );
     }
   }

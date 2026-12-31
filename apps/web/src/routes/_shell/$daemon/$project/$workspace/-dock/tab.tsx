@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import { useWatch } from '@elsewise/frontend-plugin';
+import { useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
-import { type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { DraggableTab } from './draggable-tab';
@@ -13,8 +13,7 @@ import { DraggableTab } from './draggable-tab';
 export function Tab(props: IDockviewPanelHeaderProps) {
   const application = useApplicationManager();
   const { docks } = application;
-  const subscribe = useCallback((listener: () => void) => docks.onChange(listener), [docks]);
-  const panel = useSyncExternalStore(subscribe, () => docks.active?.get(props.api.id) ?? null);
+  const panel = useRefresh(docks.onChange, () => docks.active?.get(props.api.id) ?? null);
   const menu = useWatch(docks.contextMenu);
 
   const [tooltip, setTooltip] = useState<{ open: boolean; content: ReactNode }>({ open: false, content: null });

@@ -33,7 +33,10 @@ type Destination =
 
 export function DraggableDock({ dockview, children }: { dockview: DockviewApi | null; children: ReactNode }) {
   const docks = useContext(ApplicationManagerContext)?.docks;
-  const subscribe = useCallback((listener: () => void) => docks?.onChange(listener) ?? (() => {}), [docks]);
+  const subscribe = useCallback(
+    (listener: () => void) => docks?.onChange.listenUnscoped(listener) ?? (() => {}),
+    [docks],
+  );
   const dock = useSyncExternalStore(subscribe, () => docks?.active ?? null);
   const [monotonic, setMonotonic] = useState(0);
   const preview = useRef<Element | null>(null);

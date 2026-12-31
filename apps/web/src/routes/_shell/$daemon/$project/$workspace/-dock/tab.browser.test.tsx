@@ -303,18 +303,18 @@ describe('Tab', () => {
     await userEvent.click(page.getByText('second.ts'));
 
     expect(dock.activePanel).toEqual(second);
-    expect(application.docks.focusRequest?.panel).toBe(second.id);
+    expect(application.docks.focusRequest.peek()?.panel).toBe(second.id);
   });
 
   test('asks panel of clicked tab that is active to take focus', async () => {
     const { application, dock } = await mount();
     addFiles(dock);
-    const before = application.docks.focusRequest?.monotonic ?? 0;
+    const before = application.docks.focusRequest.peek()?.monotonic ?? 0;
 
     await userEvent.click(page.getByText('$workspace.tsx'));
 
-    expect(application.docks.focusRequest?.panel).toBe(FILE.id);
-    expect(application.docks.focusRequest?.monotonic).toBeGreaterThan(before);
+    expect(application.docks.focusRequest.peek()?.panel).toBe(FILE.id);
+    expect(application.docks.focusRequest.peek()?.monotonic).toBeGreaterThan(before);
   });
 
   test('closes tabs in a row by key', async () => {
