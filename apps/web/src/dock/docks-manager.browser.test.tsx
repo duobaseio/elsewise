@@ -187,7 +187,9 @@ describe('addPanelMenu', () => {
   test('lists built-in group', async () => {
     const { docks } = await applicationOf(false);
 
-    expect(docks.panelMenu).toEqual([{ id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM] }]);
+    expect(docks.panelMenu.peek()).toEqual([
+      { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM] },
+    ]);
   });
 
   test('merges items into group of same id', async () => {
@@ -197,7 +199,7 @@ describe('addPanelMenu', () => {
       { id: '@elsewise/dock/panel-menu/terminals', items: [{ source: REPORT.id }] },
     ]);
 
-    expect(docks.panelMenu).toEqual([
+    expect(docks.panelMenu.peek()).toEqual([
       { id: '@elsewise/dock/panel-menu/terminals', order: 10, items: [TERMINAL_ITEM, { source: REPORT.id }] },
     ]);
   });
@@ -209,7 +211,7 @@ describe('addPanelMenu', () => {
     docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
     scope.dispose();
 
-    expect(docks.panelMenu).toHaveLength(1);
+    expect(docks.panelMenu.peek()).toHaveLength(1);
   });
 
   test('warns of differing order as panel menu group', async () => {
@@ -224,25 +226,11 @@ describe('addPanelMenu', () => {
   });
 });
 
-describe('onPanelMenuChange', () => {
-  test('reports added and removed groups', async () => {
-    const { docks } = await applicationOf(false);
-    const changed = vi.fn();
-    docks.onPanelMenuChange(changed);
-
-    const scope = APPLICATION_SCOPE.child();
-    docks.addPanelMenu(scope, [{ id: '@example/panels', items: [{ source: REPORT.id }] }]);
-    scope.dispose();
-
-    expect(changed).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe('addContextMenu', () => {
   test('lists built-in groups', async () => {
     const { docks } = await applicationOf(false);
 
-    expect(docks.contextMenu).toEqual([
+    expect(docks.contextMenu.peek()).toEqual([
       {
         id: '@elsewise/dock/context-menu/close',
         order: 10,
@@ -315,24 +303,10 @@ describe('addContextMenu', () => {
 
     const scope = APPLICATION_SCOPE.child();
     docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    expect(docks.contextMenu).toHaveLength(10);
+    expect(docks.contextMenu.peek()).toHaveLength(10);
     scope.dispose();
 
-    expect(docks.contextMenu).toHaveLength(9);
-  });
-});
-
-describe('onContextMenuChange', () => {
-  test('reports added and removed groups', async () => {
-    const { docks } = await applicationOf(false);
-    const changed = vi.fn();
-    docks.onContextMenuChange(changed);
-
-    const scope = APPLICATION_SCOPE.child();
-    docks.addContextMenu(scope, [{ id: '@example/panels', items: [{ command: '@example/pin' }] }]);
-    scope.dispose();
-
-    expect(changed).toHaveBeenCalledTimes(2);
+    expect(docks.contextMenu.peek()).toHaveLength(9);
   });
 });
 

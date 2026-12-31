@@ -26,7 +26,8 @@ import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
-import { usePanelMenu, usePanelSources } from '@/dock/docks-manager';
+import { usePanelSources } from '@/dock/docks-manager';
+import { useWatch } from '@/hooks';
 
 export function TabActions(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;
@@ -81,7 +82,7 @@ interface PanelMenuEntries {
 
 function AddTabAction(props: IDockviewHeaderActionsProps) {
   const application = useApplicationManager();
-  const groups = resolvePanelMenu(usePanelMenu(), usePanelSources(), []);
+  const groups = resolvePanelMenu(useWatch(application.docks.panelMenu), usePanelSources(), []);
   const sources = flattenPanelMenu(groups);
 
   const add = (source: PanelMenuItem['source']) => {

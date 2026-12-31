@@ -11,7 +11,7 @@ import {
   type PanelMenuSubmenuItem,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { isEqual } from '@elsewise/otherwise';
 import type { DockviewApi } from 'dockview-react';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -41,14 +41,8 @@ export class DocksManager implements Docks {
   readonly #sourceListeners = new Set<() => void>();
   #currentSources: readonly CustomPanelSource[] = [];
   #pendingPanelSources = true;
-  readonly #menuListeners = new Set<() => void>();
-  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu', () =>
-    this.#notify(this.#menuListeners),
-  );
-  readonly #contextMenuListeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () =>
-    this.#notify(this.#contextMenuListeners),
-  );
+  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   #attached: DockManager | null = null;
   #addedComponents: readonly (readonly PanelComponent[])[] = [];
   #currentComponents: readonly PanelComponent[] = [];
@@ -113,8 +107,8 @@ export class DocksManager implements Docks {
   /**
    * The panel menu's groups, one per id, in order of first addition.
    */
-  get panelMenu(): readonly PanelMenuGroup[] {
-    return this.#menu.groups.peek();
+  get panelMenu(): ValueListenable<readonly PanelMenuGroup[]> {
+    return this.#menu.groups;
   }
 
   addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
@@ -128,8 +122,8 @@ export class DocksManager implements Docks {
   /**
    * The context menu's groups, one per id, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.peek();
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -251,26 +245,6 @@ export class DocksManager implements Docks {
   }
 
   /**
-   * Calls `listener` when the panel menu's groups change.
-   */
-  onPanelMenuChange(listener: () => void): Disposable {
-    this.#menuListeners.add(listener);
-    return () => {
-      this.#menuListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` when the context menu's groups change.
-   */
-  onContextMenuChange(listener: () => void): Disposable {
-    this.#contextMenuListeners.add(listener);
-    return () => {
-      this.#contextMenuListeners.delete(listener);
-    };
-  }
-
-  /**
    * Calls `listener` when a panel is asked to take the focus.
    */
   onFocusRequestChange(listener: () => void): Disposable {
@@ -315,18 +289,6 @@ export function usePanelSources(): readonly CustomPanelSource[] {
   const { docks } = useApplicationManager();
   const subscribe = useCallback((listener: () => void) => docks.onPanelSourcesChange(listener), [docks]);
   return useSyncExternalStore(subscribe, () => docks.panelSources);
-}
-
-export function usePanelMenu(): readonly PanelMenuGroup[] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onPanelMenuChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.panelMenu);
-}
-
-export function useDockContextMenu(): readonly ContextMenuGroup[] {
-  const { docks } = useApplicationManager();
-  const subscribe = useCallback((listener: () => void) => docks.onContextMenuChange(listener), [docks]);
-  return useSyncExternalStore(subscribe, () => docks.contextMenu);
 }
 
 export function useFocusRequest(): DocksManager['focusRequest'] {
