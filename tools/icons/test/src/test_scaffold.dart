@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
-/// The package root, whether tests run from `tools/` or the repository root.
-final relativePath = Directory('assets/file-icons').existsSync() ? '.' : '${Directory.current.path}/tools';
+/// The package root, whether tests run from `tools/icons/` or the repository root.
+final relativePath = Directory('assets/file-icons').existsSync() ? '.' : '${Directory.current.path}/tools/icons';
 
-final components = '$relativePath/../packages/components';
+final components = '$relativePath/../../packages/components';
 
 const sans = 'Public Sans';
 const mono = 'JetBrains Mono';

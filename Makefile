@@ -7,7 +7,7 @@ RED   := \033[0;31m
 BOLD  := \033[1m
 RESET := \033[0m
 
-TOOLS := tools
+ICONS := tools/icons
 # The starter plugin is its own pnpm workspace, which `pnpm -r` from the root does not see.
 STARTER := plugins/starter
 BUF   := pnpm --filter @elsewise/transport exec buf
@@ -33,7 +33,7 @@ doctor:
 	@ok=1; \
 	for tool in \
 		"pnpm|--version|corepack enable pnpm  (or: npm install -g pnpm)" \
-		"flutter|--version|https://docs.flutter.dev/install  (tools/ is a Flutter package: >= 3.47.0)" \
+		"flutter|--version|https://docs.flutter.dev/install  (tools/icons is a Flutter package: >= 3.47.0)" \
 		"dart|--version|ships with the Flutter SDK; make sure its bin/ is on PATH"; do \
 		name=$${tool%%|*}; rest=$${tool#*|}; args=$${rest%%|*}; hint=$${rest#*|}; \
 		if $$name $$args >/dev/null 2>&1 </dev/null; then \
@@ -58,8 +58,8 @@ install i:
 	@pnpm install
 	@echo "$(BLUE)cd $(STARTER) && pnpm install$(RESET)"
 	@cd $(STARTER) && pnpm install
-	@echo "$(BLUE)cd $(TOOLS) && flutter pub get$(RESET)"
-	@cd $(TOOLS) && flutter pub get
+	@echo "$(BLUE)cd $(ICONS) && flutter pub get$(RESET)"
+	@cd $(ICONS) && flutter pub get
 	@echo "$(GREEN)✓ dependencies installed$(RESET)"
 
 generate g:
@@ -68,8 +68,8 @@ generate g:
 	@echo "$(GREEN)✓ generated$(RESET)"
 
 icons:
-	@echo "$(BLUE)cd $(TOOLS) && dart run bin/file-icons/emit_typescript_icons.dart$(RESET)"
-	@cd $(TOOLS) && dart run bin/file-icons/emit_typescript_icons.dart
+	@echo "$(BLUE)cd $(ICONS) && dart run bin/file-icons/emit_typescript_icons.dart$(RESET)"
+	@cd $(ICONS) && dart run bin/file-icons/emit_typescript_icons.dart
 	@echo "$(GREEN)✓ icons emitted$(RESET)"
 
 lint l:
@@ -83,8 +83,8 @@ lint l:
 	@$(BUF) lint $(PROTO)
 	@echo "$(BLUE)buf format --diff --exit-code proto$(RESET)"
 	@$(BUF) format --diff --exit-code $(PROTO)
-	@echo "$(BLUE)cd $(TOOLS) && dart analyze$(RESET)"
-	@cd $(TOOLS) && dart analyze
+	@echo "$(BLUE)cd $(ICONS) && dart analyze$(RESET)"
+	@cd $(ICONS) && dart analyze
 	@echo "$(GREEN)✓ lint clean$(RESET)"
 
 fix f:
@@ -92,13 +92,13 @@ fix f:
 	@pnpm -r exec biome check --write
 	@echo "$(BLUE)buf format -w proto$(RESET)"
 	@$(BUF) format -w $(PROTO)
-	@echo "$(BLUE)cd $(TOOLS) && dart format .$(RESET)"
-	@cd $(TOOLS) && dart format .
+	@echo "$(BLUE)cd $(ICONS) && dart format .$(RESET)"
+	@cd $(ICONS) && dart format .
 	@echo "$(GREEN)✓ fixes applied$(RESET)"
 
 test t:
 	@echo "$(BLUE)pnpm -r test$(RESET)"
 	@pnpm -r test
-	@echo "$(BLUE)cd $(TOOLS) && flutter test$(RESET)"
-	@cd $(TOOLS) && flutter test
+	@echo "$(BLUE)cd $(ICONS) && flutter test$(RESET)"
+	@cd $(ICONS) && flutter test
 	@echo "$(GREEN)✓ tests passed$(RESET)"
