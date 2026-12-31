@@ -107,7 +107,7 @@ export class EditorManager implements Editor {
    * The diff menu's groups, one per id, in order of first addition.
    */
   get diffMenu(): readonly DropdownMenuGroup[] {
-    return this.#diffMenus.groups;
+    return this.#diffMenus.groups.peek();
   }
 
   addDiffMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
@@ -122,7 +122,7 @@ export class EditorManager implements Editor {
    * The context menu's deduplicated groups, one per id, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

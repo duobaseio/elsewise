@@ -1,4 +1,4 @@
-import type { Disposable } from '@elsewise/otherwise';
+import { type Disposable, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 
 interface Group<T> {
   readonly id: string;
@@ -14,7 +14,8 @@ interface Group<T> {
  */
 export class GroupSet<T> {
   #added: readonly (readonly Group<T>[])[];
-  #current: readonly Group<T>[];
+  readonly #current: ValueNotifier<readonly Group<T>[]>;
+  // TODO: Remove once every manager watches `groups`.
   readonly #notify: () => void;
   readonly #name: string;
 
@@ -22,13 +23,13 @@ export class GroupSet<T> {
     this.#notify = notify;
     this.#name = name;
     this.#added = [defaults];
-    this.#current = this.#merge(this.#added.flat());
+    this.#current = new ValueNotifier<readonly Group<T>[]>(this.#merge(this.#added.flat()));
   }
 
   /**
    * The groups, one per id, in order of first addition.
    */
-  get groups(): readonly Group<T>[] {
+  get groups(): ValueListenable<readonly Group<T>[]> {
     return this.#current;
   }
 
@@ -38,11 +39,11 @@ export class GroupSet<T> {
   add(groups: readonly Group<T>[]): Disposable {
     const added = [...groups];
     this.#added = [...this.#added, added];
-    this.#current = this.#merge(this.#added.flat());
+    this.#current.set(this.#merge(this.#added.flat()));
     this.#notify();
     return () => {
       this.#added = this.#added.filter((other) => other !== added);
-      this.#current = this.#merge(this.#added.flat());
+      this.#current.set(this.#merge(this.#added.flat()));
       this.#notify();
     };
   }

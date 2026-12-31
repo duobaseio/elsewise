@@ -118,7 +118,7 @@ export class DocksManager implements Docks {
    * The panel menu's groups, one per id, in order of first addition.
    */
   get panelMenu(): readonly PanelMenuGroup[] {
-    return this.#menu.groups;
+    return this.#menu.groups.peek();
   }
 
   addPanelMenu(scope: Scope, groups: readonly PanelMenuGroup[]): void {
@@ -133,7 +133,7 @@ export class DocksManager implements Docks {
    * The context menu's groups, one per id, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

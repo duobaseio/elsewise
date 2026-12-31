@@ -12,11 +12,11 @@ export class DiffManager implements Diffs {
   readonly #added = new SortedSet<DiffSource>('Diff source', () => this.#notify());
 
   list(): readonly DiffSource[] {
-    return this.#added.items;
+    return this.#added.items.peek();
   }
 
   get(id: string): DiffSource | null {
-    return this.#added.items.find((source) => source.id === id) ?? null;
+    return this.#added.items.peek().find((source) => source.id === id) ?? null;
   }
 
   addSources(scope: Scope, sources: readonly DiffSource[]): void {

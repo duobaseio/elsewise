@@ -273,7 +273,7 @@ export class TerminalManager implements Terminals {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   /**

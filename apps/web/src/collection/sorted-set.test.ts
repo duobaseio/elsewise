@@ -1,3 +1,4 @@
+import { effect, TreeScope } from '@elsewise/otherwise';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SortedSet } from '@/collection/sorted-set';
 
@@ -17,12 +18,27 @@ describe('add', () => {
     const items = new SortedSet<Item>('Item', notify);
     const dispose = items.add([{ id: 'a' }]);
 
-    expect(items.items).toEqual([{ id: 'a' }]);
+    expect(items.items.peek()).toEqual([{ id: 'a' }]);
 
     dispose();
 
-    expect(items.items).toEqual([]);
+    expect(items.items.peek()).toEqual([]);
     expect(notify).toHaveBeenCalledTimes(2);
+  });
+
+  test('runs effect watching items on add and dispose', () => {
+    const scope = new TreeScope('test');
+    const items = new SortedSet<Item>('Item', () => {});
+    const seen: unknown[] = [];
+    effect(scope, ({ watch }) => {
+      seen.push(watch(items.items));
+    });
+    const dispose = items.add([{ id: 'a' }]);
+
+    dispose();
+
+    expect(seen).toEqual([[], [{ id: 'a' }], []]);
+    scope.dispose();
   });
 
   test('sorts by order, then id', () => {
@@ -33,14 +49,14 @@ describe('add', () => {
     ]);
     items.add([{ id: 'a', order: 10 }]);
 
-    expect(items.items.map(({ id }) => id)).toEqual(['a', 'b', 'c']);
+    expect(items.items.peek().map(({ id }) => id)).toEqual(['a', 'b', 'c']);
   });
 
   test('puts unordered last, by id', () => {
     const items = new SortedSet<Item>('Item', () => {});
     items.add([{ id: 'b' }, { id: 'a' }, { id: 'c', order: 30 }]);
 
-    expect(items.items.map(({ id }) => id)).toEqual(['c', 'a', 'b']);
+    expect(items.items.peek().map(({ id }) => id)).toEqual(['c', 'a', 'b']);
   });
 
   test('keeps first of duplicate id, warning', () => {
@@ -49,7 +65,7 @@ describe('add', () => {
     items.add([{ id: 'a', label: 'first' }]);
     items.add([{ id: 'a', label: 'second' }]);
 
-    expect(items.items).toEqual([{ id: 'a', label: 'first' }]);
+    expect(items.items.peek()).toEqual([{ id: 'a', label: 'first' }]);
     expect(warn).toHaveBeenCalledWith('Item a was already added');
   });
 
@@ -61,7 +77,7 @@ describe('add', () => {
 
     dispose();
 
-    expect(items.items).toEqual([{ id: 'a', label: 'second' }]);
+    expect(items.items.peek()).toEqual([{ id: 'a', label: 'second' }]);
   });
 
   test('removes only disposed addition when added twice', () => {
@@ -73,6 +89,6 @@ describe('add', () => {
 
     dispose();
 
-    expect(items.items).toEqual([{ id: 'a' }]);
+    expect(items.items.peek()).toEqual([{ id: 'a' }]);
   });
 });

@@ -78,7 +78,7 @@ export class FileTreeManager implements FileTree {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

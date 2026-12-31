@@ -288,7 +288,7 @@ export class WorkspaceManager implements Workspaces {
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly WorkspaceSidebarItem[] {
-    return this.#addedSidebarItems.items;
+    return this.#addedSidebarItems.items.peek();
   }
 
   addSidebarItems(scope: Scope, items: readonly WorkspaceSidebarItem[]): void {
@@ -303,7 +303,7 @@ export class WorkspaceManager implements Workspaces {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {

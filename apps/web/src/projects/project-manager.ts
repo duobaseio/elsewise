@@ -171,7 +171,7 @@ export class ProjectManager implements Projects {
    * The icons that plugins added, in the order they are tried.
    */
   get icons(): readonly ProjectIcon[] {
-    return this.#addedIcons.items;
+    return this.#addedIcons.items.peek();
   }
 
   addIcons(scope: Scope, icons: readonly ProjectIcon[]): void {
@@ -186,7 +186,7 @@ export class ProjectManager implements Projects {
    * The sidebar items that plugins added, from right to left.
    */
   get sidebarItems(): readonly ProjectSidebarItem[] {
-    return this.#addedSidebarItems.items;
+    return this.#addedSidebarItems.items.peek();
   }
 
   addSidebarItems(scope: Scope, items: readonly ProjectSidebarItem[]): void {
@@ -201,7 +201,7 @@ export class ProjectManager implements Projects {
    * The context menu's deduplicated groups, in order of first addition.
    */
   get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups;
+    return this.#contextMenus.groups.peek();
   }
 
   addContextMenu(scope: Scope, groups: readonly ContextMenuGroup[]): void {
@@ -216,7 +216,7 @@ export class ProjectManager implements Projects {
    * The sources, one per id, by id.
    */
   get sources(): readonly ProjectSource[] {
-    return this.#addedSources.items;
+    return this.#addedSources.items.peek();
   }
 
   addSources(scope: Scope, sources: readonly ProjectSource[]): void {
@@ -231,7 +231,7 @@ export class ProjectManager implements Projects {
    * The source menu's groups, one per id, in order of first addition.
    */
   get sourceMenu(): readonly DropdownMenuGroup[] {
-    return this.#sourceMenus.groups;
+    return this.#sourceMenus.groups.peek();
   }
 
   addSourceMenu(scope: Scope, groups: readonly DropdownMenuGroup[]): void {
