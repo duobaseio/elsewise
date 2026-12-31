@@ -14,8 +14,10 @@ find its dependencies.
 ## Rules
 
 - **Zod and `@elsewise/plugin` are the only dependencies**, for the contract's schemas, e.g. `TerminalCommand`.
+  `@elsewise/otherwise` is a peer dependency.
 - **Types only, and runtime values only if a second copy is harmless.** Node has no import map, so a plugin that
   imports this package at runtime inlines its own copy. Anything with identity reaches a plugin through the daemon's
-  API, never through an import.
+  API, never through an import. `@elsewise/otherwise` is the one module the daemon shares its copy of, see
+  `PEER_MODULES`.
 - **Relative imports only**, without extensions. No aliases.
 - **Comments**: `//` for comments, `/** … */` for doc comments. Wrap prose at 120 columns by hand.
