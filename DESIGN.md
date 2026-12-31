@@ -326,7 +326,7 @@ icon**. Both are themeable, and Elsewise's own set is the default of each.
     * A theme may leave icons out; those stay Elsewise's.
 * Files: [Simple Icons](https://simpleicons.org), `currentColor`, painted in a per-theme tint. Where no usable mark
   exists, a **letterform** tile (1–3 characters); for a mark that only reads in its own colors, an **image**; for
-  media kinds, a Phosphor glyph. The map is `tools/assets/languages.json`.
+  media kinds, a Phosphor glyph. The map is `tools/icons/assets/languages.json`.
     * A glyph wears its language's tint; git status tints only the filename.
     * Tints are resolved at build time: hue and chroma kept, lightness moved in OKLCH until 3:1 against `--surface-2`.
       Achromatic marks invert to the theme's ink.

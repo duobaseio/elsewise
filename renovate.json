@@ -10,7 +10,7 @@
       "groupName": "all (non-major)"
     },
     {
-      "matchFileNames": ["tools/**"],
+      "matchFileNames": ["tools/icons/**"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "tools (non-major)"
     }

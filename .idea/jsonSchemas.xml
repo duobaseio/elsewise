@@ -12,7 +12,7 @@
               <option name="patterns">
                 <list>
                   <Item>
-                    <option name="path" value="tools/pubspec.yaml" />
+                    <option name="path" value="tools/icons/pubspec.yaml" />
                   </Item>
                 </list>
               </option>

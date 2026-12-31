@@ -3,9 +3,9 @@
   <component name="NewModuleRootManager" inherit-compiler-output="true">
     <exclude-output />
     <content url="file://$MODULE_DIR$">
-      <excludeFolder url="file://$MODULE_DIR$/tools/.dart_tool" />
-      <excludeFolder url="file://$MODULE_DIR$/tools/.pub" />
-      <excludeFolder url="file://$MODULE_DIR$/tools/build" />
+      <excludeFolder url="file://$MODULE_DIR$/tools/icons/.dart_tool" />
+      <excludeFolder url="file://$MODULE_DIR$/tools/icons/.pub" />
+      <excludeFolder url="file://$MODULE_DIR$/tools/icons/build" />
       <excludeFolder url="file://$MODULE_DIR$/apps/web/src/settings/previews" />
     </content>
     <orderEntry type="inheritedJdk" />

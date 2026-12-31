@@ -1,9 +1,9 @@
-# Tools
+# Icons
 
 `elsewise_tool` — the Dart CLI behind the file icons. It resolves each language's tint, vendors the assets the map
 uses into `packages/components/`, and emits the lookup tables `FileIcon` reads.
 
-Run everything from this folder (`cd tools`).
+Run everything from this folder (`cd tools/icons`).
 
 ## The map
 
