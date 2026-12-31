@@ -466,7 +466,7 @@ export class CommandManager implements Commands {
           return false;
         }
 
-        const editor = target ?? this.#application.editor.active;
+        const editor = target ?? this.#application.editor.active.peek();
         if (editor === null) {
           return false;
         }

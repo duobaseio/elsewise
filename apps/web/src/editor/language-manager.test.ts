@@ -17,76 +17,76 @@ function server(id: string): LanguageServer {
 
 describe('add', () => {
   test('prepends languages until disposed', async () => {
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     const first = [language('a'), language('b')];
     const second = [language('c')];
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, first);
     manager.add(APPLICATION_SCOPE, second);
 
-    expect(manager.languages).toEqual([...second, ...first, ...DEFAULT_LANGUAGES]);
+    expect(manager.languages.peek()).toEqual([...second, ...first, ...DEFAULT_LANGUAGES]);
 
     scope.dispose();
 
-    expect(manager.languages).toEqual([...second, ...DEFAULT_LANGUAGES]);
+    expect(manager.languages.peek()).toEqual([...second, ...DEFAULT_LANGUAGES]);
   });
 
   test('removes only disposed addition when added twice', async () => {
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     const languages = [language('a')];
     const scope = APPLICATION_SCOPE.child();
     manager.add(scope, languages);
     manager.add(APPLICATION_SCOPE, languages);
     scope.dispose();
 
-    expect(manager.languages).toEqual([...languages, ...DEFAULT_LANGUAGES]);
+    expect(manager.languages.peek()).toEqual([...languages, ...DEFAULT_LANGUAGES]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
     scope.dispose();
 
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     manager.add(scope, [language('a')]);
 
-    expect(manager.languages).toEqual(DEFAULT_LANGUAGES);
+    expect(manager.languages.peek()).toEqual(DEFAULT_LANGUAGES);
   });
 });
 
 describe('addServers', () => {
   test('prepends servers until disposed', async () => {
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     const first = [server('a'), server('b')];
     const second = [server('c')];
     const scope = APPLICATION_SCOPE.child();
     manager.addServers(scope, first);
     manager.addServers(APPLICATION_SCOPE, second);
 
-    expect(manager.servers).toEqual([...second, ...first]);
+    expect(manager.servers.peek()).toEqual([...second, ...first]);
 
     scope.dispose();
 
-    expect(manager.servers).toEqual(second);
+    expect(manager.servers.peek()).toEqual(second);
   });
 
   test('removes only disposed addition when added twice', async () => {
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     const servers = [server('a')];
     const scope = APPLICATION_SCOPE.child();
     manager.addServers(scope, servers);
     manager.addServers(APPLICATION_SCOPE, servers);
     scope.dispose();
 
-    expect(manager.servers).toEqual(servers);
+    expect(manager.servers.peek()).toEqual(servers);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
     scope.dispose();
 
-    const manager = new LanguageManager(() => {});
+    const manager = new LanguageManager();
     manager.addServers(scope, [server('a')]);
 
-    expect(manager.servers).toEqual([]);
+    expect(manager.servers.peek()).toEqual([]);
   });
 });

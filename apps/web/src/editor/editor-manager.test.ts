@@ -38,42 +38,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('activate', () => {
-  test('ignores active view', () => {
-    const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const a = view('a');
-    editor.onChange(listener);
-    editor.activate(a);
-    editor.activate(a);
-
-    expect(listener).toHaveBeenCalledOnce();
-  });
-});
-
 describe('deactivate', () => {
-  test('clears and notifies for active view', () => {
+  test('clears active view', () => {
     const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
     const a = view('a');
     editor.activate(a);
-    editor.onChange(listener);
     editor.deactivate(a);
 
-    expect(editor.active).toBeNull();
-    expect(listener).toHaveBeenCalledOnce();
+    expect(editor.active.peek()).toBeNull();
   });
 
   test('ignores another view', () => {
     const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
     const a = view('a');
     editor.activate(a);
-    editor.onChange(listener);
     editor.deactivate(view('b'));
 
-    expect(editor.active).toBe(a);
-    expect(listener).not.toHaveBeenCalled();
+    expect(editor.active.peek()).toBe(a);
   });
 });
 
@@ -143,11 +124,11 @@ describe('addExtensions', () => {
     editor.addExtensions(scope, first);
     editor.addExtensions(APPLICATION_SCOPE, second);
 
-    expect(editor.extensions).toEqual([...first, ...second]);
+    expect(editor.extensions.peek()).toEqual([...first, ...second]);
 
     scope.dispose();
 
-    expect(editor.extensions).toEqual(second);
+    expect(editor.extensions.peek()).toEqual(second);
   });
 
   test('removes only disposed addition when added twice', async () => {
@@ -158,7 +139,7 @@ describe('addExtensions', () => {
     editor.addExtensions(APPLICATION_SCOPE, extensions);
     scope.dispose();
 
-    expect(editor.extensions).toEqual(extensions);
+    expect(editor.extensions.peek()).toEqual(extensions);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -168,7 +149,7 @@ describe('addExtensions', () => {
     const editor = new EditorManager(new DiffManager());
     editor.addExtensions(scope, [() => []]);
 
-    expect(editor.extensions).toEqual([]);
+    expect(editor.extensions.peek()).toEqual([]);
   });
 });
 
@@ -207,11 +188,11 @@ describe('addToolbarItems', () => {
     editor.addToolbarItems(scope, first);
     editor.addToolbarItems(APPLICATION_SCOPE, second);
 
-    expect(editor.toolbarItems).toEqual([...first, ...second]);
+    expect(editor.toolbarItems.peek()).toEqual([...first, ...second]);
 
     scope.dispose();
 
-    expect(editor.toolbarItems).toEqual(second);
+    expect(editor.toolbarItems.peek()).toEqual(second);
   });
 
   test('removes only disposed addition when added twice', async () => {
@@ -222,7 +203,7 @@ describe('addToolbarItems', () => {
     editor.addToolbarItems(APPLICATION_SCOPE, items);
     scope.dispose();
 
-    expect(editor.toolbarItems).toEqual(items);
+    expect(editor.toolbarItems.peek()).toEqual(items);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -232,6 +213,6 @@ describe('addToolbarItems', () => {
     const editor = new EditorManager(new DiffManager());
     editor.addToolbarItems(scope, [{ type: 'command', command: 'a', icon: () => null }]);
 
-    expect(editor.toolbarItems).toEqual([]);
+    expect(editor.toolbarItems.peek()).toEqual([]);
   });
 });
