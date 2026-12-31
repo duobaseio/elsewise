@@ -1,7 +1,8 @@
 import { effect } from './effect';
 import type { ValueNode } from './graph';
-import type { Scope } from './scope';
+import type { Disposable, Scope } from './scope';
 import { VALUE_NODE, type ValueListenable, ValueNotifier } from './value';
+import { watchUnscoped } from './watcher';
 
 /**
  * A streamed's context.
@@ -56,5 +57,9 @@ class Streamed<T> implements ValueListenable<T> {
 
   peek(): T {
     return this.#state.peek();
+  }
+
+  watchUnscoped(listener: () => void): Disposable {
+    return watchUnscoped(this[VALUE_NODE], listener);
   }
 }

@@ -151,15 +151,7 @@ export class TreeScope implements DisposableScope {
       return;
     }
 
-    // Node has no `reportError`.
-    const message =
-      scope.label === undefined ? `Scope ${scope.id} failed` : `Scope ${scope.id} (${scope.label}) failed`;
-    const reportError: unknown = Reflect.get(globalThis, 'reportError');
-    if (typeof reportError === 'function') {
-      reportError(new Error(message, { cause: error }));
-    } else {
-      console.error(message, error);
-    }
+    report(scope.label === undefined ? `Scope ${scope.id} failed` : `Scope ${scope.id} (${scope.label}) failed`, error);
   }
 
   child(options?: ScopeOptions): TreeScope {
@@ -224,5 +216,17 @@ export class TreeScope implements DisposableScope {
 
   get disposed(): boolean {
     return this.#disposed || (this.#parent?.disposed ?? false);
+  }
+}
+
+/**
+ * Reports an error through `reportError`, or the console where that is missing.
+ */
+export function report(message: string, error: unknown): void {
+  const reportError: unknown = Reflect.get(globalThis, 'reportError');
+  if (typeof reportError === 'function') {
+    reportError(new Error(message, { cause: error }));
+  } else {
+    console.error(message, error);
   }
 }

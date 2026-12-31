@@ -1,8 +1,9 @@
 import { effect, type Watch } from './effect';
 import { isEqual } from './equal';
 import type { ValueNode } from './graph';
-import type { Scope } from './scope';
+import type { Disposable, Scope } from './scope';
 import { VALUE_NODE, type ValueListenable, ValueNotifier } from './value';
+import { watchUnscoped } from './watcher';
 
 /**
  * Represents an asynchronous value's current state.
@@ -126,6 +127,10 @@ class Awaited<T> implements PromiseListenable<T> {
 
   peek(): AsyncValue<T> {
     return this.#state.peek();
+  }
+
+  watchUnscoped(listener: () => void): Disposable {
+    return watchUnscoped(this[VALUE_NODE], listener);
   }
 
   peekPromise(): Promise<T> {

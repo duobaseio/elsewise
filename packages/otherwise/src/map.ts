@@ -1,6 +1,8 @@
 import { type Equatable, isEqual } from './equal';
 import { trigger } from './graph';
+import type { Disposable } from './scope';
 import { VALUE_NODE, type ValueListenable, ValueNotifierNode } from './value';
+import { watchUnscoped } from './watcher';
 
 /**
  * A map notifier's options.
@@ -42,6 +44,10 @@ export class MapNotifier<K, V> implements ValueListenable<ReadonlyMap<K, V>> {
 
   peek(): ReadonlyMap<K, V> {
     return this.#current;
+  }
+
+  watchUnscoped(listener: () => void): Disposable {
+    return watchUnscoped(this[VALUE_NODE], listener);
   }
 
   /**

@@ -2,8 +2,9 @@ import type { Link } from 'alien-signals/system';
 import type { Watch } from './effect';
 import { isEqual } from './equal';
 import { DIRTY, MUTABLE, RECURSED_CHECK, refresh, track, untrack, type ValueNode } from './graph';
-import type { Scope } from './scope';
+import type { Disposable, Scope } from './scope';
 import { VALUE_NODE, type ValueListenable } from './value';
+import { watchUnscoped } from './watcher';
 
 /**
  * A computed's options.
@@ -69,6 +70,10 @@ class Computed<T> implements ValueListenable<T> {
     }
 
     return node.current;
+  }
+
+  watchUnscoped(listener: () => void): Disposable {
+    return watchUnscoped(this[VALUE_NODE], listener);
   }
 }
 

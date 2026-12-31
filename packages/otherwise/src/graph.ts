@@ -1,5 +1,5 @@
 import { createReactiveSystem, type Link, type ReactiveNode } from 'alien-signals/system';
-import type { Effect, Watch } from './effect';
+import type { Watch } from './effect';
 import { VALUE_NODE } from './value';
 
 // TODO: Import `ReactiveFlags` once it is not a const enum, which cannot be imported with `verbatimModuleSyntax`.
@@ -18,7 +18,18 @@ export interface ValueNode extends ReactiveNode {
   unwatch(): void;
 }
 
-let queuedEffects: Effect[] = [];
+/**
+ * A node that runs when what it watches changes.
+ */
+export interface WatchNode extends ReactiveNode {
+  readonly parent?: WatchNode;
+
+  update(limited?: boolean): boolean;
+
+  abort(error: unknown): void;
+}
+
+let queuedEffects: WatchNode[] = [];
 let flushing = false;
 let cycle = 0;
 let tracking = 0;
@@ -26,7 +37,7 @@ let batching = 0;
 
 export const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: ValueNode) => node.update(),
-  notify(node: Effect) {
+  notify(node: WatchNode) {
     // Not notified again until it has run.
     node.flags &= ~WATCHING;
     queuedEffects.push(node);
@@ -72,9 +83,9 @@ export function flush(): void {
     return;
   }
 
-  const runs = new Map<Effect, number>();
+  const runs = new Map<WatchNode, number>();
   flushing = true;
-  let effects: Effect[] = [];
+  let effects: WatchNode[] = [];
   let index = 0;
   let idle = 0;
   try {
@@ -106,7 +117,7 @@ export function flush(): void {
   }
 }
 
-function runEffect(effect: Effect, runs: Map<Effect, number>): boolean {
+function runEffect(effect: WatchNode, runs: Map<WatchNode, number>): boolean {
   const ran = effect.parent !== undefined && runEffect(effect.parent, runs);
 
   // Disposed, or a parent that has nothing to do.
@@ -160,6 +171,14 @@ export function track<T>(node: ReactiveNode, flags: number, run: (watch: Watch) 
     node.flags &= ~RECURSED_CHECK;
     prune(node);
   }
+}
+
+/**
+ * Makes `node` depend on `value`, which is brought up to date first.
+ */
+export function linkValue(value: ValueNode, node: ReactiveNode): void {
+  refresh(value);
+  link(value, node, ++cycle);
 }
 
 function prune(node: ReactiveNode) {

@@ -1,5 +1,17 @@
-import type { Link, ReactiveNode } from 'alien-signals/system';
-import { checkDirty, DIRTY, flush, LIMIT, NONE, PENDING, refreshDependencies, track, untrack, WATCHING } from './graph';
+import type { Link } from 'alien-signals/system';
+import {
+  checkDirty,
+  DIRTY,
+  flush,
+  LIMIT,
+  NONE,
+  PENDING,
+  refreshDependencies,
+  track,
+  untrack,
+  WATCHING,
+  type WatchNode,
+} from './graph';
 import type { Disposable, DisposableScope, Scope } from './scope';
 import type { ValueListenable } from './value';
 
@@ -44,7 +56,7 @@ export function effect(scope: Scope, run: (context: EffectContext) => void | Pro
   return () => effect.dispose();
 }
 
-export class Effect implements ReactiveNode {
+export class Effect implements WatchNode {
   flags = WATCHING | DIRTY;
   deps?: Link;
   depsTail?: Link;

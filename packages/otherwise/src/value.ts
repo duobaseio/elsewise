@@ -1,6 +1,8 @@
 import type { Link } from 'alien-signals/system';
 import { isEqual } from './equal';
 import { MUTABLE, trigger, type ValueNode } from './graph';
+import type { Disposable } from './scope';
+import { watchUnscoped } from './watcher';
 
 export const VALUE_NODE = Symbol('node');
 
@@ -24,6 +26,20 @@ export interface ValueListenable<T> {
    * Returns the current value.
    */
   peek(): T;
+
+  /**
+   * Calls `listener` after the value changes, until the returned function is called. It is not called with the
+   * current value, and is called once for a batch.
+   *
+   * Errors thrown by `listener` are reported globally. A listener that keeps changing the value is stopped.
+   *
+   * ## Warning
+   * The listener is not bound to a scope and therefore will never automatically be disposed. This makes it possible
+   * for the listener and all values it transitively depends on to outlive a plugin.
+   *
+   * It is **strongly** recommended to use an `effect` instead.
+   */
+  watchUnscoped(listener: () => void): Disposable;
 }
 
 /**
@@ -41,6 +57,10 @@ export class ValueNotifier<T> implements ValueListenable<T> {
 
   peek(): T {
     return this.#current;
+  }
+
+  watchUnscoped(listener: () => void): Disposable {
+    return watchUnscoped(this[VALUE_NODE], listener);
   }
 
   /**
