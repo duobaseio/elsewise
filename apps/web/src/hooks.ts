@@ -14,6 +14,7 @@ export function useWatch<T, R>(value: ValueListenable<T>, select: (value: T) => 
 export function useWatch<T, R>(value: ValueListenable<T>, select?: (value: T) => R): T | R {
   const subscribe = useCallback(
     (listener: () => void) => {
+      // TODO: Investigate which scope should own this.
       const scope = new TreeScope('@elsewise/web');
       let first = true;
       effect(scope, ({ watch }) => {
@@ -53,6 +54,7 @@ export function useWatch<T, R>(value: ValueListenable<T>, select?: (value: T) =>
 export function useListen<T>(event: Listenable<T>, listener: (value: T) => void | Promise<void>): void {
   const call = useEffectEvent(listener);
   useEffect(() => {
+    // TODO: Investigate which scope should own this.
     const scope = new TreeScope('@elsewise/web');
     event.listen(scope, call);
     return () => scope.dispose();
