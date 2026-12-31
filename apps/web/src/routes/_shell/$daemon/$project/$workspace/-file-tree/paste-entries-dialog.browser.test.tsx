@@ -84,7 +84,7 @@ async function mount({
 
 function open(application: ApplicationManager, folder: string, clipboard: Omit<FileTreeClipboard, 'workspace'>) {
   const full = { ...clipboard, workspace: WORKSPACE.id };
-  application.fileTree.clipboard = full;
+  application.fileTree.clipboard.set(full);
   application.fileTree.pasteDialog.openWithPayload({ workspace: WORKSPACE, folder, clipboard: full });
 }
 
@@ -112,7 +112,7 @@ describe('PasteEntriesDialog', () => {
         },
       ],
     ]);
-    expect(application.fileTree.clipboard).not.toBeNull();
+    expect(application.fileTree.clipboard.peek()).not.toBeNull();
   });
 
   test('resets form for each paste', async () => {
@@ -158,7 +158,7 @@ describe('PasteEntriesDialog', () => {
         },
       ],
     ]);
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.peek()).toBeNull();
   });
 
   test('moves through file system outside git', async () => {
@@ -248,7 +248,7 @@ describe('PasteEntriesDialog', () => {
           },
         ],
       ]);
-    expect(application.fileTree.clipboard).toBeNull();
+    expect(application.fileTree.clipboard.peek()).toBeNull();
   });
 
   test('moves open files of moved entries', async () => {
@@ -296,7 +296,7 @@ describe('PasteEntriesDialog', () => {
     await userEvent.click(page.getByRole('button', { name: 'Copy' }));
 
     await expect.poll(() => overwrite.mock.calls.length).toBe(1);
-    expect(application.fileTree.clipboard).not.toBeNull();
+    expect(application.fileTree.clipboard.peek()).not.toBeNull();
   });
 
   test('reports failed entries', async () => {

@@ -1,6 +1,6 @@
 import type { LoadedSystemIconTheme } from '@elsewise/bridge';
 import type { Icons } from '@elsewise/components/components/icon';
-import type { SystemIconThemeId } from '@elsewise/frontend-plugin';
+import { type SystemIconThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -31,7 +31,7 @@ export const userSystemIconThemesQuery = queryOptions({
  * Returns Elsewise's system icon theme, then the user's and the enabled plugins'.
  */
 export function useLoadedSystemIconThemes(): ReadonlyMap<SystemIconThemeId, LoadedSystemIconTheme> {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userSystemIconThemesQuery).data;
 
   return useMemo(() => {

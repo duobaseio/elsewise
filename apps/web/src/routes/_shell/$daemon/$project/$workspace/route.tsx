@@ -193,7 +193,7 @@ export function WorkspaceDock({
 export function ToolStripe() {
   const docks = useContext(ApplicationManagerContext)?.docks;
   const fileTreeVisible = useSyncExternalStore(
-    (listener) => docks?.onChange(listener) ?? (() => {}),
+    (listener) => docks?.onChange.listenUnscoped(listener) ?? (() => {}),
     () =>
       docks?.active?.groups.find((group) => group.panels.some((panel) => panel.type === 'fileTree'))?.shown !== null,
   );

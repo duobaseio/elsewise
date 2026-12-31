@@ -8,13 +8,20 @@ import type {
   TerminalView,
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
-import { KeyedMap } from '@elsewise/otherwise';
+import {
+  type Disposable,
+  KeyedMap,
+  type Listenable,
+  Notifier,
+  type Scope,
+  type ValueListenable,
+  ValueNotifier,
+} from '@elsewise/otherwise';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
@@ -46,15 +53,14 @@ export class TerminalManager implements Terminals {
   readonly closeDialog = createDialogHandle<TerminalSession>();
   #resolveCloseDialog: ((confirmed: boolean) => void) | null = null;
   readonly #listeners = new Set<() => void>();
-  readonly #openListeners = new Set<(view: TerminalView) => void>();
-  readonly #closeListeners = new Set<(view: TerminalView) => void>();
-  readonly #sessionListeners = new Set<(view: TerminalView) => void>();
+  readonly #open = new Notifier<TerminalView>();
+  readonly #close = new Notifier<TerminalView>();
+  readonly #sessionChange = new Notifier<TerminalView>();
   readonly #entries = new KeyedMap<TerminalSessionId, TerminalEntry>(keyOf);
   readonly #opening = new KeyedMap<TerminalSessionId, Promise<TerminalEntry | null>>(keyOf);
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
-  #currentRenaming: TerminalSessionId | null = null;
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
 
@@ -134,7 +140,7 @@ export class TerminalManager implements Terminals {
             void this.#attach(entry);
           });
 
-          this.#notifyOf(this.#openListeners, { session, terminal: entry.xterm });
+          this.#open.notify({ session, terminal: entry.xterm });
           this.#notify();
           return entry;
         },
@@ -153,7 +159,7 @@ export class TerminalManager implements Terminals {
     const session = await this.store.rename(id, name);
     const entry = this.#entries.get(id);
     if (entry !== undefined) {
-      this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+      this.#sessionChange.notify({ session, terminal: entry.xterm });
       this.#notify();
     }
   }
@@ -168,7 +174,7 @@ export class TerminalManager implements Terminals {
     if (entry !== undefined) {
       entry.xterm.dispose();
       if (session !== undefined) {
-        this.#notifyOf(this.#closeListeners, { session, terminal: entry.xterm });
+        this.#close.notify({ session, terminal: entry.xterm });
       }
     }
     this.#notify();
@@ -212,7 +218,7 @@ export class TerminalManager implements Terminals {
     if (started !== undefined) {
       const session: TerminalSession = { ...started, state: 'running', exit: null };
       this.store.sessions.set(session.id, session);
-      this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+      this.#sessionChange.notify({ session, terminal: entry.xterm });
       this.#notify();
     }
   }
@@ -225,7 +231,7 @@ export class TerminalManager implements Terminals {
 
     const session: TerminalSession = { ...exited, state: 'exited', exit };
     this.store.sessions.set(session.id, session);
-    this.#notifyOf(this.#sessionListeners, { session, terminal: entry.xterm });
+    this.#sessionChange.notify({ session, terminal: entry.xterm });
     this.#notify();
 
     // Close terminal if login shell, keep program since the output is usually relevant.
@@ -272,7 +278,7 @@ export class TerminalManager implements Terminals {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
     return this.#contextMenus.groups;
   }
 
@@ -299,43 +305,27 @@ export class TerminalManager implements Terminals {
   /**
    * The session whose name is edited in its panel's header.
    */
-  get renaming(): TerminalSessionId | null {
-    return this.#currentRenaming;
-  }
+  readonly renaming = new ValueNotifier<TerminalSessionId | null>(null);
 
-  set renaming(renaming: TerminalSessionId | null) {
-    this.#currentRenaming = renaming;
-    this.#notify();
+  /**
+   * Notifies of each terminal that opens.
+   */
+  get onOpen(): Listenable<TerminalView> {
+    return this.#open;
   }
 
   /**
-   * Calls `listener` with each terminal that opens.
+   * Notifies of each terminal that closes.
    */
-  onOpen(listener: (view: TerminalView) => void): Disposable {
-    this.#openListeners.add(listener);
-    return () => {
-      this.#openListeners.delete(listener);
-    };
+  get onClose(): Listenable<TerminalView> {
+    return this.#close;
   }
 
   /**
-   * Calls `listener` with each terminal that closes.
+   * Notifies of each terminal whose session changes.
    */
-  onClose(listener: (view: TerminalView) => void): Disposable {
-    this.#closeListeners.add(listener);
-    return () => {
-      this.#closeListeners.delete(listener);
-    };
-  }
-
-  /**
-   * Calls `listener` with each terminal whose session changes.
-   */
-  onSessionChange(listener: (view: TerminalView) => void): Disposable {
-    this.#sessionListeners.add(listener);
-    return () => {
-      this.#sessionListeners.delete(listener);
-    };
+  get onSessionChange(): Listenable<TerminalView> {
+    return this.#sessionChange;
   }
 
   onChange(listener: () => void): Disposable {
@@ -370,16 +360,6 @@ export class TerminalManager implements Terminals {
   #view(entry: TerminalEntry): TerminalView | null {
     const session = this.store.sessions.get(entry.id);
     return session === undefined ? null : { session, terminal: entry.xterm };
-  }
-
-  #notifyOf(listeners: Set<(view: TerminalView) => void>, view: TerminalView) {
-    for (const listener of listeners) {
-      try {
-        listener(view);
-      } catch (error) {
-        console.error('Terminal listener failed', error);
-      }
-    }
   }
 
   #notify() {

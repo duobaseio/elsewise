@@ -1,5 +1,5 @@
-import type { Disposable } from '@elsewise/otherwise';
-import { byOrderThenId } from '@/collections/order';
+import { type Disposable, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
+import { byOrderThenId } from '@/collection/order';
 
 /**
  * A set of items, keyed by id and sorted by `order`, then `id`, in ascending order.
@@ -8,16 +8,14 @@ import { byOrderThenId } from '@/collections/order';
  */
 export class SortedSet<T extends { readonly id: string; readonly order?: number }> {
   #added: readonly (readonly T[])[] = [];
-  #current: readonly T[] = [];
+  readonly #current = new ValueNotifier<readonly T[]>([]);
   readonly #kind: string;
-  readonly #onChange: () => void;
 
-  constructor(kind: string, onChange: () => void) {
+  constructor(kind: string) {
     this.#kind = kind;
-    this.#onChange = onChange;
   }
 
-  get items(): readonly T[] {
+  get items(): ValueListenable<readonly T[]> {
     return this.#current;
   }
 
@@ -43,7 +41,6 @@ export class SortedSet<T extends { readonly id: string; readonly order?: number 
       ids.add(item.id);
       items.push(item);
     }
-    this.#current = items.sort(byOrderThenId);
-    this.#onChange();
+    this.#current.set(items.sort(byOrderThenId));
   }
 }

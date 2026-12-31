@@ -359,13 +359,13 @@ describe('FileTreePanel', () => {
 
   test('cancels cut on Escape', async () => {
     const application = await mount();
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE, paths: ['a.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await userEvent.click(row);
 
     await userEvent.keyboard('{Escape}');
 
-    await expect.poll(() => application.fileTree.clipboard).toBeNull();
+    await expect.poll(() => application.fileTree.clipboard.peek()).toBeNull();
   });
 
   test('goes to link target from context menu', async () => {
@@ -419,7 +419,7 @@ describe('FileTreePanel', () => {
 
   test('moves clipboard path on rename', async () => {
     const application = await mount({ move: async () => create(MoveResponseSchema) });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await expect.element(row).toBeVisible();
 
@@ -428,7 +428,7 @@ describe('FileTreePanel', () => {
     await userEvent.fill(page.getByRole('textbox'), 'z.ts');
     await userEvent.keyboard('{Enter}');
 
-    await expect.poll(() => application.fileTree.clipboard?.paths).toEqual(['z.ts', 'b.ts']);
+    await expect.poll(() => application.fileTree.clipboard.peek()?.paths).toEqual(['z.ts', 'b.ts']);
   });
 
   test('moves open file on rename', async () => {
@@ -453,7 +453,7 @@ describe('FileTreePanel', () => {
           failures: [{ relativePath: 'a.ts', reason: MoveReason.OTHER, message: 'denied' }],
         }),
     });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts'] });
     const row = page.getByRole('treeitem', { name: 'a.ts' });
     await expect.element(row).toBeVisible();
 
@@ -464,7 +464,7 @@ describe('FileTreePanel', () => {
 
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
     await expect.element(page.getByRole('treeitem', { name: 'z.ts' })).not.toBeInTheDocument();
-    expect(application.fileTree.clipboard?.paths).toEqual(['a.ts']);
+    expect(application.fileTree.clipboard.peek()?.paths).toEqual(['a.ts']);
     expect(add).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ type: 'error', title: 'Renaming failed', description: 'denied' }),
     );
@@ -636,7 +636,7 @@ describe('FileTreePanel', () => {
 
   test('moves clipboard path on drop', async () => {
     const application = await mount({ move: async () => create(MoveResponseSchema) });
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts', 'b.ts'] });
     await expect.element(page.getByRole('treeitem', { name: 'd.ts' })).toBeVisible();
 
     await userEvent.dragAndDrop(
@@ -644,7 +644,7 @@ describe('FileTreePanel', () => {
       page.getByRole('treeitem', { name: 'src' }),
     );
 
-    await expect.poll(() => application.fileTree.clipboard?.paths).toEqual(['src/a.ts', 'b.ts']);
+    await expect.poll(() => application.fileTree.clipboard.peek()?.paths).toEqual(['src/a.ts', 'b.ts']);
   });
 
   test('moves open file on drop', async () => {
@@ -739,7 +739,7 @@ describe('FileTreePanel', () => {
     const application = await mount();
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
 
-    application.fileTree.clipboard = { cut: true, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: true, workspace: WORKSPACE, paths: ['a.ts'] });
 
     await expect.poll(() => nameColor('a.ts')).not.toBe(nameColor('b.ts'));
   });
@@ -748,7 +748,7 @@ describe('FileTreePanel', () => {
     const application = await mount();
     await expect.element(page.getByRole('treeitem', { name: 'a.ts' })).toBeVisible();
 
-    application.fileTree.clipboard = { cut: false, workspace: WORKSPACE, paths: ['a.ts'] };
+    application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE, paths: ['a.ts'] });
     await new Promise(requestAnimationFrame);
 
     expect(nameColor('a.ts')).toBe(nameColor('b.ts'));

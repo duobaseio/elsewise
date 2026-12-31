@@ -1,11 +1,11 @@
 import { LIMIT } from './graph';
-import type { Disposable, Scope } from './scope';
+import { type Disposable, report, type Scope } from './scope';
 
 let depth = 0;
 let aborted = false;
 
 interface Entry<T> {
-  scope: Scope;
+  scope: Scope | undefined;
   listener: (value: T) => void | Promise<void>;
   removed: boolean;
 }
@@ -24,6 +24,19 @@ export interface Listenable<T> {
    * Listeners that return a promise are not awaited.
    */
   listen(scope: Scope, listener: (value: T) => void | Promise<void>): Disposable;
+
+  /**
+   * Calls `listener` on each notify, in the order the listeners were added, until the returned function is called.
+   *
+   * Errors thrown by `listener`, and its promise's rejection until then, are reported globally.
+   *
+   * ## Warning
+   * The listener is not bound to a scope and therefore will never automatically be disposed. This makes it possible
+   * for the listener and everything it holds to outlive a plugin.
+   *
+   * It is **strongly** recommended to use {@link listen} instead.
+   */
+  listenUnscoped(listener: (value: T) => void | Promise<void>): Disposable;
 }
 
 /**
@@ -44,6 +57,16 @@ export class Notifier<T> implements Listenable<T> {
     });
   }
 
+  listenUnscoped(listener: (value: T) => void | Promise<void>): Disposable {
+    const entry: Entry<T> = { scope: undefined, listener, removed: false };
+    this.#listeners = [...this.#listeners, entry];
+
+    return () => {
+      entry.removed = true;
+      this.#listeners = this.#listeners.filter((other) => other !== entry);
+    };
+  }
+
   /**
    * Calls the listeners with `value`.
    *
@@ -58,13 +81,14 @@ export class Notifier<T> implements Listenable<T> {
 
     depth++;
     try {
-      for (const { scope, listener, removed } of this.#listeners) {
+      for (const entry of this.#listeners) {
+        const { scope, listener } = entry;
         // Listeners that each notify again would otherwise retry at every level.
         if (aborted) {
           break;
         }
 
-        if (removed || scope.disposed) {
+        if (entry.removed || scope?.disposed) {
           continue;
         }
 
@@ -72,14 +96,14 @@ export class Notifier<T> implements Listenable<T> {
         try {
           result = listener(value);
         } catch (error) {
-          scope.handle(error);
+          this.#handle(scope, error);
           continue;
         }
 
         if (result instanceof Promise) {
           result.catch((error: unknown) => {
-            if (!scope.disposed) {
-              scope.handle(error);
+            if (scope === undefined ? !entry.removed : !scope.disposed) {
+              this.#handle(scope, error);
             }
           });
         }
@@ -89,6 +113,14 @@ export class Notifier<T> implements Listenable<T> {
       if (depth === 0) {
         aborted = false;
       }
+    }
+  }
+
+  #handle(scope: Scope | undefined, error: unknown) {
+    if (scope === undefined) {
+      report('Unscoped listener failed', error);
+    } else {
+      scope.handle(error);
     }
   }
 }

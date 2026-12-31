@@ -1,7 +1,8 @@
 import { EditorView } from '@codemirror/view';
+import { useWatch } from '@elsewise/frontend-plugin';
 import type { RefObject } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
-import { useEditorManager } from '@/editor/editor-manager';
 
 /**
  * The editor's context menu.
@@ -13,7 +14,7 @@ export function EditorContextMenu({
   view: RefObject<EditorView | null>;
   render: CommandContextMenuProps['render'];
 }) {
-  const menu = useEditorManager((editor) => editor.contextMenu);
+  const menu = useWatch(useApplicationManager().editor.contextMenu);
   return (
     <CommandContextMenu
       menu={menu}

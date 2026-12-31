@@ -3,7 +3,7 @@ import type { LanguageDescription } from '@codemirror/language';
 import type { Action, Diagnostic } from '@codemirror/lint';
 import { type Extension, Facet } from '@codemirror/state';
 import type { EditorView, HoverTooltipSource } from '@codemirror/view';
-import type { Scope } from '@elsewise/otherwise';
+import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import type { Tag } from '@lezer/highlight';
 import type { Diagnostic as LSPDiagnostic } from 'vscode-languageserver-protocol';
 import type { ContextMenuGroup } from '../context-menu';
@@ -82,7 +82,7 @@ export interface Editor {
    *
    * The active editor remains the same when focus is elsewhere (except on another editor), e.g. in a menu.
    */
-  readonly active: EditorView | null;
+  readonly active: ValueListenable<EditorView | null>;
 
   /**
    * The languages and their language servers.

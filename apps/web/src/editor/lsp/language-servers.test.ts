@@ -78,24 +78,6 @@ describe('find', () => {
   });
 });
 
-describe('onChange', () => {
-  test('notifies on add and remove until disposed', async () => {
-    const editor = new EditorManager(new DiffManager());
-    const listener = vi.fn();
-    const unsubscribe = new LanguageServers(editor).onChange(listener);
-    const scope = APPLICATION_SCOPE.child();
-    editor.languages.addServers(scope, [server(() => new StubTransport())]);
-    scope.dispose();
-
-    expect(listener).toHaveBeenCalledTimes(2);
-
-    unsubscribe();
-    editor.languages.addServers(APPLICATION_SCOPE, [server(() => new StubTransport())]);
-
-    expect(listener).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe('connect', () => {
   test('returns nothing without server for language', async () => {
     const editor = new EditorManager(new DiffManager());

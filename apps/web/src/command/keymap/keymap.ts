@@ -10,6 +10,7 @@ import {
   type KeymapId,
   type Project,
   type TerminalView,
+  useWatch,
   type Workspace,
 } from '@elsewise/frontend-plugin';
 import { isEqual, KeyedMap } from '@elsewise/otherwise';
@@ -118,7 +119,7 @@ export function useSelectedKeymap(): LoadedKeymap {
  * Returns Elsewise's keymaps, then the user's and the enabled plugins', leaving out the ones that could not be read.
  */
 export function useLoadedKeymaps(): ReadonlyMap<KeymapId, Keymap> {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userKeymapsQuery).data;
 
   return useMemo(() => {

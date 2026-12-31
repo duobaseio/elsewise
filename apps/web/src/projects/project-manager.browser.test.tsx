@@ -392,23 +392,23 @@ describe('addSources', () => {
   test('starts with built-in sources', () => {
     const { projects } = setup();
 
-    expect(projects.sources.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCES.import, DEFAULT_PROJECT_SOURCES.new]);
+    expect(projects.sources.peek().map(({ id }) => id)).toEqual([
+      DEFAULT_PROJECT_SOURCES.import,
+      DEFAULT_PROJECT_SOURCES.new,
+    ]);
   });
 
-  test('adds sources until disposed, notifying', async () => {
+  test('adds sources until disposed', async () => {
     const { projects } = setup();
-    const notify = vi.fn();
-    projects.onChange(notify);
     const a = source('@test/a');
     const scope = APPLICATION_SCOPE.child();
     projects.addSources(scope, [a]);
 
-    expect(projects.sources).toContain(a);
+    expect(projects.sources.peek()).toContain(a);
 
     scope.dispose();
 
-    expect(projects.sources).not.toContain(a);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(projects.sources.peek()).not.toContain(a);
   });
 
   test('keeps first of duplicate id, warning', () => {
@@ -418,7 +418,7 @@ describe('addSources', () => {
     projects.addSources(APPLICATION_SCOPE, [first]);
     projects.addSources(APPLICATION_SCOPE, [source('@test/a', 'second')]);
 
-    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([first]);
+    expect(projects.sources.peek().filter(({ id }) => id === '@test/a')).toEqual([first]);
     expect(warn).toHaveBeenCalledWith('Project source @test/a was already added');
   });
 
@@ -432,7 +432,7 @@ describe('addSources', () => {
 
     scope.dispose();
 
-    expect(projects.sources.filter(({ id }) => id === '@test/a')).toEqual([second]);
+    expect(projects.sources.peek().filter(({ id }) => id === '@test/a')).toEqual([second]);
   });
 });
 
@@ -440,22 +440,19 @@ describe('addSourceMenu', () => {
   test('starts with built-in group', () => {
     const { projects } = setup();
 
-    expect(projects.sourceMenu.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
+    expect(projects.sourceMenu.peek().map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
   });
 
-  test('adds groups until disposed, notifying', async () => {
+  test('adds groups until disposed', async () => {
     const { projects } = setup();
-    const notify = vi.fn();
-    projects.onChange(notify);
     const group = { id: 'test', items: [{ value: '@test/a' }] };
     const scope = APPLICATION_SCOPE.child();
     projects.addSourceMenu(scope, [group]);
 
-    expect(projects.sourceMenu.at(-1)).toEqual(group);
+    expect(projects.sourceMenu.peek().at(-1)).toEqual(group);
 
     scope.dispose();
 
-    expect(projects.sourceMenu.map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(projects.sourceMenu.peek().map(({ id }) => id)).toEqual([DEFAULT_PROJECT_SOURCE_MENU.add.id]);
   });
 });

@@ -12,10 +12,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { EditorContextMenu } from '@/editor/context-menu/context-menu';
 import { drawDiffs, revertGutter } from '@/editor/diff/diff';
 import { useRevertButtons } from '@/editor/diff/revert-buttons';
-import { useEditorManager } from '@/editor/editor-manager';
 import {
   applyPlugins,
   type EditorSession,
@@ -93,7 +93,7 @@ export function SplitLayout({
   const targetView = useRef<EditorView>(null);
   // The side that was last right-clicked, which the context menu runs its commands on.
   const clicked = useRef<EditorView>(null);
-  const editorManager = useEditorManager();
+  const editorManager = useApplicationManager().editor;
   const icons = useIcons();
   const revert = useRevertButtons('revert-chunk');
 

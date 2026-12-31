@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { effect, TreeScope } from '@elsewise/otherwise';
 import { describe, expect, test, vi } from 'vitest';
 import {
   type WatchProjectSettingsResponse,
@@ -70,14 +71,18 @@ describe('watch', () => {
     expect(store.get(SINGAPORE)).toBeUndefined();
   });
 
-  test('calls listeners with each change', async () => {
+  test('runs effect watching settings on each change', async () => {
     const { store } = start([response({ fileTree: { hidden: ['dist/'] } })]);
-    const listener = vi.fn();
-    store.onChange(listener);
+    const scope = new TreeScope('test');
+    const seen: unknown[] = [];
+    effect(scope, ({ watch }) => {
+      seen.push(watch(store.settings).get(SINGAPORE));
+    });
 
     store.watch(SINGAPORE);
 
-    await expect.poll(() => listener.mock.calls.length).toBe(1);
+    await expect.poll(() => seen).toEqual([undefined, { fileTree: { hidden: ['dist/'] } }]);
+    scope.dispose();
   });
 
   test('keeps watching nothing after failed stream', async () => {

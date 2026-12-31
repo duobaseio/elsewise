@@ -12,13 +12,13 @@ import {
   type WorkspaceStatusHandle,
   type Workspaces,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
-import { SortedSet } from '@/collections/sorted-set';
+import { GroupSet } from '@/collection/group-set';
+import { SortedSet } from '@/collection/sorted-set';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';
@@ -53,8 +53,8 @@ export class WorkspaceManager implements Workspaces {
   readonly #listeners = new Set<() => void>();
   readonly #activeListeners = new Set<(workspace: Workspace | null) => void>();
   readonly #statuses = new Set<StatusEntry>();
-  readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () => this.#notify());
-  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.#notify(), 'Context menu');
+  readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item');
+  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu');
   #shown: WorkspaceId | null = null;
   #lastActive: Workspace | null = null;
   #routing = 0;
@@ -287,7 +287,7 @@ export class WorkspaceManager implements Workspaces {
   /**
    * The sidebar items that plugins added, from right to left.
    */
-  get sidebarItems(): readonly WorkspaceSidebarItem[] {
+  get sidebarItems(): ValueListenable<readonly WorkspaceSidebarItem[]> {
     return this.#addedSidebarItems.items;
   }
 
@@ -302,7 +302,7 @@ export class WorkspaceManager implements Workspaces {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
     return this.#contextMenus.groups;
   }
 
@@ -429,22 +429,4 @@ export function useWorkspaceStatus(workspace: WorkspaceId): WorkspaceAggregateSt
   const workspaces = useApplicationManager().projects.workspaces;
   const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
   return useSyncExternalStore(subscribe, () => workspaces.status(workspace));
-}
-
-/**
- * Returns the sidebar items that plugins added to the workspaces, from right to left.
- */
-export function useWorkspaceSidebarItems(): readonly WorkspaceSidebarItem[] {
-  const workspaces = useApplicationManager().projects.workspaces;
-  const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
-  return useSyncExternalStore(subscribe, () => workspaces.sidebarItems);
-}
-
-/**
- * Returns the groups of the workspaces' context menu.
- */
-export function useWorkspaceContextMenu(): readonly ContextMenuGroup[] {
-  const workspaces = useApplicationManager().projects.workspaces;
-  const subscribe = useCallback((listener: () => void) => workspaces.onChange(listener), [workspaces]);
-  return useSyncExternalStore(subscribe, () => workspaces.contextMenu);
 }

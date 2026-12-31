@@ -98,6 +98,19 @@ opened.listen(scope, (path) => console.log(path));
 opened.notify('a.ts'); // logs a.ts
 ```
 
+### Unscoped
+
+`watchUnscoped` and `listenUnscoped` take no scope. Only the function they return stops them, so prefer an `effect` or
+`listen`. They exist for bindings that have a lifetime of their own, e.g. a React hook.
+
+```ts
+const stop = count.watchUnscoped((value) => console.log(value)); // not called at once
+count.set(3); // logs 3
+stop();
+
+opened.listenUnscoped((path) => console.log(path));
+```
+
 ## Implementation
 
 Built on [alien-signals](https://github.com/stackblitz/alien-signals)'s graph engine which uses a push-pull based algorithm.

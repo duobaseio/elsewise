@@ -7,12 +7,10 @@ import {
   type Workspace,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
-import { isEqual } from '@elsewise/otherwise';
+import type { Scope, ValueListenable } from '@elsewise/otherwise';
+import { isEqual, ValueNotifier } from '@elsewise/otherwise';
 import type { AnyRouter } from '@tanstack/react-router';
-import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collections/group-set';
+import { GroupSet } from '@/collection/group-set';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import type { PasteEntry } from '@/fs/paste';
 import type { WorkspaceManager } from '@/projects/workspace-manager';
@@ -54,21 +52,17 @@ export class FileTreeManager implements FileTree {
     readonly entries: readonly PasteEntry[];
   }>();
 
-  readonly #listeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #router: AnyRouter;
   readonly #workspaces: WorkspaceManager;
-  #currentClipboard: FileTreeClipboard | null = null;
-  #currentRenaming: { readonly workspace: WorkspaceId; readonly path: string } | null = null;
-  #currentRevealing: FileTreeReveal | null = null;
 
   constructor(router: AnyRouter, workspaces: WorkspaceManager) {
     this.#router = router;
     this.#workspaces = workspaces;
     workspaces.onActiveChange((active) => {
-      const revealing = this.#currentRevealing;
+      const revealing = this.revealing.peek();
       if (revealing !== null && !isEqual(active?.id, revealing.workspace)) {
-        this.revealing = null;
+        this.revealing.set(null);
         revealing.resolve(false);
       }
     });
@@ -77,7 +71,7 @@ export class FileTreeManager implements FileTree {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
     return this.#contextMenus.groups;
   }
 
@@ -92,20 +86,13 @@ export class FileTreeManager implements FileTree {
   /**
    * The paths that were cut or copied, which a paste moves or copies.
    */
-  get clipboard(): FileTreeClipboard | null {
-    return this.#currentClipboard;
-  }
-
-  set clipboard(clipboard: FileTreeClipboard | null) {
-    this.#currentClipboard = clipboard;
-    this.#notify();
-  }
+  readonly clipboard = new ValueNotifier<FileTreeClipboard | null>(null);
 
   /**
    * Points the clipboard's paths at or under `source` in `workspace` to `destination`.
    */
   moveClipboardPaths(workspace: WorkspaceId, source: string, destination: string) {
-    const clipboard = this.#currentClipboard;
+    const clipboard = this.clipboard.peek();
     if (clipboard === null || !isEqual(clipboard.workspace, workspace)) {
       return;
     }
@@ -115,45 +102,31 @@ export class FileTreeManager implements FileTree {
         ? destination + path.slice(source.length)
         : path,
     );
-    this.clipboard = { ...clipboard, paths };
+    this.clipboard.set({ ...clipboard, paths });
   }
 
   /**
    * Deletes the clipboard's paths at or under `path` in `workspace`, and clears it once none are left.
    */
   deleteClipboardPaths(workspace: WorkspaceId, path: string) {
-    const clipboard = this.#currentClipboard;
+    const clipboard = this.clipboard.peek();
     if (clipboard === null || !isEqual(clipboard.workspace, workspace)) {
       return;
     }
 
     const paths = clipboard.paths.filter((other) => other !== path && !(path.endsWith('/') && other.startsWith(path)));
-    this.clipboard = paths.length === 0 ? null : { ...clipboard, paths };
+    this.clipboard.set(paths.length === 0 ? null : { ...clipboard, paths });
   }
 
   /**
    * The path whose name is edited in its workspace's file tree.
    */
-  get renaming(): { readonly workspace: WorkspaceId; readonly path: string } | null {
-    return this.#currentRenaming;
-  }
-
-  set renaming(renaming: { readonly workspace: WorkspaceId; readonly path: string } | null) {
-    this.#currentRenaming = renaming;
-    this.#notify();
-  }
+  readonly renaming = new ValueNotifier<{ readonly workspace: WorkspaceId; readonly path: string } | null>(null);
 
   /**
    * The path that its workspace's file tree is to reveal, which the file tree takes and settles.
    */
-  get revealing(): FileTreeReveal | null {
-    return this.#currentRevealing;
-  }
-
-  set revealing(revealing: FileTreeReveal | null) {
-    this.#currentRevealing = revealing;
-    this.#notify();
-  }
+  readonly revealing = new ValueNotifier<FileTreeReveal | null>(null);
 
   async reveal(workspace: WorkspaceId, relativePath: string, { focus = true } = {}): Promise<boolean> {
     if ((await this.#workspaces.get(workspace)) === null) {
@@ -169,34 +142,9 @@ export class FileTreeManager implements FileTree {
       }
     }
 
-    this.#currentRevealing?.resolve(false);
+    this.revealing.peek()?.resolve(false);
     return new Promise((resolve, reject) => {
-      this.revealing = { workspace, path: relativePath, focus, resolve, reject };
+      this.revealing.set({ workspace, path: relativePath, focus, resolve, reject });
     });
   }
-
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('File tree listener failed', error);
-      }
-    }
-  }
-}
-
-export function useFileTreeManager(): FileTreeManager;
-export function useFileTreeManager<T>(select: (fileTree: FileTreeManager) => T): T;
-export function useFileTreeManager<T>(select?: (fileTree: FileTreeManager) => T): FileTreeManager | T {
-  const fileTree = useApplicationManager().fileTree;
-  const subscribe = useCallback((listener: () => void) => fileTree.onChange(listener), [fileTree]);
-  return useSyncExternalStore(subscribe, () => (select === undefined ? fileTree : select(fileTree)));
 }

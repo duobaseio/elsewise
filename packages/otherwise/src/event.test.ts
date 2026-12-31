@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { effect } from './effect';
 import { Notifier } from './event';
 import { batch } from './graph';
@@ -13,6 +13,10 @@ beforeEach(() => {
   errors = [];
   logs = [];
   scope = new TreeScope('@test/a', { onError: (error) => void errors.push(error) });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('listen', () => {
@@ -94,6 +98,94 @@ describe('listen', () => {
     opened.notify('b');
 
     expect(logs).toEqual(['b']);
+  });
+});
+
+describe('listenUnscoped', () => {
+  test('calls listeners in order added', () => {
+    const opened = new Notifier<string>();
+    opened.listenUnscoped((value) => void logs.push(`first ${value}`));
+    opened.listen(scope, (value) => void logs.push(`second ${value}`));
+    opened.listenUnscoped((value) => void logs.push(`third ${value}`));
+
+    opened.notify('a');
+
+    expect(logs).toEqual(['first a', 'second a', 'third a']);
+  });
+
+  test('stops calling listener after it is removed', () => {
+    const opened = new Notifier<string>();
+    const stop = opened.listenUnscoped((value) => void logs.push(value));
+    opened.notify('a');
+
+    stop();
+    opened.notify('b');
+
+    expect(logs).toEqual(['a']);
+  });
+
+  test('keeps other listener when listener is removed twice', () => {
+    const opened = new Notifier<string>();
+    const stop = opened.listenUnscoped((value) => void logs.push(`first ${value}`));
+    opened.listenUnscoped((value) => void logs.push(`second ${value}`));
+
+    stop();
+    stop();
+    opened.notify('a');
+
+    expect(logs).toEqual(['second a']);
+  });
+
+  test('skips listener removed by earlier listener in same notify', () => {
+    const opened = new Notifier<string>();
+    opened.listenUnscoped(() => stop());
+    const stop = opened.listenUnscoped((value) => void logs.push(value));
+
+    opened.notify('a');
+
+    expect(logs).toEqual([]);
+  });
+
+  test('reports error and calls other listeners', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const opened = new Notifier<string>();
+    const error = new Error('failed');
+    opened.listenUnscoped(() => {
+      throw error;
+    });
+    opened.listenUnscoped((value) => void logs.push(value));
+
+    opened.notify('a');
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('Unscoped listener failed', error);
+    expect(logs).toEqual(['a']);
+    expect(errors).toEqual([]);
+  });
+
+  test('reports rejection', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const opened = new Notifier<string>();
+    const error = new Error('failed');
+    opened.listenUnscoped(() => Promise.reject(error));
+
+    opened.notify('a');
+
+    await vi.waitFor(() => expect(console.error).toHaveBeenCalledExactlyOnceWith('Unscoped listener failed', error));
+  });
+
+  test('ignores rejection after listener is removed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const opened = new Notifier<string>();
+    const completer = Promise.withResolvers<void>();
+    const stop = opened.listenUnscoped(() => completer.promise);
+    opened.notify('a');
+
+    stop();
+    completer.reject(new Error('failed'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(console.error).not.toHaveBeenCalled();
   });
 });
 

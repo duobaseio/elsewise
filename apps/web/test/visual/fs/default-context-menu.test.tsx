@@ -41,7 +41,7 @@ async function open(theme: 'light' | 'dark', paths: readonly string[]) {
     window.bridge = undefined;
   });
   const application = builtInApplication();
-  application.fileTree.clipboard = { cut: false, workspace: WORKSPACE.id, paths: ['README.md'] };
+  application.fileTree.clipboard.set({ cut: false, workspace: WORKSPACE.id, paths: ['README.md'] });
   const target: { current: FileTreeSelection } = {
     current: { workspace: WORKSPACE, entries: paths.map((relativePath) => ({ relativePath })) },
   };

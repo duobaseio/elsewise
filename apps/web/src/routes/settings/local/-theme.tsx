@@ -12,7 +12,7 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from '@elsewise/components/components/combobox';
-import type { FileIconThemeId, SystemIconThemeId, ThemeId } from '@elsewise/frontend-plugin';
+import { type FileIconThemeId, type SystemIconThemeId, type ThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, useMemo } from 'react';
 import { usePluginStore } from '@/plugins/plugin-store';
@@ -55,7 +55,7 @@ export function ThemeSelect<T extends ThemeId | FileIconThemeId | SystemIconThem
 ) {
   const { label, themes, theme, className } = props;
   const inheritable = props.inheritable ?? false;
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const groups = useMemo<readonly Group<T>[]>(() => {
     const groups = new Map<string, { label: string | null; value: string; items: Item<T>[] }>();
     for (const [id, { name }] of themes) {

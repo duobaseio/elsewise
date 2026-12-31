@@ -20,18 +20,19 @@ import {
   DEFAULT_PANEL_SOURCES,
   type PanelMenuGroup,
   type PanelMenuItem,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
-import { byOrderThenId, byOrderThenLabel } from '@/collections/order';
+import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
-import { usePanelMenu, usePanelSources } from '@/dock/docks-manager';
+import { usePanelSources } from '@/dock/docks-manager';
 
 export function TabActions(props: IDockviewHeaderActionsProps) {
   const docks = useContext(ApplicationManagerContext)?.docks;
   const tabbed = useSyncExternalStore(
-    (listener) => docks?.onChange(listener) ?? (() => {}),
+    (listener) => docks?.onChange.listenUnscoped(listener) ?? (() => {}),
     () => props.panels.some((panel) => docks?.active?.get(panel.id)?.tab === true),
   );
 
@@ -81,7 +82,7 @@ interface PanelMenuEntries {
 
 function AddTabAction(props: IDockviewHeaderActionsProps) {
   const application = useApplicationManager();
-  const groups = resolvePanelMenu(usePanelMenu(), usePanelSources(), []);
+  const groups = resolvePanelMenu(useWatch(application.docks.panelMenu), usePanelSources(), []);
   const sources = flattenPanelMenu(groups);
 
   const add = (source: PanelMenuItem['source']) => {

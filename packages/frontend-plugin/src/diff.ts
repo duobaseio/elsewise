@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import type { Scope } from '@elsewise/otherwise';
+import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import type { FileContent } from '@elsewise/plugin';
 import type { Application } from './plugin';
 import type { WorkspaceId } from './projects/workspaces';
@@ -18,9 +18,9 @@ export const DEFAULT_DIFF_SOURCES = {
  */
 export interface Diffs {
   /**
-   * Returns the sources, by id.
+   * The sources, by id.
    */
-  list(): readonly DiffSource[];
+  readonly sources: ValueListenable<readonly DiffSource[]>;
 
   /**
    * Returns the source with `id`, or null if there is none.

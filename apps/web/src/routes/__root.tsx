@@ -3,6 +3,7 @@ import { IconProvider } from '@elsewise/components/components/icon';
 import { Toaster } from '@elsewise/components/components/toast';
 import { TooltipProvider } from '@elsewise/components/components/tooltip';
 import { APPLICATION_SCOPE } from '@elsewise/core';
+import { batch } from '@elsewise/otherwise';
 import { useQueryClient } from '@tanstack/react-query';
 import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
@@ -162,8 +163,10 @@ function useCurrentTheme(appearance: AppearanceManager) {
     window.bridge?.window?.setBackground(getComputedStyle(document.body).backgroundColor);
 
     // Ensures that their listeners find the page already in the new theme.
-    appearance.theme = theme;
-    appearance.brightness = brightness;
+    batch(() => {
+      appearance.theme.set(theme);
+      appearance.brightness.set(brightness);
+    });
   }, [appearance, brightness, theme]);
 }
 

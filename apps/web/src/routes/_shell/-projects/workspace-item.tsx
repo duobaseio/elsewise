@@ -9,7 +9,7 @@ import {
 import { StatusIndicator } from '@elsewise/components/components/status-indicator';
 import { toast } from '@elsewise/components/components/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
-import { DEFAULT_COMMANDS, type Workspace as PluginWorkspace } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, type Workspace as PluginWorkspace, useWatch } from '@elsewise/frontend-plugin';
 import { Link, linkOptions, useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useRef } from 'react';
 import { useApplicationManager } from '@/application-context';
@@ -19,12 +19,7 @@ import { NameInput } from '@/components/name-input';
 import type { Workspace } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useRenaming } from '@/projects/sidebar-store';
-import {
-  mapWorkspace,
-  useWorkspaceContextMenu,
-  useWorkspaceSidebarItems,
-  useWorkspaceStatus,
-} from '@/projects/workspace-manager';
+import { mapWorkspace, useWorkspaceStatus } from '@/projects/workspace-manager';
 
 const UNAVAILABLE = { missing: 'Folder missing', broken: 'Not a worktree' } as const;
 
@@ -48,9 +43,9 @@ export function WorkspaceItem({
   const statusId = useId();
   const row = useRef<HTMLDivElement>(null);
 
-  const items = useWorkspaceSidebarItems();
-  const menu = useWorkspaceContextMenu();
   const { commands, projects, sidebar } = useApplicationManager();
+  const items = useWatch(projects.workspaces.sidebarItems);
+  const menu = useWatch(projects.workspaces.contextMenu);
 
   const pluginWorkspace = useMemo(() => mapWorkspace(daemonId, workspace), [daemonId, workspace]);
   const renaming = useRenaming(pluginWorkspace.id);
@@ -88,10 +83,10 @@ export function WorkspaceItem({
               label="Workspace name"
               name={workspace.name}
               onCancel={() => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
               }}
               onRename={(name) => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
                 projects.workspaces
                   .rename(pluginWorkspace.id, name)
                   .catch((error: Error) =>

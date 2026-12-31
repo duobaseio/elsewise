@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/otherwise';
+import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import type { DaemonSettings, Json } from '@elsewise/plugin';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ActiveKeymap, Commands } from './command';
@@ -89,16 +89,6 @@ export interface Plugin {
    * The plugin is not enabled again until this method completes. It is not called if {@link onEnable} threw an error.
    */
   onDisable?(app: Application): void | Promise<void>;
-
-  /**
-   * Called with the new brightness when it changes.
-   */
-  onBrightnessChange?(app: Application, brightness: 'light' | 'dark'): void;
-
-  /**
-   * Called with the new theme when it changes.
-   */
-  onThemeChange?(app: Application, theme: ActiveTheme): void;
 
   /**
    * Called with the new keymap when it changes.
@@ -241,12 +231,12 @@ export interface Appearance {
   /**
    * The application's brightness.
    */
-  readonly brightness: 'light' | 'dark';
+  readonly brightness: ValueListenable<'light' | 'dark'>;
 
   /**
    * The colors of the interface, editor and terminal.
    */
-  readonly theme: ActiveTheme;
+  readonly theme: ValueListenable<ActiveTheme>;
 }
 
 /**

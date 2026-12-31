@@ -2,7 +2,13 @@ import { DEFAULT_WORKSPACE_STATE } from '@elsewise/bridge';
 import { FileTree, type FileTreeModel, useFileTree } from '@elsewise/components/components/file-tree';
 import { toast } from '@elsewise/components/components/toast';
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace, type WorkspaceId } from '@elsewise/frontend-plugin';
+import {
+  DEFAULT_COMMANDS,
+  type FileTreeSelection,
+  useWatch,
+  type Workspace,
+  type WorkspaceId,
+} from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
@@ -15,8 +21,8 @@ import type { DaemonManager } from '@/daemon/daemon-manager';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import { DirectoryWatcher } from '@/fs/directory-watcher';
-import { useFileTreeManager } from '@/fs/file-tree-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
+import { useGitStatuses } from '@/git/git-status-store';
 import { useWorkspace } from '@/projects/workspace-manager';
 import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
 import { useFrontendSettings } from '@/settings/settings';
@@ -41,8 +47,8 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
 
   const commands = useCommandManager();
   const { fileTree } = useApplicationManager();
-  const menu = useFileTreeManager((manager) => manager.contextMenu);
-  const clipboard = useFileTreeManager((manager) => manager.clipboard);
+  const menu = useWatch(fileTree.contextMenu);
+  const clipboard = useWatch(fileTree.clipboard);
   const cutPaths =
     clipboard?.cut && isEqual(clipboard.workspace, { daemon, project, workspace: workspaceId })
       ? clipboard.paths
@@ -57,10 +63,10 @@ export function FileTreePanel({ api }: IDockviewPanelProps<{ path: string }>) {
 
   usePanelFocus(() => model.getFileTreeContainer()?.shadowRoot?.querySelector<HTMLElement>('[role="tree"]')?.focus());
 
-  const renaming = useFileTreeManager((manager) => manager.renaming);
+  const renaming = useWatch(fileTree.renaming);
   useEffect(() => {
     if (renaming !== null && isEqual(renaming.workspace, { daemon, project, workspace: workspaceId })) {
-      fileTree.renaming = null;
+      fileTree.renaming.set(null);
       model.startRenaming(renaming.path);
     }
   }, [renaming, fileTree, model, daemon, project, workspaceId]);
@@ -194,7 +200,7 @@ function useWorkspaceTree(
   workspace: Workspace | undefined,
   panel: string,
 ): FileTreeModel {
-  const { docks, fileTree, git } = useApplicationManager();
+  const { docks, fileTree } = useApplicationManager();
   const store = useWorkspaceStateStore();
   const hidden = useFrontendSettings({ daemon, project, workspace: name }, (settings) => settings.fileTree.hidden);
   const root = workspace?.absolutePath;
@@ -328,13 +334,13 @@ function useWorkspaceTree(
     };
   }, [client, root, model, store, daemon, project, name, hidden]);
 
-  const revealing = useFileTreeManager((manager) => manager.revealing);
+  const revealing = useWatch(fileTree.revealing);
   useEffect(() => {
     if (revealing === null || watcher === null || !isEqual(revealing.workspace, { daemon, project, workspace: name })) {
       return;
     }
 
-    fileTree.revealing = null;
+    fileTree.revealing.set(null);
     const shown = docks.active?.get(panel);
     if (shown != null && revealing.focus) {
       docks.active?.activate(shown);
@@ -354,17 +360,10 @@ function useWorkspaceTree(
     }, revealing.reject);
   }, [revealing, watcher, fileTree, docks, model, panel, daemon, project, name]);
 
+  const statuses = useGitStatuses({ daemon, project, workspace: name });
   useEffect(() => {
-    const id = { daemon, project, workspace: name };
-    let statuses = git.list(id);
-    model.setGitStatus(statuses);
-    return git.onChange(() => {
-      if (git.list(id) !== statuses) {
-        statuses = git.list(id);
-        model.setGitStatus(statuses);
-      }
-    });
-  }, [git, model, daemon, project, name]);
+    model.setGitStatus(statuses ?? []);
+  }, [model, statuses]);
 
   return model;
 }

@@ -1,4 +1,4 @@
-import { type ActiveTheme, BundledTheme, Theme, type ThemeId } from '@elsewise/frontend-plugin';
+import { type ActiveTheme, BundledTheme, Theme, type ThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -37,7 +37,7 @@ export const userThemesQuery = queryOptions({
  * Returns Elsewise's themes, then the user's and the enabled plugins'.
  */
 export function useLoadedThemes(): ReadonlyMap<ThemeId, Theme> {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userThemesQuery).data;
 
   return useMemo(() => {

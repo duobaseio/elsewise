@@ -43,7 +43,7 @@ export function TerminalPanel(props: IDockviewPanelProps<{ session?: string }>) 
         }
       });
 
-    const unsubscribe = terminals.onClose((view) => {
+    const unsubscribe = terminals.onClose.listenUnscoped((view) => {
       if (view.session.id.daemon === daemon && view.session.id.session === session) {
         const dock = docks.active;
         const panel = dock?.get(props.api.id);

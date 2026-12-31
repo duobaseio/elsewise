@@ -1,6 +1,6 @@
 import type { LoadedFileIcon, LoadedFileIcons, LoadedFileIconTheme } from '@elsewise/bridge';
 import { DEFAULT_FILE_ICONS, type FileIcons } from '@elsewise/components/components/file-icon';
-import type { FileIconThemeId } from '@elsewise/frontend-plugin';
+import { type FileIconThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual, KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -65,7 +65,7 @@ export function useLoadedFileIconThemes(): ReadonlyMap<
   FileIconThemeId,
   LoadedFileIconTheme | LoadedBundledFileIconTheme
 > {
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userFileIconThemesQuery).data;
 
   return useMemo(() => {
@@ -99,7 +99,7 @@ export function useActiveFileIcons(): FileIcons {
   const selected = useFrontendSettings(undefined, (settings) => settings.appearance.fileIconTheme);
   const brightness = useBrightness();
   const theme = useLoadedFileIconThemes().get(selected) ?? ELSEWISE;
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
 
   const merged = useMemo(
     () => mergeFileIcons(plugins.flatMap((plugin) => (plugin.status === 'enabled' ? [plugin] : []))),

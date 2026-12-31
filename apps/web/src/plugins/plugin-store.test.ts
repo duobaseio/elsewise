@@ -7,6 +7,7 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
+import { effect } from '@elsewise/otherwise';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
@@ -58,7 +59,7 @@ function setUp() {
     vi.stubGlobal('window', { bridge: { plugins: { get: async () => installed(id, url) } } });
     await store.load(id);
     await store.enable(id, application);
-    return store.plugins.find((plugin) => plugin.id === id)?.status;
+    return store.plugins.peek().find((plugin) => plugin.id === id)?.status;
   }
   return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
@@ -131,11 +132,11 @@ describe('enable', () => {
       `),
     );
 
-    expect(editor.contextMenu).toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.peek()).toContainEqual({ id: 'a.group', order: 0, items: [] });
 
     await store.disable('a');
 
-    expect(editor.contextMenu).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
+    expect(editor.contextMenu.peek()).not.toContainEqual({ id: 'a.group', order: 0, items: [] });
   });
 
   test('adds commands', async () => {
@@ -182,37 +183,38 @@ describe('enable', () => {
     expect(events).toEqual(['run with application']);
   });
 
-  test('calls listeners while enabled', async () => {
+  test('runs effect watching brightness until disabled', async () => {
+    vi.stubGlobal('effect', effect);
     const { appearance, store, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            onBrightnessChange: (app, brightness) => events.push('brightness ' + brightness + ' with ' + app.appearance.brightness),
-            onThemeChange: (app, theme) => events.push(app.appearance.theme === theme ? 'theme with application' : 'theme'),
+            onEnable(scope, app) {
+              effect(scope, ({ watch }) => void events.push('brightness ' + watch(app.appearance.brightness)));
+            },
           };
         }
       `),
     );
-    appearance.brightness = 'light';
-    appearance.theme = { ...appearance.theme };
+    appearance.brightness.set('light');
     await store.disable('a');
-    appearance.brightness = 'dark';
+    appearance.brightness.set('dark');
 
-    expect(events).toEqual(['brightness light with light', 'theme with application']);
+    expect(events).toEqual(['brightness dark', 'brightness light']);
   });
 
   test('stops listeners before disposing scope', async () => {
     const gate = Promise.withResolvers<void>();
     vi.stubGlobal('gate', gate.promise);
-    const { appearance, terminals, store, enable } = setUp();
+    const { settings, terminals, store, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            onBrightnessChange: (app, brightness) => events.push('brightness ' + brightness),
+            onFrontendSettingsChange: () => events.push('settings'),
             onTerminalOpen(scope) {
               scope.add(async () => {
                 events.push('dispose started');
@@ -228,7 +230,7 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    appearance.brightness = 'light';
+    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
     gate.resolve();
     await disabled;
 
@@ -373,29 +375,29 @@ describe('enable', () => {
   });
 
   test('logs throwing listener', async () => {
-    const { appearance, enable } = setUp();
+    const { settings, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
-          return { onBrightnessChange() { throw new Error('failed'); } };
+          return { onFrontendSettingsChange() { throw new Error('failed'); } };
         }
       `),
     );
-    appearance.brightness = 'light';
+    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
   });
 
   test('logs rejecting listener', async () => {
-    const { appearance, enable } = setUp();
+    const { settings, enable } = setUp();
     await enable(
       'a',
       plugin(`
         export default function () {
           return {
-            async onBrightnessChange() {
+            async onFrontendSettingsChange() {
               await Promise.resolve();
               throw new Error('failed');
             },
@@ -403,7 +405,7 @@ describe('enable', () => {
         }
       `),
     );
-    appearance.brightness = 'light';
+    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
@@ -416,7 +418,7 @@ describe('loadAll', () => {
     const store = new PluginStore();
     await store.loadAll();
 
-    expect(store.plugins).toEqual([]);
+    expect(store.plugins.peek()).toEqual([]);
   });
 
   test('logs unreadable themes, keymaps, icon themes and file icons of enabled plugins', async () => {
@@ -498,7 +500,7 @@ describe('loadAll', () => {
     const store = new PluginStore();
     await store.loadAll();
 
-    expect(store.plugins).toEqual([
+    expect(store.plugins.peek()).toEqual([
       {
         id: 'a',
         status: 'enabled',

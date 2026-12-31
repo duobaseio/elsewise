@@ -18,6 +18,7 @@ import {
   DEFAULT_COMMANDS,
   DEFAULT_PROJECT_CONTEXT_MENU,
   type Project as PluginProject,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useMemo, useRef } from 'react';
@@ -28,7 +29,7 @@ import { NameInput } from '@/components/name-input';
 import type { Project } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
-import { mapProject, useProjectContextMenu, useProjectIcons, useProjectSidebarItems } from '@/projects/project-manager';
+import { mapProject } from '@/projects/project-manager';
 import { useRenaming } from '@/projects/sidebar-store';
 import { workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceItem } from './workspace-item';
@@ -46,9 +47,9 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
   const { setExpanded } = useUpdateProjectLayout(daemonId);
   const row = useRef<HTMLDivElement>(null);
   const newRow = useRef<HTMLLIElement>(null);
-  const items = useProjectSidebarItems();
-  const menu = useProjectContextMenu();
   const { commands, projects, sidebar } = useApplicationManager();
+  const items = useWatch(projects.sidebarItems);
+  const menu = useWatch(projects.contextMenu);
 
   const workspaces = useQuery(workspacesQuery(daemonId, project.id));
   const pluginProject = useMemo(() => mapProject(daemonId, project), [daemonId, project]);
@@ -92,10 +93,10 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
               label="Project name"
               name={project.name}
               onCancel={() => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
               }}
               onRename={(name) => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
                 projects
                   .rename(pluginProject.id, name)
                   .catch((error: Error) =>
@@ -158,7 +159,7 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
 }
 
 function ProjectItemIcon({ project, stateId }: { project: PluginProject; stateId: string }) {
-  const icons = useProjectIcons();
+  const icons = useWatch(useApplicationManager().projects.icons);
   const { state } = project;
 
   let icon: ReactNode = <LetterIcon letters={letterform(project.name)} tint={null} />;

@@ -1,6 +1,6 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { DiffSource } from '@elsewise/frontend-plugin';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { DiffManager } from '@/diff/diff-manager';
 
 // Returns a source with `id` whose revision is empty.
@@ -8,38 +8,28 @@ function source(id: string): DiffSource {
   return { id, label: id, revision: async () => ({ content: null }) };
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('addSources', () => {
-  test('adds sources until disposed, notifying', async () => {
-    const notify = vi.fn();
+  test('adds sources until disposed', async () => {
     const manager = new DiffManager();
-    manager.onChange(notify);
     const a = source('a');
     const scope = APPLICATION_SCOPE.child();
     manager.addSources(scope, [a]);
 
-    expect(manager.list()).toEqual([a]);
+    expect(manager.sources.peek()).toEqual([a]);
 
     scope.dispose();
 
-    expect(manager.list()).toEqual([]);
-    expect(notify).toHaveBeenCalledTimes(2);
+    expect(manager.sources.peek()).toEqual([]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
     scope.dispose();
 
-    const notify = vi.fn();
     const manager = new DiffManager();
-    manager.onChange(notify);
     manager.addSources(scope, [source('a')]);
 
-    expect(manager.list()).toEqual([]);
-    expect(notify).not.toHaveBeenCalled();
+    expect(manager.sources.peek()).toEqual([]);
   });
 });
 

@@ -494,6 +494,6 @@ describe('PANEL_TERMINAL_RENAME', () => {
 
     expect(PANEL_TERMINAL_RENAME.run(application, TERMINAL)).toBe(true);
 
-    expect(application.terminals.renaming).toEqual(TERMINAL.session);
+    expect(application.terminals.renaming.peek()).toEqual(TERMINAL.session);
   });
 });

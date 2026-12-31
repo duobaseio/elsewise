@@ -38,6 +38,7 @@ import {
   type Keymap,
   type KeymapId,
   type SettingsSearchTerm,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, type Ref, type RefObject, useMemo, useRef, useState } from 'react';
@@ -271,7 +272,7 @@ export function KeymapActions({
 
 function useKeymapGroups(): readonly KeymapGroup[] {
   const keymaps = useLoadedKeymaps();
-  const plugins = usePluginStore((store) => store.plugins);
+  const plugins = useWatch(usePluginStore().plugins);
 
   return useMemo(() => {
     const groups = new Map<string, { label: string | null; value: string; items: KeymapItem[] }>();

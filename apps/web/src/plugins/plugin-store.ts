@@ -7,7 +7,7 @@ import type {
 import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSnapshot } from '@elsewise/core';
 import type { Keymap, Plugin as PluginImplementation, TerminalView, Theme } from '@elsewise/frontend-plugin';
 import type { DisposableScope, Scope } from '@elsewise/otherwise';
-import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import { fileIconWarnings } from '@/appearance/file-icons';
 import type { ApplicationManager } from '@/application-manager';
 
@@ -89,22 +89,6 @@ export class PluginStore extends PluginResolver<
     plugin: PluginImplementation,
     application: ApplicationManager,
   ): void {
-    if (plugin.onBrightnessChange) {
-      listeners.add(
-        application.appearance.onBrightnessChange((brightness) =>
-          this.call(id, 'onBrightnessChange', () => plugin.onBrightnessChange?.(application, brightness)),
-        ),
-      );
-    }
-
-    if (plugin.onThemeChange) {
-      listeners.add(
-        application.appearance.onThemeChange((theme) =>
-          this.call(id, 'onThemeChange', () => plugin.onThemeChange?.(application, theme)),
-        ),
-      );
-    }
-
     if (plugin.onKeymapChange) {
       listeners.add(
         application.commands.onKeymapChange((keymap) =>
@@ -151,51 +135,39 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onTerminalOpen || plugin.onTerminalClose) {
       const scopes = new Map<TerminalView['terminal'], DisposableScope>();
-      listeners.add(
-        application.terminals.onOpen((view) => {
-          const child = scope.child();
-          scopes.set(view.terminal, child);
-          this.call(id, 'onTerminalOpen', () => plugin.onTerminalOpen?.(child, application, view));
-        }),
-      );
-      listeners.add(
-        application.terminals.onClose((view) => {
-          this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
-          scopes.get(view.terminal)?.dispose();
-          scopes.delete(view.terminal);
-        }),
-      );
+      application.terminals.onOpen.listen(listeners, (view) => {
+        const child = scope.child();
+        scopes.set(view.terminal, child);
+        this.call(id, 'onTerminalOpen', () => plugin.onTerminalOpen?.(child, application, view));
+      });
+      application.terminals.onClose.listen(listeners, (view) => {
+        this.call(id, 'onTerminalClose', () => plugin.onTerminalClose?.(application, view));
+        scopes.get(view.terminal)?.dispose();
+        scopes.delete(view.terminal);
+      });
     }
 
     if (plugin.onTerminalChange) {
-      listeners.add(
-        application.terminals.onSessionChange((view) =>
-          this.call(id, 'onTerminalChange', () => plugin.onTerminalChange?.(application, view)),
-        ),
+      application.terminals.onSessionChange.listen(listeners, (view) =>
+        this.call(id, 'onTerminalChange', () => plugin.onTerminalChange?.(application, view)),
       );
     }
 
     if (plugin.onPanelOpen) {
-      listeners.add(
-        application.docks.onPanelOpen((dock, panel) =>
-          this.call(id, 'onPanelOpen', () => plugin.onPanelOpen?.(application, dock, panel)),
-        ),
+      application.docks.onPanelOpen.listen(listeners, ({ dock, panel }) =>
+        this.call(id, 'onPanelOpen', () => plugin.onPanelOpen?.(application, dock, panel)),
       );
     }
 
     if (plugin.onPanelClose) {
-      listeners.add(
-        application.docks.onPanelClose((dock, panel) =>
-          this.call(id, 'onPanelClose', () => plugin.onPanelClose?.(application, dock, panel)),
-        ),
+      application.docks.onPanelClose.listen(listeners, ({ dock, panel }) =>
+        this.call(id, 'onPanelClose', () => plugin.onPanelClose?.(application, dock, panel)),
       );
     }
 
     if (plugin.onDockChange) {
-      listeners.add(
-        application.docks.onChange((dock) =>
-          this.call(id, 'onDockChange', () => plugin.onDockChange?.(application, dock)),
-        ),
+      application.docks.onChange.listen(listeners, (dock) =>
+        this.call(id, 'onDockChange', () => plugin.onDockChange?.(application, dock)),
       );
     }
   }
@@ -214,16 +186,11 @@ export class PluginStore extends PluginResolver<
 
 export const PluginStoreContext = createContext<PluginStore | null>(null);
 
-export function usePluginStore(): PluginStore;
-export function usePluginStore<T>(select: (plugins: PluginStore) => T): T;
-export function usePluginStore<T>(select?: (plugins: PluginStore) => T): PluginStore | T {
+export function usePluginStore(): PluginStore {
   const plugins = useContext(PluginStoreContext);
   if (plugins === null) {
     throw new Error('Missing PluginStoreContext');
   }
 
-  const subscribe = useCallback((listener: () => void) => plugins.onChange(listener), [plugins]);
-  const snapshot = () => (select === undefined ? plugins : select(plugins));
-  // A server render, as in the hooks' Node tests, reads the same snapshot.
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+  return plugins;
 }
