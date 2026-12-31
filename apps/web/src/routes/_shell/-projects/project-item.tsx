@@ -92,10 +92,10 @@ export function ProjectItem({ daemonId, project, index }: { daemonId: string; pr
               label="Project name"
               name={project.name}
               onCancel={() => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
               }}
               onRename={(name) => {
-                sidebar.renaming = null;
+                sidebar.renaming.set(null);
                 projects
                   .rename(pluginProject.id, name)
                   .catch((error: Error) =>

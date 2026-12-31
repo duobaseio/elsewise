@@ -60,7 +60,7 @@ export const PROJECT_RENAME: ProjectCommand = {
   label: 'Rename…',
   defaultKeys: DEFAULT_KEYS.project.edit.rename,
   run: ({ sidebar }: ApplicationManager, project) => {
-    sidebar.renaming = project.id;
+    sidebar.renaming.set(project.id);
     return true;
   },
 };
@@ -117,7 +117,7 @@ export const WORKSPACE_RENAME: WorkspaceCommand = {
   label: 'Rename…',
   defaultKeys: DEFAULT_KEYS.workspace.edit.rename,
   run: ({ sidebar }: ApplicationManager, workspace) => {
-    sidebar.renaming = workspace.id;
+    sidebar.renaming.set(workspace.id);
     return true;
   },
 };
