@@ -55,7 +55,7 @@ export class FileTreeManager implements FileTree {
   }>();
 
   readonly #listeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
   readonly #router: AnyRouter;
   readonly #workspaces: WorkspaceManager;
   #currentClipboard: FileTreeClipboard | null = null;

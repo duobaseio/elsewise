@@ -42,16 +42,12 @@ export class DocksManager implements Docks {
   #currentSources: readonly CustomPanelSource[] = [];
   #pendingPanelSources = true;
   readonly #menuListeners = new Set<() => void>();
-  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(
-    DEFAULT_PANEL_MENU_GROUPS,
-    () => this.#notify(this.#menuListeners),
-    'Panel menu',
+  readonly #menu = new GroupSet<PanelMenuItem | PanelMenuSubmenuItem>(DEFAULT_PANEL_MENU_GROUPS, 'Panel menu', () =>
+    this.#notify(this.#menuListeners),
   );
   readonly #contextMenuListeners = new Set<() => void>();
-  readonly #contextMenus = new GroupSet(
-    DEFAULT_CONTEXT_MENU,
-    () => this.#notify(this.#contextMenuListeners),
-    'Context menu',
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () =>
+    this.#notify(this.#contextMenuListeners),
   );
   #attached: DockManager | null = null;
   #addedComponents: readonly (readonly PanelComponent[])[] = [];

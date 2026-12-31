@@ -54,7 +54,7 @@ export class WorkspaceManager implements Workspaces {
   readonly #activeListeners = new Set<(workspace: Workspace | null) => void>();
   readonly #statuses = new Set<StatusEntry>();
   readonly #addedSidebarItems = new SortedSet<WorkspaceSidebarItem>('Workspace sidebar item', () => this.#notify());
-  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_WORKSPACE_MENU, 'Context menu', () => this.#notify());
   #shown: WorkspaceId | null = null;
   #lastActive: Workspace | null = null;
   #routing = 0;

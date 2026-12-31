@@ -54,7 +54,7 @@ export class TerminalManager implements Terminals {
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
   #currentRenaming: TerminalSessionId | null = null;
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
 

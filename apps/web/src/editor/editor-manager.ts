@@ -34,12 +34,10 @@ export class EditorManager implements Editor {
   #current: EditorView | null = null;
   #addedExtensions: readonly (readonly (Extension | ((document: EditorDocument) => Extension))[])[] = [];
   #currentExtensions: readonly (Extension | ((document: EditorDocument) => Extension))[] = [];
-  readonly #diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(
-    DEFAULT_DIFF_MENU,
-    () => this.#notify(),
-    'Diff menu',
+  readonly #diffMenus = new GroupSet<DropdownMenuItem | DropdownMenuSubmenuItem>(DEFAULT_DIFF_MENU, 'Diff menu', () =>
+    this.#notify(),
   );
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, () => this.#notify(), 'Context menu');
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
   #addedToolbarItems: readonly (readonly EditorToolbarItem[])[] = [];
   #currentToolbarItems: readonly EditorToolbarItem[] = [];
   readonly #diffs: DiffManager;

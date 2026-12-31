@@ -28,8 +28,9 @@ import { useApplicationManager } from '@/application-context';
 import { DRAG_MODIFIERS, DRAG_PLUGINS, DRAG_SENSORS } from '@/components/drag';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
+import { useWatch } from '@/hooks';
 import { useProjectLayout, useUpdateProjectLayout } from '@/projects/layout';
-import { projectsQuery, useProjectSourceMenu, useProjectSources } from '@/projects/project-manager';
+import { projectsQuery } from '@/projects/project-manager';
 import { DeleteProjectDialog } from './delete-project-dialog';
 import { DeleteWorkspaceDialog } from './delete-workspace-dialog';
 import { ImportWorkspaceDialog } from './import-workspace-dialog';
@@ -95,8 +96,8 @@ function DaemonGroup({ daemonId }: { daemonId: string }) {
   const layout = useProjectLayout(daemonId);
   const { moveProject, moveWorkspace } = useUpdateProjectLayout(daemonId);
 
-  const menu = useProjectSourceMenu();
-  const sources = useProjectSources();
+  const menu = useWatch(application.projects.sourceMenu);
+  const sources = useWatch(application.projects.sources);
   const addKey = ['daemons', daemonId, 'projects', 'add'];
   const add = useMutation({
     mutationKey: addKey,
