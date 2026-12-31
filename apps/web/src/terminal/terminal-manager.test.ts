@@ -239,23 +239,11 @@ describe('addContextMenu', () => {
     const scope = APPLICATION_SCOPE.child();
     terminals.addContextMenu(scope, added);
 
-    expect(terminals.contextMenu).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
+    expect(terminals.contextMenu.peek()).toEqual([...DEFAULT_CONTEXT_MENU, ...added]);
 
     scope.dispose();
 
-    expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
-  });
-
-  test('notifies on change', async () => {
-    const terminals = setUp();
-    const listener = vi.fn();
-    terminals.onChange(listener);
-
-    const scope = APPLICATION_SCOPE.child();
-    terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
-    scope.dispose();
-
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(terminals.contextMenu.peek()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -265,7 +253,7 @@ describe('addContextMenu', () => {
     const terminals = setUp();
     terminals.addContextMenu(scope, [{ id: 'reactions', items: [] }]);
 
-    expect(terminals.contextMenu).toEqual(DEFAULT_CONTEXT_MENU);
+    expect(terminals.contextMenu.peek()).toEqual(DEFAULT_CONTEXT_MENU);
   });
 });
 

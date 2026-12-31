@@ -3,7 +3,7 @@ import type { TerminalSessionId } from '@elsewise/frontend-plugin';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { useApplicationManager } from '@/application-context';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
-import { useTerminalManager } from '@/terminal/terminal-manager';
+import { useWatch } from '@/hooks';
 
 /**
  * The terminal's context menu.
@@ -23,7 +23,7 @@ export function TerminalContextMenu({
   render: CommandContextMenuProps['render'];
 }) {
   const { terminals } = useApplicationManager();
-  const menu = useTerminalManager((manager) => manager.contextMenu);
+  const menu = useWatch(terminals.contextMenu);
   return (
     <CommandContextMenu
       menu={menu}

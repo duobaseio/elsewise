@@ -8,7 +8,7 @@ import type {
   TerminalView,
   UserProjectSettings,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { KeyedMap } from '@elsewise/otherwise';
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
@@ -54,7 +54,7 @@ export class TerminalManager implements Terminals {
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
   #currentRenaming: TerminalSessionId | null = null;
-  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu', () => this.#notify());
+  readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
 
@@ -272,8 +272,8 @@ export class TerminalManager implements Terminals {
   /**
    * The context menu's deduplicated groups, in order of first addition.
    */
-  get contextMenu(): readonly ContextMenuGroup[] {
-    return this.#contextMenus.groups.peek();
+  get contextMenu(): ValueListenable<readonly ContextMenuGroup[]> {
+    return this.#contextMenus.groups;
   }
 
   /**
