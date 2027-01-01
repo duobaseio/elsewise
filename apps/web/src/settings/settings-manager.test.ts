@@ -222,32 +222,66 @@ describe('frontend', () => {
   });
 });
 
-describe('setFrontend', () => {
-  test('replaces settings', () => {
+describe('updateFrontend', () => {
+  function bridge(setFrontend = vi.fn(async () => {})) {
+    vi.stubGlobal('window', { bridge: { settings: { setFrontend } } });
+    return setFrontend;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('replaces settings with what update returns for them', () => {
+    bridge();
+    const settings = new SettingsManager(DAEMONS);
+    const update = vi.fn(() => MINE);
+
+    settings.updateFrontend(update);
+
+    expect(update).toHaveBeenCalledWith(DEFAULT_FRONTEND_SETTINGS);
+    expect(settings.frontend.peek()).toBe(MINE);
+  });
+
+  test('saves settings', () => {
+    const setFrontend = bridge();
     const settings = new SettingsManager(DAEMONS);
 
-    settings.setFrontend(MINE);
+    settings.updateFrontend(() => MINE);
+
+    expect(setFrontend).toHaveBeenCalledExactlyOnceWith(MINE);
+  });
+
+  test('keeps settings whose save fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    bridge(vi.fn(async () => Promise.reject(new Error('disk full'))));
+    const settings = new SettingsManager(DAEMONS);
+
+    settings.updateFrontend(() => MINE);
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(settings.frontend.peek()).toBe(MINE);
+    error.mockRestore();
+  });
+
+  test('replaces settings without bridge', () => {
+    vi.stubGlobal('window', {});
+    const settings = new SettingsManager(DAEMONS);
+
+    settings.updateFrontend(() => MINE);
 
     expect(settings.frontend.peek()).toBe(MINE);
   });
 
   test('calls listener with each new settings', () => {
+    bridge();
     const settings = new SettingsManager(DAEMONS);
     const listener = vi.fn();
     settings.frontend.watchUnscoped(listener);
-    settings.setFrontend(MINE);
-    settings.setFrontend(DEFAULT_FRONTEND_SETTINGS);
+    settings.updateFrontend(() => MINE);
+    settings.updateFrontend(() => DEFAULT_FRONTEND_SETTINGS);
 
     expect(listener.mock.calls).toEqual([[MINE], [DEFAULT_FRONTEND_SETTINGS]]);
-  });
-
-  test('ignores unchanged settings', () => {
-    const settings = new SettingsManager(DAEMONS, [], MINE);
-    const listener = vi.fn();
-    settings.frontend.watchUnscoped(listener);
-    settings.setFrontend(structuredClone(MINE));
-
-    expect(listener).not.toHaveBeenCalled();
   });
 });
 

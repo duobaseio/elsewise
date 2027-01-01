@@ -8,7 +8,6 @@ import { render } from 'vitest-browser-react';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from './application';
 import { pluginStore } from './plugins';
 
@@ -101,7 +100,6 @@ export async function mount(
     window.bridge = undefined;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
     onSettingsChange: () => () => {},
@@ -117,6 +115,6 @@ export async function mount(
   } as unknown as DaemonManager);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: entries }) });
   const store = await pluginStore(plugins);
-  await render(await app(client, router, store));
+  await render((await app(client, router, settings, store)).routes);
   return router;
 }

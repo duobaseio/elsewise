@@ -7,7 +7,8 @@ import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-manager';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
-import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
+import { useUpdateFrontendSettingsSection } from '@/settings/settings-manager';
 
 const OPEN = 'elsewise.dev-tools.open';
 const POSITION = 'elsewise.dev-tools.position';
@@ -33,9 +34,9 @@ export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
   const application = useApplicationManager();
   const themes = useWatch(application.appearance.themes);
+  const set = useUpdateFrontendSettingsSection('appearance');
   const systemIconThemes = useWatch(application.appearance.systemIconThemes);
   const fileIconThemes = useWatch(application.appearance.fileIconThemes);
-  const set = useUpdateFrontendSettingsSection('appearance');
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === 'true');
   const area = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);

@@ -1,6 +1,7 @@
 import {
   DEFAULT_DAEMON_SETTINGS,
   DEFAULT_FRONTEND_SETTINGS,
+  type FrontendSettings,
   type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,8 +25,6 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Route as ProjectRoute } from '@/routes/settings/project/$daemon/$project/route';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { appearanceManager } from './appearance';
 import { builtInApplication } from './commands';
 
 export const PROJECT = { daemon: LOCAL_DAEMON_ID, project: 'forui' };
@@ -52,10 +51,10 @@ export async function mount(
 ) {
   // The preview takes the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
+  };
   client.setQueryData(userProjectSettingsQuery(PROJECT).queryKey, user);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
@@ -70,10 +69,7 @@ export async function mount(
     },
   } as unknown as DaemonManager);
   const editor = new EditorManager(new DiffManager());
-  const application = builtInApplication({
-    appearance: appearanceManager({ client }),
-    editor,
-  });
+  const application = builtInApplication({ frontend, editor });
 
   const root = createRootRoute({
     component: () => (

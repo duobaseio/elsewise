@@ -1,6 +1,6 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { FrontendSettings } from '@elsewise/frontend-plugin';
-import { type QueryClient, QueryObserver } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { AppearanceManager, systemBrightness } from '@/appearance/appearance-manager';
 import { ApplicationManager } from '@/application-manager';
@@ -15,7 +15,6 @@ import type { PluginStore } from '@/plugins/plugin-store';
 import { ProjectManager } from '@/projects/project-manager';
 import type { WorkspaceStateStore } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 
@@ -64,13 +63,6 @@ export function createApplication(
   );
   application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
   application.diffs.addSources(APPLICATION_SCOPE, gitDiffSources(daemons));
-
-  // TODO: Remove once the settings hooks read and write the settings manager instead of the query.
-  new QueryObserver(client, frontendSettingsQuery).subscribe(({ data }) => {
-    if (data !== undefined) {
-      settings.setFrontend(data);
-    }
-  });
 
   return application;
 }

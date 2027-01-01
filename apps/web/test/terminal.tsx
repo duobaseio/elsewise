@@ -17,10 +17,8 @@ import {
   TerminalService,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { Terminal } from '@/terminal/terminal';
 import { TerminalManager } from '@/terminal/terminal-manager';
-import { appearanceManager } from './appearance';
 import { builtInApplication } from './commands';
 
 export const SETTINGS: FrontendSettings = {
@@ -45,7 +43,6 @@ export function session() {
 
 export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview = false) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const createTerminal = async () =>
     create(CreateTerminalResponseSchema, { terminal: { id: 'tokyo-1', name: 'Terminal' } });
   // Terminals attach when first shown, to a shell that sends nothing.
@@ -77,7 +74,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
     ),
   );
   const terminals = new TerminalManager(client, daemons);
-  const application = builtInApplication({ appearance: appearanceManager({ client }), daemons, terminals });
+  const application = builtInApplication({ frontend: settings, daemons, terminals });
   const commands = application.commands;
   const { id } = await terminals.store.add({ daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' });
   const view = await terminals.open(id);
@@ -99,6 +96,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
   );
   await expect.poll(() => xterm.element).toBeDefined();
   return {
+    application,
     client,
     commands,
     screen,

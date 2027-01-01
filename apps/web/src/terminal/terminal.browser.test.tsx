@@ -1,11 +1,10 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
-import { DEFAULT_COMMANDS, DEFAULT_DAEMON_SETTINGS, type FrontendSettings, Theme } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, DEFAULT_DAEMON_SETTINGS, Theme } from '@elsewise/frontend-plugin';
 import type { Terminal as XTerm } from '@xterm/xterm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import dracula from '@/appearance/bundled/dracula.json';
 import elsewise from '@/appearance/bundled/elsewise.json';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { mount, rightClick, SETTINGS, session } from '../../test/terminal';
 
 // Drags the mouse across `text`, the first thing on the first row.
@@ -89,11 +88,11 @@ describe('Terminal', () => {
     });
 
     test('keeps bar', async () => {
-      const { client, xterm } = await mount(session());
-      client.setQueryData(frontendSettingsQuery.queryKey, {
+      const { application, xterm } = await mount(session());
+      application.settings.updateFrontend(() => ({
         ...SETTINGS,
         terminal: { ...SETTINGS.terminal, cursorStyle: 'bar' },
-      } satisfies FrontendSettings);
+      }));
       await expect.poll(() => xterm.options.cursorStyle).toBe('bar');
 
       xterm.focus();
@@ -255,7 +254,7 @@ describe('Terminal', () => {
 
   test('follows settings', async () => {
     const fake = session();
-    const { client, sendDaemonSettings, xterm } = await mount(fake);
+    const { application, sendDaemonSettings, xterm } = await mount(fake);
     const light = Theme.parse(elsewise).light?.terminal;
     await expect.poll(() => xterm.options.fontSize).toBe(12);
     expect(xterm.options.lineHeight).toBe(1.0625);
@@ -264,7 +263,7 @@ describe('Terminal', () => {
     expect(xterm.options.macOptionIsMeta).toBe(false);
     expect(xterm.options.theme?.background).toBe(light?.background);
 
-    client.setQueryData(frontendSettingsQuery.queryKey, {
+    application.settings.updateFrontend(() => ({
       ...SETTINGS,
       terminal: {
         theme: { source: 'elsewise', id: 'dracula' },
@@ -276,7 +275,7 @@ describe('Terminal', () => {
         macOptionClickForcesSelection: true,
         macOptionIsMeta: true,
       },
-    } satisfies FrontendSettings);
+    }));
     sendDaemonSettings({
       ...DEFAULT_DAEMON_SETTINGS,
       terminal: { ...DEFAULT_DAEMON_SETTINGS.terminal, scrollback: 2000 },

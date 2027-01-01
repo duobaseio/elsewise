@@ -7,7 +7,6 @@ import { render } from 'vitest-browser-react';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from '../../../../../test/application';
 
 afterEach(() => {
@@ -19,7 +18,6 @@ afterEach(() => {
 async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
   const updateSettings = vi.fn(async () => ({}));
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -40,7 +38,7 @@ async function mount(daemonSettings = DEFAULT_DAEMON_SETTINGS) {
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/advanced'] }),
   });
-  await render(await app(client, router));
+  await render((await app(client, router)).routes);
   await expect.element(page.getByRole('heading', { name: 'Advanced', level: 1 })).toBeVisible();
   return { router, updateSettings };
 }

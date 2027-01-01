@@ -222,7 +222,7 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            onFrontendSettingsChange: () => events.push('settings'),
+            onPluginFrontendSettingsChange: () => events.push('settings'),
             onTerminalOpen(scope) {
               scope.add(async () => {
                 events.push('dispose started');
@@ -238,7 +238,7 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
+    await settings.setPluginFrontend('a', { greeting: 'hi' });
     gate.resolve();
     await disabled;
 
@@ -276,23 +276,6 @@ describe('enable', () => {
     ]);
 
     expect(events).toEqual([`keymap ${commands.keymap.commands.size - 1} with application`]);
-  });
-
-  test('calls frontend settings listener while enabled', async () => {
-    const { settings, store, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return { onFrontendSettingsChange: (app, settings) => events.push('keymap ' + settings.keymap.id + (app.settings ? ' with application' : '')) };
-        }
-      `),
-    );
-    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
-    await store.disable('a');
-    settings.setFrontend(DEFAULT_FRONTEND_SETTINGS);
-
-    expect(events).toEqual(['keymap mine with application']);
   });
 
   test('calls daemon settings listener while enabled', async () => {
@@ -388,11 +371,11 @@ describe('enable', () => {
       'a',
       plugin(`
         export default function () {
-          return { onFrontendSettingsChange() { throw new Error('failed'); } };
+          return { onPluginFrontendSettingsChange() { throw new Error('failed'); } };
         }
       `),
     );
-    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
+    await settings.setPluginFrontend('a', { greeting: 'hi' });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
@@ -405,7 +388,7 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            async onFrontendSettingsChange() {
+            async onPluginFrontendSettingsChange() {
               await Promise.resolve();
               throw new Error('failed');
             },
@@ -413,7 +396,7 @@ describe('enable', () => {
         }
       `),
     );
-    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
+    await settings.setPluginFrontend('a', { greeting: 'hi' });
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');

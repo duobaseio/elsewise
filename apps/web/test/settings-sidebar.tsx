@@ -11,7 +11,6 @@ import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-m
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from './commands';
 
@@ -44,10 +43,10 @@ export async function mount(
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
-  });
+  };
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     projects: {
       getProjects: async () => ({
@@ -59,7 +58,7 @@ export async function mount(
     },
   } as unknown as DaemonManager);
   const application = builtInApplication({
-    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS]),
+    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS], frontend),
   });
   const router = createRouter({
     routeTree: createRootRoute({

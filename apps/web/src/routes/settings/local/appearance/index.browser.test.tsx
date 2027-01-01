@@ -9,8 +9,6 @@ import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { appearanceManager } from '../../../../../test/appearance';
 import { builtInApplication } from '../../../../../test/commands';
 
 afterEach(() => {
@@ -43,7 +41,6 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   // The page links to its siblings, so it needs a router around it.
   const router = createRouter({
     routeTree: createRootRoute({
@@ -61,11 +58,11 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
           <ApplicationManagerContext
             value={builtInApplication({
-              appearance: appearanceManager({
-                client,
+              frontend: settings,
+              appearance: {
                 systemIconThemes: [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
                 fileIconThemes: [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
-              }),
+              },
             })}
           >
             <RouterProvider router={router} />

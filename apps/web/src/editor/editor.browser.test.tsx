@@ -29,8 +29,6 @@ import { Editor } from '@/editor/editor';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { fileIcons } from '@/editor/lsp/references';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { appearanceManager } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
 import { StubTransport } from '../../test/stub-transport';
 
@@ -56,18 +54,15 @@ const SETTINGS: FrontendSettings = {
 
 // Returns an application with `parts` whose appearance has the test colors.
 function themedApplication(parts: Parameters<typeof builtInApplication>[0]) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   return builtInApplication({
+    frontend: SETTINGS,
     ...parts,
-    appearance: appearanceManager({ client, themes: [{ id: 'test', theme: THEME }] }),
+    appearance: { themes: [{ id: 'test', theme: THEME }] },
   });
 }
 
 function shell(children: ReactNode) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
 }
 
 async function mountEditor(

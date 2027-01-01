@@ -5,7 +5,6 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from '../../../../../test/application';
 
 afterEach(() => {
@@ -19,12 +18,11 @@ async function mount({ lineWrapping = false, guides = [] as number[], viewport =
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, lineWrapping, visualGuides: guides },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/editor/Rust'] }),
   });
-  const routes = await app(client, router);
+  const { routes } = await app(client, router, settings);
   await render(
     <div className="h-dvh" style={{ width: viewport }}>
       {routes}

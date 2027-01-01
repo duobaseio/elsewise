@@ -2,11 +2,10 @@ import type { InstalledFrontendPlugin, LoadedFileIconTheme } from '@elsewise/bri
 import { FileIcon, FileIconProvider } from '@elsewise/components/components/file-icon';
 import { FileTree, useFileTree } from '@elsewise/components/components/file-tree';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, useWatch } from '@elsewise/frontend-plugin';
-import { QueryClient } from '@tanstack/react-query';
+import { ValueNotifier } from '@elsewise/otherwise';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { appearanceManager } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
 import { pluginStore } from '../../test/plugins';
@@ -36,15 +35,15 @@ const PLUGIN: InstalledFrontendPlugin = {
 // Renders a tab's icon for each of `main.ts` and `main.tf`, and a file tree with both in `src`. Returns a function
 // that updates the appearance settings.
 async function mount(appearance: Partial<FrontendSettings['appearance']>) {
-  const client = new QueryClient();
+  const frontend = new ValueNotifier(DEFAULT_FRONTEND_SETTINGS);
   const set = (appearance: Partial<FrontendSettings['appearance']>) =>
-    client.setQueryData(frontendSettingsQuery.queryKey, {
+    frontend.set({
       ...DEFAULT_FRONTEND_SETTINGS,
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, ...appearance },
     });
   set(appearance);
   const { plugins } = await pluginStore([PLUGIN]);
-  const manager = appearanceManager({ client, plugins, fileIconThemes: [{ id: 'flat', theme: FLAT }] });
+  const manager = appearanceManager({ frontend, plugins, fileIconThemes: [{ id: 'flat', theme: FLAT }] });
 
   await render(
     <ApplicationManagerContext value={builtInApplication({ appearance: manager })}>

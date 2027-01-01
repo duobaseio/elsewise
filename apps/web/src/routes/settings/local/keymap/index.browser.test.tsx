@@ -7,7 +7,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from '../../../../../test/application';
 import { pluginStore } from '../../../../../test/plugins';
 
@@ -104,13 +103,12 @@ async function mount(
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/keymap'] }),
   });
   const store = await pluginStore(plugins);
-  await render(await app(client, router, store));
+  await render((await app(client, router, settings, store)).routes);
   await expect.element(page.getByRole('heading', { name: 'Keymap' })).toBeVisible();
   return { save, setUserKeymap, deleteUserKeymap };
 }

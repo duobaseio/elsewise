@@ -17,11 +17,12 @@ import { isEqual, KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
 import { useMemo, useReducer, useRef } from 'react';
+import { useApplicationManager } from '@/application-manager';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
 import { type Plugin, usePluginStore } from '@/plugins/plugin-store';
-import { frontendSettingsQuery, useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 // Commands that still run when their keybindings are pressed while a terminal has focus.
 // TODO: Let users and plugins change the list once we implement it in terminal settings.
@@ -156,6 +157,7 @@ export function useUpdateKeymap(): KeymapChanges {
   const selected = useFrontendSettings(undefined, (settings) => settings.keymap);
   const keymaps = useLoadedKeymaps();
   const client = useQueryClient();
+  const { settings } = useApplicationManager();
   const copy = useCopyKeymap();
 
   const save = useSaveKeymap();
@@ -169,7 +171,7 @@ export function useUpdateKeymap(): KeymapChanges {
   }
 
   const write = (change: (changes: Changes) => Changes | undefined) => {
-    const id = client.getQueryData(frontendSettingsQuery.queryKey)?.keymap ?? selected;
+    const id = settings.frontend.peek().keymap;
     const user =
       id.source === 'user'
         ? client.getQueryData(userKeymapsQuery.queryKey)?.find((entry) => entry.id === id.id)
@@ -229,7 +231,7 @@ export function resolveKeymap(keymaps: ReadonlyMap<KeymapId, Keymap>, id: Keymap
  */
 export function useCopyKeymap(): (keymap: Keymap) => string {
   const client = useQueryClient();
-  const updateSettings = useUpdateFrontendSettings();
+  const application = useApplicationManager();
   const save = useSaveKeymap();
 
   return (keymap) => {
@@ -256,7 +258,7 @@ export function useCopyKeymap(): (keymap: Keymap) => string {
     void client.cancelQueries(userKeymapsQuery);
     client.setQueryData(userKeymapsQuery.queryKey, (current) => [...(current ?? []), { id, keymap: copy }]);
     save(id, copy);
-    updateSettings((settings) => ({ ...settings, keymap: { source: 'user', id } }));
+    application.settings.updateFrontend((settings) => ({ ...settings, keymap: { source: 'user', id } }));
     return id;
   };
 }
@@ -288,7 +290,7 @@ export function useRenameKeymap(): (id: string, name: string) => void {
  */
 export function useDeleteKeymap(): (id: string) => void {
   const client = useQueryClient();
-  const updateSettings = useUpdateFrontendSettings();
+  const application = useApplicationManager();
   const { mutate } = useMutation({
     mutationFn: async (id: string) => window.bridge?.settings?.deleteUserKeymap(id),
     onError: (error: unknown) => {
@@ -300,7 +302,7 @@ export function useDeleteKeymap(): (id: string) => void {
     void client.cancelQueries(userKeymapsQuery);
     client.setQueryData(userKeymapsQuery.queryKey, (entries) => entries?.filter((entry) => entry.id !== id));
     mutate(id);
-    updateSettings((settings) => ({ ...settings, keymap: DEFAULT_FRONTEND_SETTINGS.keymap }));
+    application.settings.updateFrontend((settings) => ({ ...settings, keymap: DEFAULT_FRONTEND_SETTINGS.keymap }));
   };
 }
 

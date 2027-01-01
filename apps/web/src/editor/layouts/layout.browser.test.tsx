@@ -36,8 +36,6 @@ import {
 } from '@/editor/layouts/layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { appearanceManager } from '../../../test/appearance';
 import { builtInApplication } from '../../../test/commands';
 import { StubTransport } from '../../../test/stub-transport';
 
@@ -116,8 +114,7 @@ async function mount(
   }: MountOptions = {},
 ) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
-  const application = builtInApplication({ appearance: appearanceManager({ client }), editor });
+  const application = builtInApplication({ frontend: settings, editor });
   const commands = application.commands;
   let setSource: (source: EditorSource) => void = () => {};
   let setCode: (code: string) => void = () => {};
@@ -156,7 +153,7 @@ async function mount(
   return {
     view,
     commands,
-    settings: (settings: FrontendSettings) => client.setQueryData(frontendSettingsQuery.queryKey, settings),
+    settings: (settings: FrontendSettings) => application.settings.updateFrontend(() => settings),
     source: (source: EditorSource) => setSource(source),
     code: (code: string) => setCode(code),
   };

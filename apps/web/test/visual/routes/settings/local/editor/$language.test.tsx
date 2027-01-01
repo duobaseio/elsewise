@@ -5,16 +5,12 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
-import { DaemonsManager } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Language } from '@/routes/settings/local/editor/$language';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsManager } from '@/settings/settings-manager';
-import { appearanceManager } from '../../../../../appearance';
 import { builtInApplication } from '../../../../../commands';
 
 import { THEMES } from '../../../../../sheet';
@@ -30,18 +26,13 @@ async function mount(
   await page.viewport(width, 640);
   // The preview takes the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
-  });
+  };
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsManager(new DaemonsManager(client));
-  const application = builtInApplication({
-    appearance: appearanceManager({ client }),
-    editor,
-    settings,
-  });
+  const application = builtInApplication({ frontend, editor });
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (

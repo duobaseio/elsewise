@@ -97,14 +97,6 @@ export class PluginStore extends PluginResolver<
       );
     }
 
-    if (plugin.onFrontendSettingsChange) {
-      listeners.add(
-        application.settings.frontend.watchUnscoped((settings) =>
-          this.call(id, 'onFrontendSettingsChange', () => plugin.onFrontendSettingsChange?.(application, settings)),
-        ),
-      );
-    }
-
     if (plugin.onDaemonSettingsChange) {
       listeners.add(
         application.settings.onDaemonChange((daemon, settings) =>

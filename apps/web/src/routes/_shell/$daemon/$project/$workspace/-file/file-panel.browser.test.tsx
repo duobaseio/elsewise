@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { DEFAULT_FRONTEND_SETTINGS, EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
+import { EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -22,7 +22,6 @@ import { EDITOR_UNIFIED_DIFF } from '@/editor/diff/commands';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { GetWorkspacesResponseSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { fakeFileSystem } from '../../../../../../../test/fake-file-system';
 import { StubTransport } from '../../../../../../../test/stub-transport';
@@ -53,7 +52,6 @@ async function mount(content: string | Uint8Array) {
         }),
     },
   } as unknown as DaemonManager);
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
 
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });

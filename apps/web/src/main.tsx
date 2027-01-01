@@ -1,5 +1,5 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { DEFAULT_ROUTES } from '@elsewise/frontend-plugin';
+import { DEFAULT_FRONTEND_SETTINGS, DEFAULT_ROUTES } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
@@ -14,7 +14,6 @@ import { projectLayoutQuery } from '@/projects/layout';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { type FileRouteTypes, routeTree } from '@/routeTree.gen';
 import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 
 // A route's params become `${string}`, so a path function's return type matches its route.
 type Pattern<T extends string> = T extends `${infer Head}$${string}/${infer Tail}`
@@ -61,7 +60,7 @@ window.bridge?.settings?.onChange((changed) => {
 // Plugins, settings, the user's themes, keymaps and icon themes, and the project layout are awaited here so the first
 // render has them and never shows a fallback.
 const [frontend, userKeymaps] = await Promise.all([
-  queryClient.query(frontendSettingsQuery),
+  window.bridge?.settings?.frontend(),
   queryClient.query(userKeymapsQuery),
   plugins.loadAll(),
   themes.peekPromise(),
@@ -83,7 +82,7 @@ const application = createApplication(
   router,
   plugins,
   workspaces,
-  frontend,
+  frontend ?? DEFAULT_FRONTEND_SETTINGS,
   themes,
   systemIconThemes,
   fileIconThemes,

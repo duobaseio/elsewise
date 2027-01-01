@@ -388,10 +388,10 @@ describe('Tab', () => {
   test('shows no tooltip while tab tooltips are off', async () => {
     const mounted = await mount();
     const frontend = mounted.application.settings.frontend.peek();
-    mounted.application.settings.setFrontend({
+    mounted.application.settings.updateFrontend(() => ({
       ...frontend,
       workspace: { ...frontend.workspace, tabTooltips: false },
-    });
+    }));
 
     await hoverReport(mounted);
     await new Promise((resolve) => setTimeout(resolve, 1000));

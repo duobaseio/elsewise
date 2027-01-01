@@ -22,9 +22,6 @@ import { useApplicationManager } from '@/application-manager';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
 
-/**
- * The settings as plugins see them.
- */
 export class SettingsManager implements Settings {
   readonly #listeners = new Set<() => void>();
   readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
@@ -52,8 +49,13 @@ export class SettingsManager implements Settings {
     return this.#frontend;
   }
 
-  setFrontend(settings: FrontendSettings): void {
+  updateFrontend(update: (settings: FrontendSettings) => FrontendSettings): void {
+    const settings = update(this.#frontend.peek());
     this.#frontend.set(settings);
+    // TODO: Log this properly
+    window.bridge?.settings?.setFrontend(settings).catch((error: unknown) => {
+      console.error('settings: save failed', error);
+    });
   }
 
   async daemon(daemon: string): Promise<DaemonSettings> {
@@ -313,4 +315,12 @@ export function useSettingsManager<T>(select?: (settings: SettingsManager) => T)
   const settings = useApplicationManager().settings;
   const subscribe = useCallback((listener: () => void) => settings.onChange(listener), [settings]);
   return useSyncExternalStore(subscribe, () => (select === undefined ? settings : select(settings)));
+}
+
+export function useUpdateFrontendSettingsSection<S extends keyof FrontendSettings>(
+  section: S,
+): (changes: Partial<FrontendSettings[S]>) => void {
+  const { settings } = useApplicationManager();
+  return (changes) =>
+    settings.updateFrontend((settings) => ({ ...settings, [section]: { ...settings[section], ...changes } }));
 }

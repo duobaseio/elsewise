@@ -14,7 +14,6 @@ import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore } from '@/plugins/plugin-store';
 import { routeTree } from '@/routeTree.gen';
 import { ProjectSettingsStore } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from './application';
 
 export const PROJECT = '/settings/project/local/forui';
@@ -123,10 +122,9 @@ export async function mount(
   } as unknown as DaemonManager;
 
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, daemon);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [entry] }) });
-  await render(await app(client, router, new PluginStore(), new ProjectSettingsStore(async () => daemon)));
+  await render((await app(client, router, DEFAULT_FRONTEND_SETTINGS, new PluginStore(), new ProjectSettingsStore(async () => daemon))).routes);
   if (workspaces === undefined) {
     await expect.element(target()).toBeVisible();
   }

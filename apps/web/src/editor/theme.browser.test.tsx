@@ -16,8 +16,6 @@ import { unifiedDiff } from '@/editor/layouts/unified-layout';
 import { scrollbarMarkerSources, scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { useThemeExtension } from '@/editor/theme';
 import { visualGuides } from '@/editor/visual-guides';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { appearanceManager } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
 
 const EDITOR = {
@@ -63,9 +61,9 @@ function mount(doc: string, extensions: Extension[]): Promise<EditorView> {
     resolve = r;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
   const application = builtInApplication({
-    appearance: appearanceManager({ client, themes: [{ id: 'test', theme: THEME }] }),
+    frontend: SETTINGS,
+    appearance: { themes: [{ id: 'test', theme: THEME }] },
   });
   render(
     <QueryClientProvider client={client}>

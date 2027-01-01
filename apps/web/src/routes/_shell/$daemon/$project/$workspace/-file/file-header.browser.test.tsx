@@ -37,7 +37,10 @@ async function mount(marker = true) {
   });
   const application = builtInApplication({ router });
   const frontend = application.settings.frontend.peek();
-  application.settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, unsavedBadges: marker } });
+  application.settings.updateFrontend(() => ({
+    ...frontend,
+    workspace: { ...frontend.workspace, unsavedBadges: marker },
+  }));
   await render(
     <ApplicationManagerContext value={application}>
       <RouterProvider router={router} />
@@ -130,7 +133,10 @@ describe('FileHeader', () => {
     open().document = () => '';
     const frontend = application.settings.frontend.peek();
 
-    application.settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, unsavedBadges: true } });
+    application.settings.updateFrontend(() => ({
+      ...frontend,
+      workspace: { ...frontend.workspace, unsavedBadges: true },
+    }));
 
     await expect.poll(marked).toBe(true);
   });

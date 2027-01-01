@@ -5,7 +5,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from '../../../../../test/application';
 
 const SETTINGS: FrontendSettings = {
@@ -50,12 +49,11 @@ async function mount(settings = SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ['/settings/local/editor'] }),
   });
-  await render(await app(client, router));
+  await render((await app(client, router, settings)).routes);
   await expect.element(page.getByRole('heading', { name: 'Editor' })).toBeVisible();
   return { save, router };
 }

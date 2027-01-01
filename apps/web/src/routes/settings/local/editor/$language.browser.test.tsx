@@ -6,7 +6,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { app } from '../../../../../test/application';
 import { pluginStore } from '../../../../../test/plugins';
 
@@ -83,13 +82,12 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [`/settings/local/editor/${language}`] }),
   });
   const store = await pluginStore(plugins);
-  await render(await app(client, router, store));
+  await render((await app(client, router, settings, store)).routes);
   await expect.element(page.getByRole('heading', { name: label })).toBeVisible();
   return { save, router };
 }

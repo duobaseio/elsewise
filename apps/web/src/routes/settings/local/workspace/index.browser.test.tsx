@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Workspace } from '@/routes/settings/local/workspace';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { builtInApplication } from '../../../../../test/commands';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -47,7 +48,6 @@ async function mount(
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(
     daemonQuery(LOCAL_DAEMON_ID).queryKey,
     new DaemonManager(
@@ -71,11 +71,13 @@ async function mount(
   );
   await render(
     <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <Workspace />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
+      <ApplicationManagerContext value={builtInApplication({ frontend: settings })}>
+        <PluginStoreContext value={new PluginStore()}>
+          <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
+            <Workspace />
+          </WorkspaceStateStoreContext>
+        </PluginStoreContext>
+      </ApplicationManagerContext>
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'Workspace' })).toBeVisible();

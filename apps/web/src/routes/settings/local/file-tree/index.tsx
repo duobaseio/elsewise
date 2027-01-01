@@ -2,7 +2,8 @@ import { Page, Row } from '@elsewise/components/components/settings';
 import { Switch } from '@elsewise/components/components/switch';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type SettingsSearchTerm } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
+import { useUpdateFrontendSettingsSection } from '@/settings/settings-manager';
 import { PatternRow } from '../-pattern-row';
 import { GitStatusBadgesHelp, IndentGuidesHelp, PathTooltipsHelp } from './-help';
 

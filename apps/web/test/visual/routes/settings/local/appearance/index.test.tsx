@@ -1,5 +1,4 @@
 import { HighlightProvider } from '@elsewise/components/components/settings';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
@@ -9,16 +8,12 @@ import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { frontendSettingsQuery } from '@/settings/settings';
-
-import { appearanceManager } from '../../../../../appearance';
 import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
 // Renders the appearance page on a sheet in `theme`.
 async function mount(theme: (typeof THEMES)[number]) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -40,7 +35,7 @@ async function mount(theme: (typeof THEMES)[number]) {
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+          <ApplicationManagerContext value={builtInApplication()}>
             <RouterProvider router={router} />
           </ApplicationManagerContext>
         </WorkspaceStateStoreContext>

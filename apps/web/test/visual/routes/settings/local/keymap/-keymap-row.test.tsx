@@ -1,4 +1,3 @@
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -7,7 +6,6 @@ import { ApplicationManagerContext } from '@/application-manager';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { KeymapRow } from '@/routes/settings/local/keymap/-keymap-row';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
@@ -18,7 +16,6 @@ test.each(THEMES)('keymap row actions (%s)', async (theme) => {
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(userKeymapsQuery.queryKey, []);
   await render(
     <QueryClientProvider client={client}>

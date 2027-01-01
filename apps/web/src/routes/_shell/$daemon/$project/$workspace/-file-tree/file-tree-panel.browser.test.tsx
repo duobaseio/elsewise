@@ -41,7 +41,6 @@ import { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_serv
 import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { ProjectManager } from '@/projects/project-manager';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { FileTreePanel } from './file-tree-panel';
 
@@ -156,7 +155,6 @@ async function mount(
   };
   const client = new QueryClient();
   client.setQueryData(daemonQuery(daemon).queryKey, fakeDaemon(git, fileSystem));
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
   const workspace = createRoute({
@@ -173,6 +171,7 @@ async function mount(
     history: createMemoryHistory({ initialEntries: [`/${daemon}/elsewise/singapore`] }),
   });
   const application = builtInApplication({
+    frontend: settings,
     router,
     projects: new ProjectManager(client, new DaemonsManager(client), router),
   });
