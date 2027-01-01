@@ -1,14 +1,13 @@
 import { create } from '@bufbuild/protobuf';
 import { DEFAULT_FRONTEND_SETTINGS, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
 import { describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
 import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
 import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
-import { OPEN_SETTINGS, useEditorSettings, useFrontendSettings } from '@/settings/settings';
+import { useEditorSettings, useFrontendSettings } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
@@ -136,29 +135,6 @@ describe('useEditorSettings', () => {
 
   test('falls back to editor without entry', async () => {
     await expect.element(await mount('TSX', 'tabSize')).toHaveTextContent('4');
-  });
-});
-
-describe('OPEN_SETTINGS', () => {
-  async function open(pathname: string): Promise<string> {
-    const router = createRouter({
-      routeTree: createRootRoute(),
-      history: createMemoryHistory({ initialEntries: [pathname] }),
-    });
-    const application = builtInApplication();
-
-    OPEN_SETTINGS.run({ ...application, router });
-
-    await new Promise((resolve) => setTimeout(resolve));
-    return router.history.location.pathname;
-  }
-
-  test('opens settings', async () => {
-    await expect(open('/Elsewise/Singapore')).resolves.toBe('/settings');
-  });
-
-  test('keeps open settings page', async () => {
-    await expect(open('/settings/local/terminal')).resolves.toBe('/settings/local/terminal');
   });
 });
 

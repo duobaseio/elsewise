@@ -4,7 +4,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
-import { OPEN_SETTINGS } from '@/settings/settings';
+import { OPEN_SETTINGS } from '@/settings/commands';
 import { builtInApplication } from '../../../test/commands';
 import { Route } from './route';
 
