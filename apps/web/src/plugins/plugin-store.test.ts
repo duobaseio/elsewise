@@ -23,6 +23,7 @@ import {
 import { PluginStore } from '@/plugins/plugin-store';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
+import { loaded } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE: WorkspaceId = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
@@ -36,7 +37,9 @@ function setUp() {
     brightness,
     new ValueNotifier(DEFAULT_FRONTEND_SETTINGS),
     new ValueNotifier([]),
-    new ValueNotifier({ status: 'data', value: [] }),
+    loaded([]),
+    loaded([]),
+    loaded([]),
   );
   const editor = new EditorManager(new DiffManager());
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };

@@ -5,8 +5,6 @@ import { Toggle } from '@elsewise/components/components/toggle';
 import { type Brightness, type Density, useWatch } from '@elsewise/frontend-plugin';
 import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLoadedFileIconThemes } from '@/appearance/file-icons';
-import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
 import { useApplicationManager } from '@/application-manager';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
@@ -33,9 +31,10 @@ const MIN_THROW_SPEED = 4;
  */
 export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
-  const themes = useWatch(useApplicationManager().appearance.themes);
-  const systemIconThemes = useLoadedSystemIconThemes();
-  const fileIconThemes = useLoadedFileIconThemes();
+  const application = useApplicationManager();
+  const themes = useWatch(application.appearance.themes);
+  const systemIconThemes = useWatch(application.appearance.systemIconThemes);
+  const fileIconThemes = useWatch(application.appearance.fileIconThemes);
   const set = useUpdateFrontendSettingsSection('appearance');
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === 'true');
   const area = useRef<HTMLDivElement>(null);

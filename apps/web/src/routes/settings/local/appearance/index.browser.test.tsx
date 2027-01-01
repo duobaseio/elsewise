@@ -37,8 +37,8 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
-      userSystemIconThemes: async () => [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
-      userFileIconThemes: async () => [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };
@@ -59,7 +59,15 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+          <ApplicationManagerContext
+            value={builtInApplication({
+              appearance: appearanceManager({
+                client,
+                systemIconThemes: [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
+                fileIconThemes: [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
+              }),
+            })}
+          >
             <RouterProvider router={router} />
           </ApplicationManagerContext>
         </WorkspaceStateStoreContext>

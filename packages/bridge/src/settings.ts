@@ -11,6 +11,11 @@ import type {
 import type { LoadedFileIconTheme, LoadedSystemIconTheme } from './icon';
 
 /**
+ * A user's theme or an error.
+ */
+export type UserTheme<T> = { id: string; theme: T } | { id: string; error: string };
+
+/**
  * The persisted application and plugins' settings.
  */
 export interface SettingsBridge {
@@ -82,7 +87,7 @@ export interface SettingsBridge {
    * Returns the user's themes in `<frontend config folder>/themes`, each identified by its file name without `.json`,
    * or with why it could not be read.
    */
-  userThemes(): Promise<({ id: string; theme: Theme } | { id: string; error: string })[]>;
+  userThemes(): Promise<UserTheme<Theme>[]>;
 
   /**
    * Sets the user's theme with `id`, replacing any existing one.
@@ -122,13 +127,13 @@ export interface SettingsBridge {
    * Returns the user's system icon themes in `<frontend config folder>/system-icon-themes`, each identified by its
    * folder's name, or with why its `theme.json` could not be read.
    */
-  userSystemIconThemes(): Promise<({ id: string; theme: LoadedSystemIconTheme } | { id: string; error: string })[]>;
+  userSystemIconThemes(): Promise<UserTheme<LoadedSystemIconTheme>[]>;
 
   /**
    * Returns the user's file icon themes in `<frontend config folder>/file-icon-themes`, each identified by its folder's
    * name, or with why its `theme.json` could not be read.
    */
-  userFileIconThemes(): Promise<({ id: string; theme: LoadedFileIconTheme } | { id: string; error: string })[]>;
+  userFileIconThemes(): Promise<UserTheme<LoadedFileIconTheme>[]>;
 
   /**
    * Calls `listener` when the user's themes, keymaps or icon themes change on disk.

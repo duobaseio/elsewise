@@ -6,8 +6,6 @@ import { useWatch } from '@elsewise/frontend-plugin';
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect } from 'react';
 import type { AppearanceManager } from '@/appearance/appearance-manager';
-import { useActiveFileIcons } from '@/appearance/file-icons';
-import { useActiveSystemIcons } from '@/appearance/system-icons';
 import { useApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
 import { DevToolsMenu } from '@/dev-tools/dev-tools-menu';
@@ -40,8 +38,8 @@ const GENERIC_FAMILIES = new Set([
 function RootComponent() {
   const plugins = usePluginStore();
   const application = useApplicationManager();
-  const icons = useActiveSystemIcons();
-  const fileIcons = useActiveFileIcons();
+  const icons = useWatch(application.appearance.systemIcons);
+  const fileIcons = useWatch(application.appearance.fileIcons);
   const { keymap } = useSelectedKeymap();
   const frontend = useFrontendSettings(undefined);
   const { appearance, commands } = application;

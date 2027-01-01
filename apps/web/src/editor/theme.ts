@@ -541,8 +541,9 @@ export const METRICS = EditorView.theme({
  * Returns the CodeMirror extension that applies the editor's theme.
  */
 export function useThemeExtension(): Extension {
-  const { editor } = useWatch(useApplicationManager().appearance.theme);
-  const brightness = useWatch(useApplicationManager().appearance.brightness);
+  const { appearance } = useApplicationManager();
+  const { editor } = useWatch(appearance.theme);
+  const brightness = useWatch(appearance.brightness);
 
   return useMemo(() => {
     const spec: Record<string, Record<string, string>> = {};

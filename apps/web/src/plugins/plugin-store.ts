@@ -8,7 +8,7 @@ import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSn
 import type { Keymap, Plugin as PluginImplementation, TerminalView, Theme } from '@elsewise/frontend-plugin';
 import type { DisposableScope, Scope } from '@elsewise/otherwise';
 import { createContext, useContext } from 'react';
-import { fileIconWarnings } from '@/appearance/file-icons';
+import { fileIconWarnings } from '@/appearance/appearance-manager';
 import type { ApplicationManager } from '@/application-manager';
 
 export type Plugin = PluginSnapshot<EnabledPlugin>;

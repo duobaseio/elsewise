@@ -30,6 +30,8 @@ export function createApplication(
   workspaces: WorkspaceStateStore,
   frontend: FrontendSettings,
   userThemes: ConstructorParameters<typeof AppearanceManager>[3],
+  userSystemIconThemes: ConstructorParameters<typeof AppearanceManager>[4],
+  userFileIconThemes: ConstructorParameters<typeof AppearanceManager>[5],
   userKeymaps: Parameters<typeof loadedKeymaps>[0],
 ): ApplicationManager {
   // TODO: Pass the settings manager's frontend settings once it holds them as a value.
@@ -43,7 +45,14 @@ export function createApplication(
     frontend,
   );
   const application = new ApplicationManager(
-    new AppearanceManager(systemBrightness(), frontendSettings, plugins.plugins, userThemes),
+    new AppearanceManager(
+      systemBrightness(),
+      frontendSettings,
+      plugins.plugins,
+      userThemes,
+      userSystemIconThemes,
+      userFileIconThemes,
+    ),
     router,
     settings,
     daemons,

@@ -3,9 +3,7 @@ import { DEFAULT_ROUTES } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
-import { userThemes } from '@/appearance/appearance-manager';
-import { userFileIconThemesQuery } from '@/appearance/file-icons';
-import { userSystemIconThemesQuery } from '@/appearance/system-icons';
+import { userFileIconThemes, userSystemIconThemes, userThemes } from '@/appearance/appearance-manager';
 import { createApplication } from '@/application';
 import { ApplicationManagerContext } from '@/application-manager';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
@@ -34,6 +32,8 @@ const plugins = new PluginStore();
 const workspaces = new WorkspaceStateStore(window.bridge?.workspaces);
 const projectSettings = new ProjectSettingsStore((id) => queryClient.query(daemonQuery(id)));
 const themes = userThemes(APPLICATION_SCOPE);
+const systemIconThemes = userSystemIconThemes(APPLICATION_SCOPE);
+const fileIconThemes = userFileIconThemes(APPLICATION_SCOPE);
 
 // TODO: Disable the plugins and save the workspaces on reloads from the menu or DevTools
 import.meta.hot?.on('vite:beforeFullReload', () => Promise.all([plugins.dispose(), workspaces.flush()]));
@@ -50,10 +50,10 @@ window.bridge?.settings?.onChange((changed) => {
       void queryClient.refetchQueries(userKeymapsQuery);
       break;
     case 'system-icon-themes':
-      void queryClient.refetchQueries(userSystemIconThemesQuery);
+      systemIconThemes.retry();
       break;
     case 'file-icon-themes':
-      void queryClient.refetchQueries(userFileIconThemesQuery);
+      fileIconThemes.retry();
       break;
   }
 });
@@ -65,8 +65,8 @@ const [frontend, userKeymaps] = await Promise.all([
   queryClient.query(userKeymapsQuery),
   plugins.loadAll(),
   themes.peekPromise(),
-  queryClient.query(userSystemIconThemesQuery),
-  queryClient.query(userFileIconThemesQuery),
+  systemIconThemes.peekPromise(),
+  fileIconThemes.peekPromise(),
   queryClient.query(projectLayoutQuery),
 ]);
 
@@ -78,7 +78,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const application = createApplication(queryClient, router, plugins, workspaces, frontend, themes, userKeymaps);
+const application = createApplication(
+  queryClient,
+  router,
+  plugins,
+  workspaces,
+  frontend,
+  themes,
+  systemIconThemes,
+  fileIconThemes,
+  userKeymaps,
+);
 const languageServers = new LanguageServers(application.editor);
 
 const root = document.getElementById('app');

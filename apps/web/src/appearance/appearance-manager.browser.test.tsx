@@ -1,13 +1,11 @@
 import type { InstalledFrontendPlugin, LoadedFileIconTheme } from '@elsewise/bridge';
 import { FileIcon, FileIconProvider } from '@elsewise/components/components/file-icon';
 import { FileTree, useFileTree } from '@elsewise/components/components/file-tree';
-import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, useWatch } from '@elsewise/frontend-plugin';
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { useActiveFileIcons, userFileIconThemesQuery } from '@/appearance/file-icons';
-import { ApplicationManagerContext } from '@/application-manager';
-import { PluginStoreContext } from '@/plugins/plugin-store';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { appearanceManager } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
@@ -45,16 +43,13 @@ async function mount(appearance: Partial<FrontendSettings['appearance']>) {
       appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, ...appearance },
     });
   set(appearance);
-  client.setQueryData(userFileIconThemesQuery.queryKey, [{ id: 'flat', theme: FLAT }]);
+  const { plugins } = await pluginStore([PLUGIN]);
+  const manager = appearanceManager({ client, plugins, fileIconThemes: [{ id: 'flat', theme: FLAT }] });
 
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={await pluginStore([PLUGIN])}>
-        <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
-          <Harness />
-        </ApplicationManagerContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <ApplicationManagerContext value={builtInApplication({ appearance: manager })}>
+      <Harness />
+    </ApplicationManagerContext>,
   );
   await vi.waitFor(() => expect(tree().querySelectorAll('[data-type="item"]')).toHaveLength(3));
   return set;
@@ -62,7 +57,7 @@ async function mount(appearance: Partial<FrontendSettings['appearance']>) {
 
 function Harness() {
   return (
-    <FileIconProvider icons={useActiveFileIcons()}>
+    <FileIconProvider icons={useWatch(useApplicationManager().appearance.fileIcons)}>
       <span data-testid="ts">
         <FileIcon name="main.ts" />
       </span>
@@ -110,7 +105,7 @@ function folder(): string {
   return getComputedStyle(lane, '::after').backgroundImage;
 }
 
-describe('useActiveFileIcons', () => {
+describe('fileIcons', () => {
   test('follows selected theme', async () => {
     const set = await mount({ brightness: 'light' });
     expect(tab('ts')).toBeUndefined();
