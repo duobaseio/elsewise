@@ -2,8 +2,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/co
 import { useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
-import { CommandContextMenu } from '@/command/context-menu/context-menu';
+import { useApplicationManager } from '@/application-manager';
+import { CommandContextMenu } from '@/command/context-menu';
 import { DraggableTab } from './draggable-tab';
 
 /**
@@ -42,7 +42,7 @@ export function Tab(props: IDockviewPanelHeaderProps) {
 
               const dock = docks.active;
               const content =
-                !application.settings.frontend.workspace.tabTooltips ||
+                !application.settings.frontend.peek().workspace.tabTooltips ||
                 details.reason === 'trigger-focus' ||
                 dock === null ||
                 panel === null

@@ -14,14 +14,15 @@ import {
   type EditorDocumentLayout,
   type FrontendSettings,
   type LanguageServer,
+  Theme,
 } from '@elsewise/frontend-plugin';
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
+import elsewise from '@/appearance/bundled/elsewise.json';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
@@ -35,7 +36,6 @@ import {
 } from '@/editor/layouts/layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../test/commands';
 import { StubTransport } from '../../../test/stub-transport';
 
@@ -114,8 +114,7 @@ async function mount(
   }: MountOptions = {},
 ) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
-  const application = builtInApplication({ editor });
+  const application = builtInApplication({ frontend: settings, editor });
   const commands = application.commands;
   let setSource: (source: EditorSource) => void = () => {};
   let setCode: (code: string) => void = () => {};
@@ -154,7 +153,7 @@ async function mount(
   return {
     view,
     commands,
-    settings: (settings: FrontendSettings) => client.setQueryData(frontendSettingsQuery.queryKey, settings),
+    settings: (settings: FrontendSettings) => application.settings.updateFrontend(() => settings),
     source: (source: EditorSource) => setSource(source),
     code: (code: string) => setCode(code),
   };
@@ -221,8 +220,7 @@ afterEach(() => {
 
 // Returns the CSS color of Elsewise's `role` token at `brightness`.
 function tokenColor(role: 'keyword' | 'comment', brightness: 'light' | 'dark'): string {
-  const { tokens } = resolveActiveTheme(undefined, brightness).editor;
-  const hex = tokens[role]?.color;
+  const hex = Theme.parse(elsewise)[brightness]?.editor.tokens?.[role]?.color;
   if (hex === undefined) {
     throw new Error(`missing ${role} color`);
   }
@@ -735,6 +733,7 @@ describe('useEditorExtensions', () => {
     const editor = view();
     const host = editor.dom.parentElement;
     editor.dom.style.height = '200px';
+    await new Promise<void>((resolve) => editor.requestMeasure({ read: () => resolve() }));
     editor.scrollDOM.scrollTo(0, 900);
     await new Promise((resolve) => setTimeout(resolve, 100));
     const top = editor.scrollDOM.scrollTop;

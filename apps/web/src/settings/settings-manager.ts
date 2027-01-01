@@ -2,93 +2,101 @@ import {
   type DaemonSettings,
   DEFAULT_FRONTEND_SETTINGS,
   type FrontendSettings,
-  type Json,
-  type JsonSerializable,
   type LocalSettingsPanel,
-  type PluginId,
   type ProjectId,
   type ProjectSettings,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
   type Settings,
   type SettingsLanguagePreview,
-  type SettingUpdate,
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
-import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import {
+  awaited,
+  computed,
+  type Disposable,
+  KeyedMap,
+  type PromiseListenable,
+  type PromiseNotifier,
+  type Scope,
+  type ValueListenable,
+  ValueNotifier,
+} from '@elsewise/otherwise';
+import { useApplicationManager } from '@/application-manager';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
+import { PluginSettingsManager } from '@/settings/plugin-settings-manager';
 
-/**
- * The settings as plugins see them.
- */
 export class SettingsManager implements Settings {
-  readonly #listeners = new Set<() => void>();
-  readonly #frontendListeners = new Set<(settings: FrontendSettings) => void>();
-  readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
-  #sourceFrontend: FrontendSettings;
-  #currentFrontend: FrontendSettings;
-  #addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
-  #currentLocalPanels: readonly LocalSettingsPanel[] = [];
-  #currentRemotePanels: readonly RemoteSettingsPanel[] = [];
-  #currentProjectPanels: readonly ProjectSettingsPanel[] = [];
-  #addedPreviews: readonly (readonly SettingsLanguagePreview[])[] = [];
-  #currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
+  readonly plugins: PluginSettingsManager;
+  readonly localPanels: ValueListenable<readonly LocalSettingsPanel[]>;
+  readonly remotePanels: ValueListenable<readonly RemoteSettingsPanel[]>;
+  readonly projectPanels: ValueListenable<readonly ProjectSettingsPanel[]>;
+  readonly previews: ValueListenable<Readonly<Record<string, SettingsLanguagePreview>>>;
+  readonly #frontend: ValueNotifier<FrontendSettings>;
+  readonly #addedPanels = new ValueNotifier<
+    readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[]
+  >([]);
+  readonly #addedPreviews = new ValueNotifier<readonly (readonly SettingsLanguagePreview[])[]>([]);
+  readonly #userProjects = new KeyedMap<ProjectId, PromiseNotifier<UserProjectSettings>>(({ daemon, project }) => [
+    daemon,
+    project,
+  ]);
+  readonly #scope: Scope;
   readonly #daemons: DaemonsManager;
 
   constructor(
+    scope: Scope,
     daemons: DaemonsManager,
     defaults: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[] = [],
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
+    this.#scope = scope;
     this.#daemons = daemons;
-    this.#addedPanels = [defaults];
-    this.#updatePanels();
-    this.#sourceFrontend = frontend;
-    this.#currentFrontend = this.#freeze(structuredClone(frontend));
-  }
+    this.plugins = new PluginSettingsManager(daemons);
 
-  get frontend(): FrontendSettings {
-    return this.#currentFrontend;
-  }
+    this.#addedPanels.set([defaults]);
+    this.localPanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'local'),
+    );
+    this.remotePanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'remote'),
+    );
+    this.projectPanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'project'),
+    );
 
-  /**
-   * Sets the frontend's settings to a frozen copy of `settings`, and calls the listeners only if they changed.
-   */
-  set frontend(settings: FrontendSettings) {
-    if (settings === this.#sourceFrontend) {
-      return;
-    }
-
-    this.#sourceFrontend = settings;
-    this.#currentFrontend = this.#freeze(structuredClone(settings));
-    for (const listener of this.#frontendListeners) {
-      try {
-        listener(this.#currentFrontend);
-      } catch (error) {
-        console.error('Frontend settings listener failed', error);
+    this.previews = computed(({ watch }) => {
+      const previews: Record<string, SettingsLanguagePreview> = {};
+      for (const preview of watch(this.#addedPreviews).flat()) {
+        // Some languages, e.g. JS & JSX, share the same settings page.
+        const canonical = LANGUAGES[preview.language];
+        previews[canonical?.name ?? preview.language] = preview;
       }
-    }
+      return previews;
+    });
+
+    this.#frontend = new ValueNotifier(frontend);
   }
 
-  onFrontendChange(listener: (settings: FrontendSettings) => void): Disposable {
-    this.#frontendListeners.add(listener);
-    return () => {
-      this.#frontendListeners.delete(listener);
-    };
+  get frontend(): ValueListenable<FrontendSettings> {
+    return this.#frontend;
   }
 
-  #freeze<T>(value: T): T {
-    if (typeof value === 'object' && value !== null) {
-      for (const child of Object.values(value)) {
-        this.#freeze(child);
-      }
-      Object.freeze(value);
-    }
-    return value;
+  updateFrontend(update: (settings: FrontendSettings) => FrontendSettings): void {
+    const settings = update(this.#frontend.peek());
+    this.#frontend.set(settings);
+    // TODO: Log this properly
+    window.bridge?.settings?.setFrontend(settings).catch((error: unknown) => {
+      console.error('settings: save failed', error);
+    });
   }
 
   async daemon(daemon: string): Promise<DaemonSettings> {
@@ -113,33 +121,17 @@ export class SettingsManager implements Settings {
     };
   }
 
-  /**
-   * The built-in local panels, then those plugins added in order of addition.
-   */
-  get localPanels(): readonly LocalSettingsPanel[] {
-    return this.#currentLocalPanels;
-  }
-
-  /**
-   * The built-in remote panels, then those plugins added in order of addition.
-   */
-  get remotePanels(): readonly RemoteSettingsPanel[] {
-    return this.#currentRemotePanels;
-  }
-
-  /**
-   * The built-in project panels, then those plugins added in order of addition.
-   */
-  get projectPanels(): readonly ProjectSettingsPanel[] {
-    return this.#currentProjectPanels;
-  }
-
   add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]): void {
     if (scope.disposed) {
       return;
     }
 
-    const known = new Map(this.#addedPanels.flat().map((panel) => [panel.id, panel]));
+    const known = new Map(
+      this.#addedPanels
+        .peek()
+        .flat()
+        .map((panel) => [panel.id, panel]),
+    );
     const added = panels.filter((panel) => {
       if (known.has(panel.id)) {
         console.warn(`Settings panel ${panel.id} already exists`);
@@ -167,30 +159,16 @@ export class SettingsManager implements Settings {
       known.set(panel.id, panel);
       return true;
     });
-    this.#addedPanels = [...this.#addedPanels, added];
-    this.#updatePanels();
+    this.#addedPanels.set([...this.#addedPanels.peek(), added]);
     scope.add(() => {
       const removed = new Set(added.map((panel) => panel.id));
-      this.#addedPanels = this.#addedPanels
-        .filter((other) => other !== added)
-        .map((other) => other.filter((panel) => panel.in === undefined || !removed.has(panel.in)));
-      this.#updatePanels();
+      this.#addedPanels.set(
+        this.#addedPanels
+          .peek()
+          .filter((other) => other !== added)
+          .map((other) => other.filter((panel) => panel.in === undefined || !removed.has(panel.in))),
+      );
     });
-  }
-
-  #updatePanels() {
-    const panels = this.#addedPanels.flat();
-    this.#currentLocalPanels = panels.filter((panel) => panel.scope === 'local');
-    this.#currentRemotePanels = panels.filter((panel) => panel.scope === 'remote');
-    this.#currentProjectPanels = panels.filter((panel) => panel.scope === 'project');
-    this.#notify();
-  }
-
-  /**
-   * The previews plugins added, by language, a later addition replacing an earlier one.
-   */
-  get previews(): Readonly<Record<string, SettingsLanguagePreview>> {
-    return this.#currentPreviews;
   }
 
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void {
@@ -199,27 +177,20 @@ export class SettingsManager implements Settings {
     }
 
     const added = [...previews];
-    this.#addedPreviews = [...this.#addedPreviews, added];
-    this.#updatePreviews();
-    scope.add(() => {
-      this.#addedPreviews = this.#addedPreviews.filter((other) => other !== added);
-      this.#updatePreviews();
-    });
+    this.#addedPreviews.set([...this.#addedPreviews.peek(), added]);
+    scope.add(() => this.#addedPreviews.set(this.#addedPreviews.peek().filter((other) => other !== added)));
   }
 
   async resolvedFrontend(workspace: WorkspaceId): Promise<FrontendSettings> {
-    const [project, user] = await Promise.all([
-      this.project(workspace),
-      this.userProject({ daemon: workspace.daemon, project: workspace.project }),
-    ]);
-    const frontend = this.frontend;
+    const [project, user] = await Promise.all([this.project(workspace), this.userProject(workspace).peekPromise()]);
+    const frontend = this.#frontend.peek();
     const languages = { ...frontend.editor.languages };
 
     for (const [name, values] of Object.entries(user.editor?.languages ?? {})) {
       languages[name] = { ...languages[name], ...values };
     }
 
-    return this.#freeze({
+    return {
       ...frontend,
       editor: {
         ...frontend.editor,
@@ -238,7 +209,7 @@ export class SettingsManager implements Settings {
           project.workspace?.defaultBranchPrefix ??
           frontend.workspace.defaultBranchPrefix,
       },
-    });
+    };
   }
 
   async project(workspace: WorkspaceId): Promise<ProjectSettings> {
@@ -246,106 +217,40 @@ export class SettingsManager implements Settings {
     return daemon.projectSettings(workspace.project, workspace.workspace);
   }
 
-  async userProject(project: ProjectId): Promise<UserProjectSettings> {
-    return (await window.bridge?.settings?.userProject(project)) ?? {};
+  userProject(project: ProjectId): PromiseListenable<UserProjectSettings> {
+    return this.#userProject(project);
   }
 
-  async pluginFrontend(plugin: PluginId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginFrontend(plugin);
+  setUserProject(project: ProjectId, settings: UserProjectSettings): void {
+    this.#userProject(project).set(settings);
+    // TODO: Log this properly
+    window.bridge?.settings?.setUserProject(project, settings).catch((error: unknown) => {
+      console.error('settings: save failed', error);
+    });
   }
 
-  async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
-    const before = JSON.stringify(await window.bridge?.settings?.pluginFrontend(plugin));
-    await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
-    if (JSON.stringify(value) === before) {
-      return;
+  async deleteUserProject(project: ProjectId): Promise<void> {
+    this.#userProjects.delete(project);
+    await window.bridge?.settings?.deleteUserProject(project);
+  }
+
+  #userProject(project: ProjectId): PromiseNotifier<UserProjectSettings> {
+    const existing = this.#userProjects.get(project);
+    if (existing !== undefined) {
+      return existing;
     }
 
-    for (const listener of this.#pluginFrontendListeners) {
-      try {
-        listener(plugin, value);
-      } catch (error) {
-        console.error('Plugin frontend settings listener failed', error);
-      }
-    }
-  }
-
-  onPluginFrontendChange(listener: (plugin: PluginId, settings: Json) => void): Disposable {
-    this.#pluginFrontendListeners.add(listener);
-    return () => {
-      this.#pluginFrontendListeners.delete(listener);
-    };
-  }
-
-  async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {
-    return (await this.#daemons.get(daemon)).pluginSettings(plugin);
-  }
-
-  async updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
-    await (await this.#daemons.get(daemon)).updatePluginSettings(plugin, updates);
-  }
-
-  async pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    return daemon.pluginProjectSettings(plugin, workspace.project, workspace.workspace);
-  }
-
-  async updatePluginProject(
-    plugin: PluginId,
-    workspace: WorkspaceId,
-    updates: readonly SettingUpdate[],
-  ): Promise<void> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    await daemon.updatePluginProjectSettings(plugin, workspace.project, workspace.workspace, updates);
-  }
-
-  async pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginUserProject(plugin, project);
-  }
-
-  async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
-    await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
-  }
-
-  #updatePreviews() {
-    const previews: Record<string, SettingsLanguagePreview> = {};
-    for (const preview of this.#addedPreviews.flat()) {
-      // Some languages, e.g. JS & JSX, share the same settings page.
-      const canonical = LANGUAGES[preview.language];
-      previews[canonical?.name ?? preview.language] = preview;
-    }
-    this.#currentPreviews = previews;
-    this.#notify();
-  }
-
-  /**
-   * Calls `listener` when a panel or preview is added or removed.
-   */
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Settings listener failed', error);
-      }
-    }
+    const id = { daemon: project.daemon, project: project.project };
+    const settings = awaited(this.#scope, async () => (await window.bridge?.settings?.userProject(id)) ?? {});
+    this.#userProjects.set(project, settings);
+    return settings;
   }
 }
 
-/**
- * Returns the settings as plugins see them.
- */
-export function useSettingsManager(): SettingsManager;
-export function useSettingsManager<T>(select: (settings: SettingsManager) => T): T;
-export function useSettingsManager<T>(select?: (settings: SettingsManager) => T): SettingsManager | T {
-  const settings = useApplicationManager().settings;
-  const subscribe = useCallback((listener: () => void) => settings.onChange(listener), [settings]);
-  return useSyncExternalStore(subscribe, () => (select === undefined ? settings : select(settings)));
+export function useUpdateFrontendSettingsSection<S extends keyof FrontendSettings>(
+  section: S,
+): (changes: Partial<FrontendSettings[S]>) => void {
+  const { settings } = useApplicationManager();
+  return (changes) =>
+    settings.updateFrontend((settings) => ({ ...settings, [section]: { ...settings[section], ...changes } }));
 }

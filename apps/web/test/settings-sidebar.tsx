@@ -1,17 +1,17 @@
 import { Sidebar, SidebarProvider } from '@elsewise/components/components/sidebar';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type LocalSettingsPanel } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { DEFAULT_PANELS } from '@/settings/default-panels';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from './commands';
 
@@ -44,10 +44,10 @@ export async function mount(
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, languages },
-  });
+  };
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     projects: {
       getProjects: async () => ({
@@ -59,7 +59,12 @@ export async function mount(
     },
   } as unknown as DaemonManager);
   const application = builtInApplication({
-    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS]),
+    settings: new SettingsManager(
+      APPLICATION_SCOPE,
+      new DaemonsManager(client),
+      [...Object.values(DEFAULT_PANELS), ...WORDS],
+      frontend,
+    ),
   });
   const router = createRouter({
     routeTree: createRootRoute({

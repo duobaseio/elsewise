@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { scrollbarMarkers } from '@/editor/scrollbar-markers/scrollbar-markers';
 import { useSearchExtension } from '@/editor/search/search-bar';

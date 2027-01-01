@@ -8,13 +8,13 @@ import {
   type FrontendSettings,
   INTERFACE_FONT_SIZES,
   type SettingsSearchTerm,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useLoadedFileIconThemes } from '@/appearance/file-icons';
-import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
-import { useLoadedThemes } from '@/appearance/themes';
+import { useApplicationManager } from '@/application-manager';
 import { DEFAULT_DISPLAY_FONTS, DEFAULT_FONTS, displayFontStack, fontStack } from '@/settings/fonts';
-import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
+import { useUpdateFrontendSettingsSection } from '@/settings/settings-manager';
 import { FontRows, FontSelect } from '../-font-rows';
 import { ThemeSelect } from '../-theme';
 
@@ -46,9 +46,10 @@ const DENSITY: Record<Density, string> = { comfortable: 'Comfortable', compact: 
 export function Appearance() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
   const set = useUpdateFrontendSettingsSection('appearance');
-  const themes = useLoadedThemes();
-  const fileIconThemes = useLoadedFileIconThemes();
-  const systemIconThemes = useLoadedSystemIconThemes();
+  const application = useApplicationManager();
+  const themes = useWatch(application.appearance.themes);
+  const fileIconThemes = useWatch(application.appearance.fileIconThemes);
+  const systemIconThemes = useWatch(application.appearance.systemIconThemes);
 
   return (
     <Page title="Appearance">

@@ -7,11 +7,10 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { effect } from '@elsewise/otherwise';
+import { effect, ValueNotifier } from '@elsewise/otherwise';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
@@ -24,6 +23,7 @@ import {
 import { PluginStore } from '@/plugins/plugin-store';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
+import { loaded } from '../../test/appearance';
 import { builtInApplication } from '../../test/commands';
 
 const SINGAPORE: WorkspaceId = { daemon: 'local', project: 'elsewise', workspace: 'singapore' };
@@ -32,12 +32,20 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 // Returns a store over its own application, and a way to install and enable a plugin in it. Its daemon has tokyo-1 in
 // Singapore.
 function setUp() {
-  const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
+  const brightness = new ValueNotifier<'light' | 'dark'>('dark');
+  const appearance = new AppearanceManager(
+    brightness,
+    new ValueNotifier(DEFAULT_FRONTEND_SETTINGS),
+    new ValueNotifier([]),
+    loaded([]),
+    loaded([]),
+    loaded([]),
+  );
   const editor = new EditorManager(new DiffManager());
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);
-  const settings = new SettingsManager(daemons);
+  const settings = new SettingsManager(APPLICATION_SCOPE, daemons);
   const daemonListeners = new Set<() => void>();
   client.setQueryData(daemonQuery('local').queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
@@ -51,7 +59,7 @@ function setUp() {
       deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
     },
   } as unknown as DaemonManager);
-  const terminals = new TerminalManager(client, daemons);
+  const terminals = new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
   const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.
@@ -61,7 +69,7 @@ function setUp() {
     await store.enable(id, application);
     return store.plugins.peek().find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
+  return { brightness, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -185,7 +193,7 @@ describe('enable', () => {
 
   test('runs effect watching brightness until disabled', async () => {
     vi.stubGlobal('effect', effect);
-    const { appearance, store, enable } = setUp();
+    const { brightness, store, enable } = setUp();
     await enable(
       'a',
       plugin(`
@@ -198,9 +206,9 @@ describe('enable', () => {
         }
       `),
     );
-    appearance.brightness.set('light');
+    brightness.set('light');
     await store.disable('a');
-    appearance.brightness.set('dark');
+    brightness.set('dark');
 
     expect(events).toEqual(['brightness dark', 'brightness light']);
   });
@@ -214,7 +222,7 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            onFrontendSettingsChange: () => events.push('settings'),
+            onPluginFrontendSettingsChange: () => events.push('settings'),
             onTerminalOpen(scope) {
               scope.add(async () => {
                 events.push('dispose started');
@@ -230,7 +238,7 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     gate.resolve();
     await disabled;
 
@@ -270,23 +278,6 @@ describe('enable', () => {
     expect(events).toEqual([`keymap ${commands.keymap.commands.size - 1} with application`]);
   });
 
-  test('calls frontend settings listener while enabled', async () => {
-    const { settings, store, enable } = setUp();
-    await enable(
-      'a',
-      plugin(`
-        export default function () {
-          return { onFrontendSettingsChange: (app, settings) => events.push('keymap ' + settings.keymap.id + (app.settings ? ' with application' : '')) };
-        }
-      `),
-    );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
-    await store.disable('a');
-    settings.frontend = DEFAULT_FRONTEND_SETTINGS;
-
-    expect(events).toEqual(['keymap mine with application']);
-  });
-
   test('calls daemon settings listener while enabled', async () => {
     const { daemonListeners, store, enable } = setUp();
     await enable(
@@ -318,10 +309,10 @@ describe('enable', () => {
       `),
     );
 
-    await settings.setPluginFrontend('b', { greeting: 'other' });
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('b', { greeting: 'other' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     await store.disable('a');
-    await settings.setPluginFrontend('a', { greeting: 'bye' });
+    await settings.plugins.setFrontend('a', { greeting: 'bye' });
 
     expect(events).toEqual(['greeting hi with application']);
   });
@@ -380,11 +371,11 @@ describe('enable', () => {
       'a',
       plugin(`
         export default function () {
-          return { onFrontendSettingsChange() { throw new Error('failed'); } };
+          return { onPluginFrontendSettingsChange() { throw new Error('failed'); } };
         }
       `),
     );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
@@ -397,7 +388,7 @@ describe('enable', () => {
       plugin(`
         export default function () {
           return {
-            async onFrontendSettingsChange() {
+            async onPluginFrontendSettingsChange() {
               await Promise.resolve();
               throw new Error('failed');
             },
@@ -405,7 +396,7 @@ describe('enable', () => {
         }
       `),
     );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');

@@ -11,6 +11,7 @@ import {
   GetTerminalsResponseSchema,
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { SettingsManager } from '@/settings/settings-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/terminal/context-menu/default-context-menu';
 import { TerminalManager } from '@/terminal/terminal-manager';
 
@@ -39,7 +40,7 @@ function setUp(
       deleteTerminals,
     },
   } as unknown as DaemonManager);
-  return new TerminalManager(client, daemons);
+  return new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
 }
 
 // Adds tokyo-1 to Singapore and opens it.

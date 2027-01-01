@@ -13,7 +13,7 @@ import { DEFAULT_COMMANDS, type FileTreeSelection, type Workspace } from '@elsew
 import { Code, TransportError } from '@elsewise/transport';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery } from '@/daemon/daemons-manager';
 
 interface NewEntry {

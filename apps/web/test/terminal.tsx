@@ -1,11 +1,12 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { type DaemonSettings, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { expect, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { WatchSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
@@ -17,7 +18,7 @@ import {
   TerminalService,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { SettingsManager } from '@/settings/settings-manager';
 import { Terminal } from '@/terminal/terminal';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from './commands';
@@ -44,7 +45,6 @@ export function session() {
 
 export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview = false) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const createTerminal = async () =>
     create(CreateTerminalResponseSchema, { terminal: { id: 'tokyo-1', name: 'Terminal' } });
   // Terminals attach when first shown, to a shell that sends nothing.
@@ -75,8 +75,8 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
       { createTerminal, attachTerminal } as never,
     ),
   );
-  const terminals = new TerminalManager(client, daemons);
-  const application = builtInApplication({ daemons, terminals });
+  const terminals = new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
+  const application = builtInApplication({ frontend: settings, daemons, terminals });
   const commands = application.commands;
   const { id } = await terminals.store.add({ daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' });
   const view = await terminals.open(id);
@@ -98,6 +98,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
   );
   await expect.poll(() => xterm.element).toBeDefined();
   return {
+    application,
     client,
     commands,
     screen,

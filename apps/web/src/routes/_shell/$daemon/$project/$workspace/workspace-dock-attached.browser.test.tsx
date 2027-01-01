@@ -1,10 +1,11 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { SettingsManager } from '@/settings/settings-manager';
@@ -20,7 +21,12 @@ async function mount(settings?: SettingsManager) {
   const application = builtInApplication({
     router,
     settings,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
@@ -67,7 +73,7 @@ test('shows file tree hidden through dock in tool stripe', async () => {
 
 test('adds terminal with close confirmation as set', async () => {
   const dock = await mount(
-    new SettingsManager(new DaemonsManager(new QueryClient()), [], {
+    new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(new QueryClient()), [], {
       ...DEFAULT_FRONTEND_SETTINGS,
       terminal: { ...DEFAULT_FRONTEND_SETTINGS.terminal, closeConfirmation: true },
     }),

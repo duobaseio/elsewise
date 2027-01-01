@@ -12,7 +12,7 @@ import { toast } from '@elsewise/components/components/toast';
 import type { FileTreeSelection } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { useMutation } from '@tanstack/react-query';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery } from '@/daemon/daemons-manager';
 
 export function DeleteEntriesDialog() {

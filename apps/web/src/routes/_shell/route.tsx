@@ -7,7 +7,7 @@ import { createFileRoute, Outlet } from '@tanstack/react-router';
 import { type ISplitviewPanelProps, Orientation, SplitviewReact, type SplitviewReadyEvent } from 'dockview-react';
 import { useCommandManager } from '@/command/command-manager';
 import { Header } from '@/components/header';
-import { OPEN_SETTINGS } from '@/settings/settings';
+import { OPEN_SETTINGS } from '@/settings/commands';
 import { Projects } from './-projects/projects';
 
 import 'dockview-react/dist/styles/dockview.css';

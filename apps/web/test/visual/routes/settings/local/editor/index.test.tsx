@@ -1,22 +1,17 @@
 import { HighlightProvider } from '@elsewise/components/components/settings';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
-import { DaemonsManager } from '@/daemon/daemons-manager';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Editor } from '@/routes/settings/local/editor';
-import { frontendSettingsQuery } from '@/settings/settings';
-import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../commands';
 import { settlePreview } from '../../../../../preview';
 
@@ -27,17 +22,12 @@ test.each(THEMES)('editor (%s)', async (theme) => {
   await page.viewport(1700, 1140);
   // The preview takes the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
+  };
   const editor = new EditorManager(new DiffManager());
-  const settings = new SettingsManager(new DaemonsManager(client));
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
-    editor,
-    settings,
-  });
+  const application = builtInApplication({ frontend, editor });
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (

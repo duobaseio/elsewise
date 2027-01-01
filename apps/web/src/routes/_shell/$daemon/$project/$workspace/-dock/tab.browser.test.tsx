@@ -8,11 +8,11 @@ import { useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext, useApplicationManager } from '@/application-manager';
 import { NameInput } from '@/components/name-input';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { labels } from '../../../../../../../test/context-menu';
 import { addFile, FILE, showWorkspace, WORKSPACE, workspaceRouter } from '../../../../../../../test/dock';
@@ -57,7 +57,12 @@ async function mount() {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());
@@ -388,8 +393,11 @@ describe('Tab', () => {
 
   test('shows no tooltip while tab tooltips are off', async () => {
     const mounted = await mount();
-    const { frontend } = mounted.application.settings;
-    mounted.application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, tabTooltips: false } };
+    const frontend = mounted.application.settings.frontend.peek();
+    mounted.application.settings.updateFrontend(() => ({
+      ...frontend,
+      workspace: { ...frontend.workspace, tabTooltips: false },
+    }));
 
     await hoverReport(mounted);
     await new Promise((resolve) => setTimeout(resolve, 1000));

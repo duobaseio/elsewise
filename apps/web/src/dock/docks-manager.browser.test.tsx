@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_MANAGER } from '@/projects/commands';
 import { ProjectManager } from '@/projects/project-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../test/commands';
 import {
   addTerminal,
@@ -27,7 +28,12 @@ async function applicationOf(shown: boolean, panelComponents: readonly PanelComp
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
     panelComponents,
   });
   if (shown) {

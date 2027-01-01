@@ -5,13 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { PreviewLayout } from '@/editor/layouts/preview-layout';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../test/commands';
 
 const CODE = ['alpha', 'beta', 'gamma'].join('\n');
@@ -19,7 +18,6 @@ const CODE = ['alpha', 'beta', 'gamma'].join('\n');
 // Renders a `PreviewLayout` of `CODE` in the app's contexts, and returns its view.
 async function mount(editor = new EditorManager(new DiffManager())) {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const application = builtInApplication({ editor });
   const screen = await render(
     <QueryClientProvider client={client}>

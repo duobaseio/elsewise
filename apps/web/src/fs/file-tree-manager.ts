@@ -10,7 +10,7 @@ import {
 import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import { isEqual, ValueNotifier } from '@elsewise/otherwise';
 import type { AnyRouter } from '@tanstack/react-router';
-import { GroupSet } from '@/collection/group-set';
+import { GroupSet } from '@/collection/sets';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';
 import type { PasteEntry } from '@/fs/paste';
 import type { WorkspaceManager } from '@/projects/workspace-manager';

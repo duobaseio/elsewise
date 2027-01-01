@@ -8,7 +8,7 @@ import { type EnabledSnapshot, type InvalidPlugin, PluginResolver, type PluginSn
 import type { Keymap, Plugin as PluginImplementation, TerminalView, Theme } from '@elsewise/frontend-plugin';
 import type { DisposableScope, Scope } from '@elsewise/otherwise';
 import { createContext, useContext } from 'react';
-import { fileIconWarnings } from '@/appearance/file-icons';
+import { fileIconWarnings } from '@/appearance/appearance-manager';
 import type { ApplicationManager } from '@/application-manager';
 
 export type Plugin = PluginSnapshot<EnabledPlugin>;
@@ -97,14 +97,6 @@ export class PluginStore extends PluginResolver<
       );
     }
 
-    if (plugin.onFrontendSettingsChange) {
-      listeners.add(
-        application.settings.onFrontendChange((settings) =>
-          this.call(id, 'onFrontendSettingsChange', () => plugin.onFrontendSettingsChange?.(application, settings)),
-        ),
-      );
-    }
-
     if (plugin.onDaemonSettingsChange) {
       listeners.add(
         application.settings.onDaemonChange((daemon, settings) =>
@@ -115,7 +107,7 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onPluginFrontendSettingsChange) {
       listeners.add(
-        application.settings.onPluginFrontendChange((changed, settings) => {
+        application.settings.plugins.onFrontendChange((changed, settings) => {
           if (changed === id) {
             this.call(id, 'onPluginFrontendSettingsChange', () =>
               plugin.onPluginFrontendSettingsChange?.(application, settings),

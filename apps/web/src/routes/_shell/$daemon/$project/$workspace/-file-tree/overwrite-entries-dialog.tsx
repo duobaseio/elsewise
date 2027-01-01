@@ -14,7 +14,7 @@ import { toast } from '@elsewise/components/components/toast';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery } from '@/daemon/daemons-manager';
 import { type PasteEntry, pasteEntries } from '@/fs/paste';
 

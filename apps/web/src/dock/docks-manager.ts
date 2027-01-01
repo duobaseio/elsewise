@@ -22,9 +22,8 @@ import {
   ValueNotifier,
 } from '@elsewise/otherwise';
 import type { DockviewApi } from 'dockview-react';
-import { useApplicationManager } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
-import { GroupSet } from '@/collection/group-set';
+import { type ApplicationManager, useApplicationManager } from '@/application-manager';
+import { GroupSet } from '@/collection/sets';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';

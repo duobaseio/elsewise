@@ -1,9 +1,10 @@
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import {
   CompletionDocumentationHelp,
@@ -11,8 +12,7 @@ import {
   HoverAboveHelp,
   ScrollbarMarkersHelp,
 } from '@/routes/settings/local/editor/-help';
-import { frontendSettingsQuery } from '@/settings/settings';
-
+import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
 const HELPS: Record<string, (enabled: boolean) => ReactNode> = {
@@ -37,20 +37,22 @@ test.each(
 )('%s enabled %s (%s)', async (name, enabled, theme) => {
   // The illustrations take the editor's colors for the brightness in the settings.
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
+  };
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
-        <div
-          className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
-          data-brightness={theme}
-          data-testid="sheet"
-        >
-          <div>{HELPS[name]?.(enabled)}</div>
-        </div>
+        <ApplicationManagerContext value={builtInApplication({ frontend })}>
+          <div
+            className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
+            data-brightness={theme}
+            data-testid="sheet"
+          >
+            <div>{HELPS[name]?.(enabled)}</div>
+          </div>
+        </ApplicationManagerContext>
       </PluginStoreContext>
     </QueryClientProvider>,
   );

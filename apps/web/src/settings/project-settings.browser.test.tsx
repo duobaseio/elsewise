@@ -1,9 +1,10 @@
 import { DEFAULT_FRONTEND_SETTINGS, type UserProjectSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { useUpdateUserProjectSettingsSection } from '@/settings/project-settings';
+import { builtInApplication } from '../../test/commands';
 
 const FORUI = { daemon: 'local', project: 'forui' };
 
@@ -36,10 +37,10 @@ describe('useUpdateUserProjectSettingsSection', () => {
         onChange: () => {},
       },
     };
-    const client = new QueryClient();
+    const application = builtInApplication();
     const { result } = await renderHook(() => useUpdateUserProjectSettingsSection(FORUI, 'editor'), {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <ApplicationManagerContext value={application}>{children}</ApplicationManagerContext>
       ),
     });
 

@@ -10,6 +10,7 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type DiffLayout,
   type EditorCompletion,
+  type FrontendSettings,
   type LanguageServer,
 } from '@elsewise/frontend-plugin';
 import { tags } from '@lezer/highlight';
@@ -26,9 +27,7 @@ import type {
   ReferenceParams,
   SignatureHelpParams,
 } from 'vscode-languageserver-protocol';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
@@ -36,7 +35,6 @@ import { EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { toggleReplaceRow } from '@/editor/search/search-bar-query';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../commands';
 
 import { THEMES } from '../../sheet';
@@ -318,10 +316,10 @@ async function mount(
   diff?: DiffLayout,
 ): Promise<EditorView> {
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, {
+  const frontend: FrontendSettings = {
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
-  });
+  };
   const diffs = new DiffManager();
   const editor = new EditorManager(diffs);
   if (hovered) {
@@ -333,11 +331,7 @@ async function mount(
     { id: '@test/branch', label: 'Branch main', revision: async () => ({ content: { type: 'text', content: BASE } }) },
   ]);
   editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/base' }, { value: '@test/branch' }] }]);
-  const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
-    diffs,
-    editor,
-  });
+  const application = builtInApplication({ frontend, diffs, editor });
   render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>

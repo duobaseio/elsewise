@@ -325,7 +325,7 @@ describe('EDITOR_OPEN_TERMINAL', () => {
     expect(EDITOR_OPEN_TERMINAL.run(application, view)).toBe(true);
 
     expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
-      { cwd: 'src', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { cwd: 'src', closeConfirmation: application.settings.frontend.peek().terminal.closeConfirmation },
       { tab: 'last', with: PANEL },
     );
   });

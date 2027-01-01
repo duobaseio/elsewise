@@ -2,7 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import { DEFAULT_FRONTEND_SETTINGS, EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
+import { EDITOR_DOCUMENT } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -15,14 +15,13 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { EDITOR_UNIFIED_DIFF } from '@/editor/diff/commands';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { GetWorkspacesResponseSchema, WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { fakeFileSystem } from '../../../../../../../test/fake-file-system';
 import { StubTransport } from '../../../../../../../test/stub-transport';
@@ -53,7 +52,6 @@ async function mount(content: string | Uint8Array) {
         }),
     },
   } as unknown as DaemonManager);
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
 
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
@@ -124,6 +122,7 @@ describe('FilePanel', () => {
     const { application, screen } = await mount('let a;\n'.repeat(200));
     await expect.element(page.getByText('let a;').first()).toBeVisible();
     const view = editor(screen.container);
+    await new Promise<void>((resolve) => view.requestMeasure({ read: () => resolve() }));
     view.scrollDOM.scrollTo(0, 900);
     await expect.poll(() => view.scrollDOM.scrollTop).toBe(900);
 

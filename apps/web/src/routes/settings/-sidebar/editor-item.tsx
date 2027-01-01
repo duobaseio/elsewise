@@ -12,16 +12,16 @@ import { Icon } from '@elsewise/components/components/icon';
 import { SidebarMenuSubButton, SidebarMenuSubItem } from '@elsewise/components/components/sidebar';
 import { type ProjectId, type SettingsPanel, useWatch } from '@elsewise/frontend-plugin';
 import { useNavigate } from '@tanstack/react-router';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useUpdateUserProjectSettingsSection, useUserProjectSettings } from '@/settings/project-settings';
-import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 import { Item } from './item';
 
 export function EditorItem({ panel }: { panel: SettingsPanel }) {
   const languages = useFrontendSettings(undefined, (settings) => Object.keys(settings.editor.languages));
-  const update = useUpdateFrontendSettings();
+  const application = useApplicationManager();
   const navigate = useNavigate();
 
   return (
@@ -32,7 +32,7 @@ export function EditorItem({ panel }: { panel: SettingsPanel }) {
         <AddLanguage
           languages={languages}
           onAdd={(language) => {
-            update((settings) => ({
+            application.settings.updateFrontend((settings) => ({
               ...settings,
               editor: {
                 ...settings.editor,

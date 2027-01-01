@@ -1,14 +1,16 @@
-import { DEFAULT_ROUTES } from '@elsewise/frontend-plugin';
+import { DEFAULT_ROUTES, useWatch } from '@elsewise/frontend-plugin';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { Suspense } from 'react';
-import { useSettingsManager } from '@/settings/settings-manager';
+import { useApplicationManager } from '@/application-manager';
 import { PanelError } from '../-panel-error';
 
 export const Route = createFileRoute('/settings/local/$id')({ component: LocalPanel, errorComponent: PanelError });
 
 function LocalPanel() {
   const { id } = Route.useParams();
-  const panel = useSettingsManager((settings) => settings.localPanels.find((panel) => panel.id === id));
+  const panel = useWatch(useApplicationManager().settings.localPanels, (panels) =>
+    panels.find((panel) => panel.id === id),
+  );
   if (panel === undefined) {
     return <Navigate replace to={DEFAULT_ROUTES.settings.appearance} />;
   }

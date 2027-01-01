@@ -21,7 +21,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { useCommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
 import { actions } from '@/editor/actions';
@@ -396,11 +396,12 @@ export function useFontRebuild(view: RefObject<EditorView | null>): void {
 
   useEffect(() => {
     const editor = view.current;
-    if (editor === null || previous.current === font) {
+    const changed = previous.current !== font;
+    previous.current = font;
+    if (editor === null || !changed) {
       return;
     }
 
-    previous.current = font;
     const top = editor.lineBlockAtHeight(editor.scrollDOM.scrollTop).from;
 
     editor.setState(editor.state);

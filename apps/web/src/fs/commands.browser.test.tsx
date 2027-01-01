@@ -1,12 +1,14 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_TREE_OPEN_FILE } from '@/fs/commands';
 import { ProjectManager } from '@/projects/project-manager';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../test/commands';
 import { addFile, FILE, FILE_TREE, showWorkspace, TERMINAL, WORKSPACE, workspaceRouter } from '../../test/dock';
 
@@ -19,7 +21,12 @@ async function mount(build: (dockview: DockviewApi) => void = addFile) {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
   });
   await showWorkspace(router);
   await vi.waitFor(() => expect(application.projects.workspaces.active).not.toBeNull());

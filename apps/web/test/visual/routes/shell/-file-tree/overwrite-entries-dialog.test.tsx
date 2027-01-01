@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { PasteEntry } from '@/fs/paste';
 import { OverwriteEntriesDialog } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/overwrite-entries-dialog';

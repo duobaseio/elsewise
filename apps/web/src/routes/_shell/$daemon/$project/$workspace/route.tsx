@@ -11,7 +11,7 @@ import {
   type SerializedDockview,
 } from 'dockview-react';
 import { useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
 import { runPanelKeys } from '@/command/keymap/keymap';
 import { useDaemon } from '@/daemon/daemons-manager';
 import type { PanelComponent } from '@/dock/panel-component';

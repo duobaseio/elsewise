@@ -15,7 +15,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { type ComponentProps, type ComponentType, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { useCommandManager } from '@/command/command-manager';
 import { CompareToolbarItem } from '@/editor/diff/compare';
 import { DiagnosticsSummary } from '@/editor/scrollbar-markers/diagnostics-summary';

@@ -2,14 +2,13 @@ import { Button } from '@elsewise/components/components/button';
 import { Icon } from '@elsewise/components/components/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@elsewise/components/components/popover';
 import { Toggle } from '@elsewise/components/components/toggle';
-import type { Brightness, Density } from '@elsewise/frontend-plugin';
+import { type Brightness, type Density, useWatch } from '@elsewise/frontend-plugin';
 import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLoadedFileIconThemes } from '@/appearance/file-icons';
-import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
-import { useLoadedThemes } from '@/appearance/themes';
+import { useApplicationManager } from '@/application-manager';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
-import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
+import { useUpdateFrontendSettingsSection } from '@/settings/settings-manager';
 
 const OPEN = 'elsewise.dev-tools.open';
 const POSITION = 'elsewise.dev-tools.position';
@@ -33,10 +32,11 @@ const MIN_THROW_SPEED = 4;
  */
 export function DevToolsMenu() {
   const appearance = useFrontendSettings(undefined, (settings) => settings.appearance);
-  const themes = useLoadedThemes();
-  const systemIconThemes = useLoadedSystemIconThemes();
-  const fileIconThemes = useLoadedFileIconThemes();
+  const application = useApplicationManager();
+  const themes = useWatch(application.appearance.themes);
   const set = useUpdateFrontendSettingsSection('appearance');
+  const systemIconThemes = useWatch(application.appearance.systemIconThemes);
+  const fileIconThemes = useWatch(application.appearance.fileIconThemes);
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN) === 'true');
   const area = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);

@@ -42,6 +42,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { isEqual } from '@elsewise/otherwise';
 import { Fragment, type Ref, type RefObject, useMemo, useRef, useState } from 'react';
+import { useApplicationManager } from '@/application-manager';
 import {
   useCopyKeymap,
   useDeleteKeymap,
@@ -50,7 +51,6 @@ import {
   useSelectedKeymap,
 } from '@/command/keymap/keymap';
 import { usePluginStore } from '@/plugins/plugin-store';
-import { useUpdateFrontendSettings } from '@/settings/settings';
 
 export const KEYMAP_TERMS = {
   keymap: { label: 'Keymap', keywords: ['keys', 'shortcuts', 'keyboard', 'bindings', 'key bindings'] },
@@ -64,7 +64,7 @@ type KeymapItem = { key: string; label: string; value: KeymapId };
  * The row selecting the keymap, with its actions. Renaming swaps the select for a field.
  */
 export function KeymapRow() {
-  const updateSettings = useUpdateFrontendSettings();
+  const application = useApplicationManager();
   const selected = useSelectedKeymap();
   const renameKeymap = useRenameKeymap();
   const user = selected.id.source === 'user' ? selected.id.id : undefined;
@@ -110,7 +110,7 @@ export function KeymapRow() {
         <KeymapSelect
           label={KEYMAP_TERMS.keymap.label}
           keymap={selected.id}
-          onChange={(keymap) => updateSettings((settings) => ({ ...settings, keymap }))}
+          onChange={(keymap) => application.settings.updateFrontend((settings) => ({ ...settings, keymap }))}
           ref={trigger}
         />
       )}

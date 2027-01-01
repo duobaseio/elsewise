@@ -4,7 +4,7 @@ import type { DockviewApi } from 'dockview-react';
 import { useEffect, useRef } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { scroll, scrollbarsKeepFocus, scrollKeepsPosition } from '@/editor/scroll';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
 import { builtInApplication } from '../../test/commands';

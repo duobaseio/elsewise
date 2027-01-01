@@ -90,7 +90,7 @@ export class DockManager implements Dock {
           onChange();
         }
       }),
-      { dispose: application.settings.onFrontendChange(() => this.#update()) },
+      { dispose: application.settings.frontend.watchUnscoped(() => this.#update()) },
     ];
     this.#update();
   }
@@ -407,7 +407,7 @@ export class DockManager implements Dock {
   }
 
   #closeWithSuccessor(panel: Panel) {
-    const activation = this.#application.settings.frontend.workspace.closeActivation;
+    const activation = this.#application.settings.frontend.peek().workspace.closeActivation;
     const tabs = this.groups.find((group) => group.shown?.id === panel.id)?.panels;
     if (tabs !== undefined && activation !== 'recent') {
       const index = tabs.findIndex((tab) => tab.id === panel.id);
@@ -434,7 +434,7 @@ export class DockManager implements Dock {
     const files = this.panels.filter(
       (panel): panel is FilePanel => panel.type === 'file' && panel.relativePath !== undefined,
     );
-    const names = this.#application.settings.frontend.workspace.uniqueTabNames
+    const names = this.#application.settings.frontend.peek().workspace.uniqueTabNames
       ? uniqueFileNames(files.map((file) => file.relativePath))
       : null;
     for (const { id, relativePath } of files) {

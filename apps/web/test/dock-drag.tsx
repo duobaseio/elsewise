@@ -1,13 +1,15 @@
 /// <reference types="@vitest/browser-playwright" />
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { AddPanelOptions, DockviewApi } from 'dockview-react';
 import { expect, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from './commands';
 import { showWorkspace, WORKSPACE, workspaceRouter } from './dock';
 import { stubComponents } from './dock-stubs';
@@ -28,7 +30,12 @@ export async function mount(theme?: 'light' | 'dark') {
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
     panelComponents: COMPONENTS,
   });
   await showWorkspace(router);

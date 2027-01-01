@@ -1,8 +1,8 @@
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { type TerminalSessionId, useWatch } from '@elsewise/frontend-plugin';
 import type { Terminal as XTerm } from '@xterm/xterm';
-import { useApplicationManager } from '@/application-context';
-import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
+import { useApplicationManager } from '@/application-manager';
+import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu';
 
 /**
  * The terminal's context menu.

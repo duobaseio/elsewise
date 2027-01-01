@@ -1,5 +1,6 @@
 import { create } from '@bufbuild/protobuf';
 import { toast } from '@elsewise/components/components/toast';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_COMMANDS, DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
 import type { Client } from '@elsewise/transport';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,8 +15,7 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import type { DockManager } from '@/dock/dock-manager';
@@ -42,7 +42,7 @@ import { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_serv
 import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { ProjectManager } from '@/projects/project-manager';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { FileTreePanel } from './file-tree-panel';
 
@@ -157,7 +157,6 @@ async function mount(
   };
   const client = new QueryClient();
   client.setQueryData(daemonQuery(daemon).queryKey, fakeDaemon(git, fileSystem));
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
   const workspace = createRoute({
@@ -174,8 +173,14 @@ async function mount(
     history: createMemoryHistory({ initialEntries: [`/${daemon}/elsewise/singapore`] }),
   });
   const application = builtInApplication({
+    frontend: settings,
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
   });
   const store = new WorkspaceStateStore(undefined);
   store.update({ ...WORKSPACE, daemon }, { fileTree: { expanded: ['src/'], selected: [] } });

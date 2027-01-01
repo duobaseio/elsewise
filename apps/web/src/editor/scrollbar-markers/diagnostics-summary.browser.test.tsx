@@ -7,33 +7,29 @@ import { useEffect, useRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { hover } from '@/editor/hover';
 import { METRICS } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication, commandsExtension } from '../../../test/commands';
 
 const DOC = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
 
-// Mounts `DOC` in an editor 200px high with the toolbar, under `settings` held by `client`.
+// Mounts `DOC` in an editor 200px high with the toolbar, under `application`'s settings.
 function mount(
   settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   extensions: Extension = [],
-  client = new QueryClient(),
+  application = builtInApplication({ frontend: settings, editor: new EditorManager(new DiffManager()) }),
 ): Promise<EditorView> {
   let resolve!: (view: EditorView) => void;
   const ready = new Promise<EditorView>((r) => {
     resolve = r;
   });
-  const editor = new EditorManager(new DiffManager());
-  const application = builtInApplication({ editor });
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   render(
-    <QueryClientProvider client={client}>
+    <QueryClientProvider client={new QueryClient()}>
       <ApplicationManagerContext value={application}>
         <Probe
           extensions={[
@@ -227,12 +223,12 @@ describe('DiagnosticsSummary', () => {
       ...DEFAULT_FRONTEND_SETTINGS,
       editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, scrollbarMarkers: false },
     };
-    const client = new QueryClient();
-    const view = await mount(hidden, [], client);
+    const application = builtInApplication({ frontend: hidden, editor: new EditorManager(new DiffManager()) });
+    const view = await mount(hidden, [], application);
     await vi.waitFor(() => expect(document.querySelector('[data-slot=toolbar]')).not.toBeNull());
 
     view.dispatch(setDiagnostics(view.state, [at(1), at(2, 'warning')]));
-    client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
+    application.settings.updateFrontend(() => DEFAULT_FRONTEND_SETTINGS);
 
     await expect.element(status()).toHaveAccessibleName('1 error, 1 warning');
   });

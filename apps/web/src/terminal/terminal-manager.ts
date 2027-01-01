@@ -20,11 +20,11 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
-import { GroupSet } from '@/collection/group-set';
+import { useApplicationManager } from '@/application-manager';
+import { GroupSet } from '@/collection/sets';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import type { SettingsManager } from '@/settings/settings-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/terminal/context-menu/default-context-menu';
 import { SessionStore } from '@/terminal/session-store';
 import { TerminalAttachment } from '@/terminal/terminal-attachment';
@@ -61,12 +61,12 @@ export class TerminalManager implements Terminals {
   #addedAddons: ReadonlyArray<readonly AddonFactory[]> = [];
   #current: TerminalSessionId | null = null;
   readonly #contextMenus = new GroupSet(DEFAULT_CONTEXT_MENU, 'Context menu');
-  readonly #client: QueryClient;
+  readonly #settings: SettingsManager;
   readonly #daemons: DaemonsManager;
 
-  constructor(client: QueryClient, daemons: DaemonsManager) {
-    this.#client = client;
+  constructor(client: QueryClient, daemons: DaemonsManager, settings: SettingsManager) {
     this.#daemons = daemons;
+    this.#settings = settings;
     this.store = new SessionStore(client, daemons);
   }
 
@@ -193,7 +193,7 @@ export class TerminalManager implements Terminals {
 
     let settings: UserProjectSettings = {};
     try {
-      settings = await this.#client.query(userProjectSettingsQuery(entry.id));
+      settings = await this.#settings.userProject(entry.id).peekPromise();
     } catch (error) {
       console.error('Loading the user project settings failed', error);
     }

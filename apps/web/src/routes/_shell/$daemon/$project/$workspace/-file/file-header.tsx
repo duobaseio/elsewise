@@ -2,11 +2,11 @@ import { DockTabHeader } from '@elsewise/components/components/dock';
 import { FileIcon } from '@elsewise/components/components/file-icon';
 import type { FileTreeGitStatus } from '@elsewise/components/components/file-tree';
 import type { Panel } from '@elsewise/frontend-plugin';
+import { useWatch } from '@elsewise/frontend-plugin';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { type ReactNode, useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, useApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import { absolutePath } from '@/fs/commands';
 import { useGitStatus } from '@/git/git-status-store';
@@ -29,8 +29,7 @@ export function FileHeader(props: Pick<IDockviewPanelHeaderProps<{ path: string 
   const file = useSyncExternalStore(subscribeFiles, () => files.get({ daemon, project, workspace }, path));
   const subscribe = useCallback((listener: () => void) => file?.onChange(listener) ?? (() => {}), [file]);
   const dirty = useSyncExternalStore(subscribe, () => file?.document != null);
-  const subscribeSettings = useCallback((listener: () => void) => settings.onFrontendChange(listener), [settings]);
-  const marker = useSyncExternalStore(subscribeSettings, () => settings.frontend.workspace.unsavedBadges);
+  const marker = useWatch(settings.frontend, (frontend) => frontend.workspace.unsavedBadges);
 
   const status = useGitStatus({ daemon, project, workspace }, path);
   const color = status === null ? undefined : GIT_STATUS_COLORS[status];

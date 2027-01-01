@@ -9,10 +9,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { KeymapActions, KeymapSelect } from '@/routes/settings/local/keymap/-keymap-row';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { builtInApplication } from '../../../../../test/commands';
 import { pluginStore } from '../../../../../test/plugins';
 
 afterEach(() => {
@@ -199,11 +200,12 @@ describe('KeymapActions', () => {
       },
     };
     const client = new QueryClient();
-    client.setQueryData(frontendSettingsQuery.queryKey, settings);
     client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
     await render(
       <QueryClientProvider client={client}>
-        <KeymapActions field={{ current: null }} keymap={keymap} onRename={() => {}} user={user} />
+        <ApplicationManagerContext value={builtInApplication({ frontend: settings })}>
+          <KeymapActions field={{ current: null }} keymap={keymap} onRename={() => {}} user={user} />
+        </ApplicationManagerContext>
       </QueryClientProvider>,
     );
     return { save, setUserKeymap, deleteUserKeymap };

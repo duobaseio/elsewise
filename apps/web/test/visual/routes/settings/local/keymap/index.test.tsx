@@ -4,12 +4,11 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { userKeymapsQuery } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Keymap } from '@/routes/settings/local/keymap';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
@@ -32,9 +31,8 @@ async function mount(theme: (typeof THEMES)[number], settings = DEFAULT_FRONTEND
     delete document.documentElement.dataset.brightness;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   client.setQueryData(userKeymapsQuery.queryKey, [{ id: 'mine', keymap: MINE }]);
-  const application = builtInApplication();
+  const application = builtInApplication({ frontend: settings });
   if (settings.keymap.source === 'user') {
     application.commands.selected = MINE;
   }

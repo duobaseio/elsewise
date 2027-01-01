@@ -11,7 +11,7 @@ import type {
   EditorToolbarItem,
 } from '@elsewise/frontend-plugin';
 import { type Scope, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
-import { GroupSet } from '@/collection/group-set';
+import { GroupSet } from '@/collection/sets';
 import type { DiffManager } from '@/diff/diff-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/editor/context-menu/default-context-menu';
 import { DEFAULT_DIFF_MENU } from '@/editor/diff/default-diff-menu';

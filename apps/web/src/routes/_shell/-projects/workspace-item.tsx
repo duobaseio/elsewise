@@ -12,8 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/co
 import { DEFAULT_COMMANDS, type Workspace as PluginWorkspace, useWatch } from '@elsewise/frontend-plugin';
 import { Link, linkOptions, useNavigate, useParams } from '@tanstack/react-router';
 import { useId, useMemo, useRef } from 'react';
-import { useApplicationManager } from '@/application-context';
-import { CommandContextMenu } from '@/command/context-menu/context-menu';
+import { useApplicationManager } from '@/application-manager';
+import { CommandContextMenu } from '@/command/context-menu';
 import { runSidebarKeys } from '@/command/keymap/keymap';
 import { NameInput } from '@/components/name-input';
 import type { Workspace } from '@/gen/elsewise/daemon/project/v1/project_service_pb';

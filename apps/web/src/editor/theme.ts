@@ -2,11 +2,10 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import type { Diagnostic } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import type { ActiveTheme, TextStyle } from '@elsewise/frontend-plugin';
+import { type ActiveTheme, type TextStyle, useWatch } from '@elsewise/frontend-plugin';
 import { type Tag, tags as t } from '@lezer/highlight';
 import { useMemo } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
-import { useBrightness } from '@/settings/settings';
+import { useApplicationManager } from '@/application-manager';
 
 /**
  * The CSS selector and property that each of the editor's colors is applied to.
@@ -542,8 +541,9 @@ export const METRICS = EditorView.theme({
  * Returns the CodeMirror extension that applies the editor's theme.
  */
 export function useThemeExtension(): Extension {
-  const { editor } = useActiveTheme();
-  const brightness = useBrightness();
+  const { appearance } = useApplicationManager();
+  const { editor } = useWatch(appearance.theme);
+  const brightness = useWatch(appearance.brightness);
 
   return useMemo(() => {
     const spec: Record<string, Record<string, string>> = {};

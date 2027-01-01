@@ -5,10 +5,11 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { builtInApplication } from '../../../../../test/commands';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -34,13 +35,12 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
       userKeymaps: async () => [],
       setUserKeymap: async () => {},
       deleteUserKeymap: async () => {},
-      userSystemIconThemes: async () => [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
-      userFileIconThemes: async () => [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
+      userSystemIconThemes: async () => [],
+      userFileIconThemes: async () => [],
       onChange: () => {},
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   // The page links to its siblings, so it needs a router around it.
   const router = createRouter({
     routeTree: createRootRoute({
@@ -56,7 +56,17 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
+          <ApplicationManagerContext
+            value={builtInApplication({
+              frontend: settings,
+              appearance: {
+                systemIconThemes: [{ id: 'outline', theme: { name: 'Outline', icons: {} } }],
+                fileIconThemes: [{ id: 'flat', theme: { name: 'Flat', file: 'data:image/svg+xml,flat' } }],
+              },
+            })}
+          >
+            <RouterProvider router={router} />
+          </ApplicationManagerContext>
         </WorkspaceStateStoreContext>
       </PluginStoreContext>
     </QueryClientProvider>,

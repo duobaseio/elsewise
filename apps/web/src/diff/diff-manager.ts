@@ -1,6 +1,6 @@
 import type { DiffSource, Diffs } from '@elsewise/frontend-plugin';
 import type { Scope, ValueListenable } from '@elsewise/otherwise';
-import { SortedSet } from '@/collection/sorted-set';
+import { SortedSet } from '@/collection/sets';
 
 /**
  * The sources that files can be diffed against as plugins see them.

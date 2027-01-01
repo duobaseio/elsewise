@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { WorkspaceId } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
@@ -8,6 +9,7 @@ import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../test/commands';
 
 const WORKSPACE: WorkspaceId = { daemon: 'local', project: 'p', workspace: 'w' };
@@ -40,7 +42,12 @@ describe('reveal', () => {
       ]),
       history: createMemoryHistory(),
     });
-    const projects = new ProjectManager(client, new DaemonsManager(client), router);
+    const projects = new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    );
     const { fileTree } = builtInApplication({ router, projects });
     await router.navigate({ to: `/${WORKSPACE.daemon}/${WORKSPACE.project}/${WORKSPACE.workspace}` });
     await router.load();

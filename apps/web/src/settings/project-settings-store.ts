@@ -1,25 +1,8 @@
-import { type ProjectId, ProjectSettings, type UserProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
+import { ProjectSettings, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { KeyedMap, MapNotifier } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
-import { queryOptions, skipToken } from '@tanstack/react-query';
 import { createContext } from 'react';
 import type { SettingsService } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
-
-/**
- * Returns the query for the user project settings of `project`.
- */
-export function userProjectSettingsQuery(project: ProjectId | undefined) {
-  return queryOptions({
-    queryKey: ['user-project-settings', project?.daemon, project?.project],
-    queryFn:
-      project === undefined
-        ? skipToken
-        : async (): Promise<UserProjectSettings> =>
-            (await window.bridge?.settings?.userProject({ daemon: project.daemon, project: project.project })) ?? {},
-    staleTime: 'static',
-    gcTime: Number.POSITIVE_INFINITY,
-  });
-}
 
 /**
  * The project settings of each watched workspace.

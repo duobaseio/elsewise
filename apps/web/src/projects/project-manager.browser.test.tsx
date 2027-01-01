@@ -22,7 +22,7 @@ import {
 } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { ProjectManager, projectsQuery } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { SettingsManager } from '@/settings/settings-manager';
 
 const ELSEWISE = { daemon: 'local', project: 'elsewise' };
 const DHAKA: WorkspaceId = { ...ELSEWISE, workspace: 'dhaka' };
@@ -69,13 +69,14 @@ function setup() {
     routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/$daemon/$project/$workspace' })]),
     history: createMemoryHistory(),
   });
-  const projects = new ProjectManager(client, daemons, router);
+  const settings = new SettingsManager(APPLICATION_SCOPE, daemons);
+  const projects = new ProjectManager(client, daemons, router, settings);
   const show = async (workspace: WorkspaceId) => {
     await router.navigate({ to: `/${workspace.daemon}/${workspace.project}/${workspace.workspace}` });
     await router.load();
     await vi.waitFor(() => expect(projects.workspaces.active?.id).toEqual(workspace));
   };
-  return { projects, client, router, daemon, show };
+  return { projects, settings, client, router, daemon, show };
 }
 
 afterEach(() => {
@@ -235,7 +236,7 @@ describe('delete', () => {
   });
 
   test("deletes user's settings for project", async () => {
-    const { projects, client } = setup();
+    const { projects, settings } = setup();
     const deleteUserProject = vi.fn(async () => {});
     window.bridge = {
       settings: {
@@ -259,12 +260,12 @@ describe('delete', () => {
         onChange: () => {},
       },
     };
-    client.setQueryData(userProjectSettingsQuery(ELSEWISE).queryKey, { editor: { tabSize: 2 } });
+    settings.setUserProject(ELSEWISE, { editor: { tabSize: 2 } });
 
     await projects.delete(ELSEWISE);
 
     expect(deleteUserProject).toHaveBeenCalledExactlyOnceWith(ELSEWISE);
-    expect(client.getQueryData(userProjectSettingsQuery(ELSEWISE).queryKey)).toBeUndefined();
+    expect(await settings.userProject(ELSEWISE).peekPromise()).toEqual({});
   });
 
   test('drops workspaces', async () => {

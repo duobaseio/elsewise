@@ -2,25 +2,19 @@ import { openSearchPanel, search } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { APPLICATION_SCOPE } from '@elsewise/core';
-import {
-  DEFAULT_COMMAND_GROUPS,
-  DEFAULT_FRONTEND_SETTINGS,
-  type EditorCommand,
-  type EditorToolbarProps,
-} from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMAND_GROUPS, type EditorCommand, type EditorToolbarProps } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';
 import { EditorManager } from '@/editor/editor-manager';
 import { METRICS } from '@/editor/theme';
 import { useToolbarExtension } from '@/editor/toolbar';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication, commandsExtension } from '../../test/commands';
 
 // An icon.
@@ -59,7 +53,6 @@ function mount(
     resolve = r;
   });
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   render(
     <QueryClientProvider client={client}>
       <ApplicationManagerContext value={application}>

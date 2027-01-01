@@ -14,7 +14,7 @@ import type { DockviewApi } from 'dockview-react';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
@@ -24,8 +24,7 @@ import {
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { stubComponents } from '../../../../../../../test/dock-stubs';
@@ -64,12 +63,20 @@ function setUp(program = '') {
       fake.client,
     ),
   );
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
-  return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
+  const settings = new SettingsManager(APPLICATION_SCOPE, daemons, [], SETTINGS);
+  return {
+    ...fake,
+    client,
+    daemons,
+    deleteTerminals,
+    getTerminals,
+    settings,
+    manager: new TerminalManager(client, daemons, settings),
+  };
 }
 
 // Renders the dock of Singapore with real terminal panels, restoring `layout` if given.
-async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unknown) {
+async function mount({ client, settings, manager }: ReturnType<typeof setUp>, layout?: unknown) {
   let api: DockviewApi | undefined;
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
@@ -93,6 +100,7 @@ async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unk
   });
   const application = builtInApplication({
     router,
+    settings,
     terminals: manager,
     panelComponents: stubComponents({
       fileTree: { header: FileTreeHeader },
@@ -158,9 +166,7 @@ test('attaches shown terminal', async () => {
 
 test("attaches with user's terminal settings for project", async () => {
   const setup = setUp();
-  setup.client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, {
-    terminal: { environment: { EDITOR: 'vim' } },
-  });
+  setup.settings.setUserProject(SINGAPORE, { terminal: { environment: { EDITOR: 'vim' } } });
   const { api } = await mount(setup);
 
   await show(setup, api);

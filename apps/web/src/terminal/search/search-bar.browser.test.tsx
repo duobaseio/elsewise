@@ -9,11 +9,10 @@ import { render } from 'vitest-browser-react';
 import type { CommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalSearch } from '@/terminal/search/search-bar';
 
 import '@xterm/xterm/css/xterm.css';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { builtInApplication } from '../../../test/commands';
 
 const SETTINGS: FrontendSettings = {
@@ -21,11 +20,10 @@ const SETTINGS: FrontendSettings = {
   appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light' },
 };
 
-// Renders a bare terminal with the commands' keymap and its search. Returns the settings' client and the terminal.
+// Renders a bare terminal with the commands' keymap and its search. Returns the application and the terminal.
 async function mount() {
-  const application = builtInApplication();
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
+  const application = builtInApplication({ frontend: SETTINGS });
   let resolve!: (xterm: XTerm) => void;
   const ready = new Promise<XTerm>((r) => {
     resolve = r;
@@ -39,7 +37,7 @@ async function mount() {
       </PluginStoreContext>
     </QueryClientProvider>,
   );
-  return { client, xterm: await ready };
+  return { application, xterm: await ready };
 }
 
 function Probe({ commands, resolve }: { commands: CommandManager; resolve: (xterm: XTerm) => void }) {
@@ -170,7 +168,7 @@ describe('TerminalSearch', () => {
   });
 
   test('recolors matches with theme', async () => {
-    const { client, xterm } = await mount();
+    const { application, xterm } = await mount();
     const field = await find(xterm, 'hello');
     await userEvent.fill(field, 'hello');
     // Only the current match is outlined.
@@ -180,10 +178,10 @@ describe('TerminalSearch', () => {
         .find((color) => color !== '');
     await expect.poll(current).toBe('rgb(143, 106, 36)');
 
-    client.setQueryData(frontendSettingsQuery.queryKey, {
+    application.settings.updateFrontend(() => ({
       ...SETTINGS,
       appearance: { ...SETTINGS.appearance, brightness: 'dark' },
-    } satisfies FrontendSettings);
+    }));
 
     await expect.poll(current).toBe('rgb(217, 179, 106)');
   });

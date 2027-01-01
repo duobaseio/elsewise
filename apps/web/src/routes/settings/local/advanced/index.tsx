@@ -20,8 +20,9 @@ import {
 } from '@elsewise/frontend-plugin';
 import { createFileRoute, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
-import { useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 export const Route = createFileRoute('/settings/local/advanced/')({ component: Advanced });
 
@@ -246,7 +247,7 @@ export function Advanced() {
   const subscribe = useCallback((listener: () => void) => local.onSettingsChange(listener), [local]);
   const daemon = useSyncExternalStore(subscribe, () => local.settings);
   const frontend = useFrontendSettings(undefined);
-  const updateFrontend = useUpdateFrontendSettings();
+  const application = useApplicationManager();
 
   const [text, setText] = useState('');
   const [collapsed, collapse] = useState<readonly string[]>([]);
@@ -382,7 +383,7 @@ export function Advanced() {
                     const fallback = defaults[setting.key];
                     const save = (value: number | boolean) => {
                       if (section.source === 'frontend') {
-                        updateFrontend((settings) => ({
+                        application.settings.updateFrontend((settings) => ({
                           ...settings,
                           [section.key]: { ...settings[section.key], [setting.key]: value },
                         }));

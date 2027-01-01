@@ -1,14 +1,12 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { app } from '../../../../../test/application';
 import { pluginStore } from '../../../../../test/plugins';
 
 const SETTINGS: FrontendSettings = {
@@ -84,21 +82,12 @@ async function mount(language: string, settings = SETTINGS, label = language, pl
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [`/settings/local/editor/${language}`] }),
   });
   const store = await pluginStore(plugins);
-  await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
-  );
+  await render((await app(client, router, settings, store)).routes);
   await expect.element(page.getByRole('heading', { name: label })).toBeVisible();
   return { save, router };
 }

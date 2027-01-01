@@ -30,144 +30,145 @@ afterEach(() => {
 
 describe('add', () => {
   test('appends after defaults, omitting default ids', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a')]);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const b = localPanel('b');
     settings.add(APPLICATION_SCOPE, [localPanel('a'), b]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
-    expect(settings.localPanels[1]).toBe(b);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek()[1]).toBe(b);
   });
 
   test('appends panels until disposed', async () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const first = [localPanel('a')];
     const second = [localPanel('b')];
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, first);
     settings.add(APPLICATION_SCOPE, second);
 
-    expect(settings.localPanels).toEqual([...first, ...second]);
+    expect(settings.localPanels.peek()).toEqual([...first, ...second]);
 
     scope.dispose();
 
-    expect(settings.localPanels).toEqual(second);
+    expect(settings.localPanels.peek()).toEqual(second);
   });
 
   test('omits existing id, warning', () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const a = localPanel('a');
     settings.add(APPLICATION_SCOPE, [a]);
     settings.add(APPLICATION_SCOPE, [localPanel('a'), localPanel('b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
-    expect(settings.localPanels[0]).toBe(a);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek()[0]).toBe(a);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
   });
 
   test('frees disposed id', async () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, [localPanel('a')]);
     scope.dispose();
     const again = localPanel('a');
     settings.add(APPLICATION_SCOPE, [again]);
 
-    expect(settings.localPanels).toEqual([again]);
+    expect(settings.localPanels.peek()).toEqual([again]);
   });
 
   test('accepts top-level panel or panel in earlier panel', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a')]);
     settings.add(APPLICATION_SCOPE, [localPanel('b'), localPanel('c', 'a'), localPanel('d', 'b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   test('omits panel in unknown panel, warning', () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [localPanel('a', 'missing')]);
 
-    expect(settings.localPanels).toEqual([]);
+    expect(settings.localPanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a is in unknown panel missing');
   });
 
   test('omits panel in nested panel, warning', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a'), localPanel('b', 'a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a'), localPanel('b', 'a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [localPanel('c', 'b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
     expect(warn).toHaveBeenCalledWith('Settings panel c is in b, which is itself in a panel');
   });
 
   test('separates panels by scope', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a')]);
     const b = remotePanel('b');
     settings.add(APPLICATION_SCOPE, [b, localPanel('c')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'c']);
-    expect(settings.remotePanels).toEqual([b]);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'c']);
+    expect(settings.remotePanels.peek()).toEqual([b]);
   });
 
   test('omits existing id of other scope, warning', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [remotePanel('a')]);
 
-    expect(settings.remotePanels).toEqual([]);
+    expect(settings.remotePanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
   });
 
   test('omits panel in panel of other scope, warning', () => {
-    const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS, [localPanel('a')]);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [remotePanel('b', 'a')]);
 
-    expect(settings.remotePanels).toEqual([]);
+    expect(settings.remotePanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel b is remote, but a is local');
   });
 
   test('removes panels in disposed panel', async () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const scope = APPLICATION_SCOPE.child();
     settings.add(scope, [localPanel('a')]);
     settings.add(APPLICATION_SCOPE, [localPanel('b', 'a'), localPanel('c')]);
     scope.dispose();
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['c']);
 
     settings.add(APPLICATION_SCOPE, [localPanel('a')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c', 'a']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['c', 'a']);
   });
 
-  test('notifies on add and dispose', async () => {
-    const settings = new SettingsManager(DAEMONS);
+  test('calls listener with panels on add and dispose', async () => {
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const listener = vi.fn();
-    settings.onChange(listener);
+    settings.localPanels.watchUnscoped(listener);
     const scope = APPLICATION_SCOPE.child();
-    settings.add(scope, [localPanel('a')]);
+    const a = localPanel('a');
+    settings.add(scope, [a]);
     scope.dispose();
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([[[a]], [[]]]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
     scope.dispose();
 
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     settings.add(scope, [localPanel('a')]);
 
-    expect(settings.localPanels).toEqual([]);
+    expect(settings.localPanels.peek()).toEqual([]);
   });
 });
 
 describe('addLanguagePreviews', () => {
   test('keys previews by language, later addition replacing earlier', async () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     settings.addLanguagePreviews(APPLICATION_SCOPE, [
       { language: 'a', path: 'a.toy', code: 'first' },
       { language: 'b', path: 'b.toy', code: 'b' },
@@ -175,236 +176,125 @@ describe('addLanguagePreviews', () => {
     const scope = APPLICATION_SCOPE.child();
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'second' }]);
 
-    expect(settings.previews).toEqual({
+    expect(settings.previews.peek()).toEqual({
       a: { language: 'a', path: 'a.toy', code: 'second' },
       b: { language: 'b', path: 'b.toy', code: 'b' },
     });
 
     scope.dispose();
 
-    expect(settings.previews.a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
+    expect(settings.previews.peek().a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
   });
 
   test('keys preview by name language is listed as', () => {
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     settings.addLanguagePreviews(APPLICATION_SCOPE, [{ language: 'JSX', path: 'a.jsx', code: 'a' }]);
 
-    expect(Object.keys(settings.previews)).toEqual(['JavaScript']);
+    expect(Object.keys(settings.previews.peek())).toEqual(['JavaScript']);
   });
 
-  test('notifies on addition and disposal', async () => {
-    const settings = new SettingsManager(DAEMONS);
+  test('calls listener with previews on add and dispose', async () => {
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const listener = vi.fn();
-    settings.onChange(listener);
+    settings.previews.watchUnscoped(listener);
     const scope = APPLICATION_SCOPE.child();
-    settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
+    const a = { language: 'a', path: 'a.toy', code: 'a' };
+    settings.addLanguagePreviews(scope, [a]);
     scope.dispose();
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([[{ a }], [{}]]);
   });
 
   test('adds nothing in disposed scope', async () => {
     const scope = APPLICATION_SCOPE.child();
     scope.dispose();
 
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
 
-    expect(settings.previews).toEqual({});
+    expect(settings.previews.peek()).toEqual({});
   });
 });
 
 const MINE: FrontendSettings = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
 
 describe('frontend', () => {
-  test('holds frozen copy', () => {
-    const settings = new SettingsManager(DAEMONS, [], MINE);
-
-    expect(settings.frontend).not.toBe(MINE);
-    expect(settings.frontend).toEqual(MINE);
-    expect(Object.isFrozen(settings.frontend.editor.visualGuides)).toBe(true);
-    expect(Object.isFrozen(MINE)).toBe(false);
+  test('holds given settings', () => {
+    expect(new SettingsManager(APPLICATION_SCOPE, DAEMONS, [], MINE).frontend.peek()).toBe(MINE);
   });
 });
 
-describe('onFrontendChange', () => {
-  test('calls listener with each new settings', () => {
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onFrontendChange(listener);
-    settings.frontend = MINE;
-    settings.frontend = DEFAULT_FRONTEND_SETTINGS;
-
-    expect(listener.mock.calls).toEqual([[MINE], [DEFAULT_FRONTEND_SETTINGS]]);
-  });
-
-  test('ignores unchanged settings', () => {
-    const settings = new SettingsManager(DAEMONS, [], MINE);
-    const listener = vi.fn();
-    settings.onFrontendChange(listener);
-    settings.frontend = MINE;
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('stops once disposed', () => {
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onFrontendChange(listener)();
-    settings.frontend = MINE;
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('logs throwing listener and continues', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const settings = new SettingsManager(DAEMONS);
-    const second = vi.fn();
-    settings.onFrontendChange(() => {
-      throw new Error('broken');
-    });
-    settings.onFrontendChange(second);
-
-    settings.frontend = MINE;
-
-    expect(second.mock.calls).toEqual([[MINE]]);
-    expect(error).toHaveBeenCalledOnce();
-  });
-});
-
-describe('plugin settings', () => {
-  const PROJECT = { daemon: 'local', project: 'p' };
-
-  function bridge() {
-    const settings = {
-      pluginFrontend: vi.fn(async () => ({ greeting: 'hi' })),
-      setPluginFrontend: vi.fn(async () => {}),
-      userProject: vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } })),
-      pluginUserProject: vi.fn(async () => ({ greeting: 'hello' })),
-      setPluginUserProject: vi.fn(async () => {}),
-    };
-    vi.stubGlobal('window', { bridge: { settings } });
-    return settings;
+describe('updateFrontend', () => {
+  function bridge(setFrontend = vi.fn(async () => {})) {
+    vi.stubGlobal('window', { bridge: { settings: { setFrontend } } });
+    return setFrontend;
   }
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  test('returns and sets by plugin id', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-
-    expect(await settings.pluginFrontend('@acme/hello')).toEqual({ greeting: 'hi' });
-    expect(stored.pluginFrontend.mock.calls).toEqual([['@acme/hello']]);
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
-
-    expect(stored.setPluginFrontend.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
-  });
-
-  test('calls plugin frontend listener after set', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn(() => expect(stored.setPluginFrontend).toHaveBeenCalledOnce());
-    settings.onPluginFrontendChange(listener);
-
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
-
-    expect(listener.mock.calls).toEqual([['@acme/hello', { greeting: 'bye' }]]);
-  });
-
-  test('skips plugin frontend listener when unchanged', async () => {
+  test('replaces settings with what update returns for them', () => {
     bridge();
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onPluginFrontendChange(listener);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+    const update = vi.fn(() => MINE);
 
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'hi' });
+    settings.updateFrontend(update);
 
-    expect(listener).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(DEFAULT_FRONTEND_SETTINGS);
+    expect(settings.frontend.peek()).toBe(MINE);
   });
 
-  test('stops calling plugin frontend listener on dispose', async () => {
+  test('saves settings', () => {
+    const setFrontend = bridge();
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    settings.updateFrontend(() => MINE);
+
+    expect(setFrontend).toHaveBeenCalledExactlyOnceWith(MINE);
+  });
+
+  test('keeps settings whose save fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    bridge(vi.fn(async () => Promise.reject(new Error('disk full'))));
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    settings.updateFrontend(() => MINE);
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(settings.frontend.peek()).toBe(MINE);
+    error.mockRestore();
+  });
+
+  test('replaces settings without bridge', () => {
+    vi.stubGlobal('window', {});
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    settings.updateFrontend(() => MINE);
+
+    expect(settings.frontend.peek()).toBe(MINE);
+  });
+
+  test('calls listener with each new settings', () => {
     bridge();
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const listener = vi.fn();
-    settings.onPluginFrontendChange(listener)();
+    settings.frontend.watchUnscoped(listener);
+    settings.updateFrontend(() => MINE);
+    settings.updateFrontend(() => DEFAULT_FRONTEND_SETTINGS);
 
-    await settings.setPluginFrontend('@acme/hello', { greeting: 'bye' });
-
-    expect(listener).not.toHaveBeenCalled();
+    expect(listener.mock.calls).toEqual([[MINE], [DEFAULT_FRONTEND_SETTINGS]]);
   });
+});
 
-  test('returns and sets user project by plugin id and project', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-
-    expect(await settings.pluginUserProject('@acme/hello', PROJECT)).toEqual({ greeting: 'hello' });
-    await settings.setPluginUserProject('@acme/hello', PROJECT, { greeting: 'bye' });
-
-    expect(stored.pluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT]]);
-    expect(stored.setPluginUserProject.mock.calls).toEqual([['@acme/hello', PROJECT, { greeting: 'bye' }]]);
-  });
-
-  // Returns settings over a connected `local` daemon, and the daemon.
-  function connected() {
-    const daemon = {
-      settings: { ...DEFAULT_DAEMON_SETTINGS },
-      pluginSettings: vi.fn(async () => ({ greeting: 'hey' })),
-      updatePluginSettings: vi.fn(async () => {}),
-      projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })),
-      pluginProjectSettings: vi.fn(async () => ({ greeting: 'yo' })),
-      updatePluginProjectSettings: vi.fn(async () => {}),
-    };
+describe('daemon', () => {
+  test('returns daemon settings by daemon id', async () => {
+    const daemon = { settings: { ...DEFAULT_DAEMON_SETTINGS } };
     const client = new QueryClient();
     client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
-    return { daemon, settings: new SettingsManager(new DaemonsManager(client)) };
-  }
-
-  test('returns user project by project', async () => {
-    const stored = bridge();
-    const settings = new SettingsManager(DAEMONS);
-
-    expect(await settings.userProject(PROJECT)).toEqual({ fileTree: { hidden: ['dist/'] } });
-    expect(stored.userProject.mock.calls).toEqual([[PROJECT]]);
-  });
-
-  test('returns project by workspace', async () => {
-    const { daemon, settings } = connected();
-
-    expect(await settings.project({ ...PROJECT, workspace: 'w' })).toEqual({
-      fileTree: { hidden: ['out/'] },
-    });
-    expect(daemon.projectSettings.mock.calls).toEqual([['p', 'w']]);
-  });
-
-  test('returns daemon settings by daemon id', async () => {
-    const { daemon, settings } = connected();
+    const settings = new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client));
 
     expect(await settings.daemon('local')).toBe(daemon.settings);
-  });
-
-  test('returns and updates daemon by plugin id and daemon', async () => {
-    const { daemon, settings } = connected();
-    const updates = [{ path: ['greeting'], value: 'bye' }];
-
-    expect(await settings.pluginDaemon('@acme/hello', 'local')).toEqual({ greeting: 'hey' });
-    await settings.updatePluginDaemon('@acme/hello', 'local', updates);
-
-    expect(daemon.pluginSettings.mock.calls).toEqual([['@acme/hello']]);
-    expect(daemon.updatePluginSettings.mock.calls).toEqual([['@acme/hello', updates]]);
-  });
-
-  test('returns and updates project by plugin id and workspace', async () => {
-    const { daemon, settings } = connected();
-    const workspace = { ...PROJECT, workspace: 'w' };
-    const updates = [{ path: ['greeting'], value: undefined }];
-
-    expect(await settings.pluginProject('@acme/hello', workspace)).toEqual({ greeting: 'yo' });
-    await settings.updatePluginProject('@acme/hello', workspace, updates);
-
-    expect(daemon.pluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w']]);
-    expect(daemon.updatePluginProjectSettings.mock.calls).toEqual([['@acme/hello', 'p', 'w', updates]]);
   });
 });
 
@@ -417,7 +307,7 @@ describe('resolvedFrontend', () => {
     const client = new QueryClient();
     client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
     vi.stubGlobal('window', { bridge: { settings: { userProject: vi.fn(async () => user) } } });
-    return { daemon, settings: new SettingsManager(new DaemonsManager(client)) };
+    return { daemon, settings: new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)) };
   }
 
   afterEach(() => {
@@ -444,6 +334,111 @@ describe('resolvedFrontend', () => {
   });
 });
 
+describe('project', () => {
+  test('returns project by workspace', async () => {
+    const daemon = { projectSettings: vi.fn(async () => ({ fileTree: { hidden: ['out/'] } })) };
+    const client = new QueryClient();
+    client.setQueryData(daemonQuery('local').queryKey, daemon as unknown as DaemonManager);
+    const settings = new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client));
+
+    expect(await settings.project({ daemon: 'local', project: 'p', workspace: 'w' })).toEqual({
+      fileTree: { hidden: ['out/'] },
+    });
+    expect(daemon.projectSettings.mock.calls).toEqual([['p', 'w']]);
+  });
+});
+
+describe('userProject', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('returns user project by project', async () => {
+    const userProject = vi.fn(async () => ({ fileTree: { hidden: ['dist/'] } }));
+    vi.stubGlobal('window', { bridge: { settings: { userProject } } });
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    expect(await settings.userProject(PROJECT).peekPromise()).toEqual({ fileTree: { hidden: ['dist/'] } });
+    expect(userProject.mock.calls).toEqual([[PROJECT]]);
+  });
+
+  test('returns none without bridge', async () => {
+    vi.stubGlobal('window', {});
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    expect(await settings.userProject(PROJECT).peekPromise()).toEqual({});
+  });
+
+  test('returns same value for project each time', async () => {
+    const userProject = vi.fn(async () => ({ editor: { tabSize: 2 } }));
+    vi.stubGlobal('window', { bridge: { settings: { userProject } } });
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    expect(settings.userProject({ ...PROJECT })).toBe(settings.userProject(PROJECT));
+    await settings.userProject(PROJECT).peekPromise();
+    expect(userProject).toHaveBeenCalledOnce();
+  });
+});
+
+describe('setUserProject', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('replaces settings and saves them', async () => {
+    const setUserProject = vi.fn(async () => {});
+    vi.stubGlobal('window', { bridge: { settings: { userProject: async () => ({}), setUserProject } } });
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    settings.setUserProject(PROJECT, { editor: { tabSize: 2 } });
+
+    expect(settings.userProject(PROJECT).peek()).toEqual({ status: 'data', value: { editor: { tabSize: 2 } } });
+    expect(setUserProject.mock.calls).toEqual([[PROJECT, { editor: { tabSize: 2 } }]]);
+  });
+
+  test('keeps settings whose save fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('window', {
+      bridge: {
+        settings: { userProject: async () => ({}), setUserProject: async () => Promise.reject(new Error('disk full')) },
+      },
+    });
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+
+    settings.setUserProject(PROJECT, { editor: { tabSize: 2 } });
+
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(settings.userProject(PROJECT).peek().value).toEqual({ editor: { tabSize: 2 } });
+  });
+});
+
+describe('deleteUserProject', () => {
+  const PROJECT = { daemon: 'local', project: 'p' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('deletes settings and reads them again', async () => {
+    const deleteUserProject = vi.fn(async () => {});
+    const userProject = vi.fn(async () => ({}));
+    vi.stubGlobal('window', {
+      bridge: { settings: { userProject, setUserProject: async () => {}, deleteUserProject } },
+    });
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
+    settings.setUserProject(PROJECT, { editor: { tabSize: 2 } });
+
+    await settings.deleteUserProject(PROJECT);
+
+    expect(deleteUserProject.mock.calls).toEqual([[PROJECT]]);
+    expect(await settings.userProject(PROJECT).peekPromise()).toEqual({});
+  });
+});
+
 describe('onDaemonChange', () => {
   // Returns settings over a connected `local` daemon, its listeners, and a function that changes its settings.
   function connected() {
@@ -463,7 +458,7 @@ describe('onDaemonChange', () => {
         listener();
       }
     }
-    return { listeners, change, settings: new SettingsManager(new DaemonsManager(client)) };
+    return { listeners, change, settings: new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)) };
   }
 
   test('calls listener with local and new settings', async () => {
@@ -499,7 +494,7 @@ describe('onDaemonChange', () => {
 
   test('logs missing daemon', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const settings = new SettingsManager(DAEMONS);
+    const settings = new SettingsManager(APPLICATION_SCOPE, DAEMONS);
     const listener = vi.fn();
     settings.onDaemonChange(listener);
 

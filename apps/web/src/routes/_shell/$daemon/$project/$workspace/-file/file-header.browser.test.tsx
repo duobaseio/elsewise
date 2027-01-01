@@ -10,8 +10,7 @@ import type { DockviewPanelApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { Change } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import { WatchStatusResponseSchema } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 import { builtInApplication } from '../../../../../../../test/commands';
@@ -37,8 +36,11 @@ async function mount(marker = true) {
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
   const application = builtInApplication({ router });
-  const frontend = application.settings.frontend;
-  application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: marker } };
+  const frontend = application.settings.frontend.peek();
+  application.settings.updateFrontend(() => ({
+    ...frontend,
+    workspace: { ...frontend.workspace, unsavedBadges: marker },
+  }));
   await render(
     <ApplicationManagerContext value={application}>
       <RouterProvider router={router} />
@@ -129,9 +131,12 @@ describe('FileHeader', () => {
   test('marks file once modified tabs are marked', async () => {
     const { application, open } = await mount(false);
     open().document = () => '';
-    const frontend = application.settings.frontend;
+    const frontend = application.settings.frontend.peek();
 
-    application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: true } };
+    application.settings.updateFrontend(() => ({
+      ...frontend,
+      workspace: { ...frontend.workspace, unsavedBadges: true },
+    }));
 
     await expect.poll(marked).toBe(true);
   });

@@ -13,7 +13,8 @@ import {
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
-import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
+import { useUpdateFrontendSettingsSection } from '@/settings/settings-manager';
 import { PatternRow } from '../-pattern-row';
 import { TabTooltipsHelp, UniqueTabNamesHelp } from './-help';
 

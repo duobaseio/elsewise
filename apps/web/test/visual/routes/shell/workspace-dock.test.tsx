@@ -7,13 +7,13 @@ import { render } from 'vitest-browser-react';
 import 'dockview-react/dist/styles/dockview.css';
 import '@/routes/_shell/dockview.css';
 
-import { ApplicationManagerContext } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { fileTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-file/file-header';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../commands';
 import { addFile, showWorkspace, WORKSPACE, workspaceRouter } from '../../../dock';
 import { stubComponents } from '../../../dock-stubs';
@@ -27,7 +27,12 @@ async function mount(
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
     panelComponents: stubComponents({
       file: { tooltip: fileTooltip },
       fileTree: { header: FileTreeHeader },

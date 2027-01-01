@@ -15,54 +15,54 @@ import {
   EDITOR_DOCUMENT,
   type FrontendSettings,
   type LanguageServer,
+  type Theme,
 } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
 import { COMMANDS, EditorManager } from '@/editor/editor-manager';
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { fileIcons } from '@/editor/lsp/references';
-import { frontendSettingsQuery } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 import { StubTransport } from '../../test/stub-transport';
 
-const { EDITOR } = vi.hoisted(() => ({
-  EDITOR: {
-    searchMatch: '#A1B2C3',
-    searchMatchSelected: '#00000000',
-    searchMatchSelectedBorder: '#C3B2A1',
-    tokens: {
-      keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
-      comment: { color: '#D0E0F0', italic: true, underline: true },
-    },
+const EDITOR = {
+  searchMatch: '#A1B2C3',
+  searchMatchSelected: '#00000000',
+  searchMatchSelectedBorder: '#C3B2A1',
+  tokens: {
+    keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
+    declarationKeyword: { color: '#A0B0C0', bold: true, strikethrough: true },
+    comment: { color: '#D0E0F0', italic: true, underline: true },
   },
-}));
+};
 
-// Replaces the editor's colors with test colors, since a test cannot add a theme to the bundled ones.
-vi.mock('@/appearance/themes', async (original) => {
-  const actual = await original<typeof import('@/appearance/themes')>();
-  const elsewise = actual.resolveActiveTheme(undefined, 'light');
-  // The same object on every call, as the real hook returns while the theme stays the same.
-  const theme = { ...elsewise, editor: { ...elsewise.editor, ...EDITOR } };
-  return { ...actual, useActiveTheme: () => theme };
-});
+// A user theme with the test colors, since a test cannot add a theme to the bundled ones.
+const THEME: Theme = { name: 'Test', light: { interface: {}, editor: EDITOR, terminal: {} } };
 
 const SETTINGS: FrontendSettings = {
   ...DEFAULT_FRONTEND_SETTINGS,
-  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light' },
+  appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: 'light', theme: { source: 'user', id: 'test' } },
   editor: { ...DEFAULT_FRONTEND_SETTINGS.editor, visualGuides: [] },
 };
 
+// Returns an application with `parts` whose appearance has the test colors.
+function themedApplication(parts: Parameters<typeof builtInApplication>[0]) {
+  return builtInApplication({
+    frontend: SETTINGS,
+    ...parts,
+    appearance: { themes: [{ id: 'test', theme: THEME }] },
+  });
+}
+
 function shell(children: ReactNode) {
-  const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
 }
 
 async function mountEditor(
@@ -71,10 +71,9 @@ async function mountEditor(
   editor = new EditorManager(new DiffManager()),
   root?: URL,
 ): Promise<EditorView> {
-  const application = builtInApplication({ editor });
   const screen = await render(
     shell(
-      <ApplicationManagerContext value={application}>
+      <ApplicationManagerContext value={themedApplication({ editor })}>
         <LanguageServersContext value={new LanguageServers(editor)}>
           <div style={{ height: 300 }}>
             <Editor
@@ -174,7 +173,7 @@ async function mountDiff(
   editor = new EditorManager(diffs),
 ) {
   const diff = new DiffState(source, layout);
-  const application = builtInApplication({ diffs, editor });
+  const application = themedApplication({ diffs, editor });
   const commands = application.commands;
   const screen = await render(
     shell(
@@ -289,7 +288,7 @@ describe('Editor', () => {
     const screen = await render(
       shell(
         <FileIconProvider icons={icons}>
-          <ApplicationManagerContext value={builtInApplication({ editor })}>
+          <ApplicationManagerContext value={themedApplication({ editor })}>
             <LanguageServersContext value={new LanguageServers(editor)}>
               <div style={{ height: 300 }}>
                 <Editor

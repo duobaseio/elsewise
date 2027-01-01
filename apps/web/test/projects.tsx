@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { DEFAULT_PROJECT_LAYOUT, type ProjectLayout } from '@elsewise/bridge';
 import { SidebarContent } from '@elsewise/components/components/sidebar';
-import { DEFAULT_FRONTEND_SETTINGS } from '@elsewise/frontend-plugin';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { Client } from '@elsewise/transport';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-router';
 import { expect } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import {
@@ -51,7 +51,7 @@ import { TerminalService } from '@/gen/elsewise/daemon/terminal/v1/terminal_serv
 import { projectLayoutQuery } from '@/projects/layout';
 import { ProjectManager } from '@/projects/project-manager';
 import { Projects } from '@/routes/_shell/-projects/projects';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from './commands';
 
 // A daemon with two projects, which generates the workspace name otter, or heron once a workspace is created, adds a
@@ -298,7 +298,6 @@ export async function mount(
   const daemons = new DaemonsManager(client);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, fakeDaemon(created, deleted, deletion, unavailable));
   client.setQueryData(projectLayoutQuery.queryKey, layout);
-  client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   const root = createRootRoute({
     component: () => (
       <>
@@ -314,7 +313,7 @@ export async function mount(
     routeTree: root.addChildren([workspace]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  const projects = new ProjectManager(client, daemons, router);
+  const projects = new ProjectManager(client, daemons, router, new SettingsManager(APPLICATION_SCOPE, daemons));
   const application = builtInApplication({ daemons, projects, router });
   await render(
     <QueryClientProvider client={client}>

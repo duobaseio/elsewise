@@ -3,10 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { FileTree } from '@/routes/settings/local/file-tree';
-import { frontendSettingsQuery } from '@/settings/settings';
+import { builtInApplication } from '../../../../../test/commands';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -38,14 +39,15 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS) {
     },
   };
   const client = new QueryClient();
-  client.setQueryData(frontendSettingsQuery.queryKey, settings);
   await render(
     <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <FileTree />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
+      <ApplicationManagerContext value={builtInApplication({ frontend: settings })}>
+        <PluginStoreContext value={new PluginStore()}>
+          <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
+            <FileTree />
+          </WorkspaceStateStoreContext>
+        </PluginStoreContext>
+      </ApplicationManagerContext>
     </QueryClientProvider>,
   );
   await expect.element(page.getByRole('heading', { name: 'File tree' })).toBeVisible();
