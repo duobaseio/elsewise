@@ -1,7 +1,8 @@
 import { Button } from '@elsewise/components/components/button';
 import { SplitPage } from '@elsewise/components/components/settings';
-import type { EditorLanguageSettings } from '@elsewise/frontend-plugin';
+import { type EditorLanguageSettings, useWatch } from '@elsewise/frontend-plugin';
 import { createFileRoute, Navigate, redirect, useNavigate } from '@tanstack/react-router';
+import { useApplicationManager } from '@/application-manager';
 import { EDITOR_TERMS } from '@/routes/settings/local/editor';
 import { LanguageRows } from '@/routes/settings/local/editor/-language-rows';
 import { Preview } from '@/routes/settings/local/editor/-preview';
@@ -9,7 +10,6 @@ import { DEFAULT_PROJECT_PANELS, linkTo } from '@/settings/default-panels';
 import { LANGUAGES } from '@/settings/languages';
 import { useUpdateUserProjectSettingsSection, useUserProjectSettings } from '@/settings/project-settings';
 import { useFrontendSettings } from '@/settings/settings';
-import { useSettingsManager } from '@/settings/settings-manager';
 import { TargetRow, useTarget } from '../-target-select';
 
 export const Route = createFileRoute('/settings/project/$daemon/$project/editor/$language')({
@@ -50,7 +50,7 @@ export function ProjectLanguage() {
     visualGuides: overrides.visualGuides ?? machine.visualGuides ?? visualGuides ?? editor.visualGuides,
   };
 
-  const added = useSettingsManager((settings) => settings.previews[language]);
+  const added = useWatch(useApplicationManager().settings.previews, (previews) => previews[language]);
   const preview =
     added === undefined
       ? LANGUAGES[language]

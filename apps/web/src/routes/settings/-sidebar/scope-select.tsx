@@ -18,12 +18,13 @@ import {
   type ProjectId,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
+import { useApplicationManager } from '@/application-manager';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { projectsQuery } from '@/projects/project-manager';
-import { useSettingsManager } from '@/settings/settings-manager';
 
 interface ScopeItem {
   readonly key: string;
@@ -127,7 +128,8 @@ export function useSettingsScope(): {
 } {
   const { daemon, project: projectId } = useParams({ strict: false });
   const project = daemon === undefined || projectId === undefined ? undefined : { daemon, project: projectId };
-  const panels = useSettingsManager((settings) =>
+  const { settings } = useApplicationManager();
+  const panels = useWatch<readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]>(
     project !== undefined
       ? settings.projectPanels
       : daemon === undefined

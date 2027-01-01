@@ -16,22 +16,22 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { type Disposable, type Scope, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
-import { useCallback, useSyncExternalStore } from 'react';
+import { computed, type Disposable, type Scope, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 import { useApplicationManager } from '@/application-manager';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
 
 export class SettingsManager implements Settings {
-  readonly #listeners = new Set<() => void>();
+  readonly previews: ValueListenable<Readonly<Record<string, SettingsLanguagePreview>>>;
+  readonly localPanels: ValueListenable<readonly LocalSettingsPanel[]>;
+  readonly remotePanels: ValueListenable<readonly RemoteSettingsPanel[]>;
+  readonly projectPanels: ValueListenable<readonly ProjectSettingsPanel[]>;
   readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
   readonly #frontend: ValueNotifier<FrontendSettings>;
-  #addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
-  #currentLocalPanels: readonly LocalSettingsPanel[] = [];
-  #currentRemotePanels: readonly RemoteSettingsPanel[] = [];
-  #currentProjectPanels: readonly ProjectSettingsPanel[] = [];
-  #addedPreviews: readonly (readonly SettingsLanguagePreview[])[] = [];
-  #currentPreviews: Readonly<Record<string, SettingsLanguagePreview>> = {};
+  readonly #addedPanels = new ValueNotifier<
+    readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[]
+  >([]);
+  readonly #addedPreviews = new ValueNotifier<readonly (readonly SettingsLanguagePreview[])[]>([]);
   readonly #daemons: DaemonsManager;
 
   constructor(
@@ -40,8 +40,34 @@ export class SettingsManager implements Settings {
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
     this.#daemons = daemons;
-    this.#addedPanels = [defaults];
-    this.#updatePanels();
+
+    this.previews = computed(({ watch }) => {
+      const previews: Record<string, SettingsLanguagePreview> = {};
+      for (const preview of watch(this.#addedPreviews).flat()) {
+        // Some languages, e.g. JS & JSX, share the same settings page.
+        const canonical = LANGUAGES[preview.language];
+        previews[canonical?.name ?? preview.language] = preview;
+      }
+      return previews;
+    });
+
+    this.#addedPanels.set([defaults]);
+    this.localPanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'local'),
+    );
+    this.remotePanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'remote'),
+    );
+    this.projectPanels = computed(({ watch }) =>
+      watch(this.#addedPanels)
+        .flat()
+        .filter((panel) => panel.scope === 'project'),
+    );
+
     this.#frontend = new ValueNotifier(frontend);
   }
 
@@ -80,33 +106,17 @@ export class SettingsManager implements Settings {
     };
   }
 
-  /**
-   * The built-in local panels, then those plugins added in order of addition.
-   */
-  get localPanels(): readonly LocalSettingsPanel[] {
-    return this.#currentLocalPanels;
-  }
-
-  /**
-   * The built-in remote panels, then those plugins added in order of addition.
-   */
-  get remotePanels(): readonly RemoteSettingsPanel[] {
-    return this.#currentRemotePanels;
-  }
-
-  /**
-   * The built-in project panels, then those plugins added in order of addition.
-   */
-  get projectPanels(): readonly ProjectSettingsPanel[] {
-    return this.#currentProjectPanels;
-  }
-
   add(scope: Scope, panels: readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[]): void {
     if (scope.disposed) {
       return;
     }
 
-    const known = new Map(this.#addedPanels.flat().map((panel) => [panel.id, panel]));
+    const known = new Map(
+      this.#addedPanels
+        .peek()
+        .flat()
+        .map((panel) => [panel.id, panel]),
+    );
     const added = panels.filter((panel) => {
       if (known.has(panel.id)) {
         console.warn(`Settings panel ${panel.id} already exists`);
@@ -134,30 +144,16 @@ export class SettingsManager implements Settings {
       known.set(panel.id, panel);
       return true;
     });
-    this.#addedPanels = [...this.#addedPanels, added];
-    this.#updatePanels();
+    this.#addedPanels.set([...this.#addedPanels.peek(), added]);
     scope.add(() => {
       const removed = new Set(added.map((panel) => panel.id));
-      this.#addedPanels = this.#addedPanels
-        .filter((other) => other !== added)
-        .map((other) => other.filter((panel) => panel.in === undefined || !removed.has(panel.in)));
-      this.#updatePanels();
+      this.#addedPanels.set(
+        this.#addedPanels
+          .peek()
+          .filter((other) => other !== added)
+          .map((other) => other.filter((panel) => panel.in === undefined || !removed.has(panel.in))),
+      );
     });
-  }
-
-  #updatePanels() {
-    const panels = this.#addedPanels.flat();
-    this.#currentLocalPanels = panels.filter((panel) => panel.scope === 'local');
-    this.#currentRemotePanels = panels.filter((panel) => panel.scope === 'remote');
-    this.#currentProjectPanels = panels.filter((panel) => panel.scope === 'project');
-    this.#notify();
-  }
-
-  /**
-   * The previews plugins added, by language, a later addition replacing an earlier one.
-   */
-  get previews(): Readonly<Record<string, SettingsLanguagePreview>> {
-    return this.#currentPreviews;
   }
 
   addLanguagePreviews(scope: Scope, previews: readonly SettingsLanguagePreview[]): void {
@@ -166,12 +162,8 @@ export class SettingsManager implements Settings {
     }
 
     const added = [...previews];
-    this.#addedPreviews = [...this.#addedPreviews, added];
-    this.#updatePreviews();
-    scope.add(() => {
-      this.#addedPreviews = this.#addedPreviews.filter((other) => other !== added);
-      this.#updatePreviews();
-    });
+    this.#addedPreviews.set([...this.#addedPreviews.peek(), added]);
+    scope.add(() => this.#addedPreviews.set(this.#addedPreviews.peek().filter((other) => other !== added)));
   }
 
   async resolvedFrontend(workspace: WorkspaceId): Promise<FrontendSettings> {
@@ -273,48 +265,6 @@ export class SettingsManager implements Settings {
   async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
     await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
   }
-
-  #updatePreviews() {
-    const previews: Record<string, SettingsLanguagePreview> = {};
-    for (const preview of this.#addedPreviews.flat()) {
-      // Some languages, e.g. JS & JSX, share the same settings page.
-      const canonical = LANGUAGES[preview.language];
-      previews[canonical?.name ?? preview.language] = preview;
-    }
-    this.#currentPreviews = previews;
-    this.#notify();
-  }
-
-  /**
-   * Calls `listener` when a panel or preview is added or removed.
-   */
-  onChange(listener: () => void): Disposable {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #notify() {
-    for (const listener of this.#listeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.error('Settings listener failed', error);
-      }
-    }
-  }
-}
-
-/**
- * Returns the settings as plugins see them.
- */
-export function useSettingsManager(): SettingsManager;
-export function useSettingsManager<T>(select: (settings: SettingsManager) => T): T;
-export function useSettingsManager<T>(select?: (settings: SettingsManager) => T): SettingsManager | T {
-  const settings = useApplicationManager().settings;
-  const subscribe = useCallback((listener: () => void) => settings.onChange(listener), [settings]);
-  return useSyncExternalStore(subscribe, () => (select === undefined ? settings : select(settings)));
 }
 
 export function useUpdateFrontendSettingsSection<S extends keyof FrontendSettings>(

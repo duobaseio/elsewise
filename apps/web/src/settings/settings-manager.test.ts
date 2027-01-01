@@ -35,8 +35,8 @@ describe('add', () => {
     const b = localPanel('b');
     settings.add(APPLICATION_SCOPE, [localPanel('a'), b]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
-    expect(settings.localPanels[1]).toBe(b);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek()[1]).toBe(b);
   });
 
   test('appends panels until disposed', async () => {
@@ -47,11 +47,11 @@ describe('add', () => {
     settings.add(scope, first);
     settings.add(APPLICATION_SCOPE, second);
 
-    expect(settings.localPanels).toEqual([...first, ...second]);
+    expect(settings.localPanels.peek()).toEqual([...first, ...second]);
 
     scope.dispose();
 
-    expect(settings.localPanels).toEqual(second);
+    expect(settings.localPanels.peek()).toEqual(second);
   });
 
   test('omits existing id, warning', () => {
@@ -61,8 +61,8 @@ describe('add', () => {
     settings.add(APPLICATION_SCOPE, [a]);
     settings.add(APPLICATION_SCOPE, [localPanel('a'), localPanel('b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
-    expect(settings.localPanels[0]).toBe(a);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek()[0]).toBe(a);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
   });
 
@@ -74,14 +74,14 @@ describe('add', () => {
     const again = localPanel('a');
     settings.add(APPLICATION_SCOPE, [again]);
 
-    expect(settings.localPanels).toEqual([again]);
+    expect(settings.localPanels.peek()).toEqual([again]);
   });
 
   test('accepts top-level panel or panel in earlier panel', () => {
     const settings = new SettingsManager(DAEMONS, [localPanel('a')]);
     settings.add(APPLICATION_SCOPE, [localPanel('b'), localPanel('c', 'a'), localPanel('d', 'b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   test('omits panel in unknown panel, warning', () => {
@@ -89,7 +89,7 @@ describe('add', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [localPanel('a', 'missing')]);
 
-    expect(settings.localPanels).toEqual([]);
+    expect(settings.localPanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a is in unknown panel missing');
   });
 
@@ -98,7 +98,7 @@ describe('add', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [localPanel('c', 'b')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'b']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'b']);
     expect(warn).toHaveBeenCalledWith('Settings panel c is in b, which is itself in a panel');
   });
 
@@ -107,8 +107,8 @@ describe('add', () => {
     const b = remotePanel('b');
     settings.add(APPLICATION_SCOPE, [b, localPanel('c')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['a', 'c']);
-    expect(settings.remotePanels).toEqual([b]);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['a', 'c']);
+    expect(settings.remotePanels.peek()).toEqual([b]);
   });
 
   test('omits existing id of other scope, warning', () => {
@@ -116,7 +116,7 @@ describe('add', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [remotePanel('a')]);
 
-    expect(settings.remotePanels).toEqual([]);
+    expect(settings.remotePanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel a already exists');
   });
 
@@ -125,7 +125,7 @@ describe('add', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     settings.add(APPLICATION_SCOPE, [remotePanel('b', 'a')]);
 
-    expect(settings.remotePanels).toEqual([]);
+    expect(settings.remotePanels.peek()).toEqual([]);
     expect(warn).toHaveBeenCalledWith('Settings panel b is remote, but a is local');
   });
 
@@ -136,22 +136,23 @@ describe('add', () => {
     settings.add(APPLICATION_SCOPE, [localPanel('b', 'a'), localPanel('c')]);
     scope.dispose();
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['c']);
 
     settings.add(APPLICATION_SCOPE, [localPanel('a')]);
 
-    expect(settings.localPanels.map((panel) => panel.id)).toEqual(['c', 'a']);
+    expect(settings.localPanels.peek().map((panel) => panel.id)).toEqual(['c', 'a']);
   });
 
-  test('notifies on add and dispose', async () => {
+  test('calls listener with panels on add and dispose', async () => {
     const settings = new SettingsManager(DAEMONS);
     const listener = vi.fn();
-    settings.onChange(listener);
+    settings.localPanels.watchUnscoped(listener);
     const scope = APPLICATION_SCOPE.child();
-    settings.add(scope, [localPanel('a')]);
+    const a = localPanel('a');
+    settings.add(scope, [a]);
     scope.dispose();
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([[[a]], [[]]]);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -161,7 +162,7 @@ describe('add', () => {
     const settings = new SettingsManager(DAEMONS);
     settings.add(scope, [localPanel('a')]);
 
-    expect(settings.localPanels).toEqual([]);
+    expect(settings.localPanels.peek()).toEqual([]);
   });
 });
 
@@ -175,32 +176,33 @@ describe('addLanguagePreviews', () => {
     const scope = APPLICATION_SCOPE.child();
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'second' }]);
 
-    expect(settings.previews).toEqual({
+    expect(settings.previews.peek()).toEqual({
       a: { language: 'a', path: 'a.toy', code: 'second' },
       b: { language: 'b', path: 'b.toy', code: 'b' },
     });
 
     scope.dispose();
 
-    expect(settings.previews.a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
+    expect(settings.previews.peek().a).toEqual({ language: 'a', path: 'a.toy', code: 'first' });
   });
 
   test('keys preview by name language is listed as', () => {
     const settings = new SettingsManager(DAEMONS);
     settings.addLanguagePreviews(APPLICATION_SCOPE, [{ language: 'JSX', path: 'a.jsx', code: 'a' }]);
 
-    expect(Object.keys(settings.previews)).toEqual(['JavaScript']);
+    expect(Object.keys(settings.previews.peek())).toEqual(['JavaScript']);
   });
 
-  test('notifies on addition and disposal', async () => {
+  test('calls listener with previews on add and dispose', async () => {
     const settings = new SettingsManager(DAEMONS);
     const listener = vi.fn();
-    settings.onChange(listener);
+    settings.previews.watchUnscoped(listener);
     const scope = APPLICATION_SCOPE.child();
-    settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
+    const a = { language: 'a', path: 'a.toy', code: 'a' };
+    settings.addLanguagePreviews(scope, [a]);
     scope.dispose();
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([[{ a }], [{}]]);
   });
 
   test('adds nothing in disposed scope', async () => {
@@ -210,7 +212,7 @@ describe('addLanguagePreviews', () => {
     const settings = new SettingsManager(DAEMONS);
     settings.addLanguagePreviews(scope, [{ language: 'a', path: 'a.toy', code: 'a' }]);
 
-    expect(settings.previews).toEqual({});
+    expect(settings.previews.peek()).toEqual({});
   });
 });
 

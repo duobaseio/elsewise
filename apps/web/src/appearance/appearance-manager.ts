@@ -330,6 +330,7 @@ export function userFileIconThemes(scope: Scope): PromiseListenable<UserTheme<Lo
   });
 }
 
+// TODO: This needs to go.
 export function fileIconWarnings(icons: LoadedFileIcons): string[] {
   const warnings: string[] = [];
   for (const kind of ['names', 'extensions'] as const) {

@@ -124,7 +124,17 @@ export async function mount(
   const client = new QueryClient();
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, daemon);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [entry] }) });
-  await render((await app(client, router, DEFAULT_FRONTEND_SETTINGS, new PluginStore(), new ProjectSettingsStore(async () => daemon))).routes);
+  await render(
+    (
+      await app(
+        client,
+        router,
+        DEFAULT_FRONTEND_SETTINGS,
+        new PluginStore(),
+        new ProjectSettingsStore(async () => daemon),
+      )
+    ).routes,
+  );
   if (workspaces === undefined) {
     await expect.element(target()).toBeVisible();
   }
