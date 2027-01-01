@@ -20,6 +20,8 @@ import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 
+// TODO: Review this at the end.
+
 /**
  * Returns the application with its managers, built-in panels and diff sources.
  */

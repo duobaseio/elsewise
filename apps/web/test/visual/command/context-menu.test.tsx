@@ -4,11 +4,11 @@ import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
-import { CommandContextMenu } from '@/command/context-menu/context-menu';
-import { appearanceManager } from '../../../appearance';
-import { builtInApplication } from '../../../commands';
+import { CommandContextMenu } from '@/command/context-menu';
+import { appearanceManager } from '../../appearance';
+import { builtInApplication } from '../../commands';
 
-import { THEMES } from '../../../sheet';
+import { THEMES } from '../../sheet';
 
 const COMMANDS: ApplicationCommand[] = [
   {

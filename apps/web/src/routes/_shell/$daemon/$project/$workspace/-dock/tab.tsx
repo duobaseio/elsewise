@@ -3,7 +3,7 @@ import { useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { useApplicationManager } from '@/application-manager';
-import { CommandContextMenu } from '@/command/context-menu/context-menu';
+import { CommandContextMenu } from '@/command/context-menu';
 import { DraggableTab } from './draggable-tab';
 
 /**
