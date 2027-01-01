@@ -1,6 +1,5 @@
 import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { FrontendSettings } from '@elsewise/frontend-plugin';
-import { ValueNotifier } from '@elsewise/otherwise';
 import { type QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { AppearanceManager, systemBrightness } from '@/appearance/appearance-manager';
@@ -36,8 +35,6 @@ export function createApplication(
   userFileIconThemes: ConstructorParameters<typeof AppearanceManager>[5],
   userKeymaps: Parameters<typeof loadedKeymaps>[0],
 ): ApplicationManager {
-  // TODO: Pass the settings manager's frontend settings once it holds them as a value.
-  const frontendSettings = new ValueNotifier(frontend);
   const daemons = new DaemonsManager(client);
   const projects = new ProjectManager(client, daemons, router, workspaces);
   const diffs = new DiffManager();
@@ -49,7 +46,7 @@ export function createApplication(
   const application = new ApplicationManager(
     new AppearanceManager(
       systemBrightness(),
-      frontendSettings,
+      settings.frontend,
       plugins.plugins,
       userThemes,
       userSystemIconThemes,
@@ -68,11 +65,10 @@ export function createApplication(
   application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
   application.diffs.addSources(APPLICATION_SCOPE, gitDiffSources(daemons));
 
-  // TODO: Remove once the settings manager holds the frontend settings instead of the query.
+  // TODO: Remove once the settings hooks read and write the settings manager instead of the query.
   new QueryObserver(client, frontendSettingsQuery).subscribe(({ data }) => {
     if (data !== undefined) {
-      frontendSettings.set(data);
-      settings.frontend = data;
+      settings.setFrontend(data);
     }
   });
 

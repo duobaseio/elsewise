@@ -238,7 +238,7 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
     gate.resolve();
     await disabled;
 
@@ -288,9 +288,9 @@ describe('enable', () => {
         }
       `),
     );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
     await store.disable('a');
-    settings.frontend = DEFAULT_FRONTEND_SETTINGS;
+    settings.setFrontend(DEFAULT_FRONTEND_SETTINGS);
 
     expect(events).toEqual(['keymap mine with application']);
   });
@@ -392,7 +392,7 @@ describe('enable', () => {
         }
       `),
     );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
@@ -413,7 +413,7 @@ describe('enable', () => {
         }
       `),
     );
-    settings.frontend = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
+    settings.setFrontend({ ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } });
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');

@@ -36,8 +36,8 @@ async function mount(marker = true) {
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
   const application = builtInApplication({ router });
-  const frontend = application.settings.frontend;
-  application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: marker } };
+  const frontend = application.settings.frontend.peek();
+  application.settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, unsavedBadges: marker } });
   await render(
     <ApplicationManagerContext value={application}>
       <RouterProvider router={router} />
@@ -128,9 +128,9 @@ describe('FileHeader', () => {
   test('marks file once modified tabs are marked', async () => {
     const { application, open } = await mount(false);
     open().document = () => '';
-    const frontend = application.settings.frontend;
+    const frontend = application.settings.frontend.peek();
 
-    application.settings.frontend = { ...frontend, workspace: { ...frontend.workspace, unsavedBadges: true } };
+    application.settings.setFrontend({ ...frontend, workspace: { ...frontend.workspace, unsavedBadges: true } });
 
     await expect.poll(marked).toBe(true);
   });

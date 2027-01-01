@@ -42,7 +42,7 @@ export function Tab(props: IDockviewPanelHeaderProps) {
 
               const dock = docks.active;
               const content =
-                !application.settings.frontend.workspace.tabTooltips ||
+                !application.settings.frontend.peek().workspace.tabTooltips ||
                 details.reason === 'trigger-focus' ||
                 dock === null ||
                 panel === null

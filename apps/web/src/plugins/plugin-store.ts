@@ -99,7 +99,7 @@ export class PluginStore extends PluginResolver<
 
     if (plugin.onFrontendSettingsChange) {
       listeners.add(
-        application.settings.onFrontendChange((settings) =>
+        application.settings.frontend.watchUnscoped((settings) =>
           this.call(id, 'onFrontendSettingsChange', () => plugin.onFrontendSettingsChange?.(application, settings)),
         ),
       );

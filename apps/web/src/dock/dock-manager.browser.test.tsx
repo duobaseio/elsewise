@@ -393,11 +393,11 @@ describe('titles', () => {
 
   test('keeps names without folder prefix', async () => {
     const mounted = await mount();
-    const { frontend } = mounted.application.settings;
-    mounted.application.settings.frontend = {
+    const frontend = mounted.application.settings.frontend.peek();
+    mounted.application.settings.setFrontend({
       ...frontend,
       workspace: { ...frontend.workspace, uniqueTabNames: false },
-    };
+    });
 
     const titles = add(mounted, 'src/routes/index.tsx', 'src/settings/index.tsx');
 
@@ -426,12 +426,12 @@ describe('titles', () => {
   test('follows unique tab names setting', async () => {
     const mounted = await mount();
     const titles = add(mounted, 'src/routes/index.tsx', 'src/settings/index.tsx');
-    const { frontend } = mounted.application.settings;
+    const frontend = mounted.application.settings.frontend.peek();
 
-    mounted.application.settings.frontend = {
+    mounted.application.settings.setFrontend({
       ...frontend,
       workspace: { ...frontend.workspace, uniqueTabNames: false },
-    };
+    });
 
     expect(titles()).toEqual(['index.tsx', 'index.tsx']);
   });

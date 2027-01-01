@@ -1,4 +1,4 @@
-import type { Scope } from '@elsewise/otherwise';
+import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import type {
   DaemonSettings,
   Json,
@@ -21,7 +21,7 @@ export interface Settings {
    * The frontend's unresolved settings, i.e. without merging a project's settings and user project settings. See
    * {@link resolvedFrontend}.
    */
-  readonly frontend: FrontendSettings;
+  readonly frontend: ValueListenable<FrontendSettings>;
 
   /**
    * Returns `daemon`'s unresolved settings, i.e. without merging a project's settings.

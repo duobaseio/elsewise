@@ -217,23 +217,26 @@ describe('addLanguagePreviews', () => {
 const MINE: FrontendSettings = { ...DEFAULT_FRONTEND_SETTINGS, keymap: { source: 'user', id: 'mine' } };
 
 describe('frontend', () => {
-  test('holds frozen copy', () => {
-    const settings = new SettingsManager(DAEMONS, [], MINE);
-
-    expect(settings.frontend).not.toBe(MINE);
-    expect(settings.frontend).toEqual(MINE);
-    expect(Object.isFrozen(settings.frontend.editor.visualGuides)).toBe(true);
-    expect(Object.isFrozen(MINE)).toBe(false);
+  test('holds given settings', () => {
+    expect(new SettingsManager(DAEMONS, [], MINE).frontend.peek()).toBe(MINE);
   });
 });
 
-describe('onFrontendChange', () => {
+describe('setFrontend', () => {
+  test('replaces settings', () => {
+    const settings = new SettingsManager(DAEMONS);
+
+    settings.setFrontend(MINE);
+
+    expect(settings.frontend.peek()).toBe(MINE);
+  });
+
   test('calls listener with each new settings', () => {
     const settings = new SettingsManager(DAEMONS);
     const listener = vi.fn();
-    settings.onFrontendChange(listener);
-    settings.frontend = MINE;
-    settings.frontend = DEFAULT_FRONTEND_SETTINGS;
+    settings.frontend.watchUnscoped(listener);
+    settings.setFrontend(MINE);
+    settings.setFrontend(DEFAULT_FRONTEND_SETTINGS);
 
     expect(listener.mock.calls).toEqual([[MINE], [DEFAULT_FRONTEND_SETTINGS]]);
   });
@@ -241,34 +244,10 @@ describe('onFrontendChange', () => {
   test('ignores unchanged settings', () => {
     const settings = new SettingsManager(DAEMONS, [], MINE);
     const listener = vi.fn();
-    settings.onFrontendChange(listener);
-    settings.frontend = MINE;
+    settings.frontend.watchUnscoped(listener);
+    settings.setFrontend(structuredClone(MINE));
 
     expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('stops once disposed', () => {
-    const settings = new SettingsManager(DAEMONS);
-    const listener = vi.fn();
-    settings.onFrontendChange(listener)();
-    settings.frontend = MINE;
-
-    expect(listener).not.toHaveBeenCalled();
-  });
-
-  test('logs throwing listener and continues', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const settings = new SettingsManager(DAEMONS);
-    const second = vi.fn();
-    settings.onFrontendChange(() => {
-      throw new Error('broken');
-    });
-    settings.onFrontendChange(second);
-
-    settings.frontend = MINE;
-
-    expect(second.mock.calls).toEqual([[MINE]]);
-    expect(error).toHaveBeenCalledOnce();
   });
 });
 

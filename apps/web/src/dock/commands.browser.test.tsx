@@ -457,7 +457,7 @@ describe('PANEL_FILE_OPEN_TERMINAL', () => {
     expect(PANEL_FILE_OPEN_TERMINAL.run(application, panel)).toBe(true);
 
     expect(addTerminal).toHaveBeenCalledExactlyOnceWith(
-      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.terminal.closeConfirmation },
+      { cwd: 'src/lib', closeConfirmation: application.settings.frontend.peek().terminal.closeConfirmation },
       { tab: 'last', with: panel },
     );
   });

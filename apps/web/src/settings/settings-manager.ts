@@ -16,7 +16,7 @@ import {
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import type { Disposable, Scope } from '@elsewise/otherwise';
+import { type Disposable, type Scope, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-manager';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
@@ -27,10 +27,8 @@ import { LANGUAGES } from '@/settings/languages';
  */
 export class SettingsManager implements Settings {
   readonly #listeners = new Set<() => void>();
-  readonly #frontendListeners = new Set<(settings: FrontendSettings) => void>();
   readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
-  #sourceFrontend: FrontendSettings;
-  #currentFrontend: FrontendSettings;
+  readonly #frontend: ValueNotifier<FrontendSettings>;
   #addedPanels: readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[] = [];
   #currentLocalPanels: readonly LocalSettingsPanel[] = [];
   #currentRemotePanels: readonly RemoteSettingsPanel[] = [];
@@ -47,48 +45,15 @@ export class SettingsManager implements Settings {
     this.#daemons = daemons;
     this.#addedPanels = [defaults];
     this.#updatePanels();
-    this.#sourceFrontend = frontend;
-    this.#currentFrontend = this.#freeze(structuredClone(frontend));
+    this.#frontend = new ValueNotifier(frontend);
   }
 
-  get frontend(): FrontendSettings {
-    return this.#currentFrontend;
+  get frontend(): ValueListenable<FrontendSettings> {
+    return this.#frontend;
   }
 
-  /**
-   * Sets the frontend's settings to a frozen copy of `settings`, and calls the listeners only if they changed.
-   */
-  set frontend(settings: FrontendSettings) {
-    if (settings === this.#sourceFrontend) {
-      return;
-    }
-
-    this.#sourceFrontend = settings;
-    this.#currentFrontend = this.#freeze(structuredClone(settings));
-    for (const listener of this.#frontendListeners) {
-      try {
-        listener(this.#currentFrontend);
-      } catch (error) {
-        console.error('Frontend settings listener failed', error);
-      }
-    }
-  }
-
-  onFrontendChange(listener: (settings: FrontendSettings) => void): Disposable {
-    this.#frontendListeners.add(listener);
-    return () => {
-      this.#frontendListeners.delete(listener);
-    };
-  }
-
-  #freeze<T>(value: T): T {
-    if (typeof value === 'object' && value !== null) {
-      for (const child of Object.values(value)) {
-        this.#freeze(child);
-      }
-      Object.freeze(value);
-    }
-    return value;
+  setFrontend(settings: FrontendSettings): void {
+    this.#frontend.set(settings);
   }
 
   async daemon(daemon: string): Promise<DaemonSettings> {
@@ -212,14 +177,14 @@ export class SettingsManager implements Settings {
       this.project(workspace),
       this.userProject({ daemon: workspace.daemon, project: workspace.project }),
     ]);
-    const frontend = this.frontend;
+    const frontend = this.#frontend.peek();
     const languages = { ...frontend.editor.languages };
 
     for (const [name, values] of Object.entries(user.editor?.languages ?? {})) {
       languages[name] = { ...languages[name], ...values };
     }
 
-    return this.#freeze({
+    return {
       ...frontend,
       editor: {
         ...frontend.editor,
@@ -238,7 +203,7 @@ export class SettingsManager implements Settings {
           project.workspace?.defaultBranchPrefix ??
           frontend.workspace.defaultBranchPrefix,
       },
-    });
+    };
   }
 
   async project(workspace: WorkspaceId): Promise<ProjectSettings> {
