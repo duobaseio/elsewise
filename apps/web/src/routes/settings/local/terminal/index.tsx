@@ -12,12 +12,13 @@ import {
   type SettingsSearchTerm,
   Shell,
   TERMINAL_FONT_SIZES,
+  useWatch,
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { useLoadedThemes } from '@/appearance/themes';
+import { useApplicationManager } from '@/application-context';
 import { daemonQuery, LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
@@ -87,7 +88,7 @@ const TRANSCRIPT = [
 
 export function Terminal() {
   const terminal = useFrontendSettings(undefined, (settings) => settings.terminal);
-  const themes = useLoadedThemes();
+  const themes = useWatch(useApplicationManager().appearance.themes);
   const set = useUpdateFrontendSettingsSection('terminal');
 
   const local = useDaemon(LOCAL_DAEMON_ID);

@@ -7,11 +7,10 @@ import {
   DEFAULT_FRONTEND_SETTINGS,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { effect } from '@elsewise/otherwise';
+import { effect, ValueNotifier } from '@elsewise/otherwise';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
@@ -32,7 +31,13 @@ const TOKYO = { ...SINGAPORE, session: 'tokyo-1' };
 // Returns a store over its own application, and a way to install and enable a plugin in it. Its daemon has tokyo-1 in
 // Singapore.
 function setUp() {
-  const appearance = new AppearanceManager('dark', resolveActiveTheme(undefined, 'dark'));
+  const brightness = new ValueNotifier<'light' | 'dark'>('dark');
+  const appearance = new AppearanceManager(
+    brightness,
+    new ValueNotifier(DEFAULT_FRONTEND_SETTINGS),
+    new ValueNotifier([]),
+    new ValueNotifier({ status: 'data', value: [] }),
+  );
   const editor = new EditorManager(new DiffManager());
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
@@ -61,7 +66,7 @@ function setUp() {
     await store.enable(id, application);
     return store.plugins.peek().find((plugin) => plugin.id === id)?.status;
   }
-  return { appearance, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
+  return { brightness, editor, settings, daemonListeners, terminals, commands: application.commands, store, enable };
 }
 
 // Returns the enabled plugin `id` whose main module is at `url`, or whose frontend part has none when `undefined`.
@@ -185,7 +190,7 @@ describe('enable', () => {
 
   test('runs effect watching brightness until disabled', async () => {
     vi.stubGlobal('effect', effect);
-    const { appearance, store, enable } = setUp();
+    const { brightness, store, enable } = setUp();
     await enable(
       'a',
       plugin(`
@@ -198,9 +203,9 @@ describe('enable', () => {
         }
       `),
     );
-    appearance.brightness.set('light');
+    brightness.set('light');
     await store.disable('a');
-    appearance.brightness.set('dark');
+    brightness.set('dark');
 
     expect(events).toEqual(['brightness dark', 'brightness light']);
   });

@@ -1,12 +1,12 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
-import type { ThemeId } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type ThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { useLoadedThemes, userThemesQuery } from '@/appearance/themes';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
+import { appearanceManager } from '../../../../test/appearance';
+import { builtInApplication } from '../../../../test/commands';
 import { pluginStore } from '../../../../test/plugins';
 
 const DRACULA: ThemeId = { source: 'elsewise', id: 'dracula' };
@@ -36,25 +36,39 @@ const PLUGIN: InstalledFrontendPlugin = {
 // Renders a select showing `theme`, with `PLUGIN` installed and a user theme when `others`. Returns its onChange.
 async function mount(theme: ThemeId | null, others = false) {
   const onChange = vi.fn();
-  const client = new QueryClient();
-  client.setQueryData(userThemesQuery.queryKey, others ? [{ id: 'night', theme: NIGHT }] : []);
   const store = await pluginStore(others ? [PLUGIN] : []);
+  const application = builtInApplication({
+    appearance: appearanceManager({ plugins: store.plugins, themes: others ? [{ id: 'night', theme: NIGHT }] : [] }),
+  });
   await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <Inheritable theme={theme} onChange={onChange} />
-      </PluginStoreContext>
-    </QueryClientProvider>,
+    <ApplicationManagerContext value={application}>
+      <Inheritable theme={theme} onChange={onChange} />
+    </ApplicationManagerContext>,
   );
   return onChange;
 }
 
 function Inheritable({ theme, onChange }: { theme: ThemeId | null; onChange: (theme: ThemeId | null) => void }) {
-  return <ThemeSelect inheritable label="Theme" themes={useLoadedThemes()} theme={theme} onChange={onChange} />;
+  return (
+    <ThemeSelect
+      inheritable
+      label="Theme"
+      themes={useWatch(useApplicationManager().appearance.themes)}
+      theme={theme}
+      onChange={onChange}
+    />
+  );
 }
 
 function Fixed({ theme }: { theme: ThemeId }) {
-  return <ThemeSelect label="Theme" themes={useLoadedThemes()} theme={theme} onChange={() => {}} />;
+  return (
+    <ThemeSelect
+      label="Theme"
+      themes={useWatch(useApplicationManager().appearance.themes)}
+      theme={theme}
+      onChange={() => {}}
+    />
+  );
 }
 
 function shown() {
@@ -133,28 +147,20 @@ describe('ThemeSelect', () => {
   });
 
   test('shows Elsewise for missing theme unless inheritable', async () => {
-    const client = new QueryClient();
-    client.setQueryData(userThemesQuery.queryKey, []);
     await render(
-      <QueryClientProvider client={client}>
-        <PluginStoreContext value={new PluginStore()}>
-          <Fixed theme={MISSING} />
-        </PluginStoreContext>
-      </QueryClientProvider>,
+      <ApplicationManagerContext value={builtInApplication()}>
+        <Fixed theme={MISSING} />
+      </ApplicationManagerContext>,
     );
 
     await expect.poll(shown).toBe('Elsewise');
   });
 
   test('omits interface theme unless inheritable', async () => {
-    const client = new QueryClient();
-    client.setQueryData(userThemesQuery.queryKey, []);
     await render(
-      <QueryClientProvider client={client}>
-        <PluginStoreContext value={new PluginStore()}>
-          <Fixed theme={DRACULA} />
-        </PluginStoreContext>
-      </QueryClientProvider>,
+      <ApplicationManagerContext value={builtInApplication()}>
+        <Fixed theme={DRACULA} />
+      </ApplicationManagerContext>,
     );
 
     await userEvent.click(page.getByRole('combobox', { name: 'Theme' }));

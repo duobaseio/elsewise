@@ -2,34 +2,18 @@ import { FileIconProvider } from '@elsewise/components/components/file-icon';
 import { IconProvider } from '@elsewise/components/components/icon';
 import { Toaster } from '@elsewise/components/components/toast';
 import { TooltipProvider } from '@elsewise/components/components/tooltip';
-import { APPLICATION_SCOPE } from '@elsewise/core';
-import { batch } from '@elsewise/otherwise';
-import { useQueryClient } from '@tanstack/react-query';
-import { createRootRoute, Outlet, useRouter } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
+import { useWatch } from '@elsewise/frontend-plugin';
+import { createRootRoute, Outlet } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect } from 'react';
+import type { AppearanceManager } from '@/appearance/appearance-manager';
 import { useActiveFileIcons } from '@/appearance/file-icons';
 import { useActiveSystemIcons } from '@/appearance/system-icons';
-import { useActiveTheme } from '@/appearance/themes';
-import { ApplicationManagerContext } from '@/application-context';
-import { ApplicationManager } from '@/application-manager';
+import { useApplicationManager } from '@/application-context';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
-import { DaemonsManager } from '@/daemon/daemons-manager';
 import { DevToolsMenu } from '@/dev-tools/dev-tools-menu';
-import { DiffManager } from '@/diff/diff-manager';
-import { DEFAULT_PANEL_COMPONENTS } from '@/dock/panel-component';
-import { EditorManager } from '@/editor/editor-manager';
-import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
-import { FileTreeManager } from '@/fs/file-tree-manager';
-import { gitDiffSources } from '@/git/diff-sources';
 import { usePluginStore } from '@/plugins/plugin-store';
-import { ProjectManager } from '@/projects/project-manager';
-import { useWorkspaceStateStore } from '@/projects/workspace-state-store';
-import { DEFAULT_PANELS, DEFAULT_PROJECT_PANELS } from '@/settings/default-panels';
 import { DEFAULT_FONTS } from '@/settings/fonts';
-import { useBrightness, useFrontendSettings } from '@/settings/settings';
-import { SettingsManager } from '@/settings/settings-manager';
-import { TerminalManager } from '@/terminal/terminal-manager';
+import { useFrontendSettings } from '@/settings/settings';
 
 import '../styles.css';
 
@@ -55,48 +39,12 @@ const GENERIC_FAMILIES = new Set([
 
 function RootComponent() {
   const plugins = usePluginStore();
-  const brightness = useBrightness();
-  const theme = useActiveTheme();
+  const application = useApplicationManager();
   const icons = useActiveSystemIcons();
   const fileIcons = useActiveFileIcons();
   const { keymap } = useSelectedKeymap();
   const frontend = useFrontendSettings(undefined);
-  const router = useRouter();
-  const client = useQueryClient();
-  const workspaceStates = useWorkspaceStateStore();
-
-  const [{ application, languageServers }] = useState(() => {
-    const daemons = new DaemonsManager(client);
-    const projects = new ProjectManager(client, daemons, router, workspaceStates);
-    const terminals = new TerminalManager(client, daemons);
-    const diffs = new DiffManager();
-    const application = new ApplicationManager(
-      new AppearanceManager(brightness, theme),
-      router,
-      new SettingsManager(
-        daemons,
-        [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
-        frontend,
-      ),
-      daemons,
-      projects,
-      diffs,
-      new EditorManager(diffs),
-      terminals,
-      new FileTreeManager(router, projects.workspaces),
-      keymap,
-    );
-
-    application.docks.addPanelComponents(DEFAULT_PANEL_COMPONENTS);
-
-    application.diffs.addSources(APPLICATION_SCOPE, gitDiffSources(daemons));
-
-    return {
-      application,
-      languageServers: new LanguageServers(application.editor),
-    };
-  });
-  const { appearance, commands, settings } = application;
+  const { appearance, commands } = application;
 
   useCurrentTheme(appearance);
   useCurrentFonts();
@@ -109,10 +57,6 @@ function RootComponent() {
     commands.selected = keymap;
   }, [commands, keymap]);
 
-  useEffect(() => {
-    settings.frontend = frontend;
-  }, [settings, frontend]);
-
   useEffect(() => installApplicationKeys(window, commands), [commands]);
 
   useEffect(() => {
@@ -123,23 +67,19 @@ function RootComponent() {
   }, [plugins, application]);
 
   return (
-    <ApplicationManagerContext value={application}>
-      <LanguageServersContext value={languageServers}>
-        <IconProvider icons={icons}>
-          <FileIconProvider icons={fileIcons}>
-            <TooltipProvider
-              labelDelay={frontend.appearance.labelTooltipDelay}
-              descriptionDelay={frontend.appearance.descriptionTooltipDelay}
-            >
-              <Toaster>
-                <Outlet />
-                {frontend.devTools.menu && <DevToolsMenu />}
-              </Toaster>
-            </TooltipProvider>
-          </FileIconProvider>
-        </IconProvider>
-      </LanguageServersContext>
-    </ApplicationManagerContext>
+    <IconProvider icons={icons}>
+      <FileIconProvider icons={fileIcons}>
+        <TooltipProvider
+          labelDelay={frontend.appearance.labelTooltipDelay}
+          descriptionDelay={frontend.appearance.descriptionTooltipDelay}
+        >
+          <Toaster>
+            <Outlet />
+            {frontend.devTools.menu && <DevToolsMenu />}
+          </Toaster>
+        </TooltipProvider>
+      </FileIconProvider>
+    </IconProvider>
   );
 }
 
@@ -148,8 +88,8 @@ function RootComponent() {
  */
 function useCurrentTheme(appearance: AppearanceManager) {
   const brightnessSetting = useFrontendSettings(undefined, (settings) => settings.appearance.brightness);
-  const brightness = useBrightness();
-  const theme = useActiveTheme();
+  const brightness = useWatch(appearance.brightness);
+  const theme = useWatch(appearance.theme);
 
   // Uses brightnessSetting instead of brightness to avoid a circular dependency.
   useLayoutEffect(() => window.bridge?.window?.setBrightness(brightnessSetting), [brightnessSetting]);
@@ -161,13 +101,7 @@ function useCurrentTheme(appearance: AppearanceManager) {
       root.style.setProperty(`--${name}`, color);
     }
     window.bridge?.window?.setBackground(getComputedStyle(document.body).backgroundColor);
-
-    // Ensures that their listeners find the page already in the new theme.
-    batch(() => {
-      appearance.theme.set(theme);
-      appearance.brightness.set(brightness);
-    });
-  }, [appearance, brightness, theme]);
+  }, [brightness, theme]);
 }
 
 /**

@@ -14,13 +14,14 @@ import {
   type EditorDocumentLayout,
   type FrontendSettings,
   type LanguageServer,
+  Theme,
 } from '@elsewise/frontend-plugin';
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { resolveActiveTheme } from '@/appearance/themes';
+import elsewise from '@/appearance/bundled/elsewise.json';
 import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
@@ -36,6 +37,7 @@ import {
 import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-servers';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { appearanceManager } from '../../../test/appearance';
 import { builtInApplication } from '../../../test/commands';
 import { StubTransport } from '../../../test/stub-transport';
 
@@ -115,7 +117,7 @@ async function mount(
 ) {
   const client = new QueryClient();
   client.setQueryData(frontendSettingsQuery.queryKey, settings);
-  const application = builtInApplication({ editor });
+  const application = builtInApplication({ appearance: appearanceManager({ client }), editor });
   const commands = application.commands;
   let setSource: (source: EditorSource) => void = () => {};
   let setCode: (code: string) => void = () => {};
@@ -221,8 +223,7 @@ afterEach(() => {
 
 // Returns the CSS color of Elsewise's `role` token at `brightness`.
 function tokenColor(role: 'keyword' | 'comment', brightness: 'light' | 'dark'): string {
-  const { tokens } = resolveActiveTheme(undefined, brightness).editor;
-  const hex = tokens[role]?.color;
+  const hex = Theme.parse(elsewise)[brightness]?.editor.tokens?.[role]?.color;
   if (hex === undefined) {
     throw new Error(`missing ${role} color`);
   }

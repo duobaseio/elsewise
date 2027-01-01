@@ -20,7 +20,7 @@ import { useMemo, useReducer, useRef } from 'react';
 import { type CommandManager, isWorkspace } from '@/command/command-manager';
 import elsewise from '@/command/keymap/bundled/elsewise.json';
 import { eventKeys } from '@/command/keymap/keys';
-import { usePluginStore } from '@/plugins/plugin-store';
+import { type Plugin, usePluginStore } from '@/plugins/plugin-store';
 import { frontendSettingsQuery, useFrontendSettings, useUpdateFrontendSettings } from '@/settings/settings';
 
 // Commands that still run when their keybindings are pressed while a terminal has focus.
@@ -121,25 +121,32 @@ export function useSelectedKeymap(): LoadedKeymap {
 export function useLoadedKeymaps(): ReadonlyMap<KeymapId, Keymap> {
   const plugins = useWatch(usePluginStore().plugins);
   const user = useSuspenseQuery(userKeymapsQuery).data;
+  return useMemo(() => loadedKeymaps(user, plugins), [user, plugins]);
+}
 
-  return useMemo(() => {
-    const keymaps = new KeyedMap(keyOf, BUNDLED_KEYMAPS);
+/**
+ * Returns Elsewise's keymaps, then `user`'s and the enabled `plugins`', leaving out the ones that could not be read.
+ */
+export function loadedKeymaps(
+  user: readonly ({ id: string; keymap: Keymap } | { id: string; error: string })[],
+  plugins: readonly Plugin[],
+): ReadonlyMap<KeymapId, Keymap> {
+  const keymaps = new KeyedMap(keyOf, BUNDLED_KEYMAPS);
 
-    for (const entry of user) {
-      if (!('error' in entry)) {
-        keymaps.set({ source: 'user', id: entry.id }, entry.keymap);
+  for (const entry of user) {
+    if (!('error' in entry)) {
+      keymaps.set({ source: 'user', id: entry.id }, entry.keymap);
+    }
+  }
+
+  for (const plugin of plugins) {
+    if (plugin.status === 'enabled') {
+      for (const { id, keymap } of plugin.keymaps) {
+        keymaps.set({ source: 'plugin', plugin: plugin.id, id }, keymap);
       }
     }
-
-    for (const plugin of plugins) {
-      if (plugin.status === 'enabled') {
-        for (const { id, keymap } of plugin.keymaps) {
-          keymaps.set({ source: 'plugin', plugin: plugin.id, id }, keymap);
-        }
-      }
-    }
-    return keymaps;
-  }, [plugins, user]);
+  }
+  return keymaps;
 }
 
 /**

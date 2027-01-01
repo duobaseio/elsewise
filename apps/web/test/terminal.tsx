@@ -20,6 +20,7 @@ import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { Terminal } from '@/terminal/terminal';
 import { TerminalManager } from '@/terminal/terminal-manager';
+import { appearanceManager } from './appearance';
 import { builtInApplication } from './commands';
 
 export const SETTINGS: FrontendSettings = {
@@ -76,7 +77,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
     ),
   );
   const terminals = new TerminalManager(client, daemons);
-  const application = builtInApplication({ daemons, terminals });
+  const application = builtInApplication({ appearance: appearanceManager({ client }), daemons, terminals });
   const commands = application.commands;
   const { id } = await terminals.store.add({ daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' });
   const view = await terminals.open(id);

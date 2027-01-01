@@ -14,8 +14,6 @@ import {
 } from '@tanstack/react-router';
 import type { FunctionComponent } from 'react';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
@@ -27,6 +25,7 @@ import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/work
 import { Route as ProjectRoute } from '@/routes/settings/project/$daemon/$project/route';
 import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { appearanceManager } from './appearance';
 import { builtInApplication } from './commands';
 
 export const PROJECT = { daemon: LOCAL_DAEMON_ID, project: 'forui' };
@@ -72,7 +71,7 @@ export async function mount(
   } as unknown as DaemonManager);
   const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+    appearance: appearanceManager({ client }),
     editor,
   });
 

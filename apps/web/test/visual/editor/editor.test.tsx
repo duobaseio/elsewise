@@ -26,8 +26,6 @@ import type {
   ReferenceParams,
   SignatureHelpParams,
 } from 'vscode-languageserver-protocol';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
@@ -37,6 +35,7 @@ import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-s
 import { toggleReplaceRow } from '@/editor/search/search-bar-query';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { appearanceManager } from '../../appearance';
 import { builtInApplication } from '../../commands';
 
 import { THEMES } from '../../sheet';
@@ -334,7 +333,7 @@ async function mount(
   ]);
   editor.addDiffMenu(APPLICATION_SCOPE, [{ id: 'test', items: [{ value: '@test/base' }, { value: '@test/branch' }] }]);
   const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+    appearance: appearanceManager({ client }),
     diffs,
     editor,
   });

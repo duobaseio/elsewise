@@ -3,10 +3,9 @@ import { type ApplicationCommand, type ContextMenuGroup, DEFAULT_COMMAND_GROUPS 
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
+import { appearanceManager } from '../../../appearance';
 import { builtInApplication } from '../../../commands';
 
 import { THEMES } from '../../../sheet';
@@ -108,7 +107,7 @@ test.each(THEMES)('context menu open submenu (%s)', async (theme) => {
     delete document.documentElement.dataset.brightness;
   });
   const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+    appearance: appearanceManager({ system: theme }),
   });
   const commands = application.commands;
   commands.add(APPLICATION_SCOPE, COMMANDS);

@@ -5,8 +5,6 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManagerContext } from '@/application-context';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
@@ -17,6 +15,7 @@ import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/work
 import { Editor } from '@/routes/settings/local/editor';
 import { frontendSettingsQuery } from '@/settings/settings';
 import { SettingsManager } from '@/settings/settings-manager';
+import { appearanceManager } from '../../../../../appearance';
 import { builtInApplication } from '../../../../../commands';
 import { settlePreview } from '../../../../../preview';
 
@@ -34,7 +33,7 @@ test.each(THEMES)('editor (%s)', async (theme) => {
   const editor = new EditorManager(new DiffManager());
   const settings = new SettingsManager(new DaemonsManager(client));
   const application = builtInApplication({
-    appearance: new AppearanceManager(theme, resolveActiveTheme(undefined, theme)),
+    appearance: appearanceManager({ client }),
     editor,
     settings,
   });

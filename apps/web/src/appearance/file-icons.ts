@@ -4,8 +4,9 @@ import { type FileIconThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual, KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useApplicationManager } from '@/application-context';
 import { usePluginStore } from '@/plugins/plugin-store';
-import { useBrightness, useFrontendSettings } from '@/settings/settings';
+import { useFrontendSettings } from '@/settings/settings';
 
 /**
  * A file icon theme bundled with Elsewise.
@@ -97,7 +98,7 @@ export function useLoadedFileIconThemes(): ReadonlyMap<
  */
 export function useActiveFileIcons(): FileIcons {
   const selected = useFrontendSettings(undefined, (settings) => settings.appearance.fileIconTheme);
-  const brightness = useBrightness();
+  const brightness = useWatch(useApplicationManager().appearance.brightness);
   const theme = useLoadedFileIconThemes().get(selected) ?? ELSEWISE;
   const plugins = useWatch(usePluginStore().plugins);
 

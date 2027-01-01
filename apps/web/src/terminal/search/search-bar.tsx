@@ -2,11 +2,11 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Input } from '@elsewise/components/components/input';
 import { PLATFORM } from '@elsewise/components/lib/platform';
 import { cn } from '@elsewise/components/lib/utils';
-import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
+import { DEFAULT_COMMANDS, useWatch } from '@elsewise/frontend-plugin';
 import { type ISearchOptions, type ISearchResultChangeEvent, SearchAddon } from '@xterm/addon-search';
 import type { Terminal } from '@xterm/xterm';
 import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { eventKeys } from '@/command/keymap/keys';
 import { SearchAction, SearchOption } from '@/components/search-controls';
@@ -36,7 +36,7 @@ export function TerminalSearch({ terminal }: { terminal: Terminal | null }) {
   });
   const field = useRef<HTMLInputElement>(null);
 
-  const colors = useActiveTheme().terminal;
+  const colors = useWatch(useApplicationManager().appearance.theme).terminal;
   const decorations = useMemo(() => {
     const { background, searchMatch, searchMatchSelected, searchMatchSelectedBorder } = colors;
     return {

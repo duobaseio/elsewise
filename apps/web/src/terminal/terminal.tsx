@@ -1,4 +1,4 @@
-import type { TerminalSessionId } from '@elsewise/frontend-plugin';
+import { type TerminalSessionId, useWatch } from '@elsewise/frontend-plugin';
 import { ClipboardAddon } from '@xterm/addon-clipboard';
 import { FitAddon } from '@xterm/addon-fit';
 import { LigaturesAddon } from '@xterm/addon-ligatures';
@@ -7,7 +7,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon, ITheme, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useActiveTheme } from '@/appearance/themes';
+import { useApplicationManager } from '@/application-context';
 import { useCommandManager } from '@/command/command-manager';
 import { terminalKeymap } from '@/command/keymap/keymap';
 import { LOCAL_DAEMON_ID, useDaemon } from '@/daemon/daemons-manager';
@@ -36,7 +36,7 @@ export function Terminal({ xterm, session }: { xterm: XTerm; session?: TerminalS
     terminalKeymap(commands, () => (session === undefined ? null : terminals.get(session))),
   );
 
-  const colors = useActiveTheme().terminal;
+  const colors = useWatch(useApplicationManager().appearance.theme).terminal;
   const theme = useMemo<ITheme>(() => {
     const { selection, searchMatch, searchMatchSelected, searchMatchSelectedBorder, ...rest } = colors;
     return { ...rest, selectionBackground: selection };

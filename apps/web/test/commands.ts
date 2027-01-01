@@ -4,8 +4,6 @@ import type { Keymap } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
-import { AppearanceManager } from '@/appearance/appearance-manager';
-import { resolveActiveTheme } from '@/appearance/themes';
 import { ApplicationManager } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
@@ -17,6 +15,7 @@ import { FileTreeManager } from '@/fs/file-tree-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
+import { appearanceManager } from './appearance';
 import { STUB_COMPONENTS } from './dock-stubs';
 
 // A keymap without entries, so every command keeps its default keys.
@@ -40,7 +39,7 @@ export function builtInApplication(
   const terminals = parts.terminals ?? new TerminalManager(client, daemons);
   const diffs = parts.diffs ?? new DiffManager();
   const application = new ApplicationManager(
-    parts.appearance ?? new AppearanceManager('light', resolveActiveTheme(undefined, 'light')),
+    parts.appearance ?? appearanceManager(),
     router,
     parts.settings ?? new SettingsManager(daemons),
     daemons,

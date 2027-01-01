@@ -12,7 +12,6 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
 import { LANGUAGES } from '@/settings/languages';
 import { useProjectSettings, useUserProjectSettings } from '@/settings/project-settings';
 
@@ -156,23 +155,4 @@ export function useUpdateFrontendSettingsSection<S extends keyof FrontendSetting
 ): (changes: Partial<FrontendSettings[S]>) => void {
   const update = useUpdateFrontendSettings();
   return (changes) => update((settings) => ({ ...settings, [section]: { ...settings[section], ...changes } }));
-}
-
-const SYSTEM_DARK = '(prefers-color-scheme: dark)';
-
-/**
- * Returns the brightness.
- */
-export function useBrightness(): 'light' | 'dark' {
-  const brightness = useFrontendSettings(undefined, (settings) => settings.appearance.brightness);
-  const systemDark = useSyncExternalStore(
-    (onChange) => {
-      const query = matchMedia(SYSTEM_DARK);
-      query.addEventListener('change', onChange);
-      return () => query.removeEventListener('change', onChange);
-    },
-    () => matchMedia(SYSTEM_DARK).matches,
-  );
-
-  return brightness === 'system' ? (systemDark ? 'dark' : 'light') : brightness;
 }
