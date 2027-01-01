@@ -330,6 +330,24 @@ describe('child', () => {
   });
 });
 
+describe('addChild', () => {
+  test('keeps parent of child that is not added', () => {
+    class Scope extends TreeScope {
+      protected override addChild(): void {}
+    }
+    const events: string[] = [];
+    const scope = new Scope('@test/a');
+    const child = scope.child();
+    child.add(() => void events.push('dispose'));
+
+    scope.dispose();
+
+    expect(child.parent).toBe(scope);
+    expect(child.disposed).toBe(true);
+    expect(events).toEqual([]);
+  });
+});
+
 describe('dispose', () => {
   test('disposes in reverse order', () => {
     const events: string[] = [];

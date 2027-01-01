@@ -13,6 +13,7 @@ import { ProjectManager } from '@/projects/project-manager';
 import { fileTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-file/file-header';
 import { FileTreeHeader } from '@/routes/_shell/$daemon/$project/$workspace/-file-tree/file-tree-header';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../commands';
 import { addFile, showWorkspace, WORKSPACE, workspaceRouter } from '../../../dock';
 import { stubComponents } from '../../../dock-stubs';
@@ -26,7 +27,12 @@ async function mount(
   const { client, router } = workspaceRouter();
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
     panelComponents: stubComponents({
       file: { tooltip: fileTooltip },
       fileTree: { header: FileTreeHeader },

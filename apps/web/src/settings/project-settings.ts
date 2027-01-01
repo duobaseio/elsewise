@@ -5,13 +5,15 @@ import {
   useWatch,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
-import { type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type AsyncValue, type ValueListenable, ValueNotifier } from '@elsewise/otherwise';
+import { useMutation } from '@tanstack/react-query';
 import { useContext, useEffect } from 'react';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery } from '@/daemon/daemons-manager';
-import { ProjectSettingsStoreContext, userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { ProjectSettingsStoreContext } from '@/settings/project-settings-store';
 
 const NONE = new ValueNotifier<ReadonlyMap<WorkspaceId, ProjectSettings>>(new Map());
+const NO_PROJECT = new ValueNotifier<AsyncValue<UserProjectSettings>>({ status: 'loading' });
 
 /**
  * Returns the project settings of `workspace`, or `undefined` if it has none yet.
@@ -64,10 +66,11 @@ export function useUpdateProjectSettings(
 }
 
 /**
- * Returns the `project`'s user settings.
+ * Returns the `project`'s user settings, or `undefined` until they are read.
  */
 export function useUserProjectSettings(project: ProjectId | undefined): UserProjectSettings | undefined {
-  return useQuery(userProjectSettingsQuery(project)).data;
+  const { settings } = useApplicationManager();
+  return useWatch(project === undefined ? NO_PROJECT : settings.userProject(project), ({ value }) => value);
 }
 
 /**
@@ -79,32 +82,23 @@ export function useUpdateUserProjectSettingsSection<S extends keyof UserProjectS
   project: ProjectId,
   section: S,
 ): (changes: Partial<NonNullable<UserProjectSettings[S]>>) => void {
-  const client = useQueryClient();
-  const { mutate } = useMutation({
-    mutationFn: async (next: UserProjectSettings) => window.bridge?.settings?.setUserProject(project, next),
-    onError: (error: unknown) => {
-      console.error('settings: save failed', error);
-    },
-  });
+  const { settings } = useApplicationManager();
 
   return (changes) => {
-    const query = userProjectSettingsQuery(project);
+    const user = settings.userProject(project);
     const merge = () => {
-      const next = client.setQueryData(query.queryKey, (current = {}) => {
-        const merged = Object.entries({ ...current[section], ...changes }).filter(([, value]) => value !== undefined);
-        return { ...current, [section]: Object.fromEntries(merged) };
-      });
-      if (next) {
-        mutate(next);
-      }
+      const current = user.peek().value ?? {};
+      const merged = Object.entries({ ...current[section], ...changes }).filter(([, value]) => value !== undefined);
+      settings.setUserProject(project, { ...current, [section]: Object.fromEntries(merged) });
     };
 
-    if (client.getQueryData(query.queryKey) === undefined) {
-      void client.ensureQueryData(query).then(merge, (error: unknown) => {
+    if (user.peek().status === 'data') {
+      merge();
+    } else {
+      // TODO: Log this properly
+      user.peekPromise().then(merge, (error: unknown) => {
         console.error('settings: load failed', error);
       });
-    } else {
-      merge();
     }
   };
 }

@@ -30,7 +30,7 @@ import { DEFAULT_SOURCE_MENU, DEFAULT_SOURCES } from '@/projects/default-sources
 import { updateProjectLayout } from '@/projects/layout';
 import { WorkspaceManager, workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore } from '@/projects/workspace-state-store';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import type { SettingsManager } from '@/settings/settings-manager';
 
 /**
  * Returns the query for every project on the daemon with `daemonId`.
@@ -58,16 +58,19 @@ export class ProjectManager implements Projects {
   #repositorySources: readonly (readonly RepositorySource[])[] = [];
   readonly #client: QueryClient;
   readonly #daemons: DaemonsManager;
+  readonly #settings: SettingsManager;
   readonly #states: WorkspaceStateStore;
 
   constructor(
     client: QueryClient,
     daemons: DaemonsManager,
     router: AnyRouter,
+    settings: SettingsManager,
     states = new WorkspaceStateStore(undefined),
   ) {
     this.#client = client;
     this.#daemons = daemons;
+    this.#settings = settings;
     this.#states = states;
     this.workspaces = new WorkspaceManager(client, daemons, router, states);
     this.#addedSources.add(DEFAULT_SOURCES);
@@ -144,14 +147,13 @@ export class ProjectManager implements Projects {
     await this.workspaces.close(project, DEFAULT_ROUTES.home);
     await this.#states.delete(project);
     try {
-      await window.bridge?.settings?.deleteUserProject(project);
+      await this.#settings.deleteUserProject(project);
     } catch (error) {
       console.error('Deleting the user project settings failed', error);
     }
 
     updateProjectLayout(this.#client, project.daemon).removeProject(project.project);
 
-    this.#client.removeQueries({ queryKey: userProjectSettingsQuery(project).queryKey });
     this.#client.removeQueries({ queryKey: workspacesQuery(project.daemon, project.project).queryKey });
     await this.#client.invalidateQueries({
       queryKey: projectsQuery(project.daemon).queryKey,

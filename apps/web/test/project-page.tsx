@@ -24,7 +24,6 @@ import { LanguageServers, LanguageServersContext } from '@/editor/lsp/language-s
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Route as ProjectRoute } from '@/routes/settings/project/$daemon/$project/route';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
 import { builtInApplication } from './commands';
 
 export const PROJECT = { daemon: LOCAL_DAEMON_ID, project: 'forui' };
@@ -55,7 +54,6 @@ export async function mount(
     ...DEFAULT_FRONTEND_SETTINGS,
     appearance: { ...DEFAULT_FRONTEND_SETTINGS.appearance, brightness: theme },
   };
-  client.setQueryData(userProjectSettingsQuery(PROJECT).queryKey, user);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
     onSettingsChange: () => () => {},
@@ -70,6 +68,7 @@ export async function mount(
   } as unknown as DaemonManager);
   const editor = new EditorManager(new DiffManager());
   const application = builtInApplication({ frontend, editor });
+  application.settings.setUserProject(PROJECT, user);
 
   const root = createRootRoute({
     component: () => (

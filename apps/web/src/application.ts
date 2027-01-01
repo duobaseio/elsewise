@@ -35,13 +35,14 @@ export function createApplication(
   userKeymaps: Parameters<typeof loadedKeymaps>[0],
 ): ApplicationManager {
   const daemons = new DaemonsManager(client);
-  const projects = new ProjectManager(client, daemons, router, workspaces);
-  const diffs = new DiffManager();
   const settings = new SettingsManager(
+    APPLICATION_SCOPE,
     daemons,
     [...Object.values(DEFAULT_PANELS), ...Object.values(DEFAULT_PROJECT_PANELS)],
     frontend,
   );
+  const projects = new ProjectManager(client, daemons, router, settings, workspaces);
+  const diffs = new DiffManager();
   const application = new ApplicationManager(
     new AppearanceManager(
       systemBrightness(),
@@ -57,7 +58,7 @@ export function createApplication(
     projects,
     diffs,
     new EditorManager(diffs),
-    new TerminalManager(client, daemons),
+    new TerminalManager(client, daemons, settings),
     new FileTreeManager(router, projects.workspaces),
     resolveKeymap(loadedKeymaps(userKeymaps, plugins.plugins.peek()), frontend.keymap).keymap,
   );

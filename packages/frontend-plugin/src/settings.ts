@@ -1,4 +1,4 @@
-import type { Scope, ValueListenable } from '@elsewise/otherwise';
+import type { PromiseListenable, Scope, ValueListenable } from '@elsewise/otherwise';
 import type {
   DaemonSettings,
   Json,
@@ -81,9 +81,9 @@ export interface Settings {
   /**
    * Returns `project`'s user settings.
    *
-   * Throws an error if `project` is not a project's id.
+   * The value is an error if `project` is not a project's id.
    */
-  userProject(project: ProjectId): Promise<UserProjectSettings>;
+  userProject(project: ProjectId): PromiseListenable<UserProjectSettings>;
 }
 
 /**

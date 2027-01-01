@@ -1,4 +1,5 @@
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { type DaemonSettings, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
@@ -17,6 +18,7 @@ import {
   TerminalService,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
+import { SettingsManager } from '@/settings/settings-manager';
 import { Terminal } from '@/terminal/terminal';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from './commands';
@@ -73,7 +75,7 @@ export async function mount(fake: ITerminalAddon, settings = SETTINGS, preview =
       { createTerminal, attachTerminal } as never,
     ),
   );
-  const terminals = new TerminalManager(client, daemons);
+  const terminals = new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
   const application = builtInApplication({ frontend: settings, daemons, terminals });
   const commands = application.commands;
   const { id } = await terminals.store.add({ daemon: LOCAL_DAEMON_ID, project: 'elsewise', workspace: 'singapore' });

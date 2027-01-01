@@ -24,7 +24,7 @@ import {
   UpdateTerminalResponseSchema,
 } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { userProjectSettingsQuery } from '@/settings/project-settings-store';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { stubComponents } from '../../../../../../../test/dock-stubs';
@@ -63,11 +63,20 @@ function setUp(program = '') {
       fake.client,
     ),
   );
-  return { ...fake, client, daemons, deleteTerminals, getTerminals, manager: new TerminalManager(client, daemons) };
+  const settings = new SettingsManager(APPLICATION_SCOPE, daemons, [], SETTINGS);
+  return {
+    ...fake,
+    client,
+    daemons,
+    deleteTerminals,
+    getTerminals,
+    settings,
+    manager: new TerminalManager(client, daemons, settings),
+  };
 }
 
 // Renders the dock of Singapore with real terminal panels, restoring `layout` if given.
-async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unknown) {
+async function mount({ client, settings, manager }: ReturnType<typeof setUp>, layout?: unknown) {
   let api: DockviewApi | undefined;
   const root = createRootRoute();
   const shell = createRoute({ getParentRoute: () => root, id: '_shell' });
@@ -90,8 +99,8 @@ async function mount({ client, manager }: ReturnType<typeof setUp>, layout?: unk
     history: createMemoryHistory({ initialEntries: [`/${LOCAL_DAEMON_ID}/elsewise/singapore`] }),
   });
   const application = builtInApplication({
-    frontend: SETTINGS,
     router,
+    settings,
     terminals: manager,
     panelComponents: stubComponents({
       fileTree: { header: FileTreeHeader },
@@ -157,9 +166,7 @@ test('attaches shown terminal', async () => {
 
 test("attaches with user's terminal settings for project", async () => {
   const setup = setUp();
-  setup.client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, {
-    terminal: { environment: { EDITOR: 'vim' } },
-  });
+  setup.settings.setUserProject(SINGAPORE, { terminal: { environment: { EDITOR: 'vim' } } });
   const { api } = await mount(setup);
 
   await show(setup, api);

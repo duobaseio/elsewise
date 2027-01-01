@@ -45,7 +45,7 @@ function setUp() {
   const terminal = { workspaceId: 'singapore', id: 'tokyo-1', name: 'Terminal' };
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);
-  const settings = new SettingsManager(daemons);
+  const settings = new SettingsManager(APPLICATION_SCOPE, daemons);
   const daemonListeners = new Set<() => void>();
   client.setQueryData(daemonQuery('local').queryKey, {
     settings: DEFAULT_DAEMON_SETTINGS,
@@ -59,7 +59,7 @@ function setUp() {
       deleteTerminals: async () => create(DeleteTerminalsResponseSchema),
     },
   } as unknown as DaemonManager);
-  const terminals = new TerminalManager(client, daemons);
+  const terminals = new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
   const application = builtInApplication({ appearance, settings, editor, daemons, terminals });
   const store = new PluginStore();
   // Installs the plugin `id` with its main module at `url`, enables it, and returns its status.

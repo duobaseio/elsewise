@@ -33,14 +33,14 @@ async function mount(close?: PanelComponent['close'], closeActivation: CloseActi
 
   const client = new QueryClient();
   const daemons = new DaemonsManager(client);
-  const terminals = new TerminalManager(client, daemons);
+  const terminals = new TerminalManager(client, daemons, new SettingsManager(APPLICATION_SCOPE, daemons));
   const deleted = vi.spyOn(terminals, 'delete').mockResolvedValue();
   const created = vi
     .spyOn(terminals.store, 'add')
     .mockResolvedValue({ id: { ...WORKSPACE, session: '2' }, name: 'Terminal', state: 'idle' } as never);
   const application = builtInApplication({
     daemons,
-    settings: new SettingsManager(daemons, [], {
+    settings: new SettingsManager(APPLICATION_SCOPE, daemons, [], {
       ...DEFAULT_FRONTEND_SETTINGS,
       workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, closeActivation },
     }),

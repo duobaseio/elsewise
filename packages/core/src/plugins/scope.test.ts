@@ -11,6 +11,16 @@ describe('APPLICATION_SCOPE', () => {
     expect(events).toEqual([]);
   });
 
+  test('returns function that disposes', () => {
+    const events: string[] = [];
+
+    const dispose = APPLICATION_SCOPE.add(() => void events.push('dispose'));
+    dispose();
+    dispose();
+
+    expect(events).toEqual(['dispose']);
+  });
+
   test('returns disposable child', async () => {
     const events: string[] = [];
     const child = APPLICATION_SCOPE.child();
@@ -19,6 +29,7 @@ describe('APPLICATION_SCOPE', () => {
     child.dispose();
 
     expect(child.id).toBe('@elsewise');
+    expect(child.parent).toBe(APPLICATION_SCOPE);
     expect(events).toEqual(['dispose']);
   });
 });

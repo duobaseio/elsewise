@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -18,6 +19,7 @@ import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_servic
 import { ProjectManager } from '@/projects/project-manager';
 import { workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
+import { SettingsManager } from '@/settings/settings-manager';
 import { builtInApplication } from '../../../../../../test/commands';
 import { WORKSPACE } from '../../../../../../test/dock';
 import { Route } from './route';
@@ -51,7 +53,12 @@ test('reattaches dock when effects rerun', async () => {
   });
   const application = builtInApplication({
     router,
-    projects: new ProjectManager(client, new DaemonsManager(client), router),
+    projects: new ProjectManager(
+      client,
+      new DaemonsManager(client),
+      router,
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    ),
     panelComponents: DEFAULT_PANEL_COMPONENTS,
   });
 

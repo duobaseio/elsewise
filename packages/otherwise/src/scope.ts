@@ -158,9 +158,13 @@ export class TreeScope implements DisposableScope {
     const child = new TreeScope(this.id, options);
     child.#parent = this;
     if (!this.disposed) {
-      this.#children.push(child);
+      this.addChild(child);
     }
     return child;
+  }
+
+  protected addChild(child: TreeScope): void {
+    this.#children.push(child);
   }
 
   toAbortSignal(): AbortSignal {

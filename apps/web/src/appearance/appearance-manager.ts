@@ -23,6 +23,7 @@ import {
   type Disposable,
   KeyedMap,
   type PromiseListenable,
+  type PromiseNotifier,
   type Scope,
   type ValueListenable,
   ValueNotifier,
@@ -287,7 +288,7 @@ export function systemBrightness(): ValueListenable<'light' | 'dark'> {
   return brightness;
 }
 
-export function userThemes(scope: Scope): PromiseListenable<UserTheme<Theme>[]> {
+export function userThemes(scope: Scope): PromiseNotifier<UserTheme<Theme>[]> {
   return awaited(scope, async () => {
     const themes = (await window.bridge?.settings?.userThemes()) ?? [];
     for (const theme of themes) {
@@ -300,7 +301,7 @@ export function userThemes(scope: Scope): PromiseListenable<UserTheme<Theme>[]> 
   });
 }
 
-export function userSystemIconThemes(scope: Scope): PromiseListenable<UserTheme<LoadedSystemIconTheme>[]> {
+export function userSystemIconThemes(scope: Scope): PromiseNotifier<UserTheme<LoadedSystemIconTheme>[]> {
   return awaited(scope, async () => {
     const themes = (await window.bridge?.settings?.userSystemIconThemes()) ?? [];
     for (const theme of themes) {
@@ -313,7 +314,7 @@ export function userSystemIconThemes(scope: Scope): PromiseListenable<UserTheme<
   });
 }
 
-export function userFileIconThemes(scope: Scope): PromiseListenable<UserTheme<LoadedFileIconTheme>[]> {
+export function userFileIconThemes(scope: Scope): PromiseNotifier<UserTheme<LoadedFileIconTheme>[]> {
   return awaited(scope, async () => {
     const themes = (await window.bridge?.settings?.userFileIconThemes()) ?? [];
     for (const theme of themes) {

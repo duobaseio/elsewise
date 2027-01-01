@@ -1,3 +1,4 @@
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -13,6 +14,7 @@ import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { TerminalHeader } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../commands';
 import { THEMES } from '../../../sheet';
@@ -52,7 +54,11 @@ test.each(THEMES)('terminal header while session is renamed (%s)', async (theme)
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
   const client = new QueryClient();
-  const terminals = new TerminalManager(client, new DaemonsManager(client));
+  const terminals = new TerminalManager(
+    client,
+    new DaemonsManager(client),
+    new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+  );
   await render(
     <ApplicationManagerContext value={builtInApplication({ router, terminals })}>
       <RouterProvider router={router} />

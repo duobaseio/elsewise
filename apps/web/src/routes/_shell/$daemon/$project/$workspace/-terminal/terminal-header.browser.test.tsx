@@ -15,6 +15,7 @@ import { render } from 'vitest-browser-react';
 import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { CommandContextMenu } from '@/command/context-menu';
 import { DaemonsManager } from '@/daemon/daemons-manager';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication } from '../../../../../../../test/commands';
 import { TerminalHeader, terminalTooltip } from './terminal-header';
@@ -56,7 +57,11 @@ async function mount() {
     history: createMemoryHistory({ initialEntries: ['/local/elsewise/singapore'] }),
   });
   const client = new QueryClient();
-  const terminals = new TerminalManager(client, new DaemonsManager(client));
+  const terminals = new TerminalManager(
+    client,
+    new DaemonsManager(client),
+    new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+  );
   const renamed = vi.spyOn(terminals, 'rename').mockResolvedValue();
   const application = builtInApplication({ router, terminals });
   application.commands.add(APPLICATION_SCOPE, [RENAME]);

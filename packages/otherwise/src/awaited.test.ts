@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { awaited } from './awaited';
 import { effect } from './effect';
+import { batch } from './graph';
 import { TreeScope } from './scope';
 import { ValueNotifier } from './value';
 
@@ -300,6 +301,190 @@ describe('peekPromise', () => {
   });
 });
 
+describe('set', () => {
+  test('replaces value', async () => {
+    const user = awaited(scope, async () => 'ada');
+    await user.peekPromise();
+
+    user.set('grace');
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'grace' });
+    expect(await user.peekPromise()).toBe('grace');
+  });
+
+  test('returns new promise once set on data', async () => {
+    const user = awaited(scope, async () => 'ada');
+    const promise = user.peekPromise();
+    await promise;
+
+    user.set('grace');
+
+    expect(user.peekPromise()).not.toBe(promise);
+  });
+
+  test('resolves pending promise', async () => {
+    const user = awaited(scope, () => new Promise<string>(() => {}));
+    const promise = user.peekPromise();
+
+    user.set('grace');
+
+    expect(user.peekPromise()).toBe(promise);
+    expect(await promise).toBe('grace');
+  });
+
+  test('ignores result of running load', async () => {
+    const load = Promise.withResolvers<string>();
+    const user = awaited(scope, () => load.promise);
+
+    user.set('grace');
+    load.resolve('ada');
+    await load.promise;
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'grace' });
+  });
+
+  test('ignores rejection of running load', async () => {
+    const load = Promise.withResolvers<string>();
+    const user = awaited(scope, () => load.promise);
+
+    user.set('grace');
+    load.reject(new Error('failed'));
+    await load.promise.catch(() => {});
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'grace' });
+  });
+
+  test('replaces error', async () => {
+    const user = awaited<string>(scope, async () => {
+      throw new Error('failed');
+    });
+    await user.peekPromise().catch(() => {});
+
+    user.set('grace');
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'grace' });
+    expect(await user.peekPromise()).toBe('grace');
+  });
+
+  test('replaces value set before', async () => {
+    const user = awaited(scope, () => new Promise<string>(() => {}));
+    const promise = user.peekPromise();
+    user.set('grace');
+
+    user.set('ada');
+
+    expect(await promise).toBe('grace');
+    expect(await user.peekPromise()).toBe('ada');
+    expect(user.peek()).toEqual({ status: 'data', value: 'ada' });
+  });
+
+  test('does nothing for equal value on data', async () => {
+    const user = awaited(scope, async () => ({ name: 'ada' }));
+    const promise = user.peekPromise();
+    await promise;
+    effect(scope, ({ watch }) => void logs.push(watch(user)));
+
+    user.set({ name: 'ada' });
+
+    expect(user.peekPromise()).toBe(promise);
+    expect(logs).toHaveLength(1);
+  });
+
+  test('keeps previous object on equal value while loading', async () => {
+    let load = Promise.resolve({ name: 'ada' });
+    const user = awaited(scope, () => load);
+    const ada = await user.peekPromise();
+    load = new Promise(() => {});
+    user.retry();
+
+    user.set({ name: 'ada' });
+
+    expect(user.peek().value).toBe(ada);
+    expect(await user.peekPromise()).toBe(ada);
+  });
+
+  test('ignores result of load running before retry', async () => {
+    const loads: PromiseWithResolvers<string>[] = [];
+    const user = awaited(scope, () => {
+      const load = Promise.withResolvers<string>();
+      loads.push(load);
+      return load.promise;
+    });
+    user.set('grace');
+    user.retry();
+
+    loads[0]?.resolve('old');
+    await loads[0]?.promise;
+
+    expect(user.peek()).toEqual({ status: 'loading', value: 'grace' });
+    loads[1]?.resolve('ada');
+    expect(await user.peekPromise()).toBe('ada');
+  });
+
+  test('ignores result of load started by retry before', async () => {
+    const loads: PromiseWithResolvers<string>[] = [];
+    const user = awaited(scope, () => {
+      const load = Promise.withResolvers<string>();
+      loads.push(load);
+      return load.promise;
+    });
+    user.retry();
+
+    user.set('grace');
+    loads[1]?.resolve('ada');
+    await loads[1]?.promise;
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'grace' });
+  });
+
+  test('is replaced by load queued in same batch', async () => {
+    let runs = 0;
+    const user = awaited(scope, async () => `ada ${++runs}`);
+    await user.peekPromise();
+
+    batch(() => {
+      user.retry();
+      user.set('grace');
+    });
+
+    expect(await user.peekPromise()).toBe('ada 2');
+  });
+
+  test('is replaced by retry', async () => {
+    const user = awaited(scope, async () => 'ada');
+    await user.peekPromise();
+    user.set('grace');
+
+    user.retry();
+
+    expect(user.peek()).toEqual({ status: 'loading', value: 'grace' });
+    expect(await user.peekPromise()).toBe('ada');
+  });
+
+  test('runs effect with value', async () => {
+    const user = awaited(scope, async () => 'ada');
+    await user.peekPromise();
+    effect(scope, ({ watch }) => void logs.push(watch(user)));
+
+    user.set('grace');
+
+    expect(logs).toEqual([
+      { status: 'data', value: 'ada' },
+      { status: 'data', value: 'grace' },
+    ]);
+  });
+
+  test('does nothing after scope is disposed', async () => {
+    const user = awaited(scope, async () => 'ada');
+    await user.peekPromise();
+    scope.dispose();
+
+    user.set('grace');
+
+    expect(user.peek()).toEqual({ status: 'data', value: 'ada' });
+  });
+});
+
 describe('retry', () => {
   test('runs load again', async () => {
     let runs = 0;
@@ -377,6 +562,18 @@ describe('dispose', () => {
     expect(user.peek()).toEqual({ status: 'data', value: 'ada' });
   });
 
+  test('keeps error', async () => {
+    const error = new Error('failed');
+    const user = awaited<string>(scope, async () => {
+      throw error;
+    });
+    await user.peekPromise().catch(() => {});
+
+    scope.dispose();
+
+    expect(user.peek()).toEqual({ status: 'error', error });
+  });
+
   test('rejects pending promise', async () => {
     const user = awaited(scope, () => new Promise<string>(() => {}));
     const pending = user.peekPromise();
@@ -384,7 +581,37 @@ describe('dispose', () => {
     scope.dispose();
 
     await expect(pending).rejects.toEqual(new Error('awaited was disposed'));
-    expect(user.peek()).toEqual({ status: 'loading' });
+    expect(user.peek()).toEqual({ status: 'error', error: new Error('awaited was disposed') });
+  });
+
+  test('keeps previous value when disposed while loading again', async () => {
+    let load = Promise.resolve('ada');
+    const user = awaited(scope, () => load);
+    await user.peekPromise();
+    load = new Promise(() => {});
+    user.retry();
+
+    scope.dispose();
+
+    expect(user.peek()).toEqual({ status: 'error', error: new Error('awaited was disposed'), value: 'ada' });
+  });
+
+  test('calls watcher of other scope', () => {
+    const user = awaited(scope, () => new Promise<string>(() => {}));
+    user.watchUnscoped((value) => void logs.push(value));
+
+    scope.dispose();
+
+    expect(logs).toEqual([{ status: 'error', error: new Error('awaited was disposed') }]);
+  });
+
+  test('does not run effect of same scope', () => {
+    const user = awaited(scope, () => new Promise<string>(() => {}));
+    effect(scope, ({ watch }) => void logs.push(watch(user)));
+
+    scope.dispose();
+
+    expect(logs).toEqual([{ status: 'loading' }]);
   });
 
   test('ignores result after scope is disposed', async () => {
@@ -395,7 +622,7 @@ describe('dispose', () => {
     loading.resolve('ada');
     await Promise.resolve();
 
-    expect(user.peek()).toEqual({ status: 'loading' });
+    expect(user.peek()).toEqual({ status: 'error', error: new Error('awaited was disposed') });
   });
 
   test('ignores error thrown after scope is disposed', () => {
@@ -404,7 +631,7 @@ describe('dispose', () => {
       throw new Error('failed');
     });
 
-    expect(user.peek()).toEqual({ status: 'loading' });
+    expect(user.peek()).toEqual({ status: 'error', error: new Error('awaited was disposed') });
   });
 
   test('rejects promise in disposed scope', async () => {
@@ -413,7 +640,7 @@ describe('dispose', () => {
     const user = awaited(scope, async () => 'ada');
 
     await expect(user.peekPromise()).rejects.toEqual(new Error('awaited was disposed'));
-    expect(user.peek()).toEqual({ status: 'loading' });
+    expect(user.peek()).toEqual({ status: 'error', error: new Error('awaited was disposed') });
   });
 });
 

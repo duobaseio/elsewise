@@ -27,6 +27,7 @@ import { DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import { CreateTerminalResponseSchema } from '@/gen/elsewise/daemon/terminal/v1/terminal_service_pb';
+import { SettingsManager } from '@/settings/settings-manager';
 import { TerminalManager } from '@/terminal/terminal-manager';
 import { builtInApplication, EMPTY_KEYMAP } from '../../test/commands';
 
@@ -419,7 +420,11 @@ describe('run', () => {
 
   test('runs terminal command against terminal, else active terminal', async () => {
     const client = new QueryClient();
-    const terminals = new TerminalManager(client, new DaemonsManager(client));
+    const terminals = new TerminalManager(
+      client,
+      new DaemonsManager(client),
+      new SettingsManager(APPLICATION_SCOPE, new DaemonsManager(client)),
+    );
     const manager = commands(new EditorManager(new DiffManager()), 'linux', terminals);
     const run = vi.fn<TerminalCommand['run']>(() => true);
     manager.add(APPLICATION_SCOPE, [{ id: 'c', label: 'C', scope: 'terminal', group: TERMINAL, run }]);

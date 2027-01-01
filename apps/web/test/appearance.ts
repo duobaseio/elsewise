@@ -32,6 +32,5 @@ export function appearanceManager({
 export function loaded<T>(value: T): PromiseListenable<T> {
   return Object.assign(new ValueNotifier<AsyncValue<T>>({ status: 'data', value }), {
     peekPromise: async () => value,
-    retry: () => {},
   });
 }

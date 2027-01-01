@@ -31,6 +31,8 @@ export const OPEN_SETTINGS: ApplicationCommand = {
   },
 };
 
+// TODO: this needs to go.
+
 /**
  * Returns the resolved frontend settings for the given workspace.
  */

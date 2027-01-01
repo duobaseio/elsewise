@@ -7,11 +7,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ApplicationManagerContext } from '@/application-manager';
 import { WatchProjectSettingsResponseSchema } from '@/gen/elsewise/daemon/settings/v1/settings_service_pb';
-import {
-  ProjectSettingsStore,
-  ProjectSettingsStoreContext,
-  userProjectSettingsQuery,
-} from '@/settings/project-settings-store';
+import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
 import { OPEN_SETTINGS, useEditorSettings, useFrontendSettings } from '@/settings/settings';
 import { builtInApplication } from '../../test/commands';
 
@@ -54,7 +50,6 @@ describe('useFrontendSettings', () => {
     user: UserProjectSettings = {},
   ) {
     const client = new QueryClient();
-    client.setQueryData(userProjectSettingsQuery(SINGAPORE).queryKey, user);
     const application = builtInApplication({
       frontend: {
         ...DEFAULT_FRONTEND_SETTINGS,
@@ -62,6 +57,7 @@ describe('useFrontendSettings', () => {
         workspace: { ...DEFAULT_FRONTEND_SETTINGS.workspace, defaultBranchPrefix: 'me/' },
       },
     });
+    application.settings.setUserProject(SINGAPORE, user);
     await render(
       <QueryClientProvider client={client}>
         <ApplicationManagerContext value={application}>

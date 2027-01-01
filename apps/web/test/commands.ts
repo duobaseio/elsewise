@@ -1,5 +1,6 @@
 import type { Extension } from '@codemirror/state';
 import type { Platform } from '@elsewise/components/lib/platform';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import type { FrontendSettings, Keymap } from '@elsewise/frontend-plugin';
 import { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
@@ -41,10 +42,10 @@ export function builtInApplication(
   const router = parts.router ?? memoryRouter();
   const client = new QueryClient();
   const daemons = parts.daemons ?? new DaemonsManager(client);
-  const projects = parts.projects ?? new ProjectManager(client, daemons, router);
-  const terminals = parts.terminals ?? new TerminalManager(client, daemons);
+  const settings = parts.settings ?? new SettingsManager(APPLICATION_SCOPE, daemons, [], parts.frontend);
+  const projects = parts.projects ?? new ProjectManager(client, daemons, router, settings);
+  const terminals = parts.terminals ?? new TerminalManager(client, daemons, settings);
   const diffs = parts.diffs ?? new DiffManager();
-  const settings = parts.settings ?? new SettingsManager(daemons, [], parts.frontend);
   const application = new ApplicationManager(
     parts.appearance instanceof AppearanceManager
       ? parts.appearance

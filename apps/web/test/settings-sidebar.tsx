@@ -1,4 +1,5 @@
 import { Sidebar, SidebarProvider } from '@elsewise/components/components/sidebar';
+import { APPLICATION_SCOPE } from '@elsewise/core';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings, type LocalSettingsPanel } from '@elsewise/frontend-plugin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -58,7 +59,12 @@ export async function mount(
     },
   } as unknown as DaemonManager);
   const application = builtInApplication({
-    settings: new SettingsManager(new DaemonsManager(client), [...Object.values(DEFAULT_PANELS), ...WORDS], frontend),
+    settings: new SettingsManager(
+      APPLICATION_SCOPE,
+      new DaemonsManager(client),
+      [...Object.values(DEFAULT_PANELS), ...WORDS],
+      frontend,
+    ),
   });
   const router = createRouter({
     routeTree: createRootRoute({
