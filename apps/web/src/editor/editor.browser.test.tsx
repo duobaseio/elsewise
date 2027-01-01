@@ -22,7 +22,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';
@@ -40,6 +40,7 @@ const EDITOR = {
   searchMatchSelectedBorder: '#C3B2A1',
   tokens: {
     keyword: { color: '#A0B0C0', bold: true, strikethrough: true },
+    declarationKeyword: { color: '#A0B0C0', bold: true, strikethrough: true },
     comment: { color: '#D0E0F0', italic: true, underline: true },
   },
 };

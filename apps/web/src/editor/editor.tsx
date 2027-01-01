@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { Button } from '@elsewise/components/components/button';
 import { useWatch, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import type { DiffState } from '@/editor/diff/diff';
 import { DiffHeader } from '@/editor/diff/diff-header';
 import type { EditorSession } from '@/editor/layouts/layout';

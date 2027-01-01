@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { type ActiveTheme, type TextStyle, useWatch } from '@elsewise/frontend-plugin';
 import { type Tag, tags as t } from '@lezer/highlight';
 import { useMemo } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 
 /**
  * The CSS selector and property that each of the editor's colors is applied to.

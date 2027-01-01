@@ -27,7 +27,7 @@ import { type CloneProgress, DEFAULT_ROUTES, type RepositoryItem } from '@elsewi
 import { Code, TransportError } from '@elsewise/transport';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { type ComponentType, Fragment, useEffect, useId, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { PluginBoundary } from '@/plugins/plugin-boundary';
 
 interface Creation {

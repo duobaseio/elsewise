@@ -2,7 +2,7 @@ import type { Workspace } from '@elsewise/frontend-plugin';
 import type { DockviewApi } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { FILE_TREE_OPEN_FILE } from '@/fs/commands';
 import { ProjectManager } from '@/projects/project-manager';

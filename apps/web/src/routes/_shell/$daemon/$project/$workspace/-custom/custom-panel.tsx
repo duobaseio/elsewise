@@ -1,8 +1,7 @@
 import { type CustomPanelHandle, type Panel, useRefresh, useWatch } from '@elsewise/frontend-plugin';
 import type { IDockviewPanelHeaderProps, IDockviewPanelProps } from 'dockview-react';
 import { type ReactNode, useRef } from 'react';
-import { useApplicationManager } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, useApplicationManager } from '@/application-manager';
 import type { DockManager } from '@/dock/dock-manager';
 import { isCustomPanel } from '@/dock/dock-store';
 import { PluginBoundary } from '@/plugins/plugin-boundary';

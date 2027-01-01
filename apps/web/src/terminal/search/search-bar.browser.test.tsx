@@ -13,7 +13,8 @@ import { frontendSettingsQuery } from '@/settings/settings';
 import { TerminalSearch } from '@/terminal/search/search-bar';
 
 import '@xterm/xterm/css/xterm.css';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
+import { appearanceManager } from '../../../test/appearance';
 import { builtInApplication } from '../../../test/commands';
 
 const SETTINGS: FrontendSettings = {
@@ -23,9 +24,9 @@ const SETTINGS: FrontendSettings = {
 
 // Renders a bare terminal with the commands' keymap and its search. Returns the settings' client and the terminal.
 async function mount() {
-  const application = builtInApplication();
   const client = new QueryClient();
   client.setQueryData(frontendSettingsQuery.queryKey, SETTINGS);
+  const application = builtInApplication({ appearance: appearanceManager({ client }) });
   let resolve!: (xterm: XTerm) => void;
   const ready = new Promise<XTerm>((r) => {
     resolve = r;

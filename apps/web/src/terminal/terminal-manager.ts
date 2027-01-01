@@ -20,7 +20,7 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import { type ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { GroupSet } from '@/collection/group-set';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';

@@ -5,11 +5,14 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
 import { frontendSettingsQuery } from '@/settings/settings';
 
+import { appearanceManager } from '../../../../../appearance';
+import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
 // Renders the appearance page on a sheet in `theme`.
@@ -37,7 +40,9 @@ async function mount(theme: (typeof THEMES)[number]) {
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
+          <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+            <RouterProvider router={router} />
+          </ApplicationManagerContext>
         </WorkspaceStateStoreContext>
       </PluginStoreContext>
     </QueryClientProvider>,

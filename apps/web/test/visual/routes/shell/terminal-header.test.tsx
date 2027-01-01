@@ -10,7 +10,7 @@ import type { DockviewPanelApi } from 'dockview-react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { TerminalHeader } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/terminal-header';
 import { TerminalManager } from '@/terminal/terminal-manager';

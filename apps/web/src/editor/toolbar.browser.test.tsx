@@ -13,7 +13,7 @@ import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import type { CommandManager } from '@/command/command-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { diagnostics } from '@/editor/diagnostics';

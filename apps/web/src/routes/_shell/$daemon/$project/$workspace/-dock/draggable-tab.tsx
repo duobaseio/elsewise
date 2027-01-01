@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/react/sortable';
 import type { DockviewPanelApi } from 'dockview-react';
 import { useContext, useState } from 'react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { CENTERED } from '@/components/drag';
 import { DragMonotonicContext } from './draggable-dock';
 

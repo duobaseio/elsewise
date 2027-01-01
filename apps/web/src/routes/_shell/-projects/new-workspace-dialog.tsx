@@ -29,7 +29,7 @@ import { DEFAULT_ROUTES, type NewWorkspace, type ProjectId } from '@elsewise/fro
 import { Code, TransportError } from '@elsewise/transport';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Fragment, useId, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery } from '@/daemon/daemons-manager';
 import { refsQuery } from '@/git/refs';
 import { projectsQuery } from '@/projects/project-manager';

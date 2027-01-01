@@ -3,7 +3,7 @@ import { Icon } from '@elsewise/components/components/icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { type EditorToolbarProps, useWatch } from '@elsewise/frontend-plugin';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';
 

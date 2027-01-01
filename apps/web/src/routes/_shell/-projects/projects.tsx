@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/co
 import { DEFAULT_ROUTES, type Project, type ProjectSource, useWatch } from '@elsewise/frontend-plugin';
 import { useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { DRAG_MODIFIERS, DRAG_PLUGINS, DRAG_SENSORS } from '@/components/drag';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';

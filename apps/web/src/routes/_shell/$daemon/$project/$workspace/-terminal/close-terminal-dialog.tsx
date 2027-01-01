@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@elsewise/components/components/dialog';
 import { useEffect } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 
 /**
  * The dialog that asks whether to close a terminal whose program runs, opened through the terminals. It is closed

@@ -26,7 +26,7 @@ import type {
   ReferenceParams,
   SignatureHelpParams,
 } from 'vscode-languageserver-protocol';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { DiffState } from '@/editor/diff/diff';
 import { Editor } from '@/editor/editor';

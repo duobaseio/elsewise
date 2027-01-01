@@ -5,10 +5,13 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { Appearance } from '@/routes/settings/local/appearance';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { appearanceManager } from '../../../../../test/appearance';
+import { builtInApplication } from '../../../../../test/commands';
 
 afterEach(() => {
   window.bridge = undefined;
@@ -56,7 +59,9 @@ async function mount(settings: FrontendSettings = DEFAULT_FRONTEND_SETTINGS, hig
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
         <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
+          <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+            <RouterProvider router={router} />
+          </ApplicationManagerContext>
         </WorkspaceStateStoreContext>
       </PluginStoreContext>
     </QueryClientProvider>,

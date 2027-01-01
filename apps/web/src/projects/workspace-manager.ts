@@ -16,7 +16,7 @@ import type { Disposable, Scope, ValueListenable } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { GroupSet } from '@/collection/group-set';
 import { SortedSet } from '@/collection/sorted-set';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';

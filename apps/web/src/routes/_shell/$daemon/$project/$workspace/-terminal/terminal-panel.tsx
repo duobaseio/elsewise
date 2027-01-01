@@ -4,7 +4,7 @@ import type { TerminalView } from '@elsewise/frontend-plugin';
 import { getRouteApi } from '@tanstack/react-router';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useEffect, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { Terminal } from '@/terminal/terminal';
 
 import { usePanelFocus } from '../-dock/panel';

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import {
   CompletionDocumentationHelp,
@@ -13,6 +14,8 @@ import {
 } from '@/routes/settings/local/editor/-help';
 import { frontendSettingsQuery } from '@/settings/settings';
 
+import { appearanceManager } from '../../../../../appearance';
+import { builtInApplication } from '../../../../../commands';
 import { THEMES } from '../../../../../sheet';
 
 const HELPS: Record<string, (enabled: boolean) => ReactNode> = {
@@ -44,13 +47,15 @@ test.each(
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={new PluginStore()}>
-        <div
-          className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
-          data-brightness={theme}
-          data-testid="sheet"
-        >
-          <div>{HELPS[name]?.(enabled)}</div>
-        </div>
+        <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+          <div
+            className="flex w-fit flex-col gap-4 bg-background p-3 font-sans text-sm text-popover-foreground *:overflow-hidden *:rounded-md *:bg-popover *:ring-1 *:ring-foreground/10"
+            data-brightness={theme}
+            data-testid="sheet"
+          >
+            <div>{HELPS[name]?.(enabled)}</div>
+          </div>
+        </ApplicationManagerContext>
       </PluginStoreContext>
     </QueryClientProvider>,
   );

@@ -1,15 +1,14 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { formatKey } from '@elsewise/components/lib/platform';
 import { DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { app } from '../../../../../test/application';
 import { pluginStore } from '../../../../../test/plugins';
 
 const FIND = '@elsewise/editor/search/find';
@@ -111,15 +110,7 @@ async function mount(
     history: createMemoryHistory({ initialEntries: ['/settings/local/keymap'] }),
   });
   const store = await pluginStore(plugins);
-  await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
-  );
+  await render(await app(client, router, store));
   await expect.element(page.getByRole('heading', { name: 'Keymap' })).toBeVisible();
   return { save, setUserKeymap, deleteUserKeymap };
 }

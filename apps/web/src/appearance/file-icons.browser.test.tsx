@@ -6,8 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { useActiveFileIcons, userFileIconThemesQuery } from '@/appearance/file-icons';
+import { ApplicationManagerContext } from '@/application-manager';
 import { PluginStoreContext } from '@/plugins/plugin-store';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { appearanceManager } from '../../test/appearance';
+import { builtInApplication } from '../../test/commands';
 import { pluginStore } from '../../test/plugins';
 
 function svg(id: string): string {
@@ -47,7 +50,9 @@ async function mount(appearance: Partial<FrontendSettings['appearance']>) {
   await render(
     <QueryClientProvider client={client}>
       <PluginStoreContext value={await pluginStore([PLUGIN])}>
-        <Harness />
+        <ApplicationManagerContext value={builtInApplication({ appearance: appearanceManager({ client }) })}>
+          <Harness />
+        </ApplicationManagerContext>
       </PluginStoreContext>
     </QueryClientProvider>,
   );

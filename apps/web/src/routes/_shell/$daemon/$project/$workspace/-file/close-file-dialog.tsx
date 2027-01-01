@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@elsewise/components/components/dialog';
 import { useEffect } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 
 /**
  * The dialog that asks what to do with a file that could not be saved before its panel closes, opened through the

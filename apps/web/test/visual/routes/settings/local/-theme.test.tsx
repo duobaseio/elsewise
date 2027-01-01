@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
+import { PluginStoreContext } from '@/plugins/plugin-store';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { appearanceManager } from '../../../../appearance';
 import { builtInApplication } from '../../../../commands';
@@ -47,16 +48,18 @@ async function open(theme: (typeof THEMES)[number], select: ReactNode) {
     }),
   });
   await render(
-    <ApplicationManagerContext value={application}>
-      <div
-        className="bg-background p-2 font-sans text-foreground"
-        data-brightness={theme}
-        data-testid="sheet"
-        style={{ width: 320, height: 560 }}
-      >
-        {select}
-      </div>
-    </ApplicationManagerContext>,
+    <PluginStoreContext value={store}>
+      <ApplicationManagerContext value={application}>
+        <div
+          className="bg-background p-2 font-sans text-foreground"
+          data-brightness={theme}
+          data-testid="sheet"
+          style={{ width: 320, height: 560 }}
+        >
+          {select}
+        </div>
+      </ApplicationManagerContext>
+    </PluginStoreContext>,
   );
 
   await userEvent.click(page.getByRole('combobox', { name: 'Theme' }));

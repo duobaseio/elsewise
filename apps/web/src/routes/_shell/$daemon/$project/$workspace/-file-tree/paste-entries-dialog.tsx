@@ -22,7 +22,7 @@ import { PLATFORM } from '@elsewise/components/lib/platform';
 import type { Workspace } from '@elsewise/frontend-plugin';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { absolutePath } from '@/fs/commands';
 import type { FileTreeClipboard } from '@/fs/file-tree-manager';

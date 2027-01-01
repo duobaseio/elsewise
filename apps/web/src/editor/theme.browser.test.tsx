@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { drawActiveLine } from '@/editor/active-line';
 import { completion, completionDocumentation } from '@/editor/completion';
 import { diagnostics } from '@/editor/diagnostics';

@@ -1,7 +1,7 @@
 import type { DockviewApi, SerializedDockview } from 'dockview-react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { builtInApplication } from '../../../../../../test/commands';
 import { addFile } from '../../../../../../test/dock';
 import { stubComponents } from '../../../../../../test/dock-stubs';

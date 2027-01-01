@@ -22,7 +22,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useMemo, useRef } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { runSidebarKeys } from '@/command/keymap/keymap';
 import { NameInput } from '@/components/name-input';

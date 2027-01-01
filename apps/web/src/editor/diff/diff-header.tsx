@@ -5,7 +5,7 @@ import { Toggle } from '@elsewise/components/components/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@elsewise/components/components/tooltip';
 import { DEFAULT_COMMANDS } from '@elsewise/frontend-plugin';
 import { type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { useCommandManager } from '@/command/command-manager';
 import type { DiffState } from '@/editor/diff/diff';
 import { DiffSourceMenu } from '@/editor/diff/diff-source-menu';

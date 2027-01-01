@@ -7,8 +7,7 @@ import { render } from 'vitest-browser-react';
 import 'dockview-react/dist/styles/dockview.css';
 import '@/routes/_shell/dockview.css';
 
-import { ApplicationManagerContext } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { DaemonsManager } from '@/daemon/daemons-manager';
 import { ProjectManager } from '@/projects/project-manager';
 import { fileTooltip } from '@/routes/_shell/$daemon/$project/$workspace/-file/file-header';

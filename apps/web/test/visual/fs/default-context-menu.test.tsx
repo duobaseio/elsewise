@@ -2,7 +2,7 @@ import type { FileTreeSelection, Workspace } from '@elsewise/frontend-plugin';
 import { expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { CommandContextMenu } from '@/command/context-menu/context-menu';
 import { LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { DEFAULT_CONTEXT_MENU } from '@/fs/default-context-menu';

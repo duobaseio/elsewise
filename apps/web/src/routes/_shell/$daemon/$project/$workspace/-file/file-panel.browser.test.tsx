@@ -15,7 +15,7 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { EDITOR_UNIFIED_DIFF } from '@/editor/diff/commands';
@@ -124,6 +124,7 @@ describe('FilePanel', () => {
     const { application, screen } = await mount('let a;\n'.repeat(200));
     await expect.element(page.getByText('let a;').first()).toBeVisible();
     const view = editor(screen.container);
+    await new Promise<void>((resolve) => view.requestMeasure({ read: () => resolve() }));
     view.scrollDOM.scrollTo(0, 900);
     await expect.poll(() => view.scrollDOM.scrollTop).toBe(900);
 

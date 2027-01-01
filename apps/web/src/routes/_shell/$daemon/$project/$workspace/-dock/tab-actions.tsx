@@ -24,7 +24,7 @@ import {
 } from '@elsewise/frontend-plugin';
 import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
 import { byOrderThenId, byOrderThenLabel } from '@/collection/order';
 import { isCustomPanel } from '@/dock/dock-store';
 import { usePanelSources } from '@/dock/docks-manager';

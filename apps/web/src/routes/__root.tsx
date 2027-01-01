@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import type { AppearanceManager } from '@/appearance/appearance-manager';
 import { useActiveFileIcons } from '@/appearance/file-icons';
 import { useActiveSystemIcons } from '@/appearance/system-icons';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { installApplicationKeys, useSelectedKeymap } from '@/command/keymap/keymap';
 import { DevToolsMenu } from '@/dev-tools/dev-tools-menu';
 import { usePluginStore } from '@/plugins/plugin-store';

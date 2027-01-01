@@ -11,7 +11,7 @@ import {
 import type { DockviewApi } from 'dockview-react';
 import { vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { WorkspaceSchema } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { workspacesQuery } from '@/projects/workspace-manager';
 import { WorkspaceDock } from '@/routes/_shell/$daemon/$project/$workspace/route';

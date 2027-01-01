@@ -7,7 +7,7 @@ import { motion, useMotionValue } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLoadedFileIconThemes } from '@/appearance/file-icons';
 import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 

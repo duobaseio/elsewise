@@ -1,6 +1,7 @@
 import type { Platform } from '@elsewise/components/lib/platform';
 import type { Application, Keymap } from '@elsewise/frontend-plugin';
 import type { AnyRouter } from '@tanstack/react-router';
+import { createContext, useContext } from 'react';
 import type { AppearanceManager } from '@/appearance/appearance-manager';
 import { CommandManager } from '@/command/command-manager';
 import type { DaemonsManager } from '@/daemon/daemons-manager';
@@ -61,4 +62,15 @@ export class ApplicationManager implements Application {
     this.docks = new DocksManager(this);
     this.commands = new CommandManager(this, selected, platform);
   }
+}
+
+export const ApplicationManagerContext = createContext<ApplicationManager | null>(null);
+
+export function useApplicationManager(): ApplicationManager {
+  const application = useContext(ApplicationManagerContext);
+  if (application === null) {
+    throw new Error('Missing ApplicationManagerContext');
+  }
+
+  return application;
 }

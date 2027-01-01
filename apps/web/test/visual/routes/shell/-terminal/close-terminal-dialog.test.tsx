@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { CloseTerminalDialog } from '@/routes/_shell/$daemon/$project/$workspace/-terminal/close-terminal-dialog';
 import { builtInApplication } from '../../../../commands';
 

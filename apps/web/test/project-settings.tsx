@@ -4,18 +4,18 @@ import {
   type ProjectSettings,
   type UserProjectSettings,
 } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { expect, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
+import { PluginStore } from '@/plugins/plugin-store';
 import { routeTree } from '@/routeTree.gen';
-import { ProjectSettingsStore, ProjectSettingsStoreContext } from '@/settings/project-settings-store';
+import { ProjectSettingsStore } from '@/settings/project-settings-store';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { app } from './application';
 
 export const PROJECT = '/settings/project/local/forui';
 export const PAGES = {
@@ -126,17 +126,7 @@ export async function mount(
   client.setQueryData(frontendSettingsQuery.queryKey, DEFAULT_FRONTEND_SETTINGS);
   client.setQueryData(daemonQuery(LOCAL_DAEMON_ID).queryKey, daemon);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [entry] }) });
-  await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={new PluginStore()}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <ProjectSettingsStoreContext value={new ProjectSettingsStore(async () => daemon)}>
-            <RouterProvider router={router} />
-          </ProjectSettingsStoreContext>
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
-  );
+  await render(await app(client, router, new PluginStore(), new ProjectSettingsStore(async () => daemon)));
   if (workspaces === undefined) {
     await expect.element(target()).toBeVisible();
   }

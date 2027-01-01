@@ -1,7 +1,7 @@
 import { createDialogHandle } from '@elsewise/components/components/dialog';
 import { type ProjectId, useWatch, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { isEqual, ValueNotifier } from '@elsewise/otherwise';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 
 export interface NewProjectDraft {
   readonly daemon: string;

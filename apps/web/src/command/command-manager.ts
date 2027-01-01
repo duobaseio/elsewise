@@ -15,8 +15,7 @@ import type {
 } from '@elsewise/frontend-plugin';
 import type { Disposable, Scope } from '@elsewise/otherwise';
 import { useCallback, useSyncExternalStore } from 'react';
-import { useApplicationManager } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, useApplicationManager } from '@/application-manager';
 import {
   APPLICATION,
   EDITOR,

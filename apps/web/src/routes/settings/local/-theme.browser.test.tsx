@@ -3,7 +3,8 @@ import { type ThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext, useApplicationManager } from '@/application-context';
+import { ApplicationManagerContext, useApplicationManager } from '@/application-manager';
+import { PluginStore, PluginStoreContext } from '@/plugins/plugin-store';
 import { ThemeSelect } from '@/routes/settings/local/-theme';
 import { appearanceManager } from '../../../../test/appearance';
 import { builtInApplication } from '../../../../test/commands';
@@ -41,9 +42,11 @@ async function mount(theme: ThemeId | null, others = false) {
     appearance: appearanceManager({ plugins: store.plugins, themes: others ? [{ id: 'night', theme: NIGHT }] : [] }),
   });
   await render(
-    <ApplicationManagerContext value={application}>
-      <Inheritable theme={theme} onChange={onChange} />
-    </ApplicationManagerContext>,
+    <PluginStoreContext value={store}>
+      <ApplicationManagerContext value={application}>
+        <Inheritable theme={theme} onChange={onChange} />
+      </ApplicationManagerContext>
+    </PluginStoreContext>,
   );
   return onChange;
 }
@@ -148,9 +151,11 @@ describe('ThemeSelect', () => {
 
   test('shows Elsewise for missing theme unless inheritable', async () => {
     await render(
-      <ApplicationManagerContext value={builtInApplication()}>
-        <Fixed theme={MISSING} />
-      </ApplicationManagerContext>,
+      <PluginStoreContext value={new PluginStore()}>
+        <ApplicationManagerContext value={builtInApplication()}>
+          <Fixed theme={MISSING} />
+        </ApplicationManagerContext>
+      </PluginStoreContext>,
     );
 
     await expect.poll(shown).toBe('Elsewise');
@@ -158,9 +163,11 @@ describe('ThemeSelect', () => {
 
   test('omits interface theme unless inheritable', async () => {
     await render(
-      <ApplicationManagerContext value={builtInApplication()}>
-        <Fixed theme={DRACULA} />
-      </ApplicationManagerContext>,
+      <PluginStoreContext value={new PluginStore()}>
+        <ApplicationManagerContext value={builtInApplication()}>
+          <Fixed theme={DRACULA} />
+        </ApplicationManagerContext>
+      </PluginStoreContext>,
     );
 
     await userEvent.click(page.getByRole('combobox', { name: 'Theme' }));

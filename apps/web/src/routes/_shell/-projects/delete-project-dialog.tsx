@@ -14,7 +14,7 @@ import { toast } from '@elsewise/components/components/toast';
 import type { ProjectId } from '@elsewise/frontend-plugin';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { projectsQuery } from '@/projects/project-manager';
 
 /**

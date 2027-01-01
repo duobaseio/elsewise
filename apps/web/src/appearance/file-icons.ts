@@ -4,7 +4,7 @@ import { type FileIconThemeId, useWatch } from '@elsewise/frontend-plugin';
 import { isEqual, KeyedMap } from '@elsewise/otherwise';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { usePluginStore } from '@/plugins/plugin-store';
 import { useFrontendSettings } from '@/settings/settings';
 

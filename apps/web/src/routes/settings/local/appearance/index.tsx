@@ -13,7 +13,7 @@ import {
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useLoadedFileIconThemes } from '@/appearance/file-icons';
 import { useLoadedSystemIconThemes } from '@/appearance/system-icons';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { DEFAULT_DISPLAY_FONTS, DEFAULT_FONTS, displayFontStack, fontStack } from '@/settings/fonts';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';
 import { FontRows, FontSelect } from '../-font-rows';

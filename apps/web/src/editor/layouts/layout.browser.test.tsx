@@ -22,7 +22,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import elsewise from '@/appearance/bundled/elsewise.json';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DiffManager } from '@/diff/diff-manager';
 import { EditorManager } from '@/editor/editor-manager';
 import {
@@ -736,6 +736,7 @@ describe('useEditorExtensions', () => {
     const editor = view();
     const host = editor.dom.parentElement;
     editor.dom.style.height = '200px';
+    await new Promise<void>((resolve) => editor.requestMeasure({ read: () => resolve() }));
     editor.scrollDOM.scrollTo(0, 900);
     await new Promise((resolve) => setTimeout(resolve, 100));
     const top = editor.scrollDOM.scrollTop;

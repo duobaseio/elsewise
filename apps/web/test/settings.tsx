@@ -1,16 +1,15 @@
 import type { InstalledFrontendPlugin } from '@elsewise/bridge';
 import { DEFAULT_DAEMON_SETTINGS, DEFAULT_FRONTEND_SETTINGS, type FrontendSettings } from '@elsewise/frontend-plugin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { DaemonManager } from '@/daemon/daemon-manager';
 import { daemonQuery, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
-import { PluginStoreContext } from '@/plugins/plugin-store';
-import { WorkspaceStateStore, WorkspaceStateStoreContext } from '@/projects/workspace-state-store';
 import { routeTree } from '@/routeTree.gen';
 import { frontendSettingsQuery } from '@/settings/settings';
+import { app } from './application';
 import { pluginStore } from './plugins';
 
 // A plugin that adds local panels, one of them throwing, a remote panel and a project panel.
@@ -118,14 +117,6 @@ export async function mount(
   } as unknown as DaemonManager);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: entries }) });
   const store = await pluginStore(plugins);
-  await render(
-    <QueryClientProvider client={client}>
-      <PluginStoreContext value={store}>
-        <WorkspaceStateStoreContext value={new WorkspaceStateStore(undefined)}>
-          <RouterProvider router={router} />
-        </WorkspaceStateStoreContext>
-      </PluginStoreContext>
-    </QueryClientProvider>,
-  );
+  await render(await app(client, router, store));
   return router;
 }

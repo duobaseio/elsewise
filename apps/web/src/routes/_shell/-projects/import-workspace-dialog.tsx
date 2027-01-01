@@ -23,7 +23,7 @@ import { DEFAULT_ROUTES, type ExistingWorkspace, type ProjectId } from '@elsewis
 import { Code, TransportError } from '@elsewise/transport';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { refsQuery } from '@/git/refs';
 import { projectsQuery } from '@/projects/project-manager';
 import type { ImportWorkspaceDraft } from '@/projects/sidebar-store';

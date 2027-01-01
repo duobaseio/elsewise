@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { ApplicationManagerContext } from '@/application-context';
+import { ApplicationManagerContext } from '@/application-manager';
 import { DRAG_INSTANT_PLUGINS, DRAG_MODIFIERS, DRAG_SENSORS } from '@/components/drag';
 import { DroppableEdges, type Edge, edge } from './droppable-edges';
 import { DroppableGroup, type GroupTarget } from './droppable-group';

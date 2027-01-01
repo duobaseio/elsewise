@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { useWatch } from '@elsewise/frontend-plugin';
 import type { RefObject } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
 
 /**

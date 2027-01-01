@@ -12,7 +12,7 @@ import {
 } from '@elsewise/components/components/dropdown-menu';
 import { type DiffSource, useWatch } from '@elsewise/frontend-plugin';
 import { Fragment, type ReactElement, type RefObject, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { type DropdownGroup, resolveDropdownMenu } from '@/components/dropdown-menu';
 import { EDITOR_DIFF } from '@/editor/diff/diff';
 

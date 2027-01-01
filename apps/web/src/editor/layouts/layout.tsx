@@ -21,7 +21,7 @@ import {
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { useCommandManager } from '@/command/command-manager';
 import { editorKeymap } from '@/command/keymap/keymap';
 import { actions } from '@/editor/actions';

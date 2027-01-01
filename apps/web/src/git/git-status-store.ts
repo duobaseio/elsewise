@@ -2,7 +2,7 @@ import type { FileTreeGitStatus } from '@elsewise/components/components/file-tre
 import { useWatch, type WorkspaceId } from '@elsewise/frontend-plugin';
 import { KeyedMap, MapNotifier } from '@elsewise/otherwise';
 import type { Client } from '@elsewise/transport';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { Change } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { GitService } from '@/gen/elsewise/daemon/git/v1/git_service_pb';
 

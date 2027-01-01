@@ -10,7 +10,7 @@ import {
   useWatch,
 } from '@elsewise/frontend-plugin';
 import { createFileRoute } from '@tanstack/react-router';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { DEFAULT_MONO_FONTS, monoFontStack } from '@/settings/fonts';
 import { LANGUAGES } from '@/settings/languages';
 import { useFrontendSettings, useUpdateFrontendSettingsSection } from '@/settings/settings';

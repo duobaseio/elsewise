@@ -2,7 +2,7 @@ import { letterformClass } from '@elsewise/components/components/letter-icon';
 import { cn } from '@elsewise/components/lib/utils';
 import { type ActiveTheme, useWatch } from '@elsewise/frontend-plugin';
 import type { CSSProperties, ReactNode } from 'react';
-import { useApplicationManager } from '@/application-context';
+import { useApplicationManager } from '@/application-manager';
 import { SCROLLBAR_WIDTH } from '@/editor/theme';
 import { HelpIllustration } from '../-help-illustration';
 

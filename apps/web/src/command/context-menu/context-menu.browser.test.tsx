@@ -12,8 +12,7 @@ import {
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ApplicationManagerContext } from '@/application-context';
-import type { ApplicationManager } from '@/application-manager';
+import { type ApplicationManager, ApplicationManagerContext } from '@/application-manager';
 import { CommandContextMenu, type CommandContextMenuProps } from '@/command/context-menu/context-menu';
 import { builtInApplication } from '../../../test/commands';
 import { group, item, labels, menuitem, submenu } from '../../../test/context-menu';
