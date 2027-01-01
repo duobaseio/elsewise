@@ -20,9 +20,8 @@ import {
 import type { Scope, ValueListenable } from '@elsewise/otherwise';
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { GroupSet } from '@/collection/group-set';
 import { byOrderThenId } from '@/collection/order';
-import { SortedSet } from '@/collection/sorted-set';
+import { GroupSet, SortedSet } from '@/collection/sets';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import { type Progress, Progress_Phase } from '@/gen/elsewise/daemon/git/v1/git_pb';
 import type { Project as ProjectMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';

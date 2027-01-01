@@ -17,8 +17,7 @@ import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApplicationManager } from '@/application-manager';
-import { GroupSet } from '@/collection/group-set';
-import { SortedSet } from '@/collection/sorted-set';
+import { GroupSet, SortedSet } from '@/collection/sets';
 import { type DaemonsManager, daemonQuery } from '@/daemon/daemons-manager';
 import type { Workspace as WorkspaceMessage } from '@/gen/elsewise/daemon/project/v1/project_service_pb';
 import { DEFAULT_WORKSPACE_MENU } from '@/projects/default-context-menu';

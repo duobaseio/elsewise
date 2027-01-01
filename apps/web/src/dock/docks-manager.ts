@@ -23,7 +23,7 @@ import {
 } from '@elsewise/otherwise';
 import type { DockviewApi } from 'dockview-react';
 import { type ApplicationManager, useApplicationManager } from '@/application-manager';
-import { GroupSet } from '@/collection/group-set';
+import { GroupSet } from '@/collection/sets';
 import { DEFAULT_CONTEXT_MENU } from './default-context-menu';
 import { DockManager } from './dock-manager';
 import type { PanelComponent } from './panel-component';

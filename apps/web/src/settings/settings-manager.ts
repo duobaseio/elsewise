@@ -2,17 +2,13 @@ import {
   type DaemonSettings,
   DEFAULT_FRONTEND_SETTINGS,
   type FrontendSettings,
-  type Json,
-  type JsonSerializable,
   type LocalSettingsPanel,
-  type PluginId,
   type ProjectId,
   type ProjectSettings,
   type ProjectSettingsPanel,
   type RemoteSettingsPanel,
   type Settings,
   type SettingsLanguagePreview,
-  type SettingUpdate,
   type UserProjectSettings,
   type WorkspaceId,
 } from '@elsewise/frontend-plugin';
@@ -20,13 +16,14 @@ import { computed, type Disposable, type Scope, type ValueListenable, ValueNotif
 import { useApplicationManager } from '@/application-manager';
 import { type DaemonsManager, LOCAL_DAEMON_ID } from '@/daemon/daemons-manager';
 import { LANGUAGES } from '@/settings/languages';
+import { PluginSettingsManager } from '@/settings/plugin-settings-manager';
 
 export class SettingsManager implements Settings {
+  readonly plugins: PluginSettingsManager;
   readonly previews: ValueListenable<Readonly<Record<string, SettingsLanguagePreview>>>;
   readonly localPanels: ValueListenable<readonly LocalSettingsPanel[]>;
   readonly remotePanels: ValueListenable<readonly RemoteSettingsPanel[]>;
   readonly projectPanels: ValueListenable<readonly ProjectSettingsPanel[]>;
-  readonly #pluginFrontendListeners = new Set<(plugin: PluginId, settings: Json) => void>();
   readonly #frontend: ValueNotifier<FrontendSettings>;
   readonly #addedPanels = new ValueNotifier<
     readonly (readonly (LocalSettingsPanel | RemoteSettingsPanel | ProjectSettingsPanel)[])[]
@@ -40,6 +37,7 @@ export class SettingsManager implements Settings {
     frontend: FrontendSettings = DEFAULT_FRONTEND_SETTINGS,
   ) {
     this.#daemons = daemons;
+    this.plugins = new PluginSettingsManager(daemons);
 
     this.previews = computed(({ watch }) => {
       const previews: Record<string, SettingsLanguagePreview> = {};
@@ -207,63 +205,6 @@ export class SettingsManager implements Settings {
 
   async userProject(project: ProjectId): Promise<UserProjectSettings> {
     return (await window.bridge?.settings?.userProject(project)) ?? {};
-  }
-
-  async pluginFrontend(plugin: PluginId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginFrontend(plugin);
-  }
-
-  async setPluginFrontend<T>(plugin: PluginId, value: T & JsonSerializable<T>): Promise<void> {
-    const before = JSON.stringify(await window.bridge?.settings?.pluginFrontend(plugin));
-    await window.bridge?.settings?.setPluginFrontend<T>(plugin, value);
-    if (JSON.stringify(value) === before) {
-      return;
-    }
-
-    for (const listener of this.#pluginFrontendListeners) {
-      try {
-        listener(plugin, value);
-      } catch (error) {
-        console.error('Plugin frontend settings listener failed', error);
-      }
-    }
-  }
-
-  onPluginFrontendChange(listener: (plugin: PluginId, settings: Json) => void): Disposable {
-    this.#pluginFrontendListeners.add(listener);
-    return () => {
-      this.#pluginFrontendListeners.delete(listener);
-    };
-  }
-
-  async pluginDaemon(plugin: PluginId, daemon: string): Promise<Json | undefined> {
-    return (await this.#daemons.get(daemon)).pluginSettings(plugin);
-  }
-
-  async updatePluginDaemon(plugin: PluginId, daemon: string, updates: readonly SettingUpdate[]): Promise<void> {
-    await (await this.#daemons.get(daemon)).updatePluginSettings(plugin, updates);
-  }
-
-  async pluginProject(plugin: PluginId, workspace: WorkspaceId): Promise<Json | undefined> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    return daemon.pluginProjectSettings(plugin, workspace.project, workspace.workspace);
-  }
-
-  async updatePluginProject(
-    plugin: PluginId,
-    workspace: WorkspaceId,
-    updates: readonly SettingUpdate[],
-  ): Promise<void> {
-    const daemon = await this.#daemons.get(workspace.daemon);
-    await daemon.updatePluginProjectSettings(plugin, workspace.project, workspace.workspace, updates);
-  }
-
-  async pluginUserProject(plugin: PluginId, project: ProjectId): Promise<Json | undefined> {
-    return window.bridge?.settings?.pluginUserProject(plugin, project);
-  }
-
-  async setPluginUserProject<T>(plugin: PluginId, project: ProjectId, value: T & JsonSerializable<T>): Promise<void> {
-    await window.bridge?.settings?.setPluginUserProject<T>(plugin, project, value);
   }
 }
 

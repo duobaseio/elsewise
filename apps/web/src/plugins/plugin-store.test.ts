@@ -238,7 +238,7 @@ describe('enable', () => {
 
     const disabled = store.disable('a');
     await vi.waitFor(() => expect(events).toContain('dispose started'));
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     gate.resolve();
     await disabled;
 
@@ -309,10 +309,10 @@ describe('enable', () => {
       `),
     );
 
-    await settings.setPluginFrontend('b', { greeting: 'other' });
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('b', { greeting: 'other' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
     await store.disable('a');
-    await settings.setPluginFrontend('a', { greeting: 'bye' });
+    await settings.plugins.setFrontend('a', { greeting: 'bye' });
 
     expect(events).toEqual(['greeting hi with application']);
   });
@@ -375,7 +375,7 @@ describe('enable', () => {
         }
       `),
     );
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
@@ -396,7 +396,7 @@ describe('enable', () => {
         }
       `),
     );
-    await settings.setPluginFrontend('a', { greeting: 'hi' });
+    await settings.plugins.setFrontend('a', { greeting: 'hi' });
 
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(error.mock.calls[0]?.[0]).toContain('Plugin a');
